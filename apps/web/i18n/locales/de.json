@@ -1302,6 +1302,13 @@
     "fallbackLabel": "Zahlungscode",
     "open": "Öffnen"
   },
+  "shopTransactions": {
+    "title": "Transaktionen",
+    "description": "Zahlungen, die dieser Shop erhalten hat.",
+    "empty": "Noch keine Zahlungen. Hier erscheinen Rechnungen aus diesem Shop, Zahlungen an seine wiederverwendbaren Codes und hier gespeicherte Codes. Einmal-Codes, die erstellt wurden, bevor Shops ihre Zahlungen speicherten, und nie hier gespeichert wurden, stehen nur in deinem Profilverlauf.",
+    "received": "Erhalten: {amounts}",
+    "loadError": "Die Transaktionen dieses Shops konnten nicht geladen werden."
+  },
   "invoiceSplit": {
     "netReceive": "Sie erhalten {net}",
     "detailsAria": "So wird die Gebühr berechnet",

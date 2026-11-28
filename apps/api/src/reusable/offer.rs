@@ -67,6 +67,7 @@ pub(super) fn invoice_request(reference: &str, offer: &Offer<'_>) -> CreatePayme
         items: Vec::new(),
         discount_code: None,
         allow_discounts: false,
+        shop_id: None,
         cluster: offer.cluster.to_string(),
         // An empty endpoint is "the cluster's own": a code made before the
         // seller pointed at a custom RPC still mints against the default one.

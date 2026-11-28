@@ -182,8 +182,8 @@ importers:
         specifier: ^10.7.0
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.156.0)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(jiti@2.7.0)(rolldown@1.2.19)(rollup@4.68.8)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(vue@3.5.46(typescript@6.0.3))
       '@vue-solana/nuxt':
-        specifier: ^4.7.0
-        version: 4.7.0(c9a0bafc8fe4a3d6d79f26c0a1697576)
+        specifier: ^4.8.0
+        version: 4.8.0(c9a0bafc8fe4a3d6d79f26c0a1697576)
       better-sqlite3:
         specifier: ^13.2.0
         version: 13.2.0
@@ -3956,21 +3956,21 @@ packages:
       vue:
         optional: true
 
-  '@vue-solana/core@4.7.0':
-    resolution: {integrity: sha512-Eq6dNaOy97JPgYIw65g8aXx7BLcVyaSQMKfF2H7dt1DfmwyhhAjJRNPqetlaGx00kNs9hpocM9jQ+fyBSyvOxQ==}
+  '@vue-solana/core@4.8.0':
+    resolution: {integrity: sha512-faMUu5dCHXN07/AQtW8FPRVSaI5qbyoV7NtVrZdvA2f3EhYCVIw+iUzlz1vYhP4ZcHVBX4NwR6nqtXnMLTEqeg==}
     peerDependencies:
       buffer: ^6.0.3
     peerDependenciesMeta:
       buffer:
         optional: true
 
-  '@vue-solana/nuxt@4.7.0':
-    resolution: {integrity: sha512-qciE+rKEV54E+ghYMHaVlQ22xZ6K5t4v85f17HTf3cIsT/E1MRIUmPql+0FareTBgVmrmaStK0tEJDYWEZ6Bdw==}
+  '@vue-solana/nuxt@4.8.0':
+    resolution: {integrity: sha512-qrs0LlUAHALUd3SMiwRy789eiTIhcxq3rOIXg4eEeYHTLWKuchhMgXoqCzk+89C7bzCQTGrKndRZk8Fl2RvDXw==}
     peerDependencies:
       nuxt: ^3.0.0 || ^4.0.0
 
-  '@vue-solana/vue@4.7.0':
-    resolution: {integrity: sha512-2sf6mUCxVktoJq6Czfs1shtIofQOAx9F5BfR1FZvtt9FrUJoMLPaV9B9ZhxOuCvuTY8oJJw1S/L1ytlZWI7n0g==}
+  '@vue-solana/vue@4.8.0':
+    resolution: {integrity: sha512-CwrbvHh/jOYXFIFls0FF1Jy2QB8loFD0mHT/4EiAaUvz/aC+ahbKM1kOL/nZY5hOzyujAhvEl98DpRwA3pWUaw==}
     peerDependencies:
       vue: ^3.5.0
 
@@ -12426,7 +12426,7 @@ snapshots:
     optionalDependencies:
       vue: 3.5.46(typescript@6.0.3)
 
-  '@vue-solana/core@4.7.0(buffer@6.0.3)(react-native@0.88.1(@babel/core@7.29.13(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2))(typescript@6.0.3)':
+  '@vue-solana/core@4.8.0(buffer@6.0.3)(react-native@0.88.1(@babel/core@7.29.13(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2))(typescript@6.0.3)':
     dependencies:
       '@solana-mobile/mobile-wallet-adapter-protocol': 2.3.0(react-native@0.88.1(@babel/core@7.29.13(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2))(typescript@6.0.3)
       '@solana-mobile/wallet-standard-mobile': 0.5.3(react-native@0.88.1(@babel/core@7.29.13(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2))(typescript@6.0.3)
@@ -12447,10 +12447,10 @@ snapshots:
       - typescript
       - utf-8-validate
 
-  '@vue-solana/nuxt@4.7.0(c9a0bafc8fe4a3d6d79f26c0a1697576)':
+  '@vue-solana/nuxt@4.8.0(c9a0bafc8fe4a3d6d79f26c0a1697576)':
     dependencies:
-      '@vue-solana/core': 4.7.0(buffer@6.0.3)(react-native@0.88.1(@babel/core@7.29.13(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2))(typescript@6.0.3)
-      '@vue-solana/vue': 4.7.0(buffer@6.0.3)(react-native@0.88.1(@babel/core@7.29.13(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2))(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))
+      '@vue-solana/core': 4.8.0(buffer@6.0.3)(react-native@0.88.1(@babel/core@7.29.13(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2))(typescript@6.0.3)
+      '@vue-solana/vue': 4.8.0(buffer@6.0.3)(react-native@0.88.1(@babel/core@7.29.13(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2))(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))
       nuxt: 4.7.0(@babel/plugin-syntax-jsx@7.29.7(@babel/core@7.29.13(supports-color@10.2.2)))(@babel/plugin-syntax-typescript@7.29.7(@babel/core@7.29.13(supports-color@10.2.2)))(@oxc-project/types@0.156.0)(@rollup/plugin-babel@6.1.0(@babel/core@7.29.13(supports-color@10.2.2))(rollup@4.68.8)(supports-color@10.2.2))(@types/node@26.6.11)(@vue/compiler-sfc@3.5.46)(acorn@8.19.0)(bare-buffer@3.7.3)(better-sqlite3@13.2.0)(confbox@0.3.2)(db0@0.3.4(better-sqlite3@13.2.0))(dotenv@17.4.2)(esbuild@0.28.2)(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(giget@3.3.1)(lightningcss@1.33.0)(mlly@1.8.2)(optionator@0.9.4)(oxc-parser@0.160.0)(rolldown@1.2.19)(rollup-plugin-visualizer@7.3.0(rolldown@1.2.19)(rollup@4.68.8))(rollup@4.68.8)(srvx@1.0.8)(supports-color@10.2.2)(terser@5.51.4)(typescript@6.0.3)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(vue-tsc@3.3.14(typescript@6.0.3))(yaml@2.9.1)
     transitivePeerDependencies:
       - buffer
@@ -12461,9 +12461,9 @@ snapshots:
       - utf-8-validate
       - vue
 
-  '@vue-solana/vue@4.7.0(buffer@6.0.3)(react-native@0.88.1(@babel/core@7.29.13(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2))(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))':
+  '@vue-solana/vue@4.8.0(buffer@6.0.3)(react-native@0.88.1(@babel/core@7.29.13(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2))(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))':
     dependencies:
-      '@vue-solana/core': 4.7.0(buffer@6.0.3)(react-native@0.88.1(@babel/core@7.29.13(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2))(typescript@6.0.3)
+      '@vue-solana/core': 4.8.0(buffer@6.0.3)(react-native@0.88.1(@babel/core@7.29.13(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2))(typescript@6.0.3)
       jsqr: 1.4.0
       vue: 3.5.46(typescript@6.0.3)
     transitivePeerDependencies:

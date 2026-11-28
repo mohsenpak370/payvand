@@ -17,11 +17,23 @@ pub(crate) async fn create_payment(
 ) -> Result<Json<serde_json::Value>, ApiError> {
     let user = crate::auth::require_user(&state.db, &headers).await?;
     let discount_code = request.discount_code.clone();
+    // A shop named in the body is checked before anything is recorded: the id
+    // comes from the client, and a payment must never be filed under somebody
+    // else's shop.
+    let shop_id =
+        crate::shops::require_own_shop(&state.db, &user.id, request.shop_id.as_deref()).await?;
     let mut payment = crate::payments::create_payment(request)?;
-    // The invoice is recorded here, with its name, its facts and the account
-    // that made it: the feed lists these rows and asks the cluster only whether
-    // each one settled.
-    crate::payments::remember_invoice(&state.db, &payment, Some(&user.id), None).await;
+    // The invoice is recorded here, with its name, its facts, the account that
+    // made it and the shop it was made on: the feeds list these rows and ask the
+    // cluster only whether each one settled.
+    crate::payments::remember_invoice(
+        &state.db,
+        &payment,
+        Some(&user.id),
+        None,
+        shop_id.as_deref(),
+    )
+    .await;
 
     // The buyer's scan-to-pay screen asks the API for this seller's codes.
     payment.seller_user = Some(user.id.clone());

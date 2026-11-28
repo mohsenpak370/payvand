@@ -79,6 +79,7 @@ pub async fn create_invoice(
         items: Vec::new(),
         discount_code: None,
         allow_discounts: false,
+        shop_id: None,
         cluster: cluster.clone(),
         endpoint: None,
     })?;

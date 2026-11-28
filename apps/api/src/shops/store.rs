@@ -43,6 +43,22 @@ pub(super) async fn require_shop(
     }
 }
 
+/// The same ownership check for the routes outside this module that are handed
+/// a shop id — an invoice made on a shop's page, and that shop's payments. An
+/// empty or blank id is no shop, and passes as `None`.
+pub async fn require_own_shop(
+    db: &libsql::Database,
+    user_id: &str,
+    shop_id: Option<&str>,
+) -> ApiResult<Option<String>> {
+    let Some(shop_id) = shop_id.map(str::trim).filter(|id| !id.is_empty()) else {
+        return Ok(None);
+    };
+    let connection = db.connect().map_err(auth::internal)?;
+    require_shop(&connection, user_id, shop_id).await?;
+    Ok(Some(shop_id.to_string()))
+}
+
 pub(super) async fn products_for_shop(
     connection: &libsql::Connection,
     user_id: &str,

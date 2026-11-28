@@ -36,6 +36,7 @@ pub use model::{
 };
 pub use product::{create_product, delete_product, update_product};
 pub use shop::{create, get, list, update};
+pub use store::require_own_shop;
 
 #[cfg(test)]
 mod tests;

@@ -186,3 +186,48 @@ async fn upgrades_sponsored_settlements_to_wallet_keys() {
 
     let _ = std::fs::remove_file(path);
 }
+
+/// An invoice recorded before invoices kept their shop keeps its row and
+/// gains an empty shop, which the shop feed reads as "not made on a shop".
+#[tokio::test]
+async fn upgrades_invoices_to_keep_their_shop() {
+    let path = std::env::temp_dir().join(format!(
+        "payvand-invoice-shop-migrate-test-{}.db",
+        crate::auth::random_id()
+    ));
+    let db = Builder::new_local(&path).build().await.expect("temp db");
+    let connection = db.connect().expect("connect");
+    connection
+        .execute_batch(
+            "CREATE TABLE invoice_meta (
+                id          TEXT PRIMARY KEY,
+                seller      TEXT NOT NULL,
+                name        TEXT NOT NULL,
+                description TEXT NOT NULL,
+                created_at  INTEGER NOT NULL
+            );
+            INSERT INTO invoice_meta (id, seller, name, description, created_at)
+                VALUES ('invoice-1', 'wallet-1', 'Flat white', '', 1);",
+        )
+        .await
+        .expect("old schema");
+
+    migrate_connection(&connection).await.expect("migrated");
+    // And again: every cold start runs it.
+    migrate_connection(&connection)
+        .await
+        .expect("migrated twice");
+
+    let mut rows = connection
+        .query(
+            "SELECT name, shop_id FROM invoice_meta WHERE id = 'invoice-1'",
+            (),
+        )
+        .await
+        .expect("read");
+    let row = rows.next().await.expect("row").expect("invoice kept");
+    assert_eq!(row.get::<String>(0).expect("name"), "Flat white");
+    assert!(row.get::<Option<String>>(1).expect("shop").is_none());
+
+    let _ = std::fs::remove_file(path);
+}

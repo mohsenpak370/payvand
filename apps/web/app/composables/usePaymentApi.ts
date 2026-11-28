@@ -146,6 +146,11 @@ export interface CreatePaymentInput {
    * invoice carries a code or offers the choice, never both.
    */
   allow_discounts?: boolean
+  /**
+   * The seller's own shop this invoice is made on. It lists the payment on
+   * that shop's page; it is not part of the code the buyer scans.
+   */
+  shop_id?: string
   cluster: string
   endpoint?: string
 }

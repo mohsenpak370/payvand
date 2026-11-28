@@ -12,6 +12,15 @@ const props = defineProps<{
   transactions: TransactionsResponse | null
   loading: boolean
   failure: string
+  /**
+   * The words around the list, for a page that shows part of the history —
+   * one shop's payments. The profile's own wording when left out.
+   */
+  title?: string
+  description?: string
+  emptyText?: string
+  /** One line under the count: what the loaded payments add up to. */
+  summary?: string
 }>()
 
 const emit = defineEmits<{ refresh: [] }>()
@@ -205,14 +214,20 @@ function paymentCount(count: number, shown?: number) {
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div>
           <h2 class="text-base font-semibold whitespace-nowrap">
-            {{ $t('profile.txTitle') }}
+            {{ title ?? $t('profile.txTitle') }}
           </h2>
           <p class="text-sm text-muted">
             {{
               transactions
                 ? paymentCount(transactions.total, txFiltering ? filteredTransactions.length : undefined)
-                : $t('profile.txDescription')
+                : (description ?? $t('profile.txDescription'))
             }}
+          </p>
+          <p
+            v-if="summary"
+            class="text-sm font-medium text-success"
+          >
+            {{ summary }}
           </p>
         </div>
         <UButton
@@ -343,7 +358,7 @@ function paymentCount(count: number, shown?: number) {
         v-else-if="transactions && transactions.items.length === 0"
         class="py-4 text-center text-sm text-muted"
       >
-        {{ $t('profile.txEmpty') }}
+        {{ emptyText ?? $t('profile.txEmpty') }}
       </p>
 
       <p

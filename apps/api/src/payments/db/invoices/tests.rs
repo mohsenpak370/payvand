@@ -1,4 +1,5 @@
 use super::*;
+use crate::payments::model::{SOL_CURRENCY, SOL_DECIMALS};
 use crate::payments::onchain::records::pending_record;
 use crate::payments::test_support::temp_db;
 use crate::payments::PaymentOption;
@@ -25,7 +26,7 @@ async fn an_invoice_we_created_is_listed_from_our_rows() {
         payment_pda: invoice.to_string(),
     }];
 
-    remember_invoice(&db, &record, Some("user-1"), None).await;
+    remember_invoice(&db, &record, Some("user-1"), None, None).await;
 
     let listed = recorded_invoices(&db, &record.seller, "devnet", 10).await;
     assert_eq!(listed.len(), 1);
@@ -82,7 +83,7 @@ async fn an_unpaid_reusable_invoice_is_watched_but_not_listed() {
         payment_pda: invoice.to_string(),
     }];
 
-    remember_invoice(&db, &record, Some("user-1"), Some("code-1")).await;
+    remember_invoice(&db, &record, Some("user-1"), Some("code-1"), None).await;
 
     assert!(
         recorded_invoices(&db, &record.seller, "devnet", 10)
@@ -134,7 +135,7 @@ async fn an_unpaid_reusable_invoice_is_watched_but_not_listed() {
         amount: 1_000,
         payment_pda: one_time.to_string(),
     }];
-    remember_invoice(&db, &plain, Some("user-1"), None).await;
+    remember_invoice(&db, &plain, Some("user-1"), None, None).await;
     assert_eq!(
         recorded_invoices(&db, &record.seller, "devnet", 10)
             .await

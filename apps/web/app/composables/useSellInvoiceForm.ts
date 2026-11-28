@@ -340,6 +340,8 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
         // invoice may invite the buyer to bring one of their own.
         discount_code: discountAllowed.value ? options.selectedDiscount.value?.code : undefined,
         allow_discounts: canInviteBuyerCodes.value && options.allowDiscounts.value,
+        // Made on a shop's page, the payment is listed on that shop's page too.
+        shop_id: options.shopId,
         cluster: options.cluster
       })
 

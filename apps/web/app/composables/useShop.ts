@@ -7,6 +7,7 @@
  * instead of typing.
  */
 
+import type { TransactionsResponse } from '~/composables/useAuth'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
 import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
 
@@ -184,6 +185,18 @@ export function useShopApi() {
     return answer.categories
   }
 
+  /**
+   * The payments this shop took, newest first, in the same shape as the
+   * profile's history. Only invoices that say which shop they were made on are
+   * here: a one-time code from before invoices kept their shop, and never
+   * saved to it, is in the profile history alone.
+   */
+  async function transactions(shopId: string): Promise<TransactionsResponse> {
+    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/transactions`, {
+      headers: authHeaders()
+    })
+  }
+
   return {
     list,
     get,
@@ -194,6 +207,7 @@ export function useShopApi() {
     deleteProduct,
     categories,
     addCategory,
-    deleteCategory
+    deleteCategory,
+    transactions
   }
 }

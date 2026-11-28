@@ -1302,6 +1302,13 @@
     "fallbackLabel": "Payment code",
     "open": "Open"
   },
+  "shopTransactions": {
+    "title": "Transactions",
+    "description": "Payments this shop has taken.",
+    "empty": "No payments here yet. Invoices made on this shop, payments to its reusable codes and codes saved to it appear here. One-time codes made before shops kept their payments, and never saved here, are only in your profile history.",
+    "received": "Received: {amounts}",
+    "loadError": "Could not load this shop's transactions."
+  },
   "invoiceSplit": {
     "netReceive": "You receive {net}",
     "detailsAria": "How the fee is worked out",

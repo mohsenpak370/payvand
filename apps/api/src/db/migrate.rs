@@ -39,6 +39,23 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
             .await?;
         eprintln!("[db] migrate: added invoice_meta.items");
     }
+    // The shop an invoice was made on, when it was made on one. Additive: an
+    // older invoice keeps NULL, and the shop feed still finds the ones a
+    // reusable code or a saved code ties to a shop (`shop_invoices`). A
+    // one-time invoice from before this that was never saved stays in the
+    // profile history only.
+    if !has_column(connection, "invoice_meta", "shop_id").await? {
+        connection
+            .execute("ALTER TABLE invoice_meta ADD COLUMN shop_id TEXT", ())
+            .await?;
+        eprintln!("[db] migrate: added invoice_meta.shop_id");
+    }
+    connection
+        .execute(
+            "CREATE INDEX IF NOT EXISTS invoice_meta_shop_id_idx ON invoice_meta(shop_id)",
+            (),
+        )
+        .await?;
     // A sponsored settle is recorded when the relayer signs it, and
     // `submitted_at` says it was also sent from here. Every row older than the
     // column was written after the cluster accepted it, so it was submitted.

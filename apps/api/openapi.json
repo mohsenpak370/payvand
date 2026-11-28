@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Payvand API",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`."
   },
   "servers": [
@@ -465,6 +465,7 @@
                   "items": { "type": "array", "items": { "type": "object" } },
                   "discount_code": { "type": "string" },
                   "allow_discounts": { "type": "boolean" },
+                  "shop_id": { "type": "string", "description": "The seller's own shop this invoice is made on; lists the payment on that shop's page. An id that is not the signed-in seller's is refused." },
                   "cluster": { "type": "string" },
                   "endpoint": { "type": "string" }
                 }
@@ -671,6 +672,16 @@
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "description"], "properties": { "name": { "type": "string" }, "description": { "type": "string" }, "currency": { "type": "string", "enum": ["sol", "usdc", "eurc"] } } } } } },
         "responses": { "200": { "description": "The shop as saved" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/api/shops/{id}/transactions": {
+      "get": {
+        "tags": ["shops"],
+        "summary": "The payments one of the seller's shops took",
+        "description": "Invoices made on this shop's page, paid lookups of its reusable codes and codes saved under it, newest first, in the same shape as `/api/me/transactions`. A one-time invoice from before invoices recorded their shop that was never saved belongs to no shop.",
+        "security": [{ "session": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "The shop's payments" }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
       }
     },
     "/api/shops/{id}/products": {

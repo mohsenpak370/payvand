@@ -55,61 +55,7 @@ pub async fn transactions(
         payments::AWAITING_REUSABLE_LIMIT,
     )
     .await;
-    // What only the cluster knows: whether each of those invoices has settled,
-    // and by whom. One batched read for the page, and a row that survives the
-    // cluster not answering at all.
-    let ids: Vec<String> = own
-        .iter()
-        .chain(awaiting.iter())
-        .map(|record| record.id.clone())
-        .collect();
-    let settled = if ids.is_empty() {
-        std::collections::HashMap::new()
-    } else {
-        payments::fetch_many(
-            payments::WatchRequest {
-                pdas: ids,
-                cluster: Some(cluster.clone()),
-                endpoint: Some(endpoint.clone()),
-            },
-            &state.db,
-        )
-        .await
-        .map(|records| {
-            records
-                .into_iter()
-                .map(|record| (record.id.clone(), record))
-                .collect::<std::collections::HashMap<_, _>>()
-        })
-        .unwrap_or_default()
-    };
-    let mut records: Vec<PaymentRecord> = own
-        .into_iter()
-        .map(|row| match settled.get(&row.id) {
-            // A settlement is the whole record: it names the payer and the time.
-            Some(chain) if chain.status == PaymentStatus::Settled => chain.clone(),
-            Some(chain) => PaymentRecord {
-                status: chain.status,
-                ..row
-            },
-            None => row,
-        })
-        .collect();
-    // Only a lookup that was paid belongs on the page: the rest stay watched and
-    // unlisted until they settle. A paid one is marked as such, so it stays
-    // history even if its settlement row was never written.
-    let paid: Vec<PaymentRecord> = awaiting
-        .into_iter()
-        .filter_map(|row| {
-            settled
-                .get(&row.id)
-                .filter(|chain| chain.status == PaymentStatus::Settled)
-                .cloned()
-        })
-        .collect();
-    let paid_ids: Vec<String> = paid.iter().map(|record| record.id.clone()).collect();
-    payments::mark_reusable_paid(&state.db, &paid_ids).await;
-    records.extend(paid);
+    let mut records = resolve_recorded(&state.db, own, awaiting, &cluster, &endpoint).await;
     // A payment from an allowance is signed by its session key, so its settle
     // names a payer that is not the wallet. Which key spends for which wallet is
     // on chain — the budget account holds both — so it is looked up once and
@@ -179,17 +125,7 @@ pub async fn transactions(
 
     // One row per invoice: an invoice this wallet both made and paid is one
     // payment, and the settled copy is the one worth showing.
-    let mut unique: Vec<PaymentRecord> = Vec::with_capacity(records.len());
-    for record in records {
-        match unique.iter().position(|known| known.id == record.id) {
-            Some(index) => {
-                if record.status == PaymentStatus::Settled {
-                    unique[index] = record;
-                }
-            }
-            None => unique.push(record),
-        }
-    }
+    let unique = one_per_invoice(records);
 
     let mut items = match_transactions(unique, &budgets, &wallet);
     // The count the card shows is everything the wallet has, which is not the
@@ -204,4 +140,90 @@ pub async fn transactions(
         cluster,
         items,
     }))
+}
+
+/// Our own invoice rows, with what only the cluster knows filled in: whether
+/// each one settled, and by whom. `own` is history whatever its status;
+/// `awaiting` is a reusable code's unpaid lookups, of which only the paid ones
+/// are returned — and marked, so they are history from then on.
+pub(super) async fn resolve_recorded(
+    db: &libsql::Database,
+    own: Vec<PaymentRecord>,
+    awaiting: Vec<PaymentRecord>,
+    cluster: &str,
+    endpoint: &str,
+) -> Vec<PaymentRecord> {
+    // What only the cluster knows: whether each of those invoices has settled,
+    // and by whom. One batched read for the page, and a row that survives the
+    // cluster not answering at all.
+    let ids: Vec<String> = own
+        .iter()
+        .chain(awaiting.iter())
+        .map(|record| record.id.clone())
+        .collect();
+    let settled = if ids.is_empty() {
+        std::collections::HashMap::new()
+    } else {
+        payments::fetch_many(
+            payments::WatchRequest {
+                pdas: ids,
+                cluster: Some(cluster.to_string()),
+                endpoint: Some(endpoint.to_string()),
+            },
+            db,
+        )
+        .await
+        .map(|records| {
+            records
+                .into_iter()
+                .map(|record| (record.id.clone(), record))
+                .collect::<std::collections::HashMap<_, _>>()
+        })
+        .unwrap_or_default()
+    };
+    let mut records: Vec<PaymentRecord> = own
+        .into_iter()
+        .map(|row| match settled.get(&row.id) {
+            // A settlement is the whole record: it names the payer and the time.
+            Some(chain) if chain.status == PaymentStatus::Settled => chain.clone(),
+            Some(chain) => PaymentRecord {
+                status: chain.status,
+                ..row
+            },
+            None => row,
+        })
+        .collect();
+    // Only a lookup that was paid belongs on the page: the rest stay watched and
+    // unlisted until they settle. A paid one is marked as such, so it stays
+    // history even if its settlement row was never written.
+    let paid: Vec<PaymentRecord> = awaiting
+        .into_iter()
+        .filter_map(|row| {
+            settled
+                .get(&row.id)
+                .filter(|chain| chain.status == PaymentStatus::Settled)
+                .cloned()
+        })
+        .collect();
+    let paid_ids: Vec<String> = paid.iter().map(|record| record.id.clone()).collect();
+    payments::mark_reusable_paid(db, &paid_ids).await;
+    records.extend(paid);
+    records
+}
+
+/// One row per invoice: the same invoice can arrive from our rows, the payer's
+/// settlements and the scan, and the settled copy is the one worth showing.
+pub(super) fn one_per_invoice(records: Vec<PaymentRecord>) -> Vec<PaymentRecord> {
+    let mut unique: Vec<PaymentRecord> = Vec::with_capacity(records.len());
+    for record in records {
+        match unique.iter().position(|known| known.id == record.id) {
+            Some(index) => {
+                if record.status == PaymentStatus::Settled {
+                    unique[index] = record;
+                }
+            }
+            None => unique.push(record),
+        }
+    }
+    unique
 }

@@ -1302,6 +1302,13 @@
     "fallbackLabel": "Código de pago",
     "open": "Abrir"
   },
+  "shopTransactions": {
+    "title": "Transacciones",
+    "description": "Los pagos que ha recibido esta tienda.",
+    "empty": "Todavía no hay pagos. Aquí aparecen las facturas creadas en esta tienda, los pagos a sus códigos reutilizables y los códigos guardados aquí. Los códigos de un solo uso creados antes de que las tiendas guardaran sus pagos, y nunca guardados aquí, solo están en el historial de tu perfil.",
+    "received": "Recibido: {amounts}",
+    "loadError": "No se pudieron cargar las transacciones de esta tienda."
+  },
   "invoiceSplit": {
     "netReceive": "Recibes {net}",
     "detailsAria": "Cómo se calcula la comisión",
