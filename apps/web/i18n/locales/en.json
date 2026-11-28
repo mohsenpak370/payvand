@@ -522,6 +522,8 @@
     "networkFee": "Solana network fee",
     "networkFeeCovered": "Included in the price",
     "sellerTokenAccountMissing": "This seller has not opened their token account yet, so this invoice cannot be paid until they do.",
+    "pausedAnonymous": "Payments from this connection are paused for {minutes} more minutes. Several payments started here in the last hour were signed and then failed on the Solana network, and each failure costs Payvand a network fee it cannot get back. Sign in or create a free account to pay now.",
+    "pausedAccount": "Payments from your account are paused for {minutes} more minutes. Several payments you started in the last hour were signed and then failed on the Solana network, and each failure costs Payvand a network fee it cannot get back. If it keeps happening, the pause gets longer.",
     "treasuryTokenAccountMissing": "The protocol cannot take its fee in this token yet: it has no account for it. Nothing has been sent — this code works once that account is opened.",
     "protocolFee": "Protocol fee",
     "referenceCode": "Reference code",

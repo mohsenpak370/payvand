@@ -13,6 +13,7 @@ import {
   preparedWire,
   quoteFor,
   reference,
+  relayerPaused,
   relayerUnavailable,
   seller,
   setupCheckout,
@@ -207,6 +208,30 @@ describe('when no relayer will pay', () => {
 
     expect(sponsorPrepare).not.toHaveBeenCalled()
     expect(checkout.signature.value).toBe('SIGNATURE')
+  })
+})
+
+/**
+ * A caller whose relayer-paid payments keep failing on chain is paused
+ * (`docs/payment-costs.md`, "Limits"). They are told why and get no payment at
+ * all: no relayer, and no self-paid fallback either, however much SOL they hold.
+ */
+describe('a paused caller', () => {
+  it.each([
+    ['anonymous', 'checkout.pausedAnonymous'],
+    ['account', 'checkout.pausedAccount']
+  ] as const)('is told why a %s caller is paused, and nothing is signed or sent', async (who, message) => {
+    getSponsor.mockImplementation(async () => relayerPaused(who))
+    walletLamports.value = 10_000_000_000
+    const checkout = checkoutFor(quoteFor(false))
+
+    await checkout.pay()
+
+    expect(checkout.failure.value).toBe(message)
+    expect(sponsorPrepare).not.toHaveBeenCalled()
+    expect(signTransactions).not.toHaveBeenCalled()
+    expect(execute).not.toHaveBeenCalled()
+    expect(checkout.signature.value).toBeNull()
   })
 })
 

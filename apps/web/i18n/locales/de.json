@@ -522,6 +522,8 @@
     "networkFee": "Solana-Netzwerkgebühr",
     "networkFeeCovered": "Im Preis enthalten",
     "sellerTokenAccountMissing": "Dieser Verkäufer hat sein Token-Konto noch nicht eröffnet; die Rechnung ist erst danach zahlbar.",
+    "pausedAnonymous": "Zahlungen über diese Verbindung sind noch {minutes} Minuten pausiert. Mehrere hier in der letzten Stunde gestartete Zahlungen wurden signiert und sind dann im Solana-Netzwerk fehlgeschlagen, und jeder Fehlschlag kostet Payvand eine Netzwerkgebühr, die es nicht zurückbekommt. Melde dich an oder erstelle ein kostenloses Konto, um jetzt zu bezahlen.",
+    "pausedAccount": "Zahlungen über dein Konto sind noch {minutes} Minuten pausiert. Mehrere Zahlungen, die du in der letzten Stunde gestartet hast, wurden signiert und sind dann im Solana-Netzwerk fehlgeschlagen, und jeder Fehlschlag kostet Payvand eine Netzwerkgebühr, die es nicht zurückbekommt. Passiert das öfter, wird die Pause länger.",
     "treasuryTokenAccountMissing": "Das Protokoll kann seine Gebühr in diesem Token noch nicht annehmen: Es hat kein Konto dafür. Es wurde nichts gesendet — dieser Code funktioniert, sobald das Konto eröffnet ist.",
     "protocolFee": "Protokollgebühr",
     "referenceCode": "Referenzcode",

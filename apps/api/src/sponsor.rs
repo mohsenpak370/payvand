@@ -36,6 +36,7 @@
 //! - `relayer`: the keypair and program id from the environment
 //! - `model`: the request and response bodies
 
+mod blocks;
 mod diagnostics;
 mod handler;
 mod message;

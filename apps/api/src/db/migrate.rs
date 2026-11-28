@@ -71,6 +71,17 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
             .await?;
         eprintln!("[db] migrate: added settled_payments.fee");
     }
+    // Who started a signed settle when they were not signed in: a hash of the
+    // caller's address, which is what an anonymous pause is keyed by.
+    if !has_column(connection, "sponsored_settlements", "caller").await? {
+        connection
+            .execute(
+                "ALTER TABLE sponsored_settlements ADD COLUMN caller TEXT",
+                (),
+            )
+            .await?;
+        eprintln!("[db] migrate: added sponsored_settlements.caller");
+    }
     eprintln!("[db] migrate done");
     Ok(())
 }

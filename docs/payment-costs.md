@@ -95,8 +95,8 @@ token. A seller is never charged SOL, and needs none to be paid in a token.
 
 ### Self-paid fallback (no relayer available)
 
-When the relayer cannot pay (no `SPONSOR_KEYPAIR`, or a limit reached for this
-wallet or the deployment), the
+When the relayer cannot pay (no `SPONSOR_KEYPAIR`, or a deployment-wide limit
+reached), the
 wallet is its own sponsor and the only signer. The program refunds it the two
 rents and `network × 1` in the same instruction, and the seller is charged one
 signature's network fee instead of two. The buyer still ends at exactly
@@ -193,24 +193,49 @@ and records `landed`, `failed` or `expired` (`resolve_outcomes`). A row that old
 with no answer yet counts as failed until it is resolved, so a cluster outage
 cannot hide losses.
 
-**The limits**, each over a rolling 24 hours:
+**Pausing whoever causes the losses** (`sponsor/blocks.rs`). A failure is
+charged to whoever started the settle: their account if they were signed in,
+otherwise their address (stored only as a hash). Only resolved failures count.
+A settle whose outcome is not known yet never pauses anyone.
 
-| Setting | Default | Scope | When it is reached |
+| Caller | Pause starts at | Pause lasts | Lifted by |
 | --- | --- | --- | --- |
-| `SPONSOR_DAILY_LOSSES_PER_WALLET` | 3 | one wallet | the relayer stops paying **for that wallet only**; it can still pay its own way, and everyone else is unaffected |
-| `SPONSOR_IN_FLIGHT_PER_WALLET` | 3 | one wallet | that wallet waits until its earlier prepared payments land or expire, so one wallet cannot hold many signed transactions to fail at once |
-| `SPONSOR_IN_FLIGHT_TOTAL` | 500 | deployment | new payments wait a minute; 500 settles signed within 3 minutes is far above normal volume |
-| `SPONSOR_DAILY_LOSS_LAMPORTS` | 50 000 000 (0.05 SOL, 5 000 failures) | deployment | **the emergency stop**: the relayer pays for nobody until the day rolls over, and it is logged as an error |
+| Not signed in (keyed by address) | 3 failures within an hour | 1 hour | signing in or creating an account, because from then on the account's own limit applies |
+| Signed in (keyed by account) | 5 failures within an hour | 30 min the first time, then doubling with every further pause within 30 days (1 h, 2 h, … up to 24 h) | time; after 30 days without a pause the account starts over at 30 min |
 
-The emergency stop is the one limit that affects good payments, and it has to
-exist: an attacker using many fresh wallets gets past every per-wallet limit,
-and without a deployment-wide bound the relayer's loss would have no ceiling.
-It is set in lamports and far above what normal use produces, so only a
-sustained attack reaches it, and each failure that attack causes also costs the
-attacker a fee. When it trips, buyers with SOL still pay their own way through
-the fallback, which the program refunds the same way. Alert on its log line
-(`the relayer's daily loss limit is reached`) and raise it, or investigate,
-when it fires.
+Failures that already caused a pause are not counted toward the next one. A
+paused caller gets no payment at all, neither the relayer's nor the self-paid
+fallback. `GET /api/sponsor` reports `paused` (`anonymous` or `account`) and
+`paused_until`, so the checkout explains why, disables the wallet button, and
+offers Sign in / Sign up to a caller who is not signed in. `prepare` refuses
+with the same explanation in English, and a Solana Pay wallet receives it as an
+error.
+
+**A shared network is the trade-off.** Buyers in one shop, café or mobile
+carrier often share an address, so an anonymous pause on that address pauses
+all of them for the hour. It takes three failures after a passed dry run within
+an hour, which ordinary use almost never produces, and every buyer it catches
+can lift it by signing in. Raise `ANONYMOUS_FAILURES` if it ever catches real
+customers.
+
+**Deployment-wide limits**, which bound what is still in flight and stop the
+relayer only in an emergency:
+
+| Setting | Default | When it is reached |
+| --- | --- | --- |
+| `SPONSOR_IN_FLIGHT_PER_WALLET` | 3 | that wallet waits until its earlier prepared payments land or expire, so one wallet cannot hold many signed transactions to fail at once |
+| `SPONSOR_IN_FLIGHT_TOTAL` | 500 | new payments wait a minute; 500 settles signed within 3 minutes is far above normal volume |
+| `SPONSOR_DAILY_LOSS_LAMPORTS` | 50 000 000 (0.05 SOL, 5 000 failures in 24 h) | **the emergency stop**: the relayer pays for nobody until the day rolls over, and it is logged as an error |
+
+The emergency stop is the one limit that affects good payments. It is kept
+because addresses and accounts are cheap to make in bulk: an attacker spread
+over thousands of them gets past every per-caller pause, and without a
+deployment-wide bound the relayer's loss would have no ceiling. It is set in
+lamports, far above what the per-caller pauses let through in normal use, so
+only a large, sustained attack reaches it. When it trips, buyers with SOL still
+pay their own way through the fallback, which the program refunds the same
+way. Alert on its log line (`the relayer's daily loss limit is reached`), and
+raise it or investigate when it fires.
 
 `POST /api/sponsor/prepare` and `/settle` are also throttled per caller address
 (`throttle.rs`), and `settle` per wallet (6 a minute).
@@ -224,6 +249,7 @@ when it fires.
 | 3 | The relayer signs exactly `[compute-unit limit, settle]`, never a priority price | `expected_message` / `legacy_message` (`sponsor/message.rs`) | `the_relayer_signs_a_limit_and_never_a_priority_price` |
 | 4 | The relayer sends only the transaction it prepared, fully and validly signed | `check_prepared` | `sponsor::handler::tests` |
 | 5 | Every relayer signature is recorded before it leaves the API, and no limit ever counts a settle that landed or expired: only failures | `sign_and_record`, `store.rs` (`losses`) | `only_failed_settles_are_losses`; `in_flight_is_only_what_may_still_land` |
+| 5b | A failure pauses only the caller who caused it: an address after 3 in an hour (for 1 h, lifted by signing in), an account after 5 (30 min, doubling); a paused caller is offered no payment and told why | `blocks.rs`, `check_limits`, `relayerAddress` | `three_failures_pause_an_address_that_is_not_signed_in`; `an_accounts_pause_starts_at_five_and_grows`; `a paused caller` in `usePaymentCheckout.test.ts` |
 | 5a | The relayer signs nothing that fails its dry run | `dry_run` (`sponsor/handler.rs`) | needs a cluster: covered by the devnet run, not a unit test |
 | 6 | The self-paid fallback names a compute-unit limit, so the buyer's net stays `− amount` | `settleThroughRelayer`, `self_paid_solana_pay_settle` | `lets a funded wallet pay its own way behind a compute-unit limit`; `the_self_paid_solana_pay_settle_is_the_programs_settle` |
 | 7 | The sponsor is refunded both rents and `network × signatures` in the same instruction, and the refund goes to the sponsor, never to the payer | `settle_split`, `token_split` | `apps/contracts/programs/payvand/tests/settle.rs` |

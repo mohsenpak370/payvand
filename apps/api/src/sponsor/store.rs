@@ -57,33 +57,53 @@ impl Outcome {
 /// the relayer's, which is the transaction's id once it lands.
 pub(super) async fn record_signed(
     state: &AppState,
-    user_id: Option<&str>,
+    signer: &SignedBy<'_>,
     wallet: &str,
     cluster: &str,
     amount: u64,
     signature: &str,
 ) -> ApiResult<()> {
     let connection = state.db.connect().map_err(auth::internal)?;
+    let text = |value: Option<&str>| match value {
+        Some(value) => libsql::Value::Text(value.to_owned()),
+        None => libsql::Value::Null,
+    };
     connection
         .execute(
             "INSERT OR IGNORE INTO sponsored_settlements \
-             (id, wallet, user_id, cluster, amount, created_at, submitted_at, outcome) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, NULL)",
+             (id, wallet, user_id, cluster, amount, created_at, submitted_at, outcome, caller) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, NULL, ?7)",
             (
                 signature.to_string(),
                 wallet.to_string(),
-                match user_id {
-                    Some(id) => libsql::Value::Text(id.to_owned()),
-                    None => libsql::Value::Null,
-                },
+                text(signer.user_id),
                 cluster.to_string(),
                 amount as i64,
                 auth::unix_now(),
+                text(signer.caller),
             ),
         )
         .await
         .map_err(auth::internal)?;
     Ok(())
+}
+
+/// Who asked the relayer to sign: the account when the caller is signed in,
+/// and the caller's hashed address (`blocks::caller_key`). A failure is
+/// charged to the account, or to the address when there is none.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct SignedBy<'a> {
+    pub(super) user_id: Option<&'a str>,
+    pub(super) caller: Option<&'a str>,
+}
+
+/// A signed settle waiting for its outcome, and who started it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Pending {
+    pub(super) signature: String,
+    pub(super) cluster: String,
+    pub(super) user_id: Option<String>,
+    pub(super) caller: Option<String>,
 }
 
 /// Whether the relayer signed this settle here — the only settles
@@ -115,13 +135,13 @@ pub(super) async fn mark_submitted(state: &AppState, signature: &str) -> ApiResu
 }
 
 /// Signed settles that can no longer land and have no outcome yet, oldest
-/// first, as `(signature, cluster)`.
-pub(super) async fn unresolved(state: &AppState, limit: usize) -> ApiResult<Vec<(String, String)>> {
+/// first.
+pub(super) async fn unresolved(state: &AppState, limit: usize) -> ApiResult<Vec<Pending>> {
     let connection = state.db.connect().map_err(auth::internal)?;
     let mut rows = connection
         .query(
             &format!(
-                "SELECT id, cluster FROM sponsored_settlements \
+                "SELECT id, cluster, user_id, caller FROM sponsored_settlements \
                  WHERE outcome IS NULL AND created_at <= ?1 AND created_at > ?2 \
                  ORDER BY created_at LIMIT {limit}"
             ),
@@ -134,10 +154,12 @@ pub(super) async fn unresolved(state: &AppState, limit: usize) -> ApiResult<Vec<
         .map_err(auth::internal)?;
     let mut found = Vec::new();
     while let Some(row) = rows.next().await.map_err(auth::internal)? {
-        found.push((
-            row.get::<String>(0).map_err(auth::internal)?,
-            row.get::<String>(1).map_err(auth::internal)?,
-        ));
+        found.push(Pending {
+            signature: row.get::<String>(0).map_err(auth::internal)?,
+            cluster: row.get::<String>(1).map_err(auth::internal)?,
+            user_id: row.get::<Option<String>>(2).map_err(auth::internal)?,
+            caller: row.get::<Option<String>>(3).map_err(auth::internal)?,
+        });
     }
     Ok(found)
 }

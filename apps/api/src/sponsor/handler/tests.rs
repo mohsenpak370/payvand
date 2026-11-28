@@ -105,6 +105,7 @@ fn the_self_paid_solana_pay_settle_is_the_programs_settle() {
         memo: "Coffee",
         cluster: "devnet",
         blockhash: Hash::new_from_array([7; 32]),
+        caller: "203.0.113.1",
     })
     .expect("serializes");
     let transaction: VersionedTransaction = bincode::deserialize(&wire).expect("decodes");

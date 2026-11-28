@@ -66,6 +66,7 @@ fn icon_url(headers: &HeaderMap) -> Option<String> {
 /// which is what creates the invoice account on chain.
 pub async fn transaction(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Path(token): Path<String>,
     Query(query): Query<AccountQuery>,
     Json(request): Json<AccountRequest>,
@@ -100,6 +101,7 @@ pub async fn transaction(
     // charges the seller in the same transaction (`docs/payment-costs.md`).
     // Only when no relayer will pay does the wallet get a settle it pays for
     // itself — refunded the same way, so the buyer still spends the price.
+    let caller = crate::rate_limit::caller(&headers);
     let settle = crate::sponsor::SolanaPaySettle {
         buyer: payer,
         seller: invoice.seller()?,
@@ -108,8 +110,9 @@ pub async fn transaction(
         memo: &invoice.memo,
         cluster: &invoice.cluster,
         blockhash,
+        caller: &caller,
     };
-    let wire = match crate::sponsor::solana_pay_settle(&state, &settle).await {
+    let wire = match crate::sponsor::solana_pay_settle(&state, &settle).await? {
         Some(wire) => wire,
         None => crate::sponsor::self_paid_solana_pay_settle(&settle)?,
     };

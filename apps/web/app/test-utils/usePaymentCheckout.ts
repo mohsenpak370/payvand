@@ -38,14 +38,22 @@ export const relayerAvailable = () => ({
   available: true,
   address: sponsor as string | null,
   needs_lamports: 3_949_360,
-  per_wallet_daily: 10
+  paused: null as 'anonymous' | 'account' | null,
+  paused_until: null as number | null
 })
-/** No relayer will pay: none configured, or a daily cap reached. */
+/** This caller is paused: several of their relayer-paid payments failed. */
+export const relayerPaused = (who: 'anonymous' | 'account') => ({
+  ...relayerUnavailable(),
+  paused: who as 'anonymous' | 'account' | null,
+  paused_until: Math.floor(Date.now() / 1000) + 3600 as number | null
+})
+/** No relayer will pay: none configured, or a limit reached. */
 export const relayerUnavailable = () => ({
   available: false,
   address: null as string | null,
   needs_lamports: 3_949_360,
-  per_wallet_daily: 10
+  paused: null as 'anonymous' | 'account' | null,
+  paused_until: null as number | null
 })
 export const getSponsor = vi.fn(async () => relayerAvailable())
 /** The relayer-signed settle `POST /api/sponsor/prepare` returns. */

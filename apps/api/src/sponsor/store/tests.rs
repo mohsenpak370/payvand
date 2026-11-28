@@ -26,9 +26,16 @@ async fn age(state: &AppState, signature: &str, secs: i64) {
 }
 
 async fn signed(state: &AppState, wallet: &str, signature: &str) {
-    record_signed(state, None, wallet, "devnet", 1_000_000, signature)
-        .await
-        .expect("record");
+    record_signed(
+        state,
+        &SignedBy::default(),
+        wallet,
+        "devnet",
+        1_000_000,
+        signature,
+    )
+    .await
+    .expect("record");
 }
 
 /// The rule the limits rest on: a payment that worked is never counted. A
@@ -61,10 +68,10 @@ async fn only_failed_settles_are_losses() {
         losses(&state, Some("someone-else")).await.expect("count"),
         0
     );
-    assert_eq!(
-        unresolved(&state, 10).await.expect("list"),
-        vec![("unknown".to_string(), "devnet".to_string())]
-    );
+    let pending = unresolved(&state, 10).await.expect("list");
+    assert_eq!(pending.len(), 1);
+    assert_eq!(pending[0].signature, "unknown");
+    assert_eq!(pending[0].cluster, "devnet");
     set_outcome(&state, "unknown", Outcome::Landed)
         .await
         .expect("set");

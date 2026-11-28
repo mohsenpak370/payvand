@@ -56,7 +56,12 @@ pub struct InfoResponse {
     /// Lamports the relayer fronts for one settle — both record rents and the
     /// two signatures — all of which the same transaction refunds to it.
     pub needs_lamports: u64,
-    pub per_wallet_daily: u32,
+    /// Set when this caller is paused from relayer-paid payments because
+    /// several of theirs failed on chain: `anonymous` (not signed in; signing in
+    /// lifts it) or `account`. The page explains it and offers no payment.
+    pub paused: Option<super::blocks::Who>,
+    /// When the pause ends, in unix seconds.
+    pub paused_until: Option<i64>,
 }
 
 /// `?wallet=` — the address the daily cap is counted against. A signed-in

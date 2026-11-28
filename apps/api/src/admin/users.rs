@@ -183,6 +183,7 @@ pub async fn delete_user(
         "DELETE FROM push_nudges WHERE user_id = ?1",
         "DELETE FROM faucet_claims WHERE user_id = ?1",
         "DELETE FROM sponsored_settlements WHERE user_id = ?1",
+        "DELETE FROM sponsor_blocks WHERE key = 'user:' || ?1",
         "DELETE FROM products WHERE user_id = ?1",
         "DELETE FROM shops WHERE user_id = ?1",
     ] {

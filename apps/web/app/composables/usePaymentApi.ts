@@ -92,7 +92,14 @@ export interface SponsorInfo {
   address: string | null
   /** Lamports the relayer fronts for one settle, all refunded by that settle. */
   needs_lamports: number
-  per_wallet_daily: number
+  /**
+   * Set when this caller is paused because several of their relayer-paid
+   * payments failed on chain: `anonymous` (not signed in; signing in lifts it)
+   * or `account`. The page explains it and offers no payment until
+   * `paused_until` (unix seconds). See `docs/payment-costs.md`, "Limits".
+   */
+  paused?: 'anonymous' | 'account' | null
+  paused_until?: number | null
 }
 
 /** The invoice a sponsored settle pays; the relayer builds the settle from it. */

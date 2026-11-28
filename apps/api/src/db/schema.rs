@@ -141,7 +141,13 @@ pub(super) const SCHEMA: &[&str] = &[
     // scanned a printed code has no account here, and the limit has to hold for
     // them too. `user_id` is what we happen to know about them, never a
     // requirement.
-    "CREATE TABLE IF NOT EXISTS sponsored_settlements (\n        id           TEXT PRIMARY KEY,\n        wallet       TEXT NOT NULL,\n        user_id      TEXT,\n        cluster      TEXT NOT NULL,\n        amount       INTEGER NOT NULL,\n        created_at   INTEGER NOT NULL,\n        submitted_at INTEGER,\n        outcome      TEXT\n    )",
+    "CREATE TABLE IF NOT EXISTS sponsored_settlements (\n        id           TEXT PRIMARY KEY,\n        wallet       TEXT NOT NULL,\n        user_id      TEXT,\n        cluster      TEXT NOT NULL,\n        amount       INTEGER NOT NULL,\n        created_at   INTEGER NOT NULL,\n        submitted_at INTEGER,\n        outcome      TEXT,\n        caller       TEXT\n    )",
+    // Who is paused from relayer-paid payments, and until when. `key` is
+    // `user:<id>` for an account or `ip:<hash>` for a caller who is not signed
+    // in (the address is hashed, never stored). `strikes` counts an account's
+    // blocks, so a repeat offender's pause grows; it resets after 30 days
+    // without one. See `sponsor/blocks.rs` and `docs/payment-costs.md`.
+    "CREATE TABLE IF NOT EXISTS sponsor_blocks (\n        key            TEXT PRIMARY KEY,\n        blocked_until  INTEGER NOT NULL,\n        strikes        INTEGER NOT NULL DEFAULT 0,\n        last_strike_at INTEGER NOT NULL DEFAULT 0\n    )",
     // A browser's push subscription: one row per device, keyed by the endpoint
     // the push service gave it. `locale` is the copy the reminder is written
     // in, because a notification arrives outside the app where no i18n runs.
