@@ -71,6 +71,17 @@ function failureMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : appT('errors.notSent')
 }
 
+/**
+ * Why this caller cannot pay right now, in their language: their payments are
+ * paused because several relayer-paid ones failed on chain. A caller who is not
+ * signed in is told signing in lifts it.
+ */
+export function pausedMessage(who: 'anonymous' | 'account', until?: number | null): string {
+  const minutes = Math.max(1, Math.ceil(((until ?? 0) * 1000 - Date.now()) / 60_000))
+  if (who === 'anonymous') return appT('checkout.pausedAnonymous', { minutes })
+  return appT('checkout.pausedAccount', { minutes })
+}
+
 /** The two ways of paying: the held allowance press and the wallet's approval. */
 export function useCheckoutPayment(deps: {
   api: ReturnType<typeof usePaymentApi>
@@ -105,17 +116,23 @@ export function useCheckoutPayment(deps: {
   /**
    * The relayer to hand this settlement to, or null when the wallet has to pay
    * for it itself. The endpoint answers with its key and whether it will take
-   * this payment — and this wallet's own daily allowance, so the answer is the
-   * same for a buyer who never signed in. A request that fails is not a failed
-   * payment, so it answers null and leaves the wallet's own path in place.
+   * this payment for this wallet, so the answer is the same for a buyer who
+   * never signed in. A request that fails is not a failed payment, so it
+   * answers null and leaves the wallet's own path in place.
+   *
+   * A caller who is paused — several of their relayer-paid payments failed on
+   * chain — is refused here with the reason, and gets no payment at all: not
+   * the relayer's, and not the self-paid fallback either.
    */
   async function relayerAddress(wallet?: string): Promise<Address | null> {
+    let info: Awaited<ReturnType<typeof api.getSponsor>>
     try {
-      const info = await api.getSponsor(wallet)
-      return info.available && info.address ? address(info.address) : null
+      info = await api.getSponsor(wallet)
     } catch {
       return null
     }
+    if (info.paused) throw new Error(pausedMessage(info.paused, info.paused_until))
+    return info.available && info.address ? address(info.address) : null
   }
 
   /**

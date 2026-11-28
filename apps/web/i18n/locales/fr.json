@@ -522,6 +522,8 @@
     "networkFee": "Frais de réseau Solana",
     "networkFeeCovered": "Comprise dans le prix",
     "sellerTokenAccountMissing": "Ce vendeur n'a pas encore ouvert son compte de jetons ; la facture ne pourra pas être payée avant.",
+    "pausedAnonymous": "Les paiements depuis cette connexion sont suspendus encore {minutes} minutes. Plusieurs paiements lancés ici au cours de la dernière heure ont été signés puis ont échoué sur le réseau Solana, et chaque échec coûte à Payvand des frais de réseau qu’il ne récupère pas. Connectez-vous ou créez un compte gratuit pour payer maintenant.",
+    "pausedAccount": "Les paiements de votre compte sont suspendus encore {minutes} minutes. Plusieurs paiements que vous avez lancés au cours de la dernière heure ont été signés puis ont échoué sur le réseau Solana, et chaque échec coûte à Payvand des frais de réseau qu’il ne récupère pas. Si cela se répète, la pause s’allonge.",
     "treasuryTokenAccountMissing": "Le protocole ne peut pas encore percevoir ses frais dans ce jeton : il n'en a pas le compte. Rien n'a été envoyé — ce code fonctionnera dès que ce compte sera ouvert.",
     "protocolFee": "Frais du protocole",
     "referenceCode": "Code de référence",

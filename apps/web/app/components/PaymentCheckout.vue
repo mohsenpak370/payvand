@@ -42,6 +42,7 @@ const emit = defineEmits<{ settled: [] }>()
 const { t } = useI18n()
 const api = usePaymentApi()
 const { user, ensureSession } = useAuth()
+const route = useRoute()
 const { wallets, selectedWallet, selectWallet } = useSolanaWallets()
 const { connect, connecting, canConnect, connected, publicKey } = useSolanaWallet()
 
@@ -101,23 +102,39 @@ const qrOpen = ref(false)
 // an unknown or missing value is the plain card.
 const cardClass = computed(() => cardDesignClass(payload.value?.design))
 
-// Whether Payvand will pay this settlement's network fee. The relayer covers
-// the fee on token payments, so the sheet says so instead of quoting a SOL
-// cost the buyer will never be charged; a payment with no relayer is the
+// Whether Payvand will pay this settlement's network fee. The relayer pays it on
+// every wallet payment, SOL or token, so the sheet says so instead of quoting a
+// SOL cost the buyer will never be charged; a payment with no relayer is the
 // buyer's own to pay, and keeps the figure.
+//
+// The same answer says when this caller is paused: several of their
+// relayer-paid payments failed on chain after they were signed. The sheet then
+// explains why, the wallet button stays off, and a caller who is not signed in
+// is offered the account that lifts it (`docs/payment-costs.md`, "Limits").
 const networkFeeCovered = ref(false)
-watch([payload, selected], async ([current, option]) => {
+const sponsorPause = ref<{ who: 'anonymous' | 'account', until: number } | null>(null)
+watch([payload, selected, publicKey], async ([current]) => {
   networkFeeCovered.value = false
-  if (!current || option?.currency === 'sol') return
+  sponsorPause.value = null
+  if (!current) return
   try {
-    // The wallet, when there is one, names whose allowance this is; a buyer who
+    // The wallet, when there is one, names whose payment this is; a buyer who
     // has not connected yet still gets the deployment's own answer.
     const info = await api.getSponsor(publicKey.value ?? undefined)
     networkFeeCovered.value = info.available
+    if (info.paused && info.paused_until) {
+      sponsorPause.value = { who: info.paused, until: info.paused_until }
+    }
   } catch {
     networkFeeCovered.value = false
   }
 }, { immediate: true })
+const pauseMessage = computed(() =>
+  sponsorPause.value ? pausedMessage(sponsorPause.value.who, sponsorPause.value.until) : ''
+)
+// Signing in brings the buyer back to this same invoice.
+const signInPath = computed(() => `/signin?next=${encodeURIComponent(route.fullPath)}`)
+const signUpPath = computed(() => `/signup?next=${encodeURIComponent(route.fullPath)}`)
 
 // The result of this visit's payment, announced over the sheet: a settled
 // invoice or a refusal, with the code the buyer can read back to the seller.
@@ -726,12 +743,38 @@ if (!props.embedded) {
                   :label="$t('checkout.pay', { amount: payableLabel })"
                   icon="i-lucide-wallet"
                   :loading="busy"
-                  :disabled="!canPayWithWallet"
+                  :disabled="!canPayWithWallet || Boolean(sponsorPause)"
                   block
                   @click="pay()"
                 />
+                <div
+                  v-if="sponsorPause"
+                  class="mt-2 flex flex-col gap-2"
+                >
+                  <p class="text-xs text-warning">
+                    {{ pauseMessage }}
+                  </p>
+                  <div
+                    v-if="sponsorPause.who === 'anonymous'"
+                    class="flex flex-wrap gap-2"
+                  >
+                    <UButton
+                      :to="signInPath"
+                      :label="$t('app.auth.signIn')"
+                      icon="i-lucide-log-in"
+                      size="sm"
+                    />
+                    <UButton
+                      :to="signUpPath"
+                      :label="$t('app.auth.signUp')"
+                      color="neutral"
+                      variant="soft"
+                      size="sm"
+                    />
+                  </div>
+                </div>
                 <p
-                  v-if="blockedReason"
+                  v-else-if="blockedReason"
                   class="mt-2 text-xs text-warning"
                 >
                   {{ blockedReason }}
@@ -792,14 +835,40 @@ if (!props.embedded) {
                 <UButton
                   :label="$t('checkout.payWith', { wallet: selectedWallet?.name || $t('checkout.yourWallet') })"
                   :loading="busy"
-                  :disabled="!canPayWithWallet"
+                  :disabled="!canPayWithWallet || Boolean(sponsorPause)"
                   color="neutral"
                   variant="soft"
                   block
                   @click="pay()"
                 />
+                <div
+                  v-if="sponsorPause"
+                  class="mt-2 flex flex-col gap-2"
+                >
+                  <p class="text-xs text-warning">
+                    {{ pauseMessage }}
+                  </p>
+                  <div
+                    v-if="sponsorPause.who === 'anonymous'"
+                    class="flex flex-wrap gap-2"
+                  >
+                    <UButton
+                      :to="signInPath"
+                      :label="$t('app.auth.signIn')"
+                      icon="i-lucide-log-in"
+                      size="sm"
+                    />
+                    <UButton
+                      :to="signUpPath"
+                      :label="$t('app.auth.signUp')"
+                      color="neutral"
+                      variant="soft"
+                      size="sm"
+                    />
+                  </div>
+                </div>
                 <p
-                  v-if="blockedReason"
+                  v-else-if="blockedReason"
                   class="text-xs text-warning"
                 >
                   {{ blockedReason }}

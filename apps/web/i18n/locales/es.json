@@ -522,6 +522,8 @@
     "networkFee": "Comisión de red de Solana",
     "networkFeeCovered": "Incluida en el precio",
     "sellerTokenAccountMissing": "Este vendedor aún no ha abierto su cuenta de token, así que esta factura no se puede pagar hasta que lo haga.",
+    "pausedAnonymous": "Los pagos desde esta conexión están en pausa {minutes} minutos más. Varios pagos iniciados aquí en la última hora se firmaron y luego fallaron en la red de Solana, y cada fallo le cuesta a Payvand una comisión de red que no puede recuperar. Inicia sesión o crea una cuenta gratuita para pagar ahora.",
+    "pausedAccount": "Los pagos de tu cuenta están en pausa {minutes} minutos más. Varios pagos que iniciaste en la última hora se firmaron y luego fallaron en la red de Solana, y cada fallo le cuesta a Payvand una comisión de red que no puede recuperar. Si sigue ocurriendo, la pausa será más larga.",
     "treasuryTokenAccountMissing": "El protocolo aún no puede cobrar su comisión en este token: no tiene una cuenta para él. No se ha enviado nada — este código funcionará cuando esa cuenta se abra.",
     "protocolFee": "Comisión del protocolo",
     "referenceCode": "Código de referencia",

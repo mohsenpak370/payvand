@@ -22,6 +22,7 @@ use crate::auth;
 use crate::payments::{bad, resolve_endpoint, ApiError, ApiResult};
 use crate::AppState;
 
+use super::blocks::{after_failure, caller_key, current_pause, explanation, Pause};
 use super::diagnostics::{first_difference, logged, mint_label, shape};
 use super::message::{expected_message, legacy_message, message_bytes};
 use super::model::{
@@ -29,27 +30,78 @@ use super::model::{
 };
 use super::params::Params;
 use super::relayer::{cap_from_env, sponsor_keypair, unavailable, SPONSORED_LAMPORTS};
-use super::store::{mark_submitted, recent_count, record_signed, was_signed};
+use super::store::{
+    in_flight, losses, mark_submitted, record_signed, set_outcome, unresolved, was_signed, Outcome,
+    Pending, SignedBy, LOSS_PER_FAILURE,
+};
 
-fn per_wallet_cap() -> u32 {
-    cap_from_env("SPONSOR_DAILY_PER_WALLET", 10)
+/// The relayer's deployment-wide limits. None of them counts a payment that
+/// worked: a settle that lands refunds the relayer in the same transaction, so
+/// it costs nothing. Losses are answered per caller (`blocks.rs`); these bound
+/// what is still in flight, and stop the relayer altogether only in an
+/// emergency. See `docs/payment-costs.md`, "Limits".
+struct Limits {
+    /// Settles one wallet may have in flight (signed, not yet resolvable).
+    in_flight_per_wallet: i64,
+    /// Settles the whole deployment may have in flight.
+    in_flight_total: i64,
+    /// The emergency stop: lamports the relayer may lose in a rolling day
+    /// across every caller before it pays for nobody. The per-caller pauses
+    /// answer an ordinary abuser long before this; only many callers at once
+    /// reach it, and it is logged as an error when it trips.
+    daily_loss_lamports: i64,
 }
 
-fn total_cap() -> u32 {
-    cap_from_env("SPONSOR_DAILY_TOTAL", 200)
+fn limits() -> Limits {
+    Limits {
+        in_flight_per_wallet: i64::from(cap_from_env("SPONSOR_IN_FLIGHT_PER_WALLET", 3)),
+        in_flight_total: i64::from(cap_from_env("SPONSOR_IN_FLIGHT_TOTAL", 500)),
+        daily_loss_lamports: i64::from(cap_from_env("SPONSOR_DAILY_LOSS_LAMPORTS", 50_000_000)),
+    }
 }
 
-/// What the client needs before it builds anything: whether a sponsor exists,
-/// which address it pays from, and whether this wallet still has its daily
-/// allowance. Readable without a session, because the buyer may not have one;
-/// with no wallet named at all it answers for the deployment.
+/// Who is asking, as the limits see them: the account when signed in, and the
+/// hashed address either way.
+struct Caller {
+    user_id: Option<String>,
+    key: String,
+}
+
+impl Caller {
+    async fn of(state: &AppState, headers: &HeaderMap) -> (Self, Option<auth::User>) {
+        let user = auth::optional_user(&state.db, headers).await;
+        (
+            Caller {
+                user_id: user.as_ref().map(|user| user.id.clone()),
+                key: caller_key(&crate::rate_limit::caller(headers)),
+            },
+            user,
+        )
+    }
+
+    fn signer(&self) -> SignedBy<'_> {
+        SignedBy {
+            user_id: self.user_id.as_deref(),
+            caller: Some(&self.key),
+        }
+    }
+
+    async fn pause(&self, state: &AppState) -> ApiResult<Option<Pause>> {
+        current_pause(state, self.user_id.as_deref(), &self.key).await
+    }
+}
+
+/// What the client needs before it builds anything: whether the relayer will pay
+/// for this wallet, which address it pays from, and — when this caller is paused
+/// — why and until when, so the page can say so. Readable without a session,
+/// because the buyer may not have one; with no wallet named at all it answers
+/// for the deployment.
 pub async fn info(
     State(state): State<AppState>,
     headers: HeaderMap,
     Query(query): Query<InfoQuery>,
 ) -> ApiResult<Json<InfoResponse>> {
-    let user = auth::optional_user(&state.db, &headers).await;
-    let per_wallet = per_wallet_cap();
+    let (caller, user) = Caller::of(&state, &headers).await;
     let sponsor = sponsor_keypair();
     let wallet = query
         .wallet
@@ -58,31 +110,157 @@ pub async fn info(
         .filter(|wallet| !wallet.is_empty())
         .map(str::to_owned)
         .or_else(|| user.and_then(|user| user.wallet));
-    let mut available = sponsor.is_some() && recent_count(&state, None).await? < total_cap() as i64;
-    if available {
-        if let Some(wallet) = wallet.as_deref() {
-            available = recent_count(&state, Some(wallet)).await? < per_wallet as i64;
-        }
-    }
+    let pause = caller.pause(&state).await?;
+    let available = sponsor.is_some()
+        && pause.is_none()
+        && check_limits(&state, wallet.as_deref()).await.is_ok();
     Ok(Json(InfoResponse {
         available,
         address: sponsor.as_ref().map(|key| key.pubkey().to_string()),
         needs_lamports: SPONSORED_LAMPORTS,
-        per_wallet_daily: per_wallet,
+        paused: pause.map(|pause| pause.who),
+        paused_until: pause.map(|pause| pause.until),
     }))
 }
 
-/// Both daily caps, checked before the relayer signs anything: once it has, the
-/// transaction can reach the cluster without us.
-async fn ensure_within_caps(state: &AppState, wallet: &str) -> ApiResult<()> {
-    let per_wallet = per_wallet_cap();
-    if recent_count(state, Some(wallet)).await? >= per_wallet as i64 {
-        return Err(ApiError::TooManyRequests(format!(
-            "This wallet has used today's {per_wallet} sponsored payments. Add a little SOL to it to keep paying."
-        )));
+/// Asks the cluster what became of settles that can no longer land, records
+/// it, and pauses whoever the failures belong to once they reach their limit.
+/// Best effort and bounded: one status batch per cluster, at most 256 settles a
+/// call; whatever is left is counted as lost (by the emergency stop) until a
+/// later call resolves it, and pauses nobody until then.
+async fn resolve_outcomes(state: &AppState) {
+    let pending = match unresolved(state, 256).await {
+        Ok(pending) => pending,
+        Err(error) => {
+            tracing::warn!(
+                ?error,
+                "sponsored settles could not be listed for resolution"
+            );
+            return;
+        }
+    };
+    let mut by_cluster: std::collections::HashMap<String, Vec<(Signature, Pending)>> =
+        std::collections::HashMap::new();
+    for settle in pending {
+        if let Ok(signature) = settle.signature.parse::<Signature>() {
+            by_cluster
+                .entry(settle.cluster.clone())
+                .or_default()
+                .push((signature, settle));
+        }
     }
-    if recent_count(state, None).await? >= total_cap() as i64 {
+    for (cluster, settles) in by_cluster {
+        let Ok(endpoint) = resolve_endpoint(None, &cluster) else {
+            continue;
+        };
+        let signatures: Vec<Signature> = settles.iter().map(|(signature, _)| *signature).collect();
+        let rpc = solana_rpc_client::nonblocking::rpc_client::RpcClient::new(endpoint);
+        let statuses = match rpc.get_signature_statuses_with_history(&signatures).await {
+            Ok(statuses) => statuses.value,
+            Err(error) => {
+                tracing::info!(%error, %cluster, "sponsored settle outcomes were not readable");
+                continue;
+            }
+        };
+        for ((signature, settle), status) in settles.iter().zip(statuses) {
+            // Past its blockhash's life, a settle the cluster has no record of
+            // can never land: the buyer never sent it.
+            let outcome = match status {
+                None => Outcome::Expired,
+                Some(status) if status.err.is_some() => Outcome::Failed,
+                Some(_) => Outcome::Landed,
+            };
+            if set_outcome(state, &signature.to_string(), outcome)
+                .await
+                .is_err()
+            {
+                continue;
+            }
+            if outcome == Outcome::Failed {
+                tracing::warn!(%signature, %cluster, "a relayer-signed settle failed on chain");
+                if let Err(error) =
+                    after_failure(state, settle.user_id.as_deref(), settle.caller.as_deref()).await
+                {
+                    tracing::warn!(?error, "a failure could not be charged to its caller");
+                }
+            }
+        }
+    }
+}
+
+/// The limits, checked before the relayer signs anything: once it has, the
+/// transaction can reach the cluster without us. `None` checks only the
+/// deployment-wide ones.
+async fn check_limits(state: &AppState, wallet: Option<&str>) -> ApiResult<()> {
+    let limits = limits();
+    let lost = losses(state, None).await? * LOSS_PER_FAILURE;
+    if lost >= limits.daily_loss_lamports {
+        tracing::error!(
+            lost,
+            limit = limits.daily_loss_lamports,
+            "the relayer's daily loss limit is reached: it pays for nobody until it rolls over"
+        );
         return Err(unavailable());
+    }
+    if in_flight(state, None).await? >= limits.in_flight_total {
+        return Err(ApiError::TooManyRequests(
+            "Payvand is paying for many payments right now. Try again in a minute.".into(),
+        ));
+    }
+    let Some(wallet) = wallet else {
+        return Ok(());
+    };
+    if in_flight(state, Some(wallet)).await? >= limits.in_flight_per_wallet {
+        return Err(ApiError::TooManyRequests(
+            "This wallet has other payments waiting to be signed. Finish or close them, or try again in a few minutes.".into(),
+        ));
+    }
+    Ok(())
+}
+
+/// The settle run as a dry run before the relayer signs it. Without signatures
+/// (the cluster is told not to check them), at the blockhash it will carry:
+/// a settle that would fail now — the buyer lacks the price, the invoice is
+/// already paid, the treasury cannot refund — is refused here, before there is
+/// anything for anyone to send and fail.
+async fn dry_run(endpoint: &str, message: &VersionedMessage) -> ApiResult<()> {
+    use solana_rpc_client_api::config::RpcSimulateTransactionConfig;
+    let signers = usize::from(message.header().num_required_signatures);
+    let transaction = VersionedTransaction {
+        signatures: vec![Signature::default(); signers],
+        message: message.clone(),
+    };
+    let rpc = solana_rpc_client::nonblocking::rpc_client::RpcClient::new(endpoint.to_owned());
+    let result = rpc
+        .simulate_transaction_with_config(
+            &transaction,
+            RpcSimulateTransactionConfig {
+                sig_verify: false,
+                replace_recent_blockhash: false,
+                commitment: Some(solana_commitment_config::CommitmentConfig::confirmed()),
+                ..RpcSimulateTransactionConfig::default()
+            },
+        )
+        .await
+        .map_err(|error| {
+            tracing::info!(%error, "a sponsored settle's dry run did not answer");
+            ApiError::Internal("The network did not answer. Try again.".into())
+        })?;
+    if let Some(error) = result.value.err {
+        // The program's own words, when it said any: `InvoiceTooSmall`,
+        // `AlreadySettled`, an SPL "insufficient funds".
+        let reason = result
+            .value
+            .logs
+            .unwrap_or_default()
+            .into_iter()
+            .rev()
+            .find(|line| line.contains("Error") || line.contains("insufficient"))
+            .unwrap_or_else(|| format!("{error:?}"));
+        tracing::info!(%reason, "a sponsored settle failed its dry run");
+        return Err(bad(format!(
+            "This payment would be refused by the network, so it was not sent: {reason}"
+        )));
     }
     Ok(())
 }
@@ -91,7 +269,7 @@ async fn ensure_within_caps(state: &AppState, wallet: &str) -> ApiResult<()> {
 /// this process. The buyer's slot is left empty for the wallet.
 async fn sign_and_record(
     state: &AppState,
-    user_id: Option<&str>,
+    signer: SignedBy<'_>,
     sponsor: &Keypair,
     params: &Params,
     cluster: &str,
@@ -100,7 +278,7 @@ async fn sign_and_record(
     let signature = sponsor.sign_message(&message_bytes(&message)?);
     record_signed(
         state,
-        user_id,
+        &signer,
         &params.buyer.to_string(),
         cluster,
         params.amount,
@@ -150,24 +328,32 @@ fn read_params(fields: &super::model::SettleFields) -> ApiResult<Params> {
 /// No session and no buyer signature: the buyer may have scanned a printed code
 /// and own no account, and the transaction this returns cannot do anything until
 /// the buyer's wallet signs it. What the relayer risks by signing first is the
-/// fee of a transaction that then fails on chain, which nothing refunds; the
-/// deployment's daily cap counts every signature handed out, which bounds it.
+/// fee of a transaction that then fails on chain, which nothing refunds. The dry
+/// run refuses a settle that would fail now, and the limits bound the rest —
+/// none of them counts a payment that worked.
 pub async fn prepare(
     State(state): State<AppState>,
     headers: HeaderMap,
     Json(request): Json<PrepareRequest>,
 ) -> ApiResult<Json<PrepareResponse>> {
-    let user = auth::optional_user(&state.db, &headers).await;
+    let (caller, _) = Caller::of(&state, &headers).await;
     let sponsor = sponsor_keypair().ok_or_else(unavailable)?;
     let params = read_params(&request)?;
-    ensure_within_caps(&state, &params.buyer.to_string()).await?;
+    resolve_outcomes(&state).await;
+    // A caller whose payments keep failing after they were signed is paused,
+    // and told why; nothing is signed for them until the pause ends.
+    if let Some(pause) = caller.pause(&state).await? {
+        return Err(ApiError::TooManyRequests(explanation(&pause)));
+    }
+    check_limits(&state, Some(&params.buyer.to_string())).await?;
 
     let endpoint = resolve_endpoint(request.endpoint.as_deref(), &request.cluster)?;
     let blockhash = latest_blockhash(&endpoint).await?;
     let message = expected_message(&params, &sponsor.pubkey(), blockhash)?;
+    dry_run(&endpoint, &message).await?;
     let (transaction, signature) = sign_and_record(
         &state,
-        user.as_ref().map(|user| user.id.as_str()),
+        caller.signer(),
         &sponsor,
         &params,
         &request.cluster,
@@ -340,17 +526,27 @@ pub struct SolanaPaySettle<'a> {
     pub memo: &'a str,
     pub cluster: &'a str,
     pub blockhash: Hash,
+    /// The address the wallet called from (`rate_limit::caller`). A Solana Pay
+    /// wallet carries no session, so this is who a failure is charged to.
+    pub caller: &'a str,
 }
 
 /// The SOL settle a Solana Pay wallet signs and sends itself, with the relayer as
-/// fee payer and its signature already on it — legacy wire bytes, or `None` when
-/// no relayer will pay (none configured, or a cap reached), in which case the
-/// caller hands the wallet its own self-paid settle instead.
+/// fee payer and its signature already on it — legacy wire bytes. `Ok(None)`
+/// when no relayer will pay (none configured, a limit reached, or the settle
+/// failed its dry run): the caller hands the wallet its own self-paid settle
+/// instead. An error when this caller is paused, carrying the explanation the
+/// wallet shows: a paused caller is not offered a payment at all.
 ///
-/// The wallet sends this one, not us, so it is never marked submitted: it counts
-/// toward the deployment's cap only.
-pub async fn solana_pay_settle(state: &AppState, request: &SolanaPaySettle<'_>) -> Option<Vec<u8>> {
-    let sponsor = sponsor_keypair()?;
+/// The wallet sends this one, not us, so it is never marked submitted; its
+/// outcome is resolved like any other signed settle.
+pub async fn solana_pay_settle(
+    state: &AppState,
+    request: &SolanaPaySettle<'_>,
+) -> ApiResult<Option<Vec<u8>>> {
+    let Some(sponsor) = sponsor_keypair() else {
+        return Ok(None);
+    };
     let params = Params {
         buyer: request.buyer,
         seller: request.seller,
@@ -359,19 +555,38 @@ pub async fn solana_pay_settle(state: &AppState, request: &SolanaPaySettle<'_>) 
         amount: request.amount,
         memo: request.memo.to_owned(),
     };
-    if ensure_within_caps(state, &params.buyer.to_string())
+    resolve_outcomes(state).await;
+    let caller = caller_key(request.caller);
+    if let Some(pause) = current_pause(state, None, &caller).await? {
+        return Err(ApiError::TooManyRequests(explanation(&pause)));
+    }
+    if check_limits(state, Some(&params.buyer.to_string()))
         .await
         .is_err()
     {
-        return None;
+        return Ok(None);
     }
     let message = legacy_message(&params, &sponsor.pubkey(), request.blockhash);
-    let (transaction, _) =
-        sign_and_record(state, None, &sponsor, &params, request.cluster, message)
-            .await
-            .map_err(|error| tracing::warn!(?error, "a Solana Pay settle could not be sponsored"))
-            .ok()?;
-    bincode::serialize(&transaction).ok()
+    let Ok(endpoint) = resolve_endpoint(None, request.cluster) else {
+        return Ok(None);
+    };
+    // A settle that would fail is not signed; the wallet then gets the
+    // self-paid one, which its own preview will show failing.
+    if dry_run(&endpoint, &message).await.is_err() {
+        return Ok(None);
+    }
+    let signer = SignedBy {
+        user_id: None,
+        caller: Some(&caller),
+    };
+    let signed = sign_and_record(state, signer, &sponsor, &params, request.cluster, message).await;
+    Ok(match signed {
+        Ok((transaction, _)) => bincode::serialize(&transaction).ok(),
+        Err(error) => {
+            tracing::warn!(?error, "a Solana Pay settle could not be sponsored");
+            None
+        }
+    })
 }
 
 /// The fallback for [`solana_pay_settle`]: the same settle with the wallet as
