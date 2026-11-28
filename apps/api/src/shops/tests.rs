@@ -279,3 +279,69 @@ async fn keeps_several_shops_per_account_apart() {
 
     let _ = std::fs::remove_file(path);
 }
+
+/// A shop id from a request outside this module — an invoice made on a shop's
+/// page, or that shop's payments — is only ever the caller's own shop.
+#[tokio::test]
+async fn only_the_owner_can_file_payments_under_a_shop_or_read_them() {
+    let (state, path) = test_state().await;
+    let (mine_token, mine_id) = signup_with_id(&state, "seller@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &mine_id).await;
+    let (theirs_token, theirs_id) = signup_with_id(&state, "other@example.com").await;
+
+    let cafe = create(
+        StateExtractor(state.clone()),
+        bearer(&mine_token),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: None,
+        }),
+    )
+    .await
+    .expect("created")
+    .0;
+
+    assert_eq!(
+        require_own_shop(&state.db, &mine_id, Some(&cafe.id))
+            .await
+            .expect("own shop"),
+        Some(cafe.id.clone())
+    );
+    assert_eq!(
+        require_own_shop(&state.db, &mine_id, Some("  "))
+            .await
+            .expect("no shop"),
+        None,
+        "a blank id is no shop, not an error"
+    );
+    assert!(matches!(
+        require_own_shop(&state.db, &theirs_id, Some(&cafe.id)).await,
+        Err(crate::payments::ApiError::BadRequest(_))
+    ));
+
+    // Another account asking for this shop's payments is refused before
+    // anything is read, wallet or not.
+    let foreign = crate::wallet::shop_transactions(
+        StateExtractor(state.clone()),
+        bearer(&theirs_token),
+        Path(cafe.id.clone()),
+    )
+    .await;
+    assert!(matches!(
+        foreign,
+        Err(crate::payments::ApiError::BadRequest(_))
+    ));
+    let anonymous = crate::wallet::shop_transactions(
+        StateExtractor(state.clone()),
+        HeaderMap::new(),
+        Path(cafe.id.clone()),
+    )
+    .await;
+    assert!(matches!(
+        anonymous,
+        Err(crate::payments::ApiError::Unauthorized)
+    ));
+
+    let _ = std::fs::remove_file(path);
+}

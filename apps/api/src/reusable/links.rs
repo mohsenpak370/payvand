@@ -123,7 +123,7 @@ pub async fn mint_invoice(db: &libsql::Database, id: &str) -> ApiResult<(Payment
     // history and answer the buyer's status reads from our own rows. The code's
     // id travels with the row, so history can leave this lookup out until it is
     // paid — a visit is not a sale.
-    crate::payments::remember_invoice(db, &payment, Some(&link.seller_user), Some(id)).await;
+    crate::payments::remember_invoice(db, &payment, Some(&link.seller_user), Some(id), None).await;
     payment.seller_user = Some(link.seller_user.clone());
     payment.created_at_unix = crate::auth::unix_now();
     let qr_payload = payment.qr_payload();

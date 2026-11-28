@@ -26,11 +26,16 @@ use super::super::model::{
 /// `reusable_id` names the code that minted this invoice, when one did: a code
 /// is opened far more often than it is paid, and a row that says so is what
 /// keeps those unpaid lookups out of the seller's history until they settle.
+///
+/// `shop_id` is the shop the invoice was made on, already checked to be the
+/// seller's own: it is what lists the payment on that shop's page. A reusable
+/// code's invoice leaves it out — the code itself names its shop.
 pub async fn remember_invoice(
     db: &libsql::Database,
     record: &PaymentRecord,
     seller_user: Option<&str>,
     reusable_id: Option<&str>,
+    shop_id: Option<&str>,
 ) {
     let name = record.name.trim().to_string();
     let description = record.description.trim().to_string();
@@ -68,8 +73,9 @@ pub async fn remember_invoice(
                 .execute(
                     "INSERT INTO invoice_meta \
                         (id, seller, reference, cluster, endpoint, currency, mint, amount, \
-                         memo, seller_user, name, description, items, reusable_id, created_at) \
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15) \
+                         memo, seller_user, name, description, items, reusable_id, created_at, \
+                         shop_id) \
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16) \
                      ON CONFLICT(id) DO UPDATE SET \
                         seller = excluded.seller, reference = excluded.reference, \
                         cluster = excluded.cluster, endpoint = excluded.endpoint, \
@@ -79,7 +85,8 @@ pub async fn remember_invoice(
                         name = excluded.name, description = excluded.description, \
                         items = excluded.items, \
                         reusable_id = CASE WHEN excluded.reusable_id <> '' \
-                            THEN excluded.reusable_id ELSE invoice_meta.reusable_id END",
+                            THEN excluded.reusable_id ELSE invoice_meta.reusable_id END, \
+                        shop_id = COALESCE(excluded.shop_id, invoice_meta.shop_id)",
                     libsql::params![
                         id.clone(),
                         record.seller.clone(),
@@ -97,7 +104,8 @@ pub async fn remember_invoice(
                         // Empty rather than NULL: the column is NOT NULL, and an
                         // invoice that came from no code is the ordinary case.
                         reusable_id.unwrap_or_default().to_string(),
-                        now
+                        now,
+                        shop_id.map(str::to_owned)
                     ],
                 )
                 .await?;
@@ -142,15 +150,7 @@ pub async fn recorded_invoices(
     cluster: &str,
     limit: usize,
 ) -> Vec<PaymentRecord> {
-    invoice_rows(
-        db,
-        wallet,
-        cluster,
-        "AND (reusable_id = '' OR paid_at > 0 \
-             OR id IN (SELECT invoice FROM settled_payments))",
-        limit,
-    )
-    .await
+    invoice_rows(db, wallet, cluster, LISTED, Vec::new(), limit).await
 }
 
 /// The reusable invoices of this seller that have not settled: not history, but
@@ -162,15 +162,80 @@ pub async fn reusable_invoices_awaiting(
     cluster: &str,
     limit: usize,
 ) -> Vec<PaymentRecord> {
+    invoice_rows(db, wallet, cluster, AWAITING, Vec::new(), limit).await
+}
+
+/// The rows a history lists: every one-time invoice, and a reusable code's
+/// lookups once they are paid.
+const LISTED: &str = "AND (reusable_id = '' OR paid_at > 0 \
+     OR id IN (SELECT invoice FROM settled_payments))";
+
+/// A reusable code's lookups that nobody has paid yet.
+const AWAITING: &str = "AND reusable_id <> '' AND paid_at = 0 \
+     AND id NOT IN (SELECT invoice FROM settled_payments)";
+
+/// Which rows belong to shop `?3` of account `?4`.
+///
+/// An invoice made on a shop's page since invoices kept their shop says so in
+/// its own row, and that answer is final. A row without one — older than the
+/// column, or minted by a reusable code — belongs to a shop when something the
+/// seller filed there names it: the reusable code that minted it, or a saved
+/// copy of its code. A saved code names one address, so every row sharing its
+/// reference is the same invoice in another currency. A one-time invoice from
+/// before the column that was never saved names no shop, and is listed in the
+/// profile history only.
+const IN_SHOP: &str = "AND (invoice_meta.shop_id = ?3 OR (invoice_meta.shop_id IS NULL AND ( \
+     invoice_meta.reusable_id IN \
+         (SELECT id FROM reusable_links WHERE shop_id = ?3 AND seller_user = ?4) \
+     OR invoice_meta.id IN \
+         (SELECT payment_id FROM saved_payments WHERE shop_id = ?3 AND user_id = ?4) \
+     OR (invoice_meta.reference <> '' AND invoice_meta.reference IN \
+         (SELECT m.reference FROM saved_payments s JOIN invoice_meta m ON m.id = s.payment_id \
+          WHERE s.shop_id = ?3 AND s.user_id = ?4)))))";
+
+/// [`recorded_invoices`], narrowed to one of the seller's shops. The shop must
+/// already be known to be `user_id`'s: this only reads rows.
+pub async fn shop_invoices(
+    db: &libsql::Database,
+    wallet: &str,
+    cluster: &str,
+    user_id: &str,
+    shop_id: &str,
+    limit: usize,
+) -> Vec<PaymentRecord> {
     invoice_rows(
         db,
         wallet,
         cluster,
-        "AND reusable_id <> '' AND paid_at = 0 \
-             AND id NOT IN (SELECT invoice FROM settled_payments)",
+        &format!("{LISTED} {IN_SHOP}"),
+        shop_params(user_id, shop_id),
         limit,
     )
     .await
+}
+
+/// [`reusable_invoices_awaiting`], narrowed to one of the seller's shops.
+pub async fn shop_reusable_awaiting(
+    db: &libsql::Database,
+    wallet: &str,
+    cluster: &str,
+    user_id: &str,
+    shop_id: &str,
+    limit: usize,
+) -> Vec<PaymentRecord> {
+    invoice_rows(
+        db,
+        wallet,
+        cluster,
+        &format!("{AWAITING} {IN_SHOP}"),
+        shop_params(user_id, shop_id),
+        limit,
+    )
+    .await
+}
+
+fn shop_params(user_id: &str, shop_id: &str) -> Vec<libsql::Value> {
+    vec![shop_id.to_string().into(), user_id.to_string().into()]
 }
 
 /// Marks reusable invoices a feed found settled, so they are history from then
@@ -208,14 +273,19 @@ pub async fn mark_reusable_paid(db: &libsql::Database, ids: &[String]) {
 /// One seller's invoice rows, newest first, narrowed by `selection`.
 ///
 /// `selection` is a fragment this module owns, never a request value, so it is
-/// written into the statement rather than bound — like the limit.
+/// written into the statement rather than bound — like the limit. The values it
+/// asks for are bound from `?3` on, in the order of `extra`.
 async fn invoice_rows(
     db: &libsql::Database,
     wallet: &str,
     cluster: &str,
     selection: &str,
+    extra: Vec<libsql::Value>,
     limit: usize,
 ) -> Vec<PaymentRecord> {
+    let mut params: Vec<libsql::Value> =
+        vec![wallet.to_string().into(), cluster.to_string().into()];
+    params.extend(extra);
     let read = async {
         let connection = db.connect()?;
         connection
@@ -230,7 +300,7 @@ async fn invoice_rows(
                      ORDER BY created_at DESC LIMIT {}",
                     limit.min(MAX_WATCH_PDAS * 4)
                 ),
-                (wallet.to_string(), cluster.to_string()),
+                libsql::params_from_iter(params),
             )
             .await
     }

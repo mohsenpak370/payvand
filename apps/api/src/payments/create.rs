@@ -47,6 +47,11 @@ pub struct CreatePaymentRequest {
     /// in `discount_code` already decides the price, so the two are exclusive.
     #[serde(default)]
     pub allow_discounts: bool,
+    /// The shop the invoice is made on, when the seller made it on a shop's
+    /// page. The handler checks it is the seller's own before it is recorded;
+    /// it lists the payment on that shop's page and is not part of the code.
+    #[serde(default)]
+    pub shop_id: Option<String>,
     pub cluster: String,
     pub endpoint: Option<String>,
 }

@@ -20,6 +20,7 @@ pub(crate) fn sample_request() -> CreatePaymentRequest {
         items: Vec::new(),
         discount_code: None,
         allow_discounts: false,
+        shop_id: None,
         cluster: "devnet".to_string(),
         endpoint: None,
     }

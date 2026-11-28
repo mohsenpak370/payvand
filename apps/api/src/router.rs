@@ -75,6 +75,7 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/subscription/invoice",
     "/api/subscription/confirm",
     "/api/shops/{id}",
+    "/api/shops/{id}/transactions",
     "/api/shops/{id}/products",
     "/api/shops/{id}/categories",
     "/api/shops/{id}/categories/{name}",
@@ -261,6 +262,11 @@ fn shop_routes() -> Router<AppState> {
         )
         .route("/api/subscription/confirm", post(subscription::confirm))
         .route("/api/shops/{id}", get(shops::get).patch(shops::update))
+        // The payments this shop took: a share of the wallet's history.
+        .route(
+            "/api/shops/{id}/transactions",
+            get(wallet::shop_transactions),
+        )
         .route("/api/shops/{id}/products", post(shops::create_product))
         .route(
             "/api/shops/{id}/categories",

@@ -19,6 +19,8 @@
 //! - `challenge`: issuing, checking and consuming the signed challenge
 //! - `account`: linking, signing in with and unlinking a wallet
 //! - `transactions`: `GET /api/me/transactions`
+//! - `shop_transactions`: `GET /api/shops/{id}/transactions`, one shop's share
+//!   of the same rows
 //! - `matching`: which payments are the wallet's, and in which direction
 //! - `meta`: the names and receipt lines the chain does not keep
 //! - `model`: the request and response bodies
@@ -28,6 +30,7 @@ mod challenge;
 mod matching;
 mod meta;
 mod model;
+mod shop_transactions;
 mod transactions;
 
 #[cfg(test)]
@@ -41,4 +44,5 @@ pub use model::{
     ChallengePurpose, ChallengeRequest, ChallengeResponse, FeedQuery, MyTransaction,
     TransactionsResponse, WalletSignatureRequest,
 };
+pub use shop_transactions::shop_transactions;
 pub use transactions::transactions;

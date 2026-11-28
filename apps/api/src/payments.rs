@@ -33,7 +33,7 @@ pub use create::{create_payment, CreateOption, CreatePaymentRequest};
 pub use db::backfill::backfill_invoice_rows;
 pub use db::invoices::{
     mark_reusable_paid, recorded_invoices, remember_invoice, remember_scanned,
-    reusable_invoices_awaiting, AWAITING_REUSABLE_LIMIT,
+    reusable_invoices_awaiting, shop_invoices, shop_reusable_awaiting, AWAITING_REUSABLE_LIMIT,
 };
 pub use db::settlements::{settlements_paid_by, settlements_paid_by_any};
 pub use error::{ApiError, ApiResult};
