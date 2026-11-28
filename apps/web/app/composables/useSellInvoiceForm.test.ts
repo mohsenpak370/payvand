@@ -223,6 +223,11 @@ describe('the invoice that invites the buyer\'s own code', () => {
     expect(body.allow_discounts).toBe(false)
     expect(body.discount_code).toBeUndefined()
   })
+  it('names the shop it was made on, so the shop lists the payment', async () => {
+    const body = await post({ shopId: 'shop-7', fromProducts: true })
+
+    expect(body.shop_id).toBe('shop-7')
+  })
 })
 
 describe('the sell form\'s net quote', () => {

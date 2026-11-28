@@ -1302,6 +1302,13 @@
     "fallbackLabel": "Code de paiement",
     "open": "Ouvrir"
   },
+  "shopTransactions": {
+    "title": "Transactions",
+    "description": "Les paiements reçus par cette boutique.",
+    "empty": "Aucun paiement pour l’instant. Les factures créées dans cette boutique, les paiements de ses codes réutilisables et les codes enregistrés ici apparaissent ici. Les codes à usage unique créés avant que les boutiques gardent leurs paiements, et jamais enregistrés ici, ne figurent que dans l’historique de votre profil.",
+    "received": "Reçu : {amounts}",
+    "loadError": "Impossible de charger les transactions de cette boutique."
+  },
   "invoiceSplit": {
     "netReceive": "Vous recevez {net}",
     "detailsAria": "Comment les frais sont calculés",
