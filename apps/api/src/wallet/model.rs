@@ -78,6 +78,11 @@ pub struct MyTransaction {
     /// before this was recorded — has empty strings.
     pub name: String,
     pub description: String,
+    /// Whether this invoice was made in one of the seller's shops: priced from
+    /// its products, or opened by one of its reusable codes. The chain has no
+    /// such notion — it is read back from the row written when the code was
+    /// made — so a payment found only by the scan is false.
+    pub from_shop: bool,
     /// The receipt lines the invoice was priced from in the seller's shop, in
     /// the order they were written. Empty for a hand-priced invoice, and for
     /// one made before the app started keeping them.

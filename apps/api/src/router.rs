@@ -45,6 +45,8 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/sponsor",
     "/api/sponsor/prepare",
     "/api/sponsor/settle",
+    "/api/sponsor/budget/prepare",
+    "/api/sponsor/budget/settle",
     "/api/faucet",
     "/api/admin/stats",
     "/api/admin/users",
@@ -183,6 +185,8 @@ fn integration_routes() -> Router<AppState> {
         .route("/api/sponsor", get(sponsor::info))
         .route("/api/sponsor/prepare", post(sponsor::prepare))
         .route("/api/sponsor/settle", post(sponsor::settle))
+        .route("/api/sponsor/budget/prepare", post(sponsor::prepare_budget))
+        .route("/api/sponsor/budget/settle", post(sponsor::settle_budget))
         // Devnet starter tokens for a newly linked wallet: the balance check
         // and the one claim per account, from the deployment's own treasury.
         .route("/api/faucet", get(faucet::status).post(faucet::claim))

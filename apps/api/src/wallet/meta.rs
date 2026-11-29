@@ -24,8 +24,13 @@ pub(super) async fn fill_invoice_meta(db: &libsql::Database, items: &mut [MyTran
         connection
             .query(
                 &format!(
-                    "SELECT id, name, description, items FROM invoice_meta \
-                     WHERE id IN ({placeholders})"
+                    "SELECT m.id, m.name, m.description, m.items, \
+                         (m.shop_id IS NOT NULL OR EXISTS ( \
+                             SELECT 1 FROM reusable_links r \
+                             WHERE r.id = m.reusable_id AND r.shop_id IS NOT NULL \
+                         )) AS from_shop \
+                     FROM invoice_meta m \
+                     WHERE m.id IN ({placeholders})"
                 ),
                 libsql::params_from_iter(ids.iter().cloned()),
             )
@@ -37,8 +42,10 @@ pub(super) async fn fill_invoice_meta(db: &libsql::Database, items: &mut [MyTran
         return;
     };
 
-    let mut found: std::collections::HashMap<String, (String, String, Vec<payments::PaymentItem>)> =
-        std::collections::HashMap::new();
+    let mut found: std::collections::HashMap<
+        String,
+        (String, String, Vec<payments::PaymentItem>, bool),
+    > = std::collections::HashMap::new();
     while let Ok(Some(row)) = rows.next().await {
         let Ok(id) = row.get::<String>(0) else {
             continue;
@@ -56,11 +63,15 @@ pub(super) async fn fill_invoice_meta(db: &libsql::Database, items: &mut [MyTran
             .ok()
             .and_then(|json| serde_json::from_str::<Vec<payments::PaymentItem>>(&json).ok())
             .unwrap_or_default();
-        found.insert(id, (name, description, items));
+        // A shop's own invoice carries the shop; one its reusable code opened
+        // leaves it out, because the code is what names the shop — so the link
+        //'s row is asked as well.
+        let from_shop = row.get::<i64>(4).unwrap_or(0) != 0;
+        found.insert(id, (name, description, items, from_shop));
     }
 
     for item in items {
-        if let Some((name, description, receipt)) = found.get(&item.id) {
+        if let Some((name, description, receipt, from_shop)) = found.get(&item.id) {
             if item.name.is_empty() {
                 item.name = name.clone();
             }
@@ -70,6 +81,7 @@ pub(super) async fn fill_invoice_meta(db: &libsql::Database, items: &mut [MyTran
             if item.items.is_empty() {
                 item.items = receipt.clone();
             }
+            item.from_shop = *from_shop;
         }
     }
 }

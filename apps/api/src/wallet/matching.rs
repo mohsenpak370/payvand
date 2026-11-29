@@ -63,6 +63,9 @@ pub(super) fn match_transactions(
                 memo: record.memo,
                 name: record.name,
                 description: record.description,
+                // The chain cannot say; `fill_invoice_meta` puts back whether
+                // the row that made this invoice names a shop.
+                from_shop: false,
                 // The chain keeps no receipt lines; `fill_invoice_meta` puts
                 // back whatever the seller typed when the code was made.
                 items: Vec::new(),

@@ -142,6 +142,12 @@ pub(super) const SCHEMA: &[&str] = &[
     // them too. `user_id` is what we happen to know about them, never a
     // requirement.
     "CREATE TABLE IF NOT EXISTS sponsored_settlements (\n        id           TEXT PRIMARY KEY,\n        wallet       TEXT NOT NULL,\n        user_id      TEXT,\n        cluster      TEXT NOT NULL,\n        amount       INTEGER NOT NULL,\n        created_at   INTEGER NOT NULL,\n        submitted_at INTEGER,\n        outcome      TEXT,\n        caller       TEXT\n    )",
+    // The allowance transactions the relayer paid the fee of, one row per
+    // signed transaction. Kept apart from `sponsored_settlements` because an
+    // open is a real cost nothing refunds, while a settle nets to zero — the
+    // daily open caps count these rows, with one row per rolling day per wallet.
+    "CREATE TABLE IF NOT EXISTS sponsored_opens (\n        id          TEXT PRIMARY KEY,\n        wallet      TEXT NOT NULL,\n        user_id     TEXT,\n        cluster     TEXT NOT NULL,\n        created_at  INTEGER NOT NULL\n    )",
+    "CREATE INDEX IF NOT EXISTS sponsored_opens_wallet_created_idx ON sponsored_opens(wallet, created_at)",
     // Who is paused from relayer-paid payments, and until when. `key` is
     // `user:<id>` for an account or `ip:<hash>` for a caller who is not signed
     // in (the address is hashed, never stored). `strikes` counts an account's

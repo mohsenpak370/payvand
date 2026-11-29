@@ -120,6 +120,16 @@ pot pays exactly the price. Opening an allowance is the buyer's own deposit (the
 budget account's rent, the token vault's rent and the session key's float), and
 it is returned when the allowance closes. It is not a payment cost.
 
+Setting the allowance up is one wallet signature, and it is the one signature
+Payvand pays the fee of: the deposit and the float still come out of the buyer's
+wallet and stay theirs, but the network fee of that signature is the platform's
+(`POST /api/sponsor/budget/prepare` builds it with the relayer as fee payer, the
+wallet signs, `.../budget/settle` sends it). Nothing refunds that fee — it is a
+customer-acquisition cost, not a payment cost, which is why it has its own small
+daily caps rather than sharing the settle limits. Closing an allowance stays the
+buyer's own signature and their own fee: it returns their own funds, so there is
+nothing for the platform to buy.
+
 ### Solana Pay (a code scanned by an external wallet)
 
 `POST /api/solana-pay/{token}` returns the SOL settle already signed by the
@@ -237,8 +247,18 @@ pay their own way through the fallback, which the program refunds the same
 way. Alert on its log line (`the relayer's daily loss limit is reached`), and
 raise it or investigate when it fires.
 
+**Sponsored allowance opens** are counted on their own, because their fee is a
+real spend: `SPONSOR_OPEN_DAILY_PER_WALLET` (default 3) and
+`SPONSOR_OPEN_DAILY_TOTAL` (default 200) count `sponsored_opens` rows in the
+last rolling day, one row per signed open, whether or not the buyer sent it. A
+wallet over its cap pays its own fee — the page falls back to the wallet-paid
+path, so the allowance is never blocked by a cap. Every open is dry-run before
+the relayer signs it, so an allowance the buyer cannot fund is refused with the
+program's reason and nothing is signed.
+
 `POST /api/sponsor/prepare` and `/settle` are also throttled per caller address
-(`throttle.rs`), and `settle` per wallet (6 a minute).
+(`throttle.rs`), `settle` per wallet (6 a minute), and the allowance endpoints
+per caller (10 a minute, plus 6 a minute for `budget/settle` per wallet).
 
 ## Invariants and the tests that pin them
 
@@ -273,11 +293,16 @@ raise it or investigate when it fires.
 
 ## Not yet verified or still open
 
-- **Wallet preview on devnet.** This flow rests on wallets previewing a
-  transaction the relayer has already signed, and leaving it unchanged. That
-  is the expected wallet behaviour, but it has not yet been run against
-  Phantom with the deployed API. Do it before relying on it, and record the
-  result in `DEV.md`.
+- **Wallet preview, closed.** This flow rests on wallets previewing a
+  transaction the relayer has already signed, and leaving it unchanged.
+  Phantom on Android does: it previewed a relayer-signed SOL settle and the
+  transaction landed paying exactly the price. Its *estimate* on that screen
+  was wrong (`−0.0055 SOL` on a 1 SOL invoice: a fee-payer-shaped preview with
+  the rents and a priority price in it) while the chain moved exactly `−1 SOL`;
+  the estimate is display-only. The balance the app reads and the transaction
+  it builds were simulated on devnet in all three shapes (self-sponsored,
+  relayer-sponsored, unsigned fee payer) and each pays exactly the price. The
+  details are in `DEV.md`.
 - A SOL payment leaves the buyer's wallet with `balance − amount`. If that is
   above zero but below the rent-exempt minimum (about 0.00089 SOL), the cluster
   refuses the transaction. The checkout does not check for this yet.

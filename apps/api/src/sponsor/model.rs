@@ -49,6 +49,49 @@ pub struct SettleResponse {
     pub signature: String,
 }
 
+/// The allowance a request sets up, as the buyer's page knows it. The relayer
+/// builds the whole transaction from these fields and nothing else.
+#[derive(Debug, Deserialize)]
+pub struct BudgetFields {
+    pub buyer: String,
+    /// The allowance's mint. Empty means a SOL allowance.
+    #[serde(default)]
+    pub mint: String,
+    /// The monthly ceiling, in the currency's base units.
+    pub monthly_limit: u64,
+    /// This device's session key: the only key that can spend afterwards.
+    pub session_key: String,
+    /// Retire the allowance first, which is how a new limit starts the month
+    /// over; a plain top-up keeps the month's counter.
+    #[serde(default)]
+    pub restart: bool,
+    #[serde(default)]
+    pub memo: String,
+    pub cluster: String,
+    pub endpoint: Option<String>,
+}
+
+/// `POST /api/sponsor/budget/prepare` — the allowance to build a transaction for.
+pub type BudgetPrepareRequest = BudgetFields;
+
+/// The allowance transaction the relayer built and signed as fee payer. The
+/// buyer's slot is empty; the wallet signs it and the page sends it back to
+/// `POST /api/sponsor/budget/settle` unchanged.
+pub type BudgetPrepareResponse = PrepareResponse;
+
+/// `POST /api/sponsor/budget/settle` — the prepared transaction with the buyer's
+/// signature added, and the allowance it was prepared for.
+#[derive(Debug, Deserialize)]
+pub struct BudgetSettleRequest {
+    /// The fully signed wire transaction, base64. Its message must be the one
+    /// `prepare` built for these fields, byte for byte.
+    pub transaction: String,
+    #[serde(flatten)]
+    pub fields: BudgetFields,
+}
+
+pub type BudgetSettleResponse = SettleResponse;
+
 #[derive(Debug, Serialize)]
 pub struct InfoResponse {
     pub available: bool,

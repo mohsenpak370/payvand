@@ -23,16 +23,20 @@ use crate::payments::{bad, resolve_endpoint, ApiError, ApiResult};
 use crate::AppState;
 
 use super::blocks::{after_failure, caller_key, current_pause, explanation, Pause};
+use super::budget_message::expected_budget_message;
 use super::diagnostics::{first_difference, logged, mint_label, shape};
 use super::message::{expected_message, legacy_message, message_bytes};
 use super::model::{
-    InfoQuery, InfoResponse, PrepareRequest, PrepareResponse, SettleRequest, SettleResponse,
+    BudgetFields, BudgetPrepareRequest, BudgetPrepareResponse, BudgetSettleRequest,
+    BudgetSettleResponse, InfoQuery, InfoResponse, PrepareRequest, PrepareResponse, SettleRequest,
+    SettleResponse,
 };
-use super::params::Params;
+use super::params::{BudgetParams, Params};
 use super::relayer::{cap_from_env, sponsor_keypair, unavailable, SPONSORED_LAMPORTS};
 use super::store::{
-    in_flight, losses, mark_submitted, record_signed, set_outcome, unresolved, was_signed, Outcome,
-    Pending, SignedBy, LOSS_PER_FAILURE,
+    in_flight, losses, mark_submitted, open_was_signed, opens, prune_opens, record_signed,
+    record_signed_open, set_outcome, unresolved, was_signed, Outcome, Pending, SignedBy,
+    LOSS_PER_FAILURE,
 };
 
 /// The relayer's deployment-wide limits. None of them counts a payment that
@@ -445,6 +449,267 @@ pub async fn settle(
     Ok(Json(SettleResponse {
         signature: sent.to_string(),
     }))
+}
+
+/// The allowance the relayer pays for, per wallet per rolling day, and for the
+/// whole deployment.
+///
+/// An open's fee is never refunded, so unlike a settle it is a real spend; these
+/// are deliberately small numbers, and the margin of one ordinary payment covers
+/// many of them. They exist so a loop of open/close (or a script on throwaway
+/// wallets) cannot drain the relayer through what looks like onboarding.
+struct OpenLimits {
+    per_wallet: i64,
+    total: i64,
+}
+
+fn open_limits() -> OpenLimits {
+    OpenLimits {
+        per_wallet: i64::from(cap_from_env("SPONSOR_OPEN_DAILY_PER_WALLET", 3)),
+        total: i64::from(cap_from_env("SPONSOR_OPEN_DAILY_TOTAL", 200)),
+    }
+}
+
+fn read_budget_params(fields: &BudgetFields) -> ApiResult<BudgetParams> {
+    BudgetParams::read(fields).map_err(|error| {
+        tracing::warn!(
+            %error,
+            cluster = %logged(&fields.cluster),
+            buyer = %logged(&fields.buyer),
+            session_key = %logged(&fields.session_key),
+            mint = %logged(&fields.mint),
+            monthly_limit = fields.monthly_limit,
+            restart = fields.restart,
+            memo_len = fields.memo.len(),
+            "a sponsored allowance named something the program would refuse"
+        );
+        error
+    })
+}
+
+async fn check_open_limits(state: &AppState, wallet: &str) -> ApiResult<()> {
+    prune_opens(state).await;
+    let limits = open_limits();
+    if opens(state, None).await? >= limits.total {
+        tracing::warn!(
+            wallet,
+            limit = limits.total,
+            "the deployment-wide sponsored-open cap is reached"
+        );
+        return Err(ApiError::TooManyRequests(
+            "Payvand is setting up many allowances right now. Pay the network fee from your own wallet and try again."
+                .into(),
+        ));
+    }
+    if opens(state, Some(wallet)).await? >= limits.per_wallet {
+        return Err(ApiError::TooManyRequests(
+            "This wallet has set up its allowance several times today. Pay the network fee from your own wallet and try again."
+                .into(),
+        ));
+    }
+    Ok(())
+}
+
+/// Signs the allowance message as fee payer and records it, so `settle` only ever
+/// sends a transaction this relayer agreed to.
+async fn sign_and_record_open(
+    state: &AppState,
+    signer: SignedBy<'_>,
+    sponsor: &Keypair,
+    params: &BudgetParams,
+    cluster: &str,
+    message: VersionedMessage,
+) -> ApiResult<(VersionedTransaction, Signature)> {
+    let signature = sponsor.sign_message(&message_bytes(&message)?);
+    record_signed_open(
+        state,
+        &signer,
+        &params.buyer.to_string(),
+        cluster,
+        &signature.to_string(),
+    )
+    .await?;
+    Ok((
+        VersionedTransaction {
+            signatures: vec![signature, Signature::default()],
+            message,
+        },
+        signature,
+    ))
+}
+
+/// `POST /api/sponsor/budget/prepare` — this allowance's transaction, built here
+/// and signed by the relayer as fee payer.
+///
+/// Payvand pays the network fee of setting an allowance up; the deposit, the
+/// account rent and the session key's float stay the buyer's, and the close
+/// stays theirs to pay. The transaction can do nothing until the buyer's wallet
+/// signs it, and the dry run refuses one that would fail now, so the relayer's
+/// spend is bounded by the daily open caps rather than by trust.
+pub async fn prepare_budget(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(request): Json<BudgetPrepareRequest>,
+) -> ApiResult<Json<BudgetPrepareResponse>> {
+    let (caller, _) = Caller::of(&state, &headers).await;
+    let sponsor = sponsor_keypair().ok_or_else(unavailable)?;
+    let params = read_budget_params(&request)?;
+    // A caller whose payments keep failing is not offered a free allowance
+    // either; the pause is about them, not about one instruction.
+    if let Some(pause) = caller.pause(&state).await? {
+        return Err(ApiError::TooManyRequests(explanation(&pause)));
+    }
+    check_open_limits(&state, &params.buyer.to_string()).await?;
+
+    let endpoint = resolve_endpoint(request.endpoint.as_deref(), &request.cluster)?;
+    let blockhash = latest_blockhash(&endpoint).await?;
+    let message = expected_budget_message(&params, &sponsor.pubkey(), blockhash)?;
+    // The buyer's own deposit is what a dry run checks: an allowance they cannot
+    // fund is refused here, before the relayer signs anything.
+    dry_run(&endpoint, &message).await?;
+    let (transaction, signature) = sign_and_record_open(
+        &state,
+        caller.signer(),
+        &sponsor,
+        &params,
+        &request.cluster,
+        message,
+    )
+    .await?;
+    let wire = bincode::serialize(&transaction)
+        .map_err(|_| ApiError::Internal("the allowance could not be serialized".into()))?;
+    Ok(Json(BudgetPrepareResponse {
+        transaction: STANDARD.encode(wire),
+        signature: signature.to_string(),
+    }))
+}
+
+/// `POST /api/sponsor/budget/settle` — sends a prepared allowance once the buyer
+/// signed. Only a transaction whose message is byte for byte the one `prepare`
+/// built for the same fields, carrying the relayer's signature from `prepare`
+/// and a valid buyer signature, is sent.
+pub async fn settle_budget(
+    State(state): State<AppState>,
+    Json(request): Json<BudgetSettleRequest>,
+) -> ApiResult<Json<BudgetSettleResponse>> {
+    let sponsor = sponsor_keypair().ok_or_else(unavailable)?;
+    let fields = &request.fields;
+    let params = read_budget_params(fields)?;
+    let wallet = params.buyer.to_string();
+
+    let wire = STANDARD
+        .decode(request.transaction.trim())
+        .map_err(|error| {
+            tracing::warn!(
+                %error,
+                cluster = %logged(&fields.cluster),
+                buyer = %params.buyer,
+                bytes = request.transaction.len(),
+                "a sponsored allowance's transaction was not base64"
+            );
+            bad("That transaction is not valid base64.")
+        })?;
+    let transaction: VersionedTransaction = bincode::deserialize(&wire).map_err(|error| {
+        tracing::warn!(
+            %error,
+            cluster = %logged(&fields.cluster),
+            buyer = %params.buyer,
+            bytes = wire.len(),
+            "a sponsored allowance's transaction could not be decoded"
+        );
+        bad("That transaction could not be read.")
+    })?;
+    let relayer_signature =
+        check_budget_prepared(&params, &sponsor, &transaction, &fields.cluster)?;
+    if !open_was_signed(&state, &relayer_signature.to_string()).await? {
+        return Err(bad(
+            "This allowance transaction was not prepared by this relayer.",
+        ));
+    }
+
+    crate::rate_limit::hit(
+        "sponsor-budget-wallet",
+        &wallet,
+        6,
+        crate::rate_limit::MINUTE,
+    )?;
+
+    let endpoint = resolve_endpoint(fields.endpoint.as_deref(), &fields.cluster)?;
+    let rpc = solana_rpc_client::nonblocking::rpc_client::RpcClient::new_with_commitment(
+        endpoint.clone(),
+        solana_commitment_config::CommitmentConfig::confirmed(),
+    );
+    let sent = rpc.send_transaction(&transaction).await.map_err(|error| {
+        tracing::warn!(
+            %error,
+            details = ?error,
+            cluster = %logged(&fields.cluster),
+            endpoint = %endpoint,
+            buyer = %params.buyer,
+            mint = %params.mint.map(|mint| mint.to_string()).unwrap_or_default(),
+            monthly_limit = params.monthly_limit,
+            restart = params.restart,
+            sponsor_signature = %relayer_signature,
+            "the cluster refused a sponsored allowance"
+        );
+        ApiError::BadRequest(format!("The sponsored allowance was not accepted: {error}"))
+    })?;
+
+    Ok(Json(BudgetSettleResponse {
+        signature: sent.to_string(),
+    }))
+}
+
+/// Whether `transaction` is an allowance the relayer prepared for `params`,
+/// fully signed: its message is byte for byte `expected_budget_message` at its
+/// own blockhash, the first signature is the relayer's over exactly those bytes,
+/// and the buyer's verifies.
+pub(super) fn check_budget_prepared(
+    params: &BudgetParams,
+    sponsor: &Keypair,
+    transaction: &VersionedTransaction,
+    cluster: &str,
+) -> ApiResult<Signature> {
+    if transaction.signatures.len() != 2 {
+        return Err(bad(
+            "A sponsored allowance carries the relayer's and the wallet's signatures.",
+        ));
+    }
+    let expected = expected_budget_message(
+        params,
+        &sponsor.pubkey(),
+        *transaction.message.recent_blockhash(),
+    )?;
+    let ours = message_bytes(&expected)?;
+    let theirs = message_bytes(&transaction.message)?;
+    if ours != theirs {
+        tracing::warn!(
+            cluster = %logged(cluster),
+            buyer = %params.buyer,
+            mint = %params.mint.map(|mint| mint.to_string()).unwrap_or_default(),
+            monthly_limit = params.monthly_limit,
+            restart = params.restart,
+            memo_len = params.memo.len(),
+            first_difference = ?first_difference(&ours, &theirs),
+            "a sponsored allowance was not the transaction the relayer prepared"
+        );
+        return Err(bad(
+            "This is not the allowance transaction Payvand prepared. If your wallet changed it (for example by adding a priority fee), turn that off and try again.",
+        ));
+    }
+    let relayer_signature = sponsor.sign_message(&ours);
+    if transaction.signatures[0] != relayer_signature {
+        return Err(bad(
+            "This allowance transaction was not prepared by this relayer.",
+        ));
+    }
+    let verified = transaction.verify_with_results();
+    if verified.len() != 2 || !verified.iter().all(|ok| *ok) {
+        return Err(bad(
+            "The wallet's signature does not match this transaction.",
+        ));
+    }
+    Ok(relayer_signature)
 }
 
 /// Whether `transaction` is a settle the relayer prepared for `params`, fully
