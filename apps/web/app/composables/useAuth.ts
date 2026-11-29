@@ -26,6 +26,10 @@ export interface MyTransaction {
    *  no record of it, which the chain itself never has. */
   name: string
   description: string
+  /** Whether the invoice was made in one of the seller's shops — priced from its
+   *  products, or opened by one of its reusable codes — so the seller's history
+   *  can show or hide those payments. */
+  from_shop?: boolean
   /** The receipt lines the invoice was priced from in the seller's shop, when
    *  it has any; empty for a hand-priced invoice. */
   items?: { name: string, quantity: number, amount_lamports: number }[]

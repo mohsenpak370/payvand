@@ -49,14 +49,17 @@
   "footer": {
     "groups": {
       "product": "Produkt",
-      "legal": "Rechtliches"
+      "legal": "Rechtliches",
+      "company": "Unternehmen"
     },
     "links": {
       "createPayment": "Zahlung erstellen",
       "scanAndPay": "Scannen und zahlen",
       "learn": "Mehr über Krypto",
       "terms": "Nutzungsbedingungen",
-      "privacy": "Datenschutz"
+      "privacy": "Datenschutz",
+      "about": "Über uns",
+      "contact": "Kontakt"
     },
     "tagline": "Ein QR-Code, mit einem Wallet gescannt. Das Geld geht direkt vom Kunden zum Verkäufer — nie über uns.",
     "copyright": "© {year} Payvand · Auf Solana gebaut · {version}",
@@ -482,7 +485,8 @@
       "readFailure": "Dein Budget konnte nicht gelesen werden.",
       "noBudgetToClose": "Es gibt noch kein Budget zum Schließen.",
       "floatNotRecovered": "Budget geschlossen, Restbetrag nicht zurückgeholt",
-      "floatUnsweptBody": "{reason} Der Topf ist zurück in deinem Wallet, aber {amount} SOL liegen noch auf dem Schlüssel dieses Geräts — hol sie unten zurück."
+      "floatUnsweptBody": "{reason} Der Topf ist zurück in deinem Wallet, aber {amount} SOL liegen noch auf dem Schlüssel dieses Geräts — hol sie unten zurück.",
+      "preparedMismatch": "Payvand hat eine Budgettransaktion zurückgegeben, die nicht der auf dieser Seite erstellten entspricht, deshalb wurde sie nicht an deine Wallet geschickt. Lade die Seite neu und versuche es erneut."
     },
     "success": {
       "rotated": "Dieses Gerät zahlt jetzt ohne Nachfrage, und der Schlüssel des anderen Geräts funktioniert sofort nicht mehr. Nichts wurde bewegt: Das Limit ist jetzt {limit}, das war bereits im Topf, und die Ausgaben dieses Monats zählen weiter dagegen. Füll hier auf, wenn du ein größeres Limit willst.",
@@ -502,7 +506,8 @@
       "fee": "Netzwerkgebühr",
       "total": "Gesamt",
       "note": "Der Puffer ist, was das Programm auf dem Sitzungsschlüssel hinterlegt, damit Zahlungen ohne Freigabe laufen.",
-      "unavailable": "Die Kosten konnten gerade nicht vom Cluster gelesen werden."
+      "unavailable": "Die Kosten konnten gerade nicht vom Cluster gelesen werden.",
+      "feeCovered": "Von Payvand bezahlt"
     }
   },
   "calculator": {
@@ -619,7 +624,7 @@
   },
   "errors": {
     "unreadableSolanaCode": "Das ist ein Solana-Zahlungscode, den Payvand nicht lesen kann.",
-    "notPaymentCode": "Das sieht nicht nach einem Payvand-Zahlungscode aus.",
+    "notPaymentCode": "Stelle sicher, dass es ein Payvand-Zahlungscode ist, und versuche es dann erneut.",
     "notOurCode": "Das ist kein Payvand-Zahlungscode.",
     "noPrice": "Dieser Zahlungscode hat keinen Preis.",
     "detailsMismatch": "Diese Angaben passen nicht zum Code. Bitte den Verkäufer um einen neuen Link.",
@@ -649,7 +654,15 @@
     "keyStoreOpen": "Der Schlüsselspeicher konnte nicht geöffnet werden.",
     "keyStoreRequest": "Die Anfrage an den Schlüsselspeicher ist fehlgeschlagen.",
     "keyStoreAborted": "Die Transaktion des Schlüsselspeichers wurde abgebrochen.",
-    "noSessionKeySupport": "Dieser Browser kann den Schlüssel, der ohne Wallet zahlt, nicht erstellen. Aktualisiere Chrome, Edge, Safari oder Firefox und versuch es erneut."
+    "noSessionKeySupport": "Dieser Browser kann den Schlüssel, der ohne Wallet zahlt, nicht erstellen. Aktualisiere Chrome, Edge, Safari oder Firefox und versuch es erneut.",
+    "pageNotFound": {
+      "title": "Seite nicht gefunden",
+      "body": "Unter dieser Adresse gibt es nichts. Vielleicht ist sie umgezogen oder der Link ist unvollständig — ein Rechnungslink endet auf /p/…, der Dauer-Code eines Shops auf /r/….",
+      "home": "Die App",
+      "sitemap": "Alle Seiten (Sitemap)",
+      "llms": "Was Payvand ist (llms.txt)",
+      "contact": "Kontakt"
+    }
   },
   "learn": {
     "metaTitle": "Lernen — Payvand",
@@ -687,6 +700,63 @@
     "guideMetaTitle": "{title} — Payvand",
     "guideNotFound": "Anleitung nicht gefunden",
     "allGuides": "Alle Anleitungen"
+  },
+  "about": {
+    "metaTitle": "Über Payvand — Solana-QR-Zahlungen",
+    "metaDescription": "Was Payvand ist: eine QR-Zahlungsseite für Solana, ein Code des Verkäufers und das Wallet des Kunden, mit dem Geld direkt zwischen beiden.",
+    "title": "Über Payvand",
+    "description": "Eine QR-Zahlungsseite für Solana — und die Regeln, an die sie sich hält.",
+    "what": {
+      "title": "Was Payvand ist",
+      "body": "Payvand macht aus einem Wallet ein Kassenterminal. Der Verkäufer tippt einen Betrag ein, zeigt den QR-Code, der daraus entsteht, und der Kunde scannt ihn mit dem Handy und bestätigt die Zahlung in seinem eigenen Wallet. Das Geld wandert in einer Transaktion auf der Chain vom Wallet des Kunden zu dem des Verkäufers; Payvand hält es nie, und der Verkäufer wird bezahlt, ob diese Seite geöffnet ist oder nicht."
+    },
+    "why": {
+      "title": "Warum es das gibt",
+      "body": "Kartenzahlungen brauchen ein Lesegerät, ein Händlerkonto und einen Anteil an jedem Verkauf. Ein Wallet braucht nichts davon, hat aber keinen Bildschirm, der dem Kunden zeigt, wofür er zahlt. Payvand ist dieser Bildschirm: ein Betrag, ein Code, eine Quittung und ein Link, von dem aus in jedem Browser bezahlt werden kann."
+    },
+    "how": {
+      "title": "Wie eine Zahlung abgerechnet wird",
+      "body": "Rechnungen, Quittungen, monatliche Budgets und die vom Betreiber übernommenen Netzwerkgebühren sind Konten des Solana-Programms. Die API liefert, was die Chain ohnehin weiß, und zahlt die Netzwerkgebühr einer Abrechnung für den Käufer, solange sie kann; der Erlös des Verkäufers erstattet diese Gebühr. Die Regeln stehen in der Anleitung zu den Kosten einer Zahlung."
+    },
+    "not": {
+      "title": "Was es nicht ist",
+      "body": "Kein Verwahrer, keine Börse und kein Kartenabwickler. Es gibt kein Guthaben zum Aufladen, kein Konto, um zu zahlen, kein Tracking-Skript auf der Seite — und niemals eine Frage nach einer Seed-Phrase."
+    },
+    "test": {
+      "title": "Diese Installation",
+      "body": "Dieser Build läuft in einem Solana-Testnetz mit kostenlosen Test-SOL; echtes Geld kann hier nicht fließen. Ein Wallet im Mainnet wird vor dem Bezahlen zum Netzwechsel aufgefordert."
+    },
+    "more": {
+      "title": "Weiterlesen",
+      "learn": "Wie eine Zahlung läuft, in einfachen Worten",
+      "contact": "Kontakt zu den Menschen dahinter",
+      "privacy": "Was die Seite speichert"
+    }
+  },
+  "contact": {
+    "metaTitle": "Payvand kontaktieren",
+    "metaDescription": "Wie du die Menschen hinter Payvand erreichst, was in eine Nachricht gehört und wie lange eine Antwort dauert.",
+    "title": "Payvand kontaktieren",
+    "description": "Eine Adresse, gelesen von denen, die das hier bauen.",
+    "intro": "Payvand wird von einem kleinen Team gebaut, und E-Mail ist der Weg hinein: keine Telefonhotline, kein Ticketsystem, kein Chatbot. Schreib an die Adresse unten — ein Mensch liest sie.",
+    "emailLabel": "E-Mail",
+    "emailNote": "Wenn dein Mailprogramm nicht aufgeht, kopiere die Adresse oben.",
+    "help": {
+      "title": "Womit wir helfen können",
+      "body": "Eine Zahlung, die nicht durchgeht, ein Code, der nicht scannt, ein Shop mit falscher Währung, ein Konto, in das du nicht kommst, ein Wallet, das das Netz nicht wechselt, ein Fehler auf dieser Seite oder ein Sicherheitsbericht zu Seite oder Programm. Fragen dazu, wie eine Zahlung funktioniert, sind ebenfalls willkommen."
+    },
+    "include": {
+      "title": "Was in die Nachricht gehört",
+      "body": "Der Zahlungscode oder der Rechnungslink (die Adresse /p/… oder /r/…), die Wallet-Adresse, von der du gezahlt hast, ungefähr der Zeitpunkt und was du erwartet hättest. Ein Screenshot der Wallet-Meldung spart eine Rückfrage. Schick niemals eine Seed-Phrase oder einen privaten Schlüssel: niemand bei Payvand fragt danach."
+    },
+    "time": {
+      "title": "Wann eine Antwort kommt",
+      "body": "Meist innerhalb von zwei Werktagen. Sicherheitsberichte werden zuerst gelesen, und eine kurze Reproduktion ist mehr wert als eine lange Beschreibung."
+    },
+    "test": {
+      "title": "Diese Installation bewerten",
+      "body": "Diese Installation läuft in einem Solana-Testnetz: Test-SOL ist kostenlos und echtes Geld kann nicht fließen. Wenn du Payvand eher prüfst als damit zu zahlen, schreib es in die Mail — wir zeigen dir die Seiten, die die üblichen Fragen beantworten."
+    }
   },
   "privacy": {
     "metaTitle": "Datenschutz — Payvand",
@@ -839,7 +909,6 @@
     "referenceCodeLabel": "Referenzcode",
     "referencePlaceholder": "Der Code, den der Kunde vorgelesen hat",
     "filters": "Filter",
-    "clearDates": "Daten löschen",
     "from": "Von",
     "to": "Bis",
     "linkToSeeTx": "Verknüpfe dein Wallet, um Transaktionen zu sehen",
@@ -870,7 +939,15 @@
     "detailPayee": "Empfänger",
     "detailStatus": "Status",
     "detailReference": "Referenz",
-    "detailClose": "Schließen"
+    "detailClose": "Schließen",
+    "sort": "Sortieren",
+    "sortNewest": "Neueste zuerst",
+    "sortAmountDesc": "Betrag: hoch zu niedrig",
+    "sortAmountAsc": "Betrag: niedrig zu hoch",
+    "coin": "Coin",
+    "coinAll": "Alle Coins",
+    "hideShopPayments": "Zahlungen aus Shops ausblenden",
+    "resetFilters": "Filter zurücksetzen"
   },
   "scan": {
     "metaTitle": "Scannen und zahlen — Payvand",

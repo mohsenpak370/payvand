@@ -57,21 +57,28 @@ export default defineNuxtConfig({
       // origin (it is deployed as its own Vercel project).
       apiBase: '',
       cluster: solanaCluster,
-      version
+      version,
+      // Where the app is served from, for the metadata a crawler cannot resolve
+      // relative to the page (`og:image`). The production origin by default;
+      // NUXT_PUBLIC_SITE_URL points it at another host, such as a custom domain.
+      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://payvand-app.vercel.app'
     }
   },
 
   routeRules: {
-    '/': { prerender: true },
+    // `/` is rendered per request rather than prerendered: a page cached as one
+    // static file cannot answer `Accept: text/markdown` with Markdown, and the
+    // server's negotiation has to see the request. The page is still the same
+    // page, rendered the same way, and it is fast to render.
+    //
+    // The sitemap is the opposite: it is a build artifact, and prerendering it
+    // lets it read the guide list off disk while the build runs.
+    '/sitemap.xml': { prerender: true },
     // The guides are markdown compiled at build time, so there is nothing per
     // request to render: ship them as static pages and keep the content
     // database out of the server function entirely.
     '/learn': { prerender: true },
     '/learn/**': { prerender: true },
-    // Legal pages are the same text for everyone and change only when the app
-    // is deployed, so they ship as static HTML too.
-    '/terms': { prerender: true },
-    '/privacy': { prerender: true },
     // Both flows talk to a connected wallet and a camera, so they only make
     // sense in the browser. The Solana plugin is client-only.
     '/payment': { ssr: false },
@@ -118,7 +125,7 @@ export default defineNuxtConfig({
 
   nitro: {
     prerender: {
-      routes: ['/learn', ...learnGuides]
+      routes: ['/learn', ...learnGuides, '/sitemap.xml']
     },
     // `pnpm dev` forwards API calls to the local Axum server. The prefixes
     // are listed explicitly instead of a single `/api` rule: Nuxt Icon also

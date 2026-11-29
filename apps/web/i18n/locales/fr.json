@@ -49,14 +49,17 @@
   "footer": {
     "groups": {
       "product": "Produit",
-      "legal": "Mentions légales"
+      "legal": "Mentions légales",
+      "company": "Entreprise"
     },
     "links": {
       "createPayment": "Créer un paiement",
       "scanAndPay": "Scanner et payer",
       "learn": "Comprendre la crypto",
       "terms": "Conditions d'utilisation",
-      "privacy": "Politique de confidentialité"
+      "privacy": "Politique de confidentialité",
+      "about": "À propos",
+      "contact": "Contact"
     },
     "tagline": "Un QR code, scanné avec un portefeuille. L'argent va directement du client au vendeur — jamais par nous.",
     "copyright": "© {year} Payvand · Construit sur Solana · {version}",
@@ -482,7 +485,8 @@
       "readFailure": "Impossible de lire votre budget.",
       "noBudgetToClose": "Il n'y a pas encore de budget à fermer.",
       "floatNotRecovered": "Budget fermé, solde non récupéré",
-      "floatUnsweptBody": "{reason} La cagnotte est revenue dans votre portefeuille, mais {amount} SOL restent sur la clé de cet appareil — récupérez-les ci-dessous."
+      "floatUnsweptBody": "{reason} La cagnotte est revenue dans votre portefeuille, mais {amount} SOL restent sur la clé de cet appareil — récupérez-les ci-dessous.",
+      "preparedMismatch": "Payvand a renvoyé une transaction de budget différente de celle construite par cette page ; elle n'a donc pas été envoyée à votre portefeuille. Rechargez la page et réessayez."
     },
     "success": {
       "rotated": "Cet appareil paie désormais silencieusement, et la clé détenue par l'autre appareil a cessé de fonctionner aussitôt. Rien n'a bougé : la limite est maintenant {limit}, ce que la cagnotte contenait déjà, et les dépenses du mois comptent toujours. Rechargez d'ici quand vous voulez une limite plus élevée.",
@@ -502,7 +506,8 @@
       "fee": "Frais de réseau",
       "total": "Total",
       "note": "La marge est ce que le programme dépose sur la clé de session pour payer sans approbation.",
-      "unavailable": "Les coûts n'ont pas pu être lus depuis le cluster."
+      "unavailable": "Les coûts n'ont pas pu être lus depuis le cluster.",
+      "feeCovered": "Payé par Payvand"
     }
   },
   "calculator": {
@@ -619,7 +624,7 @@
   },
   "errors": {
     "unreadableSolanaCode": "C'est un code de paiement Solana que Payvand ne sait pas lire.",
-    "notPaymentCode": "Cela ne ressemble pas à un code de paiement Payvand.",
+    "notPaymentCode": "Vérifiez qu'il s'agit bien d'un code de paiement Payvand, puis réessayez.",
     "notOurCode": "Ce n'est pas un code de paiement Payvand.",
     "noPrice": "Ce code de paiement n'a pas de prix.",
     "detailsMismatch": "Ces informations ne correspondent pas au code. Demandez un nouveau lien au vendeur.",
@@ -649,7 +654,15 @@
     "keyStoreOpen": "Impossible d'ouvrir le magasin de clés.",
     "keyStoreRequest": "La demande au magasin de clés a échoué.",
     "keyStoreAborted": "La transaction du magasin de clés a été interrompue.",
-    "noSessionKeySupport": "Ce navigateur ne peut pas créer la clé qui paie sans portefeuille. Mettez à jour Chrome, Edge, Safari ou Firefox, puis réessayez."
+    "noSessionKeySupport": "Ce navigateur ne peut pas créer la clé qui paie sans portefeuille. Mettez à jour Chrome, Edge, Safari ou Firefox, puis réessayez.",
+    "pageNotFound": {
+      "title": "Page introuvable",
+      "body": "Rien n'est servi à cette adresse. Elle a peut-être changé de place, ou le lien est incomplet — un lien de facture se termine par /p/… et le code permanent d'une boutique par /r/….",
+      "home": "L'application",
+      "sitemap": "Toutes les pages (sitemap)",
+      "llms": "Ce qu'est Payvand (llms.txt)",
+      "contact": "Contact"
+    }
   },
   "learn": {
     "metaTitle": "Apprendre — Payvand",
@@ -687,6 +700,63 @@
     "guideMetaTitle": "{title} — Payvand",
     "guideNotFound": "Guide introuvable",
     "allGuides": "Tous les guides"
+  },
+  "about": {
+    "metaTitle": "À propos de Payvand — paiements QR sur Solana",
+    "metaDescription": "Ce qu'est Payvand : une page de paiement QR pour Solana, un code du vendeur et le portefeuille du client, l'argent passant directement de l'un à l'autre.",
+    "title": "À propos de Payvand",
+    "description": "Une page de paiement QR pour Solana, et les règles qu'elle respecte.",
+    "what": {
+      "title": "Ce qu'est Payvand",
+      "body": "Payvand transforme un portefeuille en terminal de paiement. Le vendeur saisit un montant, affiche le code QR obtenu, et le client le scanne avec son téléphone et valide le paiement dans son propre portefeuille. L'argent passe du portefeuille du client à celui du vendeur en une seule transaction sur la chaîne ; Payvand ne le détient jamais, et le vendeur est payé que ce site soit ouvert ou non."
+    },
+    "why": {
+      "title": "Pourquoi il existe",
+      "body": "Un paiement par carte demande un lecteur, un compte marchand et un pourcentage sur chaque vente. Un portefeuille n'a besoin de rien de tout cela, mais il n'a pas d'écran pour montrer au client ce qu'il paie. Payvand est cet écran : un montant, un code, un reçu et un lien depuis lequel payer dans n'importe quel navigateur."
+    },
+    "how": {
+      "title": "Comment un paiement est réglé",
+      "body": "Les factures, les reçus, les budgets mensuels et les frais de réseau pris en charge par la plateforme sont des comptes du programme Solana. L'API sert ce que la chaîne sait déjà et paie les frais de réseau d'un règlement à la place de l'acheteur tant qu'elle le peut ; les recettes du vendeur remboursent ces frais. Les règles sont détaillées dans le guide sur ce que coûte un paiement."
+    },
+    "not": {
+      "title": "Ce qu'il n'est pas",
+      "body": "Ni dépositaire, ni plateforme d'échange, ni processeur de cartes. Il n'y a pas de solde à recharger, pas de compte nécessaire pour payer, aucun script de suivi sur la page, et il n'est jamais demandé de phrase de récupération."
+    },
+    "test": {
+      "title": "Ce déploiement",
+      "body": "Cette version tourne sur un réseau de test Solana avec des SOL de test gratuits : aucun argent réel ne peut circuler ici. Un portefeuille sur le mainnet est invité à changer de réseau avant de payer."
+    },
+    "more": {
+      "title": "Pour aller plus loin",
+      "learn": "Comment un paiement circule, en mots simples",
+      "contact": "Écrire aux personnes derrière le projet",
+      "privacy": "Ce que le site conserve"
+    }
+  },
+  "contact": {
+    "metaTitle": "Contacter Payvand",
+    "metaDescription": "Comment joindre les personnes derrière Payvand, ce qu'il faut mettre dans un message et combien de temps prend une réponse.",
+    "title": "Contacter Payvand",
+    "description": "Une adresse, lue par ceux qui construisent ceci.",
+    "intro": "Payvand est construit par une petite équipe, et l'e-mail est la voie d'entrée : pas de ligne téléphonique, pas de portail de tickets, pas de chatbot. Écrivez à l'adresse ci-dessous, une personne la lit.",
+    "emailLabel": "E-mail",
+    "emailNote": "Si votre application de messagerie ne s'ouvre pas, copiez l'adresse ci-dessus.",
+    "help": {
+      "title": "Ce pour quoi nous pouvons aider",
+      "body": "Un paiement qui n'aboutit pas, un code qui ne se scanne pas, une boutique dans la mauvaise devise, un compte auquel vous n'accédez pas, un portefeuille qui ne change pas de réseau, un défaut sur ce site, ou un rapport de sécurité sur le site ou le programme. Les questions sur le fonctionnement d'un paiement sont les bienvenues aussi."
+    },
+    "include": {
+      "title": "Ce qu'il faut inclure",
+      "body": "Le code de paiement ou le lien de facture (l'adresse /p/… ou /r/…), l'adresse du portefeuille avec lequel vous avez payé, l'heure approximative et ce que vous attendiez. Une capture du message du portefeuille évite un aller-retour. N'envoyez jamais de phrase de récupération ni de clé privée : personne chez Payvand ne vous la demandera."
+    },
+    "time": {
+      "title": "Quand attendre une réponse",
+      "body": "En général sous deux jours ouvrés. Les rapports de sécurité sont lus en premier, et une reproduction courte vaut mieux qu'une longue description."
+    },
+    "test": {
+      "title": "Évaluer cette version",
+      "body": "Ce déploiement tourne sur un réseau de test Solana : les SOL de test sont gratuits et aucun argent réel ne peut circuler. Si vous examinez Payvand plutôt que de payer avec, dites-le dans le message et nous vous indiquerons les pages qui répondent aux questions habituelles."
+    }
   },
   "privacy": {
     "metaTitle": "Politique de confidentialité — Payvand",
@@ -839,7 +909,6 @@
     "referenceCodeLabel": "Code de référence",
     "referencePlaceholder": "Le code lu par le client",
     "filters": "Filtres",
-    "clearDates": "Effacer les dates",
     "from": "Du",
     "to": "Au",
     "linkToSeeTx": "Associez votre portefeuille pour voir les transactions",
@@ -870,7 +939,15 @@
     "detailPayee": "Bénéficiaire",
     "detailStatus": "Statut",
     "detailReference": "Référence",
-    "detailClose": "Fermer"
+    "detailClose": "Fermer",
+    "sort": "Trier",
+    "sortNewest": "Plus récents d'abord",
+    "sortAmountDesc": "Montant : décroissant",
+    "sortAmountAsc": "Montant : croissant",
+    "coin": "Devise",
+    "coinAll": "Toutes les devises",
+    "hideShopPayments": "Masquer les paiements des boutiques",
+    "resetFilters": "Réinitialiser les filtres"
   },
   "scan": {
     "metaTitle": "Scanner et payer — Payvand",

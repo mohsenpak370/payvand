@@ -193,6 +193,9 @@ async function resume() {
  */
 const SCAN_INTERVAL_MS = 80
 let lastScan = 0
+/** The last code reported to the page, and when, so it is not reported twice. */
+let lastReadText = ''
+let lastReadAt = 0
 
 async function tick(now: number) {
   if (!scanning.value) return
@@ -215,9 +218,22 @@ async function tick(now: number) {
     try {
       const text = await readFrame(video, now)
       if (text) {
-        stop()
-        emit('decoded', text)
-        return
+        /*
+         * The page decides what a read means. A code it accepts replaces this
+         * scanner, and unmounting releases the camera; a code it cannot read
+         * leaves the camera running, so trying again means pointing it at
+         * another code rather than reloading the page (stopping here used to
+         * leave the panel on "Starting the camera…" with no way back).
+         *
+         * The same text is not reported more than once every few seconds, so a
+         * code resting in front of the lens does not re-run the page's check on
+         * every frame and flicker the error.
+         */
+        if (text !== lastReadText || performance.now() - lastReadAt > 3_000) {
+          lastReadText = text
+          lastReadAt = performance.now()
+          emit('decoded', text)
+        }
       }
       if (!hint.value && performance.now() - startedAt > 8_000) {
         /*

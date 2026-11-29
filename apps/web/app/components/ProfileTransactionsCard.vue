@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import type { MyTransaction, TransactionsResponse } from '~/composables/useAuth'
+import { useCurrencyPreference, useSolRates } from '~/composables/useFiat'
 import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
+import type { TxCoin, TxSort } from '~/utils/profileTxFilter'
+import { fiatSortValue, filterTransactions, sortTransactions } from '~/utils/profileTxFilter'
 
 /**
  * The wallet's payment history. The fetch lives in useProfileTransactions;
@@ -21,6 +24,12 @@ const props = defineProps<{
   emptyText?: string
   /** One line under the count: what the loaded payments add up to. */
   summary?: string
+  /**
+   * Whether the "hide payments from shops" switch belongs here. False on a
+   * shop's own page, where every row is that shop's and hiding them all is not
+   * a choice worth offering.
+   */
+  shopFilter?: boolean
 }>()
 
 const emit = defineEmits<{ refresh: [] }>()
@@ -38,6 +47,23 @@ const txTo = ref('')
 // The dates live in a popover next to the search field: they are the occasional
 // filter, while the code is what someone reaches for every time.
 const filtersOpen = ref(false)
+
+// The order, the coin and whether shop payments are shown: the rest of that
+// popover, beside the dates.
+const txSort = ref<TxSort>('newest')
+const txCoin = ref<TxCoin>('all')
+const hideShopPayments = ref(false)
+
+const sortItems = computed(() => [
+  { label: t('profile.sortNewest'), value: 'newest' },
+  { label: t('profile.sortAmountDesc'), value: 'amount-desc' },
+  { label: t('profile.sortAmountAsc'), value: 'amount-asc' }
+])
+
+const coinItems = computed(() => [
+  { label: t('profile.coinAll'), value: 'all' },
+  ...(['sol', 'usdc', 'eurc'] as const).map(coin => ({ label: currencySymbol(coin), value: coin }))
+])
 
 // One payment, opened over the list. Everything shown here is what the row
 // already knows plus the fee, which is quoted from the same arithmetic the
@@ -154,38 +180,59 @@ function dayBound(date: string, end: boolean): number | null {
 
 const dateFiltersActive = computed(() => Boolean(txFrom.value || txTo.value))
 
-const txFiltering = computed(() => Boolean(txQuery.value.trim() || dateFiltersActive.value))
+/** Anything narrowing the list: what makes the count say "of" rather than the total. */
+const txFiltering = computed(() =>
+  Boolean(txQuery.value.trim())
+  || dateFiltersActive.value
+  || txCoin.value !== 'all'
+  || hideShopPayments.value
+)
 
-const filteredTransactions = computed(() => {
-  const items = props.transactions?.items ?? []
-  const query = txQuery.value.trim().toUpperCase()
-  const from = dayBound(txFrom.value, false)
-  const to = dayBound(txTo.value, true)
-  return items.filter((item) => {
-    // A code is matched on the whole string, not by prefix: a customer reading
-    // eight characters out does not guarantee they are the first eight. A
-    // longer paste is a payment address, so it is matched as one.
-    if (query && !referenceCode(item.id).includes(query) && !item.id.toUpperCase().startsWith(query)) {
-      return false
-    }
-    // An invoice that is still unpaid has no settle time; the day it was
-    // created is the only date it has.
-    const at = item.settled_at_unix || item.created_at_unix
-    if (from !== null && at < from) return false
-    if (to !== null && at > to) return false
-    return true
-  })
-})
+/**
+ * Anything set in the popover, sorting included: what turns the button primary
+ * and what its reset clears. The search field is not one of them — it is on
+ * screen, and it has its own clear.
+ */
+const filtersActive = computed(() =>
+  dateFiltersActive.value
+  || txCoin.value !== 'all'
+  || hideShopPayments.value
+  || txSort.value !== 'newest'
+)
+
+const rates = useSolRates()
+const { currency: displayCurrency } = useCurrencyPreference()
+
+/**
+ * Ordering a SOL payment against a USDC one needs a single unit, and the money
+ * the person reads prices in is the one the totals card above already uses.
+ */
+const amountOf = computed(() => fiatSortValue(rates.value, displayCurrency.value))
+
+const filteredTransactions = computed(() => sortTransactions(
+  filterTransactions(props.transactions?.items ?? [], {
+    query: txQuery.value,
+    from: dayBound(txFrom.value, false),
+    to: dayBound(txTo.value, true),
+    coin: txCoin.value,
+    hideShopPayments: hideShopPayments.value
+  }),
+  txSort.value,
+  amountOf.value
+))
+
+/** Everything in the popover back to its default; the search field is its own. */
+function resetFilters() {
+  txFrom.value = ''
+  txTo.value = ''
+  txCoin.value = 'all'
+  hideShopPayments.value = false
+  txSort.value = 'newest'
+}
 
 function clearTxFilters() {
   txQuery.value = ''
-  txFrom.value = ''
-  txTo.value = ''
-}
-
-function clearDates() {
-  txFrom.value = ''
-  txTo.value = ''
+  resetFilters()
 }
 
 function statusColor(status: string): 'success' | 'warning' | 'neutral' {
@@ -268,21 +315,42 @@ function paymentCount(count: number, shown?: number) {
         </UFormField>
 
         <!--
-          The dates sit one click away instead of taking a row of their own:
-          the code is the daily filter, the dates are the exception. The button
-          turns primary while a date is narrowing the list, so an empty result
-          never hides the reason for it.
+          The narrowing and the ordering sit one click away instead of taking a
+          row of their own: the code is the daily filter, this is the exception.
+          An icon rather than a word, because the row already holds a labelled
+          field and a clear button. It turns primary while something is set, so
+          an empty result never hides the reason for it.
         -->
         <UPopover v-model:open="filtersOpen">
           <UButton
-            :label="$t('profile.filters')"
-            icon="i-lucide-list-filter"
-            :color="dateFiltersActive ? 'primary' : 'neutral'"
+            icon="i-lucide-sliders-horizontal"
+            :color="filtersActive ? 'primary' : 'neutral'"
             variant="soft"
             :aria-label="$t('profile.filters')"
+            :title="$t('profile.filters')"
           />
           <template #content>
             <div class="flex w-72 flex-col gap-3 p-4">
+              <UFormField :label="$t('profile.sort')">
+                <USelect
+                  v-model="txSort"
+                  :items="sortItems"
+                  class="w-full"
+                />
+              </UFormField>
+              <UFormField :label="$t('profile.coin')">
+                <USelect
+                  v-model="txCoin"
+                  :items="coinItems"
+                  class="w-full"
+                />
+              </UFormField>
+              <UFormField
+                v-if="shopFilter !== false"
+                :label="$t('profile.hideShopPayments')"
+              >
+                <USwitch v-model="hideShopPayments" />
+              </UFormField>
               <UFormField :label="$t('profile.from')">
                 <UInput
                   v-model="txFrom"
@@ -299,12 +367,12 @@ function paymentCount(count: number, shown?: number) {
               </UFormField>
               <div class="flex items-center justify-between gap-2">
                 <UButton
-                  :label="$t('profile.clearDates')"
+                  :label="$t('profile.resetFilters')"
                   color="neutral"
                   variant="ghost"
                   size="sm"
-                  :disabled="!dateFiltersActive"
-                  @click="clearDates"
+                  :disabled="!filtersActive"
+                  @click="resetFilters"
                 />
                 <UButton
                   :label="$t('common.done')"

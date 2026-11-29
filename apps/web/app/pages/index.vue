@@ -2,7 +2,22 @@
 import type { ButtonProps } from '@nuxt/ui'
 
 const { t } = useI18n()
-const { cluster } = useRuntimeConfig().public
+const { cluster, siteUrl: configuredSite } = useRuntimeConfig().public
+
+/*
+ * What this site is, in the shape an assistant or a search engine can parse:
+ * the organization behind it (with the contact details a "how do I reach them"
+ * answer needs), the site itself, and the application a buyer is looking at.
+ * `utils/schema.ts` builds it from the shared site facts.
+ */
+useHead({
+  script: [{
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify(
+      homeJsonLd(String(configuredSite ?? '').replace(/\/+$/, ''))
+    )
+  }]
+})
 
 // "Running on devnet" means nothing to a shop owner; say what it costs them.
 const ctaTitle = computed(() =>
@@ -171,9 +186,18 @@ const ctaLinks = computed<ButtonProps[]>(() => [{
       :title="$t('home.faq.title')"
       :description="$t('home.faq.description')"
     >
+      <!--
+        `unmount-on-hide` is off on purpose. With it on, every answer existed
+        only after a click: the page's substantive copy — what Payvand adds over
+        a wallet, what a payment costs, which currencies it takes — was absent
+        from the HTML that a crawler, an agent or a reader without JavaScript
+        receives. Closed panels are still closed for people; the text is simply
+        in the document, hidden.
+      -->
       <UAccordion
         :items="faqs"
         type="multiple"
+        :unmount-on-hide="false"
         :ui="{
           trigger: 'text-lg font-semibold px-4 py-4 sm:px-0 sm:py-3.5',
           body: 'text-base px-4 pb-4 sm:px-0 sm:pb-3.5'

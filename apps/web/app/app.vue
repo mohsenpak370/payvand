@@ -32,13 +32,49 @@ useHead({
 const title = computed(() => t('app.meta.title'))
 const description = computed(() => t('app.meta.description'))
 
+/*
+ * The card a chat app, a social network or a search result shows when someone
+ * shares the app. It is the 1200×630 PNG in `public/`, painted in the mark's own
+ * navy and carrying this page's own words.
+ *
+ * The URL is absolute because a crawler does not resolve a relative one: it
+ * fetches `og:image` outside any page. It comes from `siteUrl` rather than the
+ * request's host, because a prerendered page would otherwise bake in whatever
+ * origin built it (localhost during a build).
+ */
+const siteUrl = String(useRuntimeConfig().public.siteUrl ?? '').replace(/\/+$/, '')
+const ogImage = `${siteUrl}/og.png`
+
+/*
+ * The one address each page should be cited by, query strings and fragments
+ * dropped: an invoice link's payload lives in its path, so the path is kept.
+ * A relative canonical would be resolved by the crawler against the page it
+ * fetched, which is not always the origin the site is served from.
+ */
+const route = useRoute()
+const canonical = computed(() => `${siteUrl}${route.path === '/' ? '/' : route.path}`)
+
+useHead({
+  link: [{ rel: 'canonical', href: canonical }]
+})
+
 useSeoMeta({
   title,
   description,
   ogTitle: title,
   ogDescription: description,
-  ogImage: '/logo.png',
-  twitterCard: 'summary'
+  ogImage,
+  // The description already says what the image shows, in the page's language.
+  ogImageAlt: description,
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  ogImageType: 'image/png',
+  ogType: 'website',
+  ogSiteName: 'Payvand',
+  twitterCard: 'summary_large_image',
+  twitterTitle: title,
+  twitterDescription: description,
+  twitterImage: ogImage
 })
 </script>
 

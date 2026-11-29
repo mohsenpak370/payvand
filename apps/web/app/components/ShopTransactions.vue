@@ -66,6 +66,7 @@ const summary = computed(() => {
     :description="$t('shopTransactions.description')"
     :empty-text="$t('shopTransactions.empty')"
     :summary="summary"
+    :shop-filter="false"
     @refresh="load"
   />
 </template>

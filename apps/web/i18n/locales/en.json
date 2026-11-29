@@ -49,14 +49,17 @@
   "footer": {
     "groups": {
       "product": "Product",
-      "legal": "Legal"
+      "legal": "Legal",
+      "company": "Company"
     },
     "links": {
       "createPayment": "Create a payment",
       "scanAndPay": "Scan and pay",
       "learn": "Learn about crypto",
       "terms": "Terms of use",
-      "privacy": "Privacy policy"
+      "privacy": "Privacy policy",
+      "about": "About",
+      "contact": "Contact"
     },
     "tagline": "One QR code, scanned with a wallet. The money goes straight from the customer to the seller — never through us.",
     "copyright": "© {year} Payvand · Built on Solana · {version}",
@@ -482,7 +485,8 @@
       "readFailure": "Could not read your budget.",
       "noBudgetToClose": "There is no budget to close yet.",
       "floatNotRecovered": "Budget closed, float not recovered",
-      "floatUnsweptBody": "{reason} The pot is back in your wallet, but {amount} SOL is still on this device's key — recover it below."
+      "floatUnsweptBody": "{reason} The pot is back in your wallet, but {amount} SOL is still on this device's key — recover it below.",
+      "preparedMismatch": "Payvand returned an allowance transaction that is not the one this page built, so it was not sent to your wallet. Reload the page and try again."
     },
     "success": {
       "rotated": "This device now pays silently, and the key the other device held stopped working at once. Nothing moved: the limit is now {limit}, what the pot already held, and this month's spending still counts against it. Top up from here whenever you want a bigger one.",
@@ -502,7 +506,8 @@
       "fee": "Network fee",
       "total": "Total",
       "note": "The float is what the program parks on the session key so payments need no approval.",
-      "unavailable": "Costs could not be read from the cluster right now."
+      "unavailable": "Costs could not be read from the cluster right now.",
+      "feeCovered": "Paid by Payvand"
     }
   },
   "calculator": {
@@ -619,7 +624,7 @@
   },
   "errors": {
     "unreadableSolanaCode": "That is a Solana payment code Payvand cannot read.",
-    "notPaymentCode": "That does not look like a Payvand payment code.",
+    "notPaymentCode": "Make sure this is a Payvand payment code, then try again.",
     "notOurCode": "That is not a Payvand payment code.",
     "noPrice": "This payment code has no price.",
     "detailsMismatch": "These details do not match the code. Ask the seller for a new link.",
@@ -649,7 +654,15 @@
     "keyStoreOpen": "Could not open the key store.",
     "keyStoreRequest": "The key store request failed.",
     "keyStoreAborted": "The key store transaction was aborted.",
-    "noSessionKeySupport": "This browser cannot create the key that pays without a wallet. Update Chrome, Edge, Safari or Firefox, then try again."
+    "noSessionKeySupport": "This browser cannot create the key that pays without a wallet. Update Chrome, Edge, Safari or Firefox, then try again.",
+    "pageNotFound": {
+      "title": "Page not found",
+      "body": "Nothing is served at this address. It may have moved, or the link may be incomplete — an invoice link ends in /p/… and a shop's permanent code in /r/….",
+      "home": "The app",
+      "sitemap": "Every page (sitemap)",
+      "llms": "What Payvand is (llms.txt)",
+      "contact": "Contact"
+    }
   },
   "learn": {
     "metaTitle": "Learn — Payvand",
@@ -687,6 +700,63 @@
     "guideMetaTitle": "{title} — Payvand",
     "guideNotFound": "Guide not found",
     "allGuides": "All guides"
+  },
+  "about": {
+    "metaTitle": "About Payvand — Solana QR payments",
+    "metaDescription": "What Payvand is: a QR payment page for Solana, a seller's code and a customer's wallet, with the money moving directly between them.",
+    "title": "About Payvand",
+    "description": "A QR payment page for Solana, and the rules it keeps.",
+    "what": {
+      "title": "What Payvand is",
+      "body": "Payvand turns a wallet into a payment terminal. A seller types an amount, shows the QR code that comes back, and the customer scans it with their phone and approves the payment in their own wallet. The money moves from the customer's wallet to the seller's in one on-chain transaction; Payvand never holds it, and the seller is paid whether or not this site is open."
+    },
+    "why": {
+      "title": "Why it exists",
+      "body": "Card payments need a reader, a merchant account and a cut of every sale. A wallet needs none of that, but it has no screen to show a customer what they are paying for. Payvand is that screen: an amount, a code, a receipt, and a link the customer can pay from in any browser."
+    },
+    "how": {
+      "title": "How a payment settles",
+      "body": "Invoices, receipts, monthly allowances and the platform's sponsored network fees are Solana program accounts. The API serves what the chain already knows, and it pays a settlement's network fee on the buyer's behalf while it can; the seller's proceeds repay that fee, so the buyer pays the price and nothing else. The rules are written out in the guide on what a payment costs."
+    },
+    "not": {
+      "title": "What it is not",
+      "body": "Not a custodian, not an exchange and not a card processor. There is no balance to top up, no account needed to pay, no tracking script on the page, and no seed phrase is ever asked for."
+    },
+    "test": {
+      "title": "This deployment",
+      "body": "This build runs on a Solana test network with free test SOL, so no real money can move here. A wallet on mainnet is asked to switch networks before it can pay."
+    },
+    "more": {
+      "title": "Keep reading",
+      "learn": "How a payment moves, in plain words",
+      "contact": "Contact the people behind it",
+      "privacy": "What the site stores"
+    }
+  },
+  "contact": {
+    "metaTitle": "Contact Payvand",
+    "metaDescription": "How to reach the people behind Payvand, what to include in a message, and how long an answer takes.",
+    "title": "Contact Payvand",
+    "description": "One address, read by the people who build this.",
+    "intro": "Payvand is built by a small team, and email is the way in: there is no phone line, no ticket portal and no chatbot. Write to the address below and a person reads it.",
+    "emailLabel": "Email",
+    "emailNote": "If your mail app does not open, copy the address above.",
+    "help": {
+      "title": "What we can help with",
+      "body": "A payment that will not settle, a code that will not scan, a shop showing the wrong currency, an account you cannot sign in to, a wallet that will not switch network, a bug in this site, or a security report about the site or the program. Questions about how a payment works are welcome too."
+    },
+    "include": {
+      "title": "What to include",
+      "body": "The payment code or the invoice link (the /p/… or /r/… address), the wallet address you paid from, roughly when it happened, and what you expected to see. A screenshot of the wallet's message saves a round trip. Never send a seed phrase or a private key: nobody at Payvand will ever ask for one."
+    },
+    "time": {
+      "title": "When to expect an answer",
+      "body": "Usually within two working days. Security reports are read first, and a short reproduction is worth more than a long description."
+    },
+    "test": {
+      "title": "Evaluating this build",
+      "body": "This deployment runs on a Solana test network: test SOL is free and no real money can move. If you are reviewing Payvand rather than paying with it, say so in the email and we will point you at the pages that answer the usual questions."
+    }
   },
   "privacy": {
     "metaTitle": "Privacy policy — Payvand",
@@ -839,7 +909,6 @@
     "referenceCodeLabel": "Reference code",
     "referencePlaceholder": "The code the customer read out",
     "filters": "Filters",
-    "clearDates": "Clear dates",
     "from": "From",
     "to": "To",
     "linkToSeeTx": "Link your wallet to see transactions",
@@ -870,7 +939,15 @@
     "detailPayee": "Receiver",
     "detailStatus": "Status",
     "detailReference": "Reference",
-    "detailClose": "Close"
+    "detailClose": "Close",
+    "sort": "Sort",
+    "sortNewest": "Newest first",
+    "sortAmountDesc": "Amount: high to low",
+    "sortAmountAsc": "Amount: low to high",
+    "coin": "Coin",
+    "coinAll": "All coins",
+    "hideShopPayments": "Hide payments from shops",
+    "resetFilters": "Reset filters"
   },
   "scan": {
     "metaTitle": "Scan and pay — Payvand",

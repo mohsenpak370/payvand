@@ -477,10 +477,21 @@ function sameBytes(a: ArrayLike<number> | undefined, b: ArrayLike<number> | unde
  * Anything else (another invoice, an extra transfer, a priority price) is
  * refused without a wallet prompt.
  */
-export function preparedSettleMatches(
+/**
+ * Whether the relayer's prepared transaction is the compute-unit limit it always
+ * puts first followed by exactly `instructions`, with the relayer as fee payer
+ * and no lookups. Pass the instructions after the limit.
+ *
+ * The bytes a wallet is asked to sign come from a server, so they are checked
+ * against the instruction list this page built before any prompt opens. Only
+ * the shape is compared: the relayer signed these bytes, so a message that
+ * carries a different program, account list or argument is not the one this
+ * page meant.
+ */
+export function preparedInstructionsMatch(
   wire: ArrayLike<number>,
   relayer: Address,
-  settle: Instruction
+  instructions: Instruction[]
 ): boolean {
   try {
     const transaction = getTransactionDecoder().decode(new Uint8Array(wire))
@@ -490,18 +501,33 @@ export function preparedSettleMatches(
     const keys = message.staticAccounts
     if (keys[0] !== relayer) return false
     if ((message.addressTableLookups?.length ?? 0) > 0) return false
-    if (message.instructions.length !== 2) return false
-    const [limit, settled] = message.instructions
+    if (message.instructions.length !== instructions.length + 1) return false
+    const [limit, ...prepared] = message.instructions
     const expectedLimit = computeUnitLimitInstruction()
     if (keys[limit!.programAddressIndex] !== expectedLimit.programAddress) return false
     if ((limit!.accountIndices?.length ?? 0) !== 0) return false
     if (!sameBytes(limit!.data, expectedLimit.data)) return false
-    if (keys[settled!.programAddressIndex] !== settle.programAddress) return false
-    if (!sameBytes(settled!.data, settle.data)) return false
-    const named = (settled!.accountIndices ?? []).map(index => keys[index])
-    const wanted = (settle.accounts ?? []).map(account => account.address)
-    return named.length === wanted.length && named.every((key, index) => key === wanted[index])
+    return instructions.every((wanted, index) => {
+      const compiled = prepared[index]!
+      if (keys[compiled.programAddressIndex] !== wanted.programAddress) return false
+      if (!sameBytes(compiled.data, wanted.data)) return false
+      const named = (compiled.accountIndices ?? []).map(key => keys[key])
+      const accounts = (wanted.accounts ?? []).map(account => account.address)
+      return named.length === accounts.length && named.every((key, at) => key === accounts[at])
+    })
   } catch {
     return false
   }
+}
+
+/**
+ * Whether the relayer's prepared transaction is this one settle, behind the
+ * compute-unit limit it always puts first.
+ */
+export function preparedSettleMatches(
+  wire: ArrayLike<number>,
+  relayer: Address,
+  settle: Instruction
+): boolean {
+  return preparedInstructionsMatch(wire, relayer, [settle])
 }
