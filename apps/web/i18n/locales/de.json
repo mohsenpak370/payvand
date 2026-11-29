@@ -592,7 +592,6 @@
       "savedToShop": "In deinem Shop gespeichert",
       "shopAria": "Shop, in dem dieser Code gespeichert wird",
       "action": "In meinem Shop speichern",
-      "asPdf": "Als PDF speichern",
       "failure": "Diese Zahlung konnte nicht gespeichert werden.",
       "failureTitle": "Die Zahlung konnte nicht gespeichert werden"
     },
@@ -1075,7 +1074,10 @@
       "sunset": "Sonnenuntergang",
       "mint": "Minze",
       "ocean": "Ozean"
-    }
+    },
+    "saveQr": "QR-Code speichern",
+    "savePdf": "Als PDF speichern",
+    "reusableFallbackName": "Zahlungscode"
   },
   "productPicker": {
     "fromYourShops": "Aus deinen Shops",

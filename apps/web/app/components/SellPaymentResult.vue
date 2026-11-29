@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SellPageState } from '~/composables/useSellPage'
 import { cardDesignSwatch } from '~/utils/cardDesigns'
+import { printQrSheet, qrFileName, qrSheetHtml, saveSvg } from '~/utils/qrSheet'
 
 const props = defineProps<{
   sell: SellPageState
@@ -64,6 +65,38 @@ async function copyReusable() {
 }
 
 onBeforeUnmount(() => clearTimeout(reusableCopiedTimer))
+
+/*
+ * Keeping a permanent code is what a reusable code is for: it is printed once
+ * and stands on a counter for as long as the shop does. Both actions use the SVG
+ * `PaymentQr` already drew, mark included, so what is saved and what is printed
+ * is exactly the code on screen. A one-time invoice offers neither — it is paid
+ * once and the file would be stale by the time it was opened.
+ */
+const codeQr = ref<{ svg: string | null } | null>(null)
+
+const reusableName = computed(() => reusable.value?.name || t('sell.reusableFallbackName'))
+
+function saveQrCode() {
+  const svg = codeQr.value?.svg
+  if (!svg) return
+  saveSvg(svg, qrFileName(reusableName.value))
+}
+
+function printCode() {
+  const svg = codeQr.value?.svg
+  if (!svg) return
+  printQrSheet(
+    qrSheetHtml({
+      svg,
+      title: reusableName.value,
+      name: reusable.value?.name,
+      price: reusablePrice.value,
+      note: t('sell.reusableNote')
+    }),
+    reusableName.value
+  )
+}
 </script>
 
 <template>
@@ -97,6 +130,7 @@ onBeforeUnmount(() => clearTimeout(reusableCopiedTimer))
         :style="{ maxWidth: codePaperWidth }"
       >
         <PaymentQr
+          ref="codeQr"
           :url="reusable.path"
           :size="CODE_SIZE"
         />
@@ -108,6 +142,31 @@ onBeforeUnmount(() => clearTimeout(reusableCopiedTimer))
           variant="soft"
           @click="copyReusable()"
         />
+
+        <!-- The code is the shop's now, not this visit's: a file for a sticker
+             and a sheet for the printer, both from the code above. -->
+        <div class="flex w-full gap-2">
+          <UButton
+            :label="t('sell.saveQr')"
+            icon="i-lucide-qr-code"
+            block
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            :disabled="!codeQr?.svg"
+            @click="saveQrCode()"
+          />
+          <UButton
+            :label="t('sell.savePdf')"
+            icon="i-lucide-file-down"
+            block
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            :disabled="!codeQr?.svg"
+            @click="printCode()"
+          />
+        </div>
       </div>
 
       <div

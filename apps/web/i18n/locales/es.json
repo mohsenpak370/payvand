@@ -592,7 +592,6 @@
       "savedToShop": "Guardado en tu comercio",
       "shopAria": "Comercio donde guardar este código",
       "action": "Guardar en mi comercio",
-      "asPdf": "Guardar como PDF",
       "failure": "No se pudo guardar este pago.",
       "failureTitle": "No se pudo guardar el pago"
     },
@@ -1075,7 +1074,10 @@
       "sunset": "Atardecer",
       "mint": "Menta",
       "ocean": "Océano"
-    }
+    },
+    "saveQr": "Guardar el código QR",
+    "savePdf": "Guardar como PDF",
+    "reusableFallbackName": "Código de pago"
   },
   "productPicker": {
     "fromYourShops": "Desde tus comercios",

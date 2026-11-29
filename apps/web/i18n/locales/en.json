@@ -592,7 +592,6 @@
       "savedToShop": "Saved to your shop",
       "shopAria": "Shop to save this code in",
       "action": "Save to my shop",
-      "asPdf": "Save as PDF",
       "failure": "Could not save this payment.",
       "failureTitle": "Could not save the payment"
     },
@@ -1075,7 +1074,10 @@
       "sunset": "Sunset",
       "mint": "Mint",
       "ocean": "Ocean"
-    }
+    },
+    "saveQr": "Save QR code",
+    "savePdf": "Save as PDF",
+    "reusableFallbackName": "Payment code"
   },
   "productPicker": {
     "fromYourShops": "From your shops",

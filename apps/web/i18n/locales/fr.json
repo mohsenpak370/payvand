@@ -592,7 +592,6 @@
       "savedToShop": "Enregistré dans votre boutique",
       "shopAria": "Boutique dans laquelle enregistrer ce code",
       "action": "Enregistrer dans ma boutique",
-      "asPdf": "Enregistrer en PDF",
       "failure": "Impossible d'enregistrer ce paiement.",
       "failureTitle": "Impossible d'enregistrer le paiement"
     },
@@ -1075,7 +1074,10 @@
       "sunset": "Crépuscule",
       "mint": "Menthe",
       "ocean": "Océan"
-    }
+    },
+    "saveQr": "Enregistrer le QR code",
+    "savePdf": "Enregistrer en PDF",
+    "reusableFallbackName": "Code de paiement"
   },
   "productPicker": {
     "fromYourShops": "Depuis vos boutiques",
