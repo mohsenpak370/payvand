@@ -18,6 +18,12 @@ describe('qrFileName', () => {
     expect(qrFileName('نان و پنیر')).toBe('نان و پنیر.svg')
   })
 
+  it('names a saved image with the extension it is saved as', () => {
+    // The saved code is a PNG, so the same label has to come out as one.
+    expect(qrFileName('Two flat whites', 'png')).toBe('two-flat-whites.png')
+    expect(qrFileName('', 'png')).toBe('payvand-code.png')
+  })
+
   it('turns what a filesystem refuses into separators, and caps the length', () => {
     expect(qrFileName('a/b:c*d?e"f<g>h|i')).toBe('a-b-c-d-e-f-g-h-i.svg')
     expect(qrFileName('2026/11 receipt')).toBe('2026-11-receipt.svg')

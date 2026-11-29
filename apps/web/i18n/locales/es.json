@@ -1381,6 +1381,15 @@
     "fallbackLabel": "Código de pago",
     "open": "Abrir"
   },
+  "shopPermanentCodes": {
+    "title": "Códigos permanentes",
+    "subtitle": "Los códigos del mostrador de este comercio, listos para imprimir otra vez.",
+    "loading": "Cargando códigos…",
+    "loadError": "No se pudieron cargar estos códigos",
+    "empty": "Todavía no hay códigos permanentes en este comercio — crea uno en la página de pago y aparecerá aquí, listo para imprimir otra vez.",
+    "fallbackLabel": "Código permanente",
+    "open": "Abrir"
+  },
   "shopTransactions": {
     "title": "Transacciones",
     "description": "Los pagos que ha recibido esta tienda.",

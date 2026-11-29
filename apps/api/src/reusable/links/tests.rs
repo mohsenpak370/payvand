@@ -135,6 +135,76 @@ async fn an_offer_is_stored_and_mints_a_fresh_invoice_per_visit() {
     std::fs::remove_file(path).ok();
 }
 
+/// A permanent code is printed once and stands on a counter, so having it again
+/// means listing the stored one — not making a second code that charges the same
+/// price at a different address.
+#[tokio::test]
+async fn lists_the_accounts_own_codes_and_one_shop_at_a_time() {
+    let (db, path) = test_db().await;
+    let seller = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
+    let account = seller_account(seller);
+
+    // A shop belongs to an account, so the account the codes name has to exist
+    // before the shop that lists one.
+    let connection = db.connect().expect("connect");
+    connection
+        .execute(
+            "INSERT INTO users (id, email, password_hash, wallet, created_at) \
+             VALUES ('user-1', 'seller@example.com', 'x', ?1, 0)",
+            libsql::params![seller],
+        )
+        .await
+        .expect("user");
+    connection
+        .execute(
+            "INSERT INTO shops (id, user_id, name, description, created_at) \
+             VALUES ('shop-1', 'user-1', 'Corner Shop', '', 1)",
+            (),
+        )
+        .await
+        .expect("shop");
+
+    let counter = create_link(
+        &db,
+        &account,
+        CreateReusableRequest {
+            shop_id: Some("shop-1".to_string()),
+            ..offer(seller)
+        },
+    )
+    .await
+    .expect("shop code");
+    let elsewhere = create_link(&db, &account, offer(seller))
+        .await
+        .expect("plain code");
+
+    let in_shop = list_links(&db, &account, Some("shop-1".to_string()))
+        .await
+        .expect("list the shop");
+    assert_eq!(in_shop.len(), 1, "only the code stored in this shop");
+    assert_eq!(in_shop[0].id, counter.id);
+    assert_eq!(in_shop[0].path, format!("{LINK_PATH_PREFIX}{}", counter.id));
+    assert_eq!(in_shop[0].amount, 5_000_000);
+
+    let all = list_links(&db, &account, None)
+        .await
+        .expect("list everything");
+    assert_eq!(all.len(), 2, "every code of the account");
+    assert!(all.iter().any(|link| link.id == elsewhere.id));
+
+    // A shop id from another account is refused rather than listed.
+    let stranger = crate::auth::User {
+        id: "user-2".to_string(),
+        ..seller_account(seller)
+    };
+    assert!(matches!(
+        list_links(&db, &stranger, Some("shop-1".to_string())).await,
+        Err(ApiError::BadRequest(_))
+    ));
+
+    std::fs::remove_file(path).ok();
+}
+
 #[tokio::test]
 async fn an_offer_pays_the_accounts_own_wallet_only() {
     let (db, path) = test_db().await;

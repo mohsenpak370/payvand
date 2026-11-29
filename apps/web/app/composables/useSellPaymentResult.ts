@@ -8,7 +8,7 @@ import type {
 import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
 import { CARD_DESIGNS, cardDesignOf, type CardDesign } from '~/utils/cardDesigns'
 
-const CODE_SIZE = 320
+export const CODE_SIZE = 320
 
 interface UseSellPaymentResultOptions {
   discounts: Ref<DiscountCode[]>

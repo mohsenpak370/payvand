@@ -1381,6 +1381,15 @@
     "fallbackLabel": "Payment code",
     "open": "Open"
   },
+  "shopPermanentCodes": {
+    "title": "Permanent codes",
+    "subtitle": "The codes on this shop's counter, ready to print again.",
+    "loading": "Loading codes…",
+    "loadError": "Could not load these codes",
+    "empty": "No permanent codes on this shop yet — make one on the payment page and it is listed here, ready to print again.",
+    "fallbackLabel": "Permanent code",
+    "open": "Open"
+  },
   "shopTransactions": {
     "title": "Transactions",
     "description": "Payments this shop has taken.",

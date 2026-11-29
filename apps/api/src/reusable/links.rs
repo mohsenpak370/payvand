@@ -105,6 +105,66 @@ pub async fn create_link(
     })
 }
 
+/// The account's own reusable codes, newest first, narrowed to one shop when
+/// the page is a shop's.
+///
+/// A permanent code is printed once and stands on a counter, so having it again
+/// means listing the one already stored — not making a second one that charges
+/// the same price at a different address. The shop id comes from the client, so
+/// it is checked the way every other shop id is.
+pub async fn list_links(
+    db: &libsql::Database,
+    user: &crate::auth::User,
+    shop_id: Option<String>,
+) -> ApiResult<Vec<ReusableLink>> {
+    let shop_id = crate::shops::require_own_shop(db, &user.id, shop_id.as_deref()).await?;
+
+    let read = async {
+        let connection = db.connect()?;
+        // `?2 IS NULL OR` is the two reads in one statement: the account's own
+        // codes, or the ones filed under a shop of theirs.
+        let mut rows = connection
+            .query(
+                "SELECT id, seller, cluster, currency, amount, memo, name, description, \
+                        created_at \
+                 FROM reusable_links \
+                 WHERE seller_user = ?1 AND (?2 IS NULL OR shop_id = ?2) \
+                 ORDER BY created_at DESC, rowid DESC",
+                libsql::params![user.id.clone(), shop_id],
+            )
+            .await?;
+        let mut links = Vec::new();
+        while let Some(row) = rows.next().await? {
+            let id: String = row.get(0).unwrap_or_default();
+            let amount: i64 = row.get(4).unwrap_or(0);
+            links.push(ReusableLink {
+                path: format!("{LINK_PATH_PREFIX}{id}"),
+                id,
+                seller: row.get(1).unwrap_or_default(),
+                cluster: row.get(2).unwrap_or_default(),
+                currency: row.get(3).unwrap_or_default(),
+                amount: amount.max(0) as u64,
+                memo: row.get(5).unwrap_or_default(),
+                name: row.get(6).unwrap_or_default(),
+                description: row.get(7).unwrap_or_default(),
+                created_at_unix: row.get(8).unwrap_or(0),
+            });
+        }
+        Ok::<Vec<ReusableLink>, crate::db::DbError>(links)
+    }
+    .await;
+
+    match read {
+        Ok(links) => Ok(links),
+        Err(error) => {
+            tracing::info!(%error, "reusable links were not readable");
+            Err(ApiError::Internal(
+                "These payment codes could not be read.".to_string(),
+            ))
+        }
+    }
+}
+
 /// Mints one fresh invoice for a visitor of this code.
 ///
 /// The reference is random, so two payers of the same code never share an

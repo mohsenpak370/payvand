@@ -100,6 +100,13 @@ const tab = ref<'payments' | 'shop'>('payments')
           </div>
         </UCard>
 
+        <!-- The permanent codes on this shop's counter: what gets printed again
+             without being made again. -->
+        <ShopPermanentCodes
+          :key="shopId"
+          :shop-id="shopId"
+        />
+
         <!-- The links this shop keeps, next to the payments they price. -->
         <ShopCodes
           :key="shopId"

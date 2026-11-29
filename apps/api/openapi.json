@@ -519,6 +519,20 @@
       }
     },
     "/api/reusable": {
+      "get": {
+        "tags": ["payments"],
+        "summary": "List the account's reusable payment codes",
+        "description": "The codes the signed-in seller stored, newest first — the ones standing on a counter, so a printed code can be printed again instead of being made a second time. Narrow to one shop with `shop_id`.",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "name": "shop_id", "in": "query", "required": false, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "The codes, each with the path it opens" },
+          "400": { "description": "That shop is not this account's" },
+          "401": { "description": "No session" }
+        }
+      },
       "post": {
         "tags": ["payments"],
         "summary": "Make a reusable payment code",

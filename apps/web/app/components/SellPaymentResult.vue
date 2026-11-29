@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SellPageState } from '~/composables/useSellPage'
 import { cardDesignSwatch } from '~/utils/cardDesigns'
-import { printQrSheet, qrFileName, qrSheetHtml, saveSvg } from '~/utils/qrSheet'
+import { printQrSheet, qrFileName, qrSheetHtml, savePng } from '~/utils/qrSheet'
 
 const props = defineProps<{
   sell: SellPageState
@@ -70,8 +70,10 @@ onBeforeUnmount(() => clearTimeout(reusableCopiedTimer))
  * Keeping a permanent code is what a reusable code is for: it is printed once
  * and stands on a counter for as long as the shop does. Both actions use the SVG
  * `PaymentQr` already drew, mark included, so what is saved and what is printed
- * is exactly the code on screen. A one-time invoice offers neither — it is paid
- * once and the file would be stale by the time it was opened.
+ * is exactly the code on screen — the saved file is a PNG, which is what a chat
+ * app, a phone gallery and a print shop all take. A one-time invoice offers
+ * neither: it is paid once and the file would be stale by the time it was
+ * opened.
  */
 const codeQr = ref<{ svg: string | null } | null>(null)
 
@@ -80,7 +82,7 @@ const reusableName = computed(() => reusable.value?.name || t('sell.reusableFall
 function saveQrCode() {
   const svg = codeQr.value?.svg
   if (!svg) return
-  saveSvg(svg, qrFileName(reusableName.value))
+  void savePng(svg, qrFileName(reusableName.value, 'png'))
 }
 
 function printCode() {

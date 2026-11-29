@@ -1381,6 +1381,15 @@
     "fallbackLabel": "Zahlungscode",
     "open": "Öffnen"
   },
+  "shopPermanentCodes": {
+    "title": "Dauerhafte Codes",
+    "subtitle": "Die Codes auf dem Tresen dieses Shops, bereit zum erneuten Drucken.",
+    "loading": "Codes werden geladen…",
+    "loadError": "Diese Codes konnten nicht geladen werden",
+    "empty": "Noch keine dauerhaften Codes in diesem Shop — erstelle einen auf der Zahlungsseite; er wird hier aufgelistet und lässt sich erneut drucken.",
+    "fallbackLabel": "Dauerhafter Code",
+    "open": "Öffnen"
+  },
   "shopTransactions": {
     "title": "Transaktionen",
     "description": "Zahlungen, die dieser Shop erhalten hat.",

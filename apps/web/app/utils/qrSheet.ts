@@ -2,8 +2,8 @@
  * The paper and file versions of a permanent code.
  *
  * A one-time invoice is stale as soon as it settles, so nothing offers to keep
- * one. A shop's reusable code is the opposite — it is made to be printed, stuck
- * on a counter, or sent to a printer — so it gets both: the SVG saved as a file,
+ * one. A shop's permanent code is the opposite — it is made to be printed, stuck
+ * on a counter, or sent to a printer — so it gets both: the code saved as a PNG,
  * and a sheet of its own for the print dialog.
  *
  * The sheet is built here rather than printing the seller's page: the app's
@@ -102,9 +102,21 @@ ${lines}
 `
 }
 
-/** The code as its own file, so it can be dropped into a poster or a sticker. */
-export function saveSvg(svg: string, fileName: string): void {
-  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
+/**
+ * How long a download's blob URL stays alive after the click.
+ *
+ * Safari reads the blob while the click is still unwinding: a URL revoked in
+ * the same tick is already gone by the time it asks for the bytes, so it
+ * cancels the download instead of saving it. Waiting is the whole fix, and a
+ * minute costs one small object.
+ */
+const DOWNLOAD_URL_LIFETIME_MS = 60_000
+
+/** The side of the square PNG, in pixels — a code at a print shop's resolution. */
+const PNG_SIDE = 1024
+
+/** Hands a blob to the browser as a file of the given name. */
+function download(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
@@ -112,8 +124,58 @@ export function saveSvg(svg: string, fileName: string): void {
   document.body.append(link)
   link.click()
   link.remove()
-  // After the click, which is what tells the browser to start the download.
-  URL.revokeObjectURL(url)
+  setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_LIFETIME_MS)
+}
+
+/**
+ * The code as a PNG, which is the one image format every phone gallery, chat
+ * app and print shop takes without asking what an SVG is. The SVG is drawn into
+ * a canvas at a fixed size and the canvas is saved: the code scales as vectors
+ * into that size, so the file stays sharp.
+ *
+ * If the canvas is unavailable (an old browser, a locked-down webview), the SVG
+ * is saved under the same name instead: a slightly awkward file beats no file.
+ */
+export async function savePng(svg: string, fileName: string): Promise<void> {
+  try {
+    download(await pngBlob(svg), fileName)
+  } catch {
+    download(
+      new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }),
+      fileName.replace(/\.png$/i, '.svg')
+    )
+  }
+}
+
+async function pngBlob(svg: string): Promise<Blob> {
+  const image = await loadImage(
+    `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+  )
+  const canvas = document.createElement('canvas')
+  canvas.width = PNG_SIDE
+  canvas.height = PNG_SIDE
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('no 2d context')
+  // A code on a transparent background reads as black on black in some
+  // viewers, so the paper it will be printed on is part of the picture.
+  context.fillStyle = '#ffffff'
+  context.fillRect(0, 0, PNG_SIDE, PNG_SIDE)
+  context.drawImage(image, 0, 0, PNG_SIDE, PNG_SIDE)
+  return await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      blob => (blob ? resolve(blob) : reject(new Error('no png'))),
+      'image/png'
+    )
+  })
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.onload = () => resolve(image)
+    image.onerror = () => reject(new Error('the code could not be drawn'))
+    image.src = src
+  })
 }
 
 /**

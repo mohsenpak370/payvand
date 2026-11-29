@@ -24,6 +24,14 @@ pub struct ReusableLink {
     pub created_at_unix: i64,
 }
 
+/// What a shop's page asks for: the codes standing on its counter, and nothing
+/// else.
+#[derive(Debug, Deserialize)]
+pub struct ListReusableQuery {
+    #[serde(default)]
+    pub shop_id: Option<String>,
+}
+
 /// What the seller posts to make a reusable code.
 #[derive(Debug, Deserialize)]
 pub struct CreateReusableRequest {

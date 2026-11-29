@@ -164,7 +164,7 @@ fn reusable_routes() -> Router<AppState> {
         // A code anyone can pay, as often as they like. The seller stores the
         // offer once; every visit mints a fresh one-time invoice from it, so two
         // payers never share an address the chain can only settle once.
-        .route("/api/reusable", post(reusable::create))
+        .route("/api/reusable", get(reusable::list).post(reusable::create))
         .route("/api/reusable/{id}/invoice", post(reusable::invoice))
 }
 

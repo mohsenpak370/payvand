@@ -534,6 +534,16 @@ export function usePaymentApi() {
     })
   }
 
+  /**
+   * The account's own reusable codes, narrowed to one shop's when a shop page
+   * asks: the codes standing on its counter, so one can be printed again rather
+   * than made a second time.
+   */
+  async function listReusableLinks(shopId?: string): Promise<ReusableLink[]> {
+    const query = shopId ? `?shop_id=${encodeURIComponent(shopId)}` : ''
+    return await $fetch(`${base}/api/reusable${query}`, { headers: authHeaders() })
+  }
+
   /** This visit's own invoice for a reusable code. The buyer needs no account. */
   async function reusableInvoice(id: string): Promise<CreatePaymentResponse> {
     return await $fetch(`${base}/api/reusable/${encodeURIComponent(id)}/invoice`, {
@@ -711,6 +721,7 @@ export function usePaymentApi() {
     getConfig,
     createPayment,
     createReusableLink,
+    listReusableLinks,
     reusableInvoice,
     getPayment,
     getSponsor,
