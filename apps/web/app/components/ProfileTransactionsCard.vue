@@ -4,6 +4,7 @@ import { useCurrencyPreference, useSolRates } from '~/composables/useFiat'
 import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
 import type { TxCoin, TxSort } from '~/utils/profileTxFilter'
 import { fiatSortValue, filterTransactions, sortTransactions } from '~/utils/profileTxFilter'
+import { sellerProceedsOf } from '~/utils/profileTotals'
 
 /**
  * The wallet's payment history. The fetch lives in useProfileTransactions;
@@ -22,8 +23,6 @@ const props = defineProps<{
   title?: string
   description?: string
   emptyText?: string
-  /** One line under the count: what the loaded payments add up to. */
-  summary?: string
   /**
    * Whether the "hide payments from shops" switch belongs here. False on a
    * shop's own page, where every row is that shop's and hiding them all is not
@@ -125,6 +124,15 @@ const detailRows = computed(() => {
     value: `${item.direction === 'received' ? '+' : '−'}${formatTokenAmount(item.amount, item.decimals)} ${currencySymbol(item.currency)}`
   })
   rows.push({ label: t('profile.detailFee'), value: detailFee.value ?? '—' })
+  // What the seller kept, on a payment this wallet received: the price minus
+  // the fee and the receipt's rent, as the settlement logged it. A buyer's own
+  // payment has nothing on this side of it.
+  if (item.direction === 'received') {
+    rows.push({
+      label: t('profile.detailProceeds'),
+      value: `${formatTokenAmount(sellerProceedsOf(item), item.decimals)} ${currencySymbol(item.currency)}`
+    })
+  }
   // Both are wallet addresses: one unbroken base58 string, so they carry the
   // same `mono` treatment as the reference code and break anywhere rather than
   // running off the side of the modal on a phone.
@@ -269,12 +277,6 @@ function paymentCount(count: number, shown?: number) {
                 ? paymentCount(transactions.total, txFiltering ? filteredTransactions.length : undefined)
                 : (description ?? $t('profile.txDescription'))
             }}
-          </p>
-          <p
-            v-if="summary"
-            class="text-sm font-medium text-success"
-          >
-            {{ summary }}
           </p>
         </div>
         <UButton

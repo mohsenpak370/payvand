@@ -21,6 +21,7 @@ async fn settlements_this_wallet_paid_are_listed_from_the_db() {
         created_at: 10,
         settled_at: 20,
         fee: None,
+        seller_proceeds: None,
     };
     let endpoint = "https://feed-test.invalid";
     store_settlement(&db, endpoint, &receipt).await;
@@ -158,6 +159,7 @@ async fn settlements_a_session_key_paid_are_listed_for_its_wallet() {
         created_at: settled_at - 60,
         settled_at,
         fee: None,
+        seller_proceeds: None,
     };
     let direct = receipt([0x64u8; 32], wallet, 100, "direct");
     let silent = receipt([0x65u8; 32], session_key, 200, "silent");
@@ -187,7 +189,9 @@ async fn settlements_a_session_key_paid_are_listed_for_its_wallet() {
 /// and a self-paid one charge the seller a signature's network fee apart. It is
 /// stored exactly as `PaymentSettled` logged it, a row without one stays
 /// unknown rather than becoming zero, and a later write that does not know it
-/// leaves a known fee in place.
+/// leaves a known fee in place. The seller's proceeds are kept the same way:
+/// they carry the receipt rent as well as the fee, so the app cannot derive
+/// them either.
 #[tokio::test]
 async fn the_logged_fee_is_kept_and_never_forgotten() {
     let (db, path) = temp_db().await;
@@ -204,6 +208,7 @@ async fn the_logged_fee_is_kept_and_never_forgotten() {
         created_at: 10,
         settled_at: 20,
         fee,
+        seller_proceeds: fee.map(|fee| 50_000_000 - fee),
     };
     store_settlements(
         &db,
@@ -218,9 +223,18 @@ async fn the_logged_fee_is_kept_and_never_forgotten() {
             .expect("listed")
             .fee
     };
+    let proceeds_of = |records: &[PaymentRecord], invoice: u8| {
+        records
+            .iter()
+            .find(|record| record.id == Pubkey::from([invoice; 32]).to_string())
+            .expect("listed")
+            .seller_proceeds
+    };
     let paid = settlements_paid_by(&db, endpoint, "devnet", &buyer.to_string(), 10).await;
     assert_eq!(fee_of(&paid, 0x74), Some(10_000));
     assert_eq!(fee_of(&paid, 0x75), None, "unknown is not zero");
+    assert_eq!(proceeds_of(&paid, 0x74), Some(49_990_000));
+    assert_eq!(proceeds_of(&paid, 0x75), None, "unknown is not zero");
 
     store_settlement(&db, endpoint, &receipt(0x74, None)).await;
     let paid = settlements_paid_by(&db, endpoint, "devnet", &buyer.to_string(), 10).await;
@@ -228,6 +242,11 @@ async fn the_logged_fee_is_kept_and_never_forgotten() {
         fee_of(&paid, 0x74),
         Some(10_000),
         "a known fee is not overwritten"
+    );
+    assert_eq!(
+        proceeds_of(&paid, 0x74),
+        Some(49_990_000),
+        "known proceeds are not overwritten either"
     );
 
     let _ = std::fs::remove_file(path);

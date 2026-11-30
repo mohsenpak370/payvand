@@ -56,6 +56,7 @@ pub(crate) fn pending_record(pubkey: Pubkey, cluster: String, endpoint: String) 
         created_at_unix: 0,
         settled_at_unix: 0,
         fee: None,
+        seller_proceeds: None,
     }
 }
 
@@ -98,6 +99,7 @@ pub(crate) fn record_from_chain(
         created_at_unix: payment.created_at,
         settled_at_unix: payment.settled_at,
         fee: None,
+        seller_proceeds: None,
     }
 }
 
@@ -131,6 +133,7 @@ pub(crate) fn marker_record(
         created_at_unix: 0,
         settled_at_unix: marker.settled_at,
         fee: None,
+        seller_proceeds: None,
     }
 }
 
@@ -187,6 +190,7 @@ pub(crate) fn receipt_record(
         created_at_unix: receipt.created_at,
         settled_at_unix: receipt.settled_at,
         fee: receipt.fee,
+        seller_proceeds: receipt.seller_proceeds,
     }
 }
 
@@ -231,6 +235,7 @@ pub(crate) fn token_record_from_chain(
         created_at_unix: payment.created_at,
         settled_at_unix: payment.settled_at,
         fee: None,
+        seller_proceeds: None,
     }
 }
 

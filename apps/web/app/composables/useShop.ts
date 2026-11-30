@@ -33,6 +33,26 @@ export function priceInCurrency(amount: number, currency: SupportedCurrency): st
     : `${formatTokenAmount(amount, 6)} ${currencySymbol(currency)}`
 }
 
+/**
+ * One way a product is sold — a size, a colour, or the product itself when it
+ * has no options. Every product has at least one, and one of them is the
+ * default: the first created, until the seller picks another.
+ */
+export interface ProductVariant {
+  id: string
+  name: string
+  /**
+   * The price written on this variant, `null` when it has none of its own and
+   * follows the default variant's price. The product page says so beside the
+   * empty field.
+   */
+  price_lamports: number | null
+  /** What it actually charges: its own price, or the default's. */
+  resolved_price_lamports: number
+  is_default: boolean
+  created_at_unix: number
+}
+
 export interface Product {
   id: string
   /** The shop this product is sold from. */
@@ -43,11 +63,16 @@ export interface Product {
   /** The heading the menu lists it under, empty for no category. */
   category: string
   /**
-   * The canonical price, in the shop's currency's base units — every receipt
-   * line and cart total is built from it. The name predates the currency
-   * choice; the unit is always the shop's, never assumed to be SOL.
+   * The default variant's price, in the shop's currency's base units — every
+   * receipt line and cart total is built from it, or from a variant's own. The
+   * name predates the currency choice; the unit is always the shop's, never
+   * assumed to be SOL.
    */
   price_lamports: number
+  /** Every option the product is sold in, in creation order. */
+  variants: ProductVariant[]
+  /** The variant new prices are inherited from. */
+  default_variant_id: string | null
   created_at_unix: number
 }
 
@@ -60,7 +85,20 @@ export interface ProductInput {
   name: string
   details: string
   category: string
-  price_lamports: number
+  /** The default variant's price. Left out by an edit that only changes text. */
+  price_lamports?: number
+}
+
+export interface VariantInput {
+  name: string
+  /** `null` follows the default variant's price. */
+  price_lamports: number | null
+}
+
+/** One choice a buyer made on a shop's public page. The API prices it. */
+export interface ShopInvoiceLine {
+  variant_id: string
+  quantity: number
 }
 
 /** One heading's worth of a menu, in the order the products keep. */
@@ -85,15 +123,37 @@ export function menuGroups(products: Product[]): MenuGroup[] {
   return groups
 }
 
-/** One product and how many of it the seller is charging for. */
+/** One variant of one product, and how many of it the seller is charging for. */
 export interface CartLine {
   product: Product
+  variant: ProductVariant
   quantity: number
 }
 
 /** Totals the cart, in the unit the receipt is built from. */
 export function cartTotal(lines: CartLine[]): number {
-  return lines.reduce((total, line) => total + line.product.price_lamports * line.quantity, 0)
+  return lines.reduce(
+    (total, line) => total + line.variant.resolved_price_lamports * line.quantity,
+    0
+  )
+}
+
+/**
+ * What a line is called on a receipt. A product with one option needs no
+ * variant label; one sold in several is named by the option that was picked.
+ */
+export function variantLabel(product: Product, variant: ProductVariant): string {
+  return product.variants.length > 1 ? `${product.name} · ${variant.name}` : product.name
+}
+
+/**
+ * The same label, kept to the receipt's own limit (`MAX_ITEM_NAME_LEN`): every
+ * line rides in the QR code, so a long product-and-variant pair is cut rather
+ * than making the code unscannable.
+ */
+export function receiptLineName(product: Product, variant: ProductVariant): string {
+  const label = variantLabel(product, variant)
+  return label.length <= 32 ? label : `${label.slice(0, 31)}…`
 }
 
 /** Thin wrapper around the API, in the same shape as `usePaymentApi`. */
@@ -158,12 +218,96 @@ export function useShopApi() {
     })
   }
 
+  /** One product with its variants — what the product page opens. */
+  async function product(shopId: string, productId: string): Promise<Product> {
+    return await $fetch(
+      `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}`,
+      { headers: authHeaders() }
+    )
+  }
+
+  /** Adds a variant; every route answers the product, variants included. */
+  async function createVariant(
+    shopId: string,
+    productId: string,
+    body: VariantInput
+  ): Promise<Product> {
+    return await $fetch(
+      `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}/variants`,
+      { method: 'POST', body, headers: authHeaders() }
+    )
+  }
+
+  async function updateVariant(
+    shopId: string,
+    productId: string,
+    variantId: string,
+    body: VariantInput
+  ): Promise<Product> {
+    return await $fetch(
+      `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`,
+      { method: 'PATCH', body, headers: authHeaders() }
+    )
+  }
+
+  async function deleteVariant(
+    shopId: string,
+    productId: string,
+    variantId: string
+  ): Promise<Product> {
+    return await $fetch(
+      `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`,
+      { method: 'DELETE', headers: authHeaders() }
+    )
+  }
+
+  /** Makes one variant the default: the price the others follow. */
+  async function setDefaultVariant(
+    shopId: string,
+    productId: string,
+    variantId: string
+  ): Promise<Product> {
+    return await $fetch(
+      `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}/default`,
+      { method: 'POST', headers: authHeaders() }
+    )
+  }
+
   /** The headings this shop has used, for the editor's suggestions. */
   async function categories(shopId: string): Promise<string[]> {
     const answer: { categories: string[] } = await $fetch(`${base}/api/shops/${shopId}/categories`, {
       headers: authHeaders()
     })
     return answer.categories
+  }
+
+  /**
+   * The shop's menu as its customers see it: name, description, currency and
+   * every product with its variants. No account, because the buyer reading a
+   * counter code has none.
+   */
+  async function publicMenu(shopId: string): Promise<ShopWithProducts> {
+    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/menu`)
+  }
+
+  /**
+   * Asks the API for an invoice priced from the shop's own rows. Only the
+   * choices travel — what each costs is looked up server-side, so a request can
+   * never name its own price.
+   */
+  async function shopInvoice(
+    shopId: string,
+    items: ShopInvoiceLine[]
+  ): Promise<{ payment: { id: string }, qrPayload: string }> {
+    const config = useRuntimeConfig()
+    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/invoice`, {
+      method: 'POST',
+      body: {
+        items,
+        cluster: config.public.cluster,
+        endpoint: config.public.endpoint || undefined
+      }
+    })
   }
 
   /** Remembers a heading the seller typed, whether or not a product used it. */
@@ -205,6 +349,13 @@ export function useShopApi() {
     createProduct,
     updateProduct,
     deleteProduct,
+    product,
+    createVariant,
+    updateVariant,
+    deleteVariant,
+    setDefaultVariant,
+    publicMenu,
+    shopInvoice,
     categories,
     addCategory,
     deleteCategory,

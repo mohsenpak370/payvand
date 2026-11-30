@@ -138,6 +138,7 @@ pub fn create_payment(request: CreatePaymentRequest) -> ApiResult<PaymentRecord>
         created_at_unix: 0,
         settled_at_unix: 0,
         fee: None,
+        seller_proceeds: None,
     })
 }
 

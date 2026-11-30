@@ -81,7 +81,6 @@ const priceBaseUnits = computed(() => {
   return shopCurrency.value === 'sol' ? solToLamports(typed) : Math.round(typed * 1_000_000)
 })
 
-const editingId = ref<string | null>(null)
 const formOpen = ref(false)
 const productName = ref('')
 const productDetails = ref('')
@@ -95,13 +94,6 @@ const canSubmitProduct = computed(() =>
   && productName.value.trim().length > 0
   && priceBaseUnits.value > 0
 )
-
-/** A stored price as a number for the price field. */
-function priceInputValue(amount: number): string {
-  return shopCurrency.value === 'sol'
-    ? lamportsToSol(amount)
-    : formatTokenAmount(amount, 6)
-}
 
 /** A stored price in the reader's own money, when the rate is known. */
 function priceHint(amount: number): string | null {
@@ -180,6 +172,17 @@ async function saveShop() {
     if (next !== previous && products.value.length) {
       if (!rates.value) throw new Error(t('shopEditor.ratesNeeded'))
       for (const product of original) {
+        // Every price the menu holds moves through the same rate: the default,
+        // then each variant that carries a price of its own. A variant that
+        // follows the default needs nothing — it resolves to the moved price.
+        for (const variant of product.variants.filter(variant => variant.price_lamports !== null)) {
+          const variantPrice = convertPrice(variant.price_lamports!, previous, next)
+          if (variantPrice === null) throw new Error(t('shopEditor.ratesNeeded'))
+          await api.updateVariant(props.shopId, product.id, variant.id, {
+            name: variant.name,
+            price_lamports: variantPrice
+          })
+        }
         const price = convertPrice(product.price_lamports, previous, next)
         if (price === null) throw new Error(t('shopEditor.ratesNeeded'))
         const updated = await api.updateProduct(props.shopId, product.id, productBody(product, price))
@@ -198,8 +201,15 @@ async function saveShop() {
     shopCurrency.value = shop.currency
     savedCurrency.value = shop.currency
   } catch (error) {
-    // Undo the prices this attempt already rewrote, oldest first.
+    // Undo the prices this attempt already rewrote, oldest first: each
+    // variant's own price, then the default (which the others follow).
     for (const product of converted) {
+      for (const variant of product.variants.filter(variant => variant.price_lamports !== null)) {
+        await api.updateVariant(props.shopId, product.id, variant.id, {
+          name: variant.name,
+          price_lamports: variant.price_lamports!
+        }).catch(() => { /* the refresh below shows what the API actually kept */ })
+      }
       await api.updateProduct(props.shopId, product.id, productBody(product, product.price_lamports))
         .catch(() => { /* the refresh below shows what the API actually kept */ })
     }
@@ -213,7 +223,6 @@ async function saveShop() {
 }
 
 function resetForm() {
-  editingId.value = null
   productName.value = ''
   productDetails.value = ''
   productCategory.value = ''
@@ -226,15 +235,12 @@ function openAdd() {
   formOpen.value = true
 }
 
-/** Editing shows the stored price in the shop's own currency, unconverted. */
+/**
+ * Editing opens the product's own page: its variants, their prices and which
+ * one is the default are more than a sheet over the list can hold.
+ */
 function openEdit(product: Product) {
-  editingId.value = product.id
-  productName.value = product.name
-  productDetails.value = product.details
-  productCategory.value = product.category
-  productPrice.value = priceInputValue(product.price_lamports)
-  productFailure.value = ''
-  formOpen.value = true
+  return navigateTo(`/shops/${props.shopId}/products/${product.id}`)
 }
 
 function closeForm() {
@@ -260,12 +266,7 @@ async function submitProduct() {
         .then((names) => { categoryOptions.value = names })
         .catch(() => { /* the product saved; the suggestion can wait */ })
     }
-    if (editingId.value) {
-      const updated = await api.updateProduct(props.shopId, editingId.value, body)
-      products.value = products.value.map(item => (item.id === updated.id ? updated : item))
-    } else {
-      products.value = [...products.value, await api.createProduct(props.shopId, body)]
-    }
+    products.value = [...products.value, await api.createProduct(props.shopId, body)]
     closeForm()
   } catch (error) {
     productFailure.value = apiErrorMessage(error, t('shopEditor.productFailureTitle'))
@@ -284,7 +285,6 @@ async function removeProduct(product: Product) {
   try {
     await api.deleteProduct(props.shopId, product.id)
     products.value = products.value.filter(item => item.id !== product.id)
-    if (editingId.value === product.id) closeForm()
   } catch (error) {
     productFailure.value = apiErrorMessage(error, t('shopEditor.productFailureTitle'))
   }
@@ -293,6 +293,11 @@ async function removeProduct(product: Product) {
 /** "1 product" / "2 products", in whatever forms the locale defines. */
 function productCount(count: number) {
   return t('shopEditor.products', { count }, count)
+}
+
+/** "1 variant" / "3 variants": how many ways the product is sold. */
+function variantCount(count: number) {
+  return t('shopEditor.variants', { count }, count)
 }
 
 onMounted(() => {
@@ -451,6 +456,9 @@ onMounted(() => {
                 </p>
               </div>
               <div class="flex shrink-0 items-center gap-1.5">
+                <!-- The price of the default variant, and how many ways the
+                     product is sold. The variants themselves are on the
+                     product's own page. -->
                 <div class="flex flex-col items-end">
                   <span class="text-sm tabular-nums">{{ priceInCurrency(product.price_lamports, shopCurrency) }}</span>
                   <span
@@ -458,6 +466,9 @@ onMounted(() => {
                     class="text-xs text-muted tabular-nums"
                   >
                     ≈ {{ priceHint(product.price_lamports) }}
+                  </span>
+                  <span class="text-xs text-muted">
+                    {{ variantCount(product.variants.length) }}
                   </span>
                 </div>
                 <UButton
@@ -504,7 +515,7 @@ onMounted(() => {
          never pushes the catalogue down, and closing it loses nothing. -->
     <UModal
       v-model:open="formOpen"
-      :title="editingId ? $t('shopEditor.editProductTitle') : $t('shopEditor.addProductTitle')"
+      :title="$t('shopEditor.addProductTitle')"
     >
       <template #body>
         <div class="flex flex-col gap-3">
@@ -626,8 +637,8 @@ onMounted(() => {
             @click="closeForm"
           />
           <UButton
-            :label="editingId ? $t('shopEditor.saveChanges') : $t('shopEditor.addProduct')"
-            :icon="editingId ? 'i-lucide-check' : 'i-lucide-plus'"
+            :label="$t('shopEditor.addProduct')"
+            icon="i-lucide-plus"
             :loading="productBusy"
             :disabled="!canSubmitProduct"
             @click="submitProduct"

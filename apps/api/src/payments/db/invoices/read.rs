@@ -149,6 +149,7 @@ pub(super) async fn invoice_rows(
             created_at_unix: created_at,
             settled_at_unix: 0,
             fee: None,
+            seller_proceeds: None,
         });
     }
     records

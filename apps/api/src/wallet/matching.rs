@@ -73,6 +73,7 @@ pub(super) fn match_transactions(
                 created_at_unix: record.created_at_unix,
                 settled_at_unix: record.settled_at_unix,
                 fee: record.fee,
+                seller_proceeds: record.seller_proceeds,
             })
         })
         .collect();

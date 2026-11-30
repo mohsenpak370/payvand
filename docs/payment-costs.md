@@ -314,3 +314,13 @@ per caller (10 a minute, plus 6 a minute for `budget/settle` per wallet).
   before that column existed has no logged fee, and is shown as an estimate at
   2 signatures, marked "≈". That estimate is one signature too high if the
   payment went through the fallback or an allowance.
+- The money-in totals on the profile and on a shop count a received payment at
+  `PaymentSettled.seller_proceeds` (kept in `settled_payments.seller_proceeds`),
+  not at the price: the seller carries the fee and, on SOL, the receipt rent, so
+  the price alone overstates what arrived. `amount − fee` is not a substitute —
+  it is short by the receipt rent on SOL, and the app cannot derive that rent.
+  A settlement stored before the column existed falls back to `amount − fee`,
+  and then to the price, so an old SOL row can read a receipt's rent high. The
+  card writes the deduction out under the tiles (`profile.flowFeesNote`), and a
+  payment's own sheet shows it as "You received" (`profile.detailProceeds`). A
+  buyer's payments are still counted at the price: the buyer pays nothing else.

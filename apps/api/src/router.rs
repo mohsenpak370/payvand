@@ -77,11 +77,16 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/subscription/invoice",
     "/api/subscription/confirm",
     "/api/shops/{id}",
+    "/api/shops/{id}/menu",
+    "/api/shops/{id}/invoice",
     "/api/shops/{id}/transactions",
     "/api/shops/{id}/products",
     "/api/shops/{id}/categories",
     "/api/shops/{id}/categories/{name}",
     "/api/shops/{id}/products/{product_id}",
+    "/api/shops/{id}/products/{product_id}/variants",
+    "/api/shops/{id}/products/{product_id}/variants/{variant_id}",
+    "/api/shops/{id}/products/{product_id}/variants/{variant_id}/default",
 ];
 
 /// The routes advertised at the API index and in the public OpenAPI document.
@@ -266,6 +271,12 @@ fn shop_routes() -> Router<AppState> {
         )
         .route("/api/subscription/confirm", post(subscription::confirm))
         .route("/api/shops/{id}", get(shops::get).patch(shops::update))
+        // The customer's side: the menu anyone with the shop's code can read,
+        // and the invoice a buyer prices from it for themselves. Neither asks
+        // for an account — a buyer scanning a counter code has none — and
+        // neither trusts the request with a price.
+        .route("/api/shops/{id}/menu", get(shops::menu))
+        .route("/api/shops/{id}/invoice", post(shops::shop_invoice))
         // The payments this shop took: a share of the wallet's history.
         .route(
             "/api/shops/{id}/transactions",
@@ -282,7 +293,23 @@ fn shop_routes() -> Router<AppState> {
         )
         .route(
             "/api/shops/{id}/products/{product_id}",
-            patch(shops::update_product).delete(shops::delete_product),
+            get(shops::get_product)
+                .patch(shops::update_product)
+                .delete(shops::delete_product),
+        )
+        // A product's options: each variant is a row in the menu and a choice
+        // on the payment page, priced by the default when it has no price.
+        .route(
+            "/api/shops/{id}/products/{product_id}/variants",
+            post(shops::create_variant),
+        )
+        .route(
+            "/api/shops/{id}/products/{product_id}/variants/{variant_id}",
+            patch(shops::update_variant).delete(shops::delete_variant),
+        )
+        .route(
+            "/api/shops/{id}/products/{product_id}/variants/{variant_id}/default",
+            post(shops::set_default_variant),
         )
 }
 

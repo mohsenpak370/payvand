@@ -591,6 +591,7 @@ fn payment_fixture(id: &str, created: i64, settled: i64) -> PaymentRecord {
         created_at_unix: created,
         settled_at_unix: settled,
         fee: None,
+        seller_proceeds: None,
     }
 }
 

@@ -16,6 +16,14 @@ pub const MAX_PRODUCT_DETAILS_LEN: usize = 160;
 pub const MAX_PRODUCT_CATEGORY_LEN: usize = 32;
 /// 10,000 SOL — a product priced above that is a typo, not a price.
 pub const MAX_PRICE_LAMPORTS: u64 = 10_000_000_000_000;
+/// Sizes, colours, extras: a menu item's options, not a stock system.
+pub const MAX_VARIANTS: usize = 20;
+/// A variant's name rides in a receipt line beside the product's, so it is kept
+/// short enough that the two together still fit one.
+pub const MAX_VARIANT_NAME_LEN: usize = 20;
+/// The name a product's first variant gets, in the migration and when a product
+/// is created from the shop page: it is the one everything else inherits from.
+pub const DEFAULT_VARIANT_NAME: &str = "Default";
 
 /// The currencies a menu may be priced in. A stablecoin price is its own money
 /// rather than a conversion of SOL: the shop charges exactly what it lists.
@@ -35,6 +43,23 @@ pub struct Shop {
     pub currency: String,
 }
 
+/// One way a product is sold: a size, a colour, or the product itself when it
+/// has no options. Every product has at least one, and one of them is the
+/// default — the first created, until the seller picks another.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProductVariant {
+    pub id: String,
+    pub name: String,
+    /// The price written on this variant, or `None` when it has none of its own
+    /// and follows the default variant's price.
+    pub price_lamports: Option<u64>,
+    /// What it actually charges: its own price, or the default's when it has
+    /// none. The payment page prices from this, never from the raw field.
+    pub resolved_price_lamports: u64,
+    pub is_default: bool,
+    pub created_at_unix: i64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Product {
     pub id: String,
@@ -45,10 +70,18 @@ pub struct Product {
     pub details: String,
     /// Optional heading the product is listed under, empty for no category.
     pub category: String,
-    /// The price in the shop's currency's own base units — lamports for SOL,
-    /// the token's atoms for USDC or EURC. The name is older than the choice of
-    /// currency; what it holds is always the unit the invoice is built from.
+    /// The default variant's price in the shop's currency's own base units —
+    /// lamports for SOL, the token's atoms for USDC or EURC. The name is older
+    /// than the choice of currency; what it holds is always the unit the
+    /// invoice is built from. It mirrors the default variant, and is what a
+    /// product without variants is priced at.
     pub price_lamports: u64,
+    /// Every option the product is sold in, in creation order.
+    #[serde(default)]
+    pub variants: Vec<ProductVariant>,
+    /// The variant new prices are inherited from, when the product has one.
+    #[serde(default)]
+    pub default_variant_id: Option<String>,
     pub created_at_unix: i64,
 }
 
@@ -82,7 +115,21 @@ pub struct SaveProductRequest {
     pub details: String,
     #[serde(default)]
     pub category: String,
-    pub price_lamports: u64,
+    /// The default variant's price. Required when the product is created; a
+    /// client that is only renaming it — the product page — leaves it out and
+    /// the variant's own price stands.
+    #[serde(default)]
+    pub price_lamports: Option<u64>,
+}
+
+/// Adds a variant, or edits one. `price_lamports: null` — or no field at all —
+/// means it follows the default variant's price, which the app states beside
+/// the empty field.
+#[derive(Debug, Deserialize)]
+pub struct SaveVariantRequest {
+    pub name: String,
+    #[serde(default)]
+    pub price_lamports: Option<u64>,
 }
 
 /// The category names a shop has used, for the editor's suggestions.

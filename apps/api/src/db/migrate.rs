@@ -88,6 +88,40 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
             .await?;
         eprintln!("[db] migrate: added settled_payments.fee");
     }
+    // What the settlement left the seller, from the same event. Older rows keep
+    // NULL — unknown — and the app falls back to the price less the fee; a later
+    // read of the same settlement fills it in.
+    if !has_column(connection, "settled_payments", "seller_proceeds").await? {
+        connection
+            .execute(
+                "ALTER TABLE settled_payments ADD COLUMN seller_proceeds INTEGER",
+                (),
+            )
+            .await?;
+        eprintln!("[db] migrate: added settled_payments.seller_proceeds");
+    }
+    // Product variants. A catalogue written before them is one variant per
+    // product — its existing price — and that variant becomes the default, so
+    // every product keeps charging what it charged.
+    if !has_column(connection, "products", "default_variant_id").await? {
+        connection
+            .execute_batch(
+                "ALTER TABLE products ADD COLUMN default_variant_id TEXT;
+                 INSERT INTO product_variants
+                        (id, user_id, shop_id, product_id, name, price_lamports, created_at)
+                 SELECT lower(hex(randomblob(16))), user_id, shop_id, id, 'Default', price_lamports, created_at
+                   FROM products
+                  WHERE id NOT IN (SELECT product_id FROM product_variants);
+                 UPDATE products SET default_variant_id = (
+                     SELECT v.id FROM product_variants v
+                      WHERE v.product_id = products.id
+                      ORDER BY v.created_at ASC, v.rowid ASC
+                      LIMIT 1
+                 ) WHERE default_variant_id IS NULL;",
+            )
+            .await?;
+        eprintln!("[db] migrate: added products.default_variant_id and one variant per product");
+    }
     // Who started a signed settle when they were not signed in: a hash of the
     // caller's address, which is what an anonymous pause is keyed by.
     if !has_column(connection, "sponsored_settlements", "caller").await? {

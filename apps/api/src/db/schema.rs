@@ -77,9 +77,17 @@ pub(super) const SCHEMA: &[&str] = &[
         details        TEXT NOT NULL DEFAULT '',
         category       TEXT NOT NULL DEFAULT '',
         price_lamports INTEGER NOT NULL,
+        default_variant_id TEXT,
         created_at     INTEGER NOT NULL
     )",
     "CREATE INDEX IF NOT EXISTS products_user_id_idx ON products(user_id)",
+    // A product's options — size, colour — each with its own price. The default
+    // variant's price is what the product costs; one with no price of its own
+    // (`price_lamports NULL`) follows the default. `products.price_lamports`
+    // mirrors the default's so a read never has to join to price a menu.
+    "CREATE TABLE IF NOT EXISTS product_variants (\n        id             TEXT PRIMARY KEY,\n        user_id        TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n        shop_id        TEXT NOT NULL,\n        product_id     TEXT NOT NULL,\n        name           TEXT NOT NULL,\n        price_lamports INTEGER,\n        created_at     INTEGER NOT NULL\n    )",
+    "CREATE INDEX IF NOT EXISTS product_variants_product_id_idx \
+     ON product_variants(user_id, product_id)",
     // The headings a shop has used, kept per shop so the editor can suggest them
     // the next time rather than asking the seller to remember their own menu.
     "CREATE TABLE IF NOT EXISTS shop_categories (
@@ -108,7 +116,7 @@ pub(super) const SCHEMA: &[&str] = &[
     // chain keeps the only authoritative record — the marker — and this is a
     // cache: losing every row costs one history read, never correctness, which
     // is why nothing here is a foreign key or a source of truth.
-    "CREATE TABLE IF NOT EXISTS settled_payments (\n        invoice    TEXT NOT NULL,\n        endpoint   TEXT NOT NULL,\n        seller     TEXT NOT NULL,\n        reference  TEXT NOT NULL,\n        mint       TEXT NOT NULL,\n        amount     INTEGER NOT NULL,\n        memo       TEXT NOT NULL,\n        payer      TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        settled_at INTEGER NOT NULL,\n        fee        INTEGER,\n        PRIMARY KEY (invoice, endpoint)\n    )",
+    "CREATE TABLE IF NOT EXISTS settled_payments (\n        invoice    TEXT NOT NULL,\n        endpoint   TEXT NOT NULL,\n        seller     TEXT NOT NULL,\n        reference  TEXT NOT NULL,\n        mint       TEXT NOT NULL,\n        amount     INTEGER NOT NULL,\n        memo       TEXT NOT NULL,\n        payer      TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        settled_at INTEGER NOT NULL,\n        fee        INTEGER,\n        seller_proceeds INTEGER,\n        PRIMARY KEY (invoice, endpoint)\n    )",
     // A wallet belongs to at most one account.
     "CREATE UNIQUE INDEX IF NOT EXISTS users_wallet_unique_idx \
      ON users(wallet) WHERE wallet IS NOT NULL",

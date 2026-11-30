@@ -42,7 +42,18 @@ export default defineNuxtConfig({
   // looks for it during setup to hand its components the locale messages
   // ("Open menu", "Switch to dark mode", …), and a module registered later is
   // not there yet, which leaves those labels in English.
-  modules: ['@nuxt/eslint', '@nuxtjs/i18n', '@nuxt/ui', '@nuxt/content', '@vite-pwa/nuxt', '@vue-solana/nuxt'],
+  // Vercel Web Analytics is the deployment's own page-view counter: no cookie,
+  // no third party, and off in development. The dashboard switch is what starts
+  // it collecting; the module is what puts its script on every page.
+  modules: [
+    '@nuxt/eslint',
+    '@nuxtjs/i18n',
+    '@nuxt/ui',
+    '@nuxt/content',
+    '@vite-pwa/nuxt',
+    '@vue-solana/nuxt',
+    '@vercel/analytics/nuxt'
+  ],
 
   devtools: {
     enabled: true
@@ -104,7 +115,10 @@ export default defineNuxtConfig({
     // shop's payment page prices an invoice from the chain. Rendered on the
     // server they throw "Vue Solana plugin is not installed" and answer 500.
     '/shops': { ssr: false },
-    '/shops/**': { ssr: false }
+    '/shops/**': { ssr: false },
+    // The customer's shop page ends in the checkout, which reads the wallet and
+    // the allowance — the same client-only reasons as /p.
+    '/s/**': { ssr: false }
   },
 
   // Listen on every interface so a phone on the same network can open the
@@ -279,6 +293,30 @@ export default defineNuxtConfig({
     detectBrowserLanguage: {
       useCookie: true,
       cookieKey: 'payvand.locale'
+    }
+  },
+
+  // Every icon comes from the two Iconify collections installed in
+  // package.json, and this makes them part of the build instead of a request.
+  // Without `clientBundle.scan` the module ships no icons: each one is asked of
+  // `/api/_nuxt_icon` after the page has painted, so an icon on a card arrived
+  // a beat after the text around it — most visibly on the pages that are
+  // client-only (payment, profile, shops), where nothing is inlined from the
+  // server render. The scan reads the source for `i-lucide-*` names, which are
+  // all literals here, and inlines those SVGs into the client chunk; Nuxt UI
+  // adds the ones its own components use through `icon:clientBundleIcons`.
+  // The server bundle stays for any name the scan cannot see, and listing the
+  // collections keeps the module from falling back to api.iconify.design for
+  // a name outside them.
+  icon: {
+    clientBundle: {
+      scan: true,
+      // Comfortably above the whole lucide set this app uses, so the scanner
+      // never silently drops an icon once more are added.
+      sizeLimitKb: 512
+    },
+    serverBundle: {
+      collections: ['lucide', 'simple-icons']
     }
   },
 

@@ -14,6 +14,7 @@
 //! `shops/` directory:
 //!
 //! - `shop`: listing, opening, creating and renaming shops
+//! - `menu`: the customer's public menu, and the invoice a buyer prices from it
 //! - `product`: adding, editing and removing a shop's products
 //! - `category`: the headings a shop's products are listed under
 //! - `store`: the ownership check and catalogue reads every route shares
@@ -21,6 +22,7 @@
 //! - `model`: the request and response shapes, and their limits
 
 mod category;
+mod menu;
 mod model;
 mod product;
 mod shop;
@@ -28,13 +30,18 @@ mod store;
 mod validate;
 
 pub use category::{add_category, categories, delete_category};
+pub use menu::{invoice as shop_invoice, menu, ShopInvoiceItem, ShopInvoiceRequest};
 pub use model::{
-    CategoryNames, CategoryRequest, Product, SaveProductRequest, SaveShopRequest, Shop,
-    ShopWithProducts, MAX_PRICE_LAMPORTS, MAX_PRODUCTS, MAX_PRODUCT_CATEGORY_LEN,
-    MAX_PRODUCT_DETAILS_LEN, MAX_PRODUCT_NAME_LEN, MAX_SHOPS, MAX_SHOP_DESCRIPTION_LEN,
-    MAX_SHOP_NAME_LEN, SHOP_CURRENCIES,
+    CategoryNames, CategoryRequest, Product, ProductVariant, SaveProductRequest, SaveShopRequest,
+    SaveVariantRequest, Shop, ShopWithProducts, MAX_PRICE_LAMPORTS, MAX_PRODUCTS,
+    MAX_PRODUCT_CATEGORY_LEN, MAX_PRODUCT_DETAILS_LEN, MAX_PRODUCT_NAME_LEN, MAX_SHOPS,
+    MAX_SHOP_DESCRIPTION_LEN, MAX_SHOP_NAME_LEN, MAX_VARIANTS, MAX_VARIANT_NAME_LEN,
+    SHOP_CURRENCIES,
 };
-pub use product::{create_product, delete_product, update_product};
+pub use product::{
+    create_product, create_variant, delete_product, delete_variant, get_product,
+    set_default_variant, update_product, update_variant,
+};
 pub use shop::{create, get, list, update};
 pub use store::require_own_shop;
 

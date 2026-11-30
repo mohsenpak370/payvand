@@ -67,7 +67,7 @@ fn product(name: &str, price_lamports: u64) -> SaveProductRequest {
         name: name.to_string(),
         details: String::new(),
         category: String::new(),
-        price_lamports,
+        price_lamports: Some(price_lamports),
     }
 }
 
@@ -342,6 +342,496 @@ async fn only_the_owner_can_file_payments_under_a_shop_or_read_them() {
         anonymous,
         Err(crate::payments::ApiError::Unauthorized)
     ));
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// A product is sold in variants. The first is the default and carries the
+/// product's price; one added without a price follows it, wherever the default
+/// goes; and the default can be moved to a variant that has a price of its own.
+#[tokio::test]
+async fn variants_follow_the_default_and_the_default_can_move() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "variants@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let seller = bearer(&token);
+
+    let shop = create(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: None,
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+
+    let product = create_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(product("Flat white", 12_000_000)),
+    )
+    .await
+    .expect("product")
+    .0;
+    assert_eq!(product.price_lamports, 12_000_000);
+    assert_eq!(
+        product.variants.len(),
+        1,
+        "a product starts with one variant"
+    );
+    assert!(product.variants[0].is_default, "the first is the default");
+    assert_eq!(
+        Some(product.variants[0].id.clone()),
+        product.default_variant_id
+    );
+
+    let add = |name: String, price: Option<u64>| {
+        let state = state.clone();
+        let seller = seller.clone();
+        let shop_id = shop.id.clone();
+        let product_id = product.id.clone();
+        async move {
+            create_variant(
+                StateExtractor(state),
+                seller,
+                Path((shop_id, product_id)),
+                JsonExtractor(SaveVariantRequest {
+                    name,
+                    price_lamports: price,
+                }),
+            )
+            .await
+            .expect("variant")
+            .0
+        }
+    };
+
+    let with_large = add("Large".into(), Some(18_000_000)).await;
+    let large = with_large
+        .variants
+        .iter()
+        .find(|v| v.name == "Large")
+        .expect("large");
+    assert_eq!(large.resolved_price_lamports, 18_000_000);
+    assert!(!large.is_default);
+
+    // No price of its own: it charges whatever the default does.
+    let with_oat = add("Oat".into(), None).await;
+    let oat = with_oat
+        .variants
+        .iter()
+        .find(|v| v.name == "Oat")
+        .expect("oat");
+    assert_eq!(oat.price_lamports, None, "the field is left empty");
+    assert_eq!(
+        oat.resolved_price_lamports, 12_000_000,
+        "it follows the default"
+    );
+
+    // Raising the default carries the inheriting variant, and leaves the one
+    // with its own price alone.
+    let raised = update_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), product.id.clone())),
+        JsonExtractor(SaveProductRequest {
+            name: "Flat white".into(),
+            details: String::new(),
+            category: String::new(),
+            price_lamports: Some(15_000_000),
+        }),
+    )
+    .await
+    .expect("repriced")
+    .0;
+    assert_eq!(raised.price_lamports, 15_000_000);
+    let oat = raised
+        .variants
+        .iter()
+        .find(|v| v.name == "Oat")
+        .expect("oat");
+    assert_eq!(oat.resolved_price_lamports, 15_000_000);
+    let large = raised
+        .variants
+        .iter()
+        .find(|v| v.name == "Large")
+        .expect("large");
+    assert_eq!(large.resolved_price_lamports, 18_000_000);
+
+    // A variant with no price cannot become the default: it has nothing of its
+    // own to start from.
+    let refused = set_default_variant(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), product.id.clone(), oat.id.clone())),
+    )
+    .await;
+    assert!(refused.is_err());
+
+    // The priced one can, and the product is priced at it from then on.
+    let moved = set_default_variant(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), product.id.clone(), large.id.clone())),
+    )
+    .await
+    .expect("default moved")
+    .0;
+    assert_eq!(moved.price_lamports, 18_000_000);
+    assert_eq!(moved.default_variant_id, Some(large.id.clone()));
+    let oat = moved
+        .variants
+        .iter()
+        .find(|v| v.name == "Oat")
+        .expect("oat");
+    assert_eq!(
+        oat.resolved_price_lamports, 18_000_000,
+        "it follows the new default"
+    );
+
+    // The menu lists each variant at what it charges, and the product at the
+    // default's price.
+    let opened = list(StateExtractor(state.clone()), seller.clone())
+        .await
+        .expect("read")
+        .0;
+    let listed = &opened[0].products[0];
+    assert_eq!(listed.price_lamports, 18_000_000);
+    assert_eq!(listed.variants.len(), 3);
+
+    // The single product route answers the same shape.
+    let opened = get_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), product.id.clone())),
+    )
+    .await
+    .expect("product")
+    .0;
+    assert_eq!(opened.variants.len(), 3);
+
+    // Deleting the default promotes the earliest remaining variant.
+    let after = delete_variant(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), product.id.clone(), large.id.clone())),
+    )
+    .await
+    .expect("deleted")
+    .0;
+    assert_eq!(after.variants.len(), 2);
+    assert_eq!(
+        after.default_variant_id,
+        Some(product.variants[0].id.clone())
+    );
+    // The first variant's own price is the one the product was raised to.
+    assert_eq!(after.price_lamports, 15_000_000);
+
+    // ...and a product never loses its last variant.
+    let first = after.default_variant_id.clone().expect("default");
+    let _ = delete_variant(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), product.id.clone(), oat.id.clone())),
+    )
+    .await
+    .expect("deleted");
+    let last = delete_variant(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), product.id.clone(), first)),
+    )
+    .await;
+    assert!(last.is_err(), "a product needs at least one variant");
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// Another account cannot read or write this shop's variants.
+#[tokio::test]
+async fn another_account_cannot_touch_a_products_variants() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "mine@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let mine = bearer(&token);
+    let theirs = bearer(&signup(&state, "theirs@example.com").await);
+
+    let shop = create(
+        StateExtractor(state.clone()),
+        mine.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: None,
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+    let product = create_product(
+        StateExtractor(state.clone()),
+        mine,
+        Path(shop.id.clone()),
+        JsonExtractor(product("Flat white", 12_000_000)),
+    )
+    .await
+    .expect("product")
+    .0;
+    let variant = product.variants[0].id.clone();
+
+    assert!(get_product(
+        StateExtractor(state.clone()),
+        theirs.clone(),
+        Path((shop.id.clone(), product.id.clone())),
+    )
+    .await
+    .is_err());
+    assert!(create_variant(
+        StateExtractor(state.clone()),
+        theirs.clone(),
+        Path((shop.id.clone(), product.id.clone())),
+        JsonExtractor(SaveVariantRequest {
+            name: "Free".into(),
+            price_lamports: None,
+        }),
+    )
+    .await
+    .is_err());
+    assert!(update_variant(
+        StateExtractor(state.clone()),
+        theirs.clone(),
+        Path((shop.id.clone(), product.id.clone(), variant.clone())),
+        JsonExtractor(SaveVariantRequest {
+            name: "Free".into(),
+            price_lamports: Some(1),
+        }),
+    )
+    .await
+    .is_err());
+    assert!(delete_variant(
+        StateExtractor(state.clone()),
+        theirs.clone(),
+        Path((shop.id.clone(), product.id.clone(), variant.clone())),
+    )
+    .await
+    .is_err());
+    assert!(set_default_variant(
+        StateExtractor(state.clone()),
+        theirs,
+        Path((shop.id, product.id, variant)),
+    )
+    .await
+    .is_err());
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// A buyer with the shop's code reads the menu and prices an order from it.
+/// Nothing in their request decides a price: a variant that is not on this
+/// shop's menu, or an unknown id, is refused rather than guessed.
+#[tokio::test]
+async fn a_buyer_prices_an_invoice_from_the_public_menu() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "public@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let seller = bearer(&token);
+
+    // The buyer is paid through the owner's linked wallet. The connection is
+    // closed before the next write: one held open blocks the others.
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "UPDATE users SET wallet = ?1 WHERE id = ?2",
+                (
+                    "So11111111111111111111111111111111111111112".to_string(),
+                    id.clone(),
+                ),
+            )
+            .await
+            .expect("wallet");
+    }
+
+    let shop = create(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: "Coffee and pastry".into(),
+            currency: Some("sol".into()),
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+    let flat_white = create_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(product("Flat white", 12_000_000)),
+    )
+    .await
+    .expect("product")
+    .0;
+    let after_large = create_variant(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), flat_white.id.clone())),
+        JsonExtractor(SaveVariantRequest {
+            name: "Large".into(),
+            price_lamports: Some(18_000_000),
+        }),
+    )
+    .await
+    .expect("variant")
+    .0;
+    let large = after_large
+        .variants
+        .iter()
+        .find(|variant| variant.name == "Large")
+        .expect("large")
+        .id
+        .clone();
+    let oat = after_large
+        .variants
+        .iter()
+        .find(|variant| variant.name == "Default")
+        .expect("default")
+        .id
+        .clone();
+
+    // Anyone with the code reads the menu; no header is sent.
+    let opened = menu(StateExtractor(state.clone()), Path(shop.id.clone()))
+        .await
+        .expect("menu")
+        .0;
+    assert_eq!(opened.name, "Corner Shop");
+    assert_eq!(opened.description, "Coffee and pastry");
+    assert_eq!(opened.products.len(), 1);
+    assert_eq!(opened.products[0].variants.len(), 2);
+
+    let invoice_for = |items: Vec<ShopInvoiceItem>| {
+        let state = state.clone();
+        let shop_id = shop.id.clone();
+        async move {
+            shop_invoice(
+                StateExtractor(state),
+                Path(shop_id),
+                JsonExtractor(ShopInvoiceRequest {
+                    items,
+                    cluster: "devnet".into(),
+                    endpoint: None,
+                }),
+            )
+            .await
+        }
+    };
+
+    let paid = invoice_for(vec![
+        ShopInvoiceItem {
+            variant_id: large.clone(),
+            quantity: 2,
+        },
+        ShopInvoiceItem {
+            variant_id: oat.clone(),
+            quantity: 1,
+        },
+    ])
+    .await
+    .expect("invoice")
+    .0;
+    let payment = &paid["payment"];
+    // 2 × 18 + 1 × 12, priced from the shop's rows rather than the request.
+    assert_eq!(payment["amount_lamports"], 48_000_000);
+    assert_eq!(
+        payment["seller"],
+        "So11111111111111111111111111111111111111112"
+    );
+    let items = payment["items"].as_array().expect("items");
+    assert_eq!(items[0]["name"], "Flat white · Large");
+    assert_eq!(items[0]["amount_lamports"], 18_000_000);
+    assert_eq!(items[1]["name"], "Flat white · Default");
+    assert_eq!(items[1]["amount_lamports"], 12_000_000);
+    assert!(paid["qrPayload"].is_string());
+
+    // The invoice is filed under the shop, so it shows on the shop's page.
+    {
+        let connection = state.db.connect().expect("connection");
+        let mut rows = connection
+            .query(
+                "SELECT COUNT(*) FROM invoice_meta WHERE shop_id = ?1",
+                [shop.id.clone()],
+            )
+            .await
+            .expect("count");
+        let count: i64 = rows
+            .next()
+            .await
+            .expect("row")
+            .expect("count")
+            .get(0)
+            .expect("n");
+        assert_eq!(count, 1);
+    }
+
+    // A variant id from somewhere else is refused, as is an empty order.
+    assert!(invoice_for(vec![ShopInvoiceItem {
+        variant_id: "not-a-variant".into(),
+        quantity: 1,
+    }])
+    .await
+    .is_err());
+    assert!(invoice_for(Vec::new()).await.is_err());
+    assert!(invoice_for(vec![ShopInvoiceItem {
+        variant_id: large,
+        quantity: 0,
+    }])
+    .await
+    .is_err());
+
+    // A shop whose owner never linked a wallet cannot take a payment.
+    let (other_token, other_id) = signup_with_id(&state, "nowallet@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &other_id).await;
+    let other = create(
+        StateExtractor(state.clone()),
+        bearer(&other_token),
+        JsonExtractor(SaveShopRequest {
+            name: "No Wallet".into(),
+            description: String::new(),
+            currency: None,
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+    let their_product = create_product(
+        StateExtractor(state.clone()),
+        bearer(&other_token),
+        Path(other.id.clone()),
+        JsonExtractor(product("Tea", 5_000_000)),
+    )
+    .await
+    .expect("product")
+    .0;
+    let refused = shop_invoice(
+        StateExtractor(state.clone()),
+        Path(other.id.clone()),
+        JsonExtractor(ShopInvoiceRequest {
+            items: vec![ShopInvoiceItem {
+                variant_id: their_product.variants[0].id.clone(),
+                quantity: 1,
+            }],
+            cluster: "devnet".into(),
+            endpoint: None,
+        }),
+    )
+    .await;
+    assert!(refused.is_err());
 
     let _ = std::fs::remove_file(path);
 }

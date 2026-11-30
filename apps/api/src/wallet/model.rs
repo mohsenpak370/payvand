@@ -96,6 +96,14 @@ pub struct MyTransaction {
     /// a settlement stored before the fee was kept), in which case the app shows
     /// an estimate.
     pub fee: Option<u64>,
+    /// What the seller actually kept, in the same units, as the program logged
+    /// it: the price less the fee and, on SOL, less the permanent receipt's
+    /// rent. `null` where `fee` is `null`; the app then falls back to the price
+    /// less the fee, which is the best it can know (`docs/payment-costs.md`).
+    ///
+    /// It is on the row rather than in the app's arithmetic because the rent is
+    /// a cluster fact: only the settlement knows it.
+    pub seller_proceeds: Option<u64>,
 }
 
 #[derive(Debug, Serialize)]

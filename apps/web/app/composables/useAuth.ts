@@ -40,6 +40,10 @@ export interface MyTransaction {
    *  program logged it; null when unknown (unsettled, or stored before the fee
    *  was kept), and the detail sheet then shows an estimate. */
   fee?: number | null
+  /** What the seller actually kept, in the same units, as the program logged it:
+   *  the price less the fee and, on SOL, less the receipt's rent. Null where the
+   *  fee is, and `sellerProceedsOf` then falls back to the price less the fee. */
+  seller_proceeds?: number | null
 }
 
 export interface TransactionsResponse {

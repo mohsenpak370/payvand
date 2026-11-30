@@ -38,6 +38,7 @@ async fn history_rows_carry_the_name_and_receipt_lines() {
         created_at_unix: 1,
         settled_at_unix: 0,
         fee: None,
+        seller_proceeds: None,
     }];
 
     fill_invoice_meta(&state.db, &mut items).await;
@@ -116,6 +117,7 @@ async fn history_rows_say_which_payments_came_from_a_shop() {
             created_at_unix: 1,
             settled_at_unix: 1,
             fee: None,
+            seller_proceeds: None,
         })
         .collect();
 

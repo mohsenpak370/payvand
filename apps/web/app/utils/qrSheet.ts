@@ -56,6 +56,8 @@ export interface QrSheet {
   title: string
   /** What the code is for, when the seller named it. */
   name?: string
+  /** A shop's own words under its name — what it sells, where it is. */
+  description?: string
   /** What one payment costs, already formatted with its unit. */
   price?: string
   /** One line of guidance under the price. */
@@ -66,6 +68,7 @@ export interface QrSheet {
 export function qrSheetHtml(sheet: QrSheet): string {
   const lines = [
     sheet.name ? `<h1>${escapeHtml(sheet.name)}</h1>` : '',
+    sheet.description ? `<p class="description">${escapeHtml(sheet.description)}</p>` : '',
     sheet.price ? `<p class="price">${escapeHtml(sheet.price)}</p>` : '',
     sheet.note ? `<p class="note">${escapeHtml(sheet.note)}</p>` : ''
   ].filter(Boolean).join('')
@@ -90,6 +93,7 @@ export function qrSheetHtml(sheet: QrSheet): string {
   }
   svg { width: 78mm; height: auto; }
   h1 { margin: 0; font-size: 18px; }
+  .description { margin: 0; max-width: 110mm; font-size: 13px; line-height: 1.4; color: #333; }
   .price { margin: 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .note { margin: 0; font-size: 12px; color: #555; }
 </style>

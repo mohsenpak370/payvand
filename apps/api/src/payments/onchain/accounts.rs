@@ -108,6 +108,13 @@ pub(crate) struct OnchainReceipt {
     /// signature's network fee, so this is the only exact figure — a re-quote is
     /// an estimate (`docs/payment-costs.md`).
     pub(crate) fee: Option<u64>,
+    /// What the seller actually kept, as `PaymentSettled` logged it: the price
+    /// less the fee and, on SOL, less the permanent receipt's rent. `None` for
+    /// the same settlements as `fee`, and for the same reason.
+    ///
+    /// This is the number the wallet's totals need: `amount - fee` is short by
+    /// the receipt rent on SOL, and the app cannot derive that rent.
+    pub(crate) seller_proceeds: Option<u64>,
 }
 
 /// The marker's exact size: discriminator, invoice, `settled_at` — 48 bytes,
@@ -148,7 +155,7 @@ pub(crate) fn decode_payment_settled(data: &[u8]) -> Option<OnchainReceipt> {
 
     let amount = reader.u64()?;
     let fee = reader.u64()?;
-    reader.u64()?; // seller_proceeds: what the seller keeps after the fee
+    let seller_proceeds = reader.u64()?; // what the seller keeps after the fee
     let payer = reader.pubkey()?;
     let seller = reader.pubkey()?;
     let mint = reader.pubkey()?;
@@ -168,6 +175,7 @@ pub(crate) fn decode_payment_settled(data: &[u8]) -> Option<OnchainReceipt> {
         created_at: 0,
         settled_at: 0,
         fee: Some(fee),
+        seller_proceeds: Some(seller_proceeds),
     })
 }
 
