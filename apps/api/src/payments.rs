@@ -22,7 +22,7 @@ mod status;
 mod watch;
 
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
 
 pub use allowances::{
     allowance_check_due, detect_allowance, mark_allowance_checked, remember_budgets,
@@ -35,7 +35,7 @@ pub use db::invoices::{
     mark_reusable_paid, recorded_invoices, remember_invoice, remember_scanned,
     reusable_invoices_awaiting, shop_invoices, shop_reusable_awaiting, AWAITING_REUSABLE_LIMIT,
 };
-pub use db::settlements::{settlements_paid_by, settlements_paid_by_any};
+pub use db::settlements::{settlements_paid_by, settlements_paid_by_any, shop_settlements};
 pub use error::{ApiError, ApiResult};
 pub use model::{
     BudgetAccount, PaymentDiscount, PaymentItem, PaymentOption, PaymentRecord, PaymentStatus,
@@ -52,3 +52,4 @@ pub use watch::{fetch_many, WatchRequest};
 
 pub(crate) use config::{default_cluster, payment_rpc, resolve_endpoint};
 pub(crate) use error::{bad, parse_pubkey};
+pub(crate) use status::fetch_payment_at;

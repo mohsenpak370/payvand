@@ -1172,7 +1172,13 @@
     "lineLimit": "Un paiement peut lister au plus {max} articles différents.",
     "payFailureTitle": "Impossible de démarrer le paiement",
     "payFailure": "Impossible de démarrer le paiement.",
-    "metaDescription": "Menu and prices for {shop}."
+    "metaDescription": "Menu and prices for {shop}.",
+    "receiptTitle": "Reçu par e-mail",
+    "receiptHelp": "Nous t’envoyons un reçu en texte de ce paiement. Aucun compte nécessaire.",
+    "receiptLabel": "Adresse e-mail",
+    "receiptSend": "Recevoir le reçu par e-mail",
+    "receiptSent": "Reçu envoyé — vérifie ta boîte de réception.",
+    "receiptFailure": "Nous n’avons pas pu envoyer ce reçu. Réessaie."
   },
   "shopEditor": {
     "loadFailureTitle": "Impossible d'ouvrir cette boutique",
@@ -1465,7 +1471,12 @@
     "flowTitle": "Argent qui entre et qui sort",
     "flowDescription": "Ce que cette boutique a encaissé, converti en {currency} au taux du jour. Les factures impayées ne comptent pas.",
     "flowEmpty": "Aucun paiement réglé pour l’instant : dès qu’un client paie, le total apparaît ici.",
-    "loadError": "Impossible de charger les transactions de cette boutique."
+    "loadError": "Impossible de charger les transactions de cette boutique.",
+    "exportCsv": "Exporter en CSV",
+    "exportFrom": "Du",
+    "exportTo": "Au",
+    "exportFailure": "Nous n’avons pas pu créer ce fichier. Réessaie.",
+    "exportTruncated": "Plus de paiements qu’un fichier n’en contient : les {max} plus récents y sont. Réduis la plage pour le reste."
   },
   "invoiceSplit": {
     "netReceive": "Vous recevez {net}",

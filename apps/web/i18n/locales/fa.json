@@ -1172,7 +1172,13 @@
     "lineLimit": "یک پرداخت می‌تواند حداکثر {max} قلم داشته باشد.",
     "payFailureTitle": "پرداخت آغاز نشد",
     "payFailure": "پرداخت آغاز نشد.",
-    "metaDescription": "Menu and prices for {shop}."
+    "metaDescription": "Menu and prices for {shop}.",
+    "receiptTitle": "رسید را ایمیل کنید",
+    "receiptHelp": "یک نسخهٔ متنی از این پرداخت برایتان ایمیل می‌کنیم؛ نیازی به حساب نیست.",
+    "receiptLabel": "نشانی ایمیل",
+    "receiptSend": "رسید را ایمیل کن",
+    "receiptSent": "رسید فرستاده شد — صندوق ورودی را ببینید.",
+    "receiptFailure": "نشد این رسید را بفرستیم. دوباره تلاش کنید."
   },
   "shopEditor": {
     "loadFailureTitle": "باز کردن این فروشگاه ممکن نشد",
@@ -1465,7 +1471,12 @@
     "flowTitle": "پول درآمد و خرج",
     "flowDescription": "آنچه این فروشگاه گرفته است، با نرخ امروز به {currency} تبدیل شده. فاکتورهای پرداخت‌نشده حساب نمی‌شوند.",
     "flowEmpty": "هنوز پرداخت تسویه‌شده‌ای نیست؛ همین که مشتری پرداخت کند، اینجا جمع می‌شود.",
-    "loadError": "تراکنش‌های این فروشگاه بارگیری نشد."
+    "loadError": "تراکنش‌های این فروشگاه بارگیری نشد.",
+    "exportCsv": "خروجی CSV",
+    "exportFrom": "از",
+    "exportTo": "تا",
+    "exportFailure": "نشد این فایل را بسازیم. دوباره تلاش کنید.",
+    "exportTruncated": "بیش از ظرفیت یک فایل پرداخت هست: {max} مورد تازه‌تر در آن است. برای بقیه بازه را کوچک‌تر کنید."
   },
   "invoiceSplit": {
     "netReceive": "دریافتی شما {net}",

@@ -258,6 +258,51 @@ export function useShopApi() {
     })
   }
 
+  /**
+   * Emails the buyer their receipt for an invoice they paid. No account: a
+   * buyer scanning a counter code has none, and the address is only what the
+   * message is sent to.
+   */
+  async function emailReceipt(
+    shopId: string,
+    body: { invoice: string, email: string }
+  ): Promise<{ ok: boolean }> {
+    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/receipt`, {
+      method: 'POST',
+      body
+    })
+  }
+
+  /**
+   * The shop's settlements as a file. `fetch` rather than `$fetch` because the
+   * answer is a file: its name and whether the range was cut are in headers,
+   * not in a body this app would parse.
+   */
+  async function exportTransactions(
+    shopId: string,
+    range: { from?: string, to?: string }
+  ): Promise<{ blob: Blob, filename: string, truncated: boolean }> {
+    const query = new URLSearchParams()
+    if (range.from) query.set('from', range.from)
+    if (range.to) query.set('to', range.to)
+    const response = await fetch(
+      `${base}/api/shops/${encodeURIComponent(shopId)}/transactions.csv?${query.toString()}`,
+      { headers: authHeaders() }
+    )
+    if (!response.ok) {
+      // The API's own sentence names what was wrong with the range.
+      const answer: { error?: string } | null = await response.json().catch(() => null)
+      throw new Error(answer?.error || `Export failed (${response.status})`)
+    }
+    const disposition = response.headers.get('content-disposition') ?? ''
+    const named = /filename="([^"]+)"/.exec(disposition)?.[1]
+    return {
+      blob: await response.blob(),
+      filename: named || `shop-${shopId}-payments.csv`,
+      truncated: response.headers.get('x-export-truncated') === 'true'
+    }
+  }
+
   /** Remembers a heading the seller typed, whether or not a product used it. */
   async function addCategory(shopId: string, name: string): Promise<string[]> {
     const answer: { categories: string[] } = await $fetch(`${base}/api/shops/${shopId}/categories`, {
@@ -304,6 +349,8 @@ export function useShopApi() {
     setDefaultVariant,
     publicMenu,
     shopInvoice,
+    emailReceipt,
+    exportTransactions,
     categories,
     addCategory,
     deleteCategory,

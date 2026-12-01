@@ -80,6 +80,8 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/shops/{id}/menu",
     "/api/shops/{id}/invoice",
     "/api/shops/{id}/transactions",
+    "/api/shops/{id}/transactions.csv",
+    "/api/shops/{id}/receipt",
     "/api/shops/{id}/products",
     "/api/shops/{id}/categories",
     "/api/shops/{id}/categories/{name}",
@@ -121,7 +123,13 @@ pub fn build_router(state: AppState) -> Router {
                 // PATCH is how a shop and a product are edited, so it has to be
                 // here or the browser refuses the request before it is sent.
                 .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::DELETE])
-                .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION]),
+                .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION])
+                // A cross-origin export needs both to reach the page: the file
+                // name a browser saves under, and whether the range was cut.
+                .expose_headers([
+                    header::CONTENT_DISPOSITION,
+                    header::HeaderName::from_static("x-export-truncated"),
+                ]),
         )
         .layer(TraceLayer::new_for_http())
         .with_state(state)
@@ -277,11 +285,20 @@ fn shop_routes() -> Router<AppState> {
         // neither trusts the request with a price.
         .route("/api/shops/{id}/menu", get(shops::menu))
         .route("/api/shops/{id}/invoice", post(shops::shop_invoice))
-        // The payments this shop took: a share of the wallet's history.
+        // The payments this shop took: a share of the wallet's history, and the
+        // same settlements as a file the seller can hand to a bookkeeper.
         .route(
             "/api/shops/{id}/transactions",
             get(wallet::shop_transactions),
         )
+        .route(
+            "/api/shops/{id}/transactions.csv",
+            get(wallet::shop_transactions_csv),
+        )
+        // The buyer's own record of a payment: plain text to an address they
+        // type after paying, built from the invoice's row rather than from the
+        // request. No account, because a buyer scanning a counter code has none.
+        .route("/api/shops/{id}/receipt", post(crate::receipts::receipt))
         .route("/api/shops/{id}/products", post(shops::create_product))
         .route(
             "/api/shops/{id}/categories",

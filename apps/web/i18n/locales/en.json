@@ -1172,7 +1172,13 @@
     "lineLimit": "A payment can list at most {max} different items.",
     "payFailureTitle": "Could not start the payment",
     "payFailure": "Could not start the payment.",
-    "metaDescription": "Menu and prices for {shop}."
+    "metaDescription": "Menu and prices for {shop}.",
+    "receiptTitle": "Email me a receipt",
+    "receiptHelp": "We will send a plain-text record of this payment. No account needed.",
+    "receiptLabel": "Email address",
+    "receiptSend": "Email me a receipt",
+    "receiptSent": "Receipt sent — check your inbox.",
+    "receiptFailure": "We could not send that receipt. Try again."
   },
   "shopEditor": {
     "loadFailureTitle": "Could not open this shop",
@@ -1465,7 +1471,12 @@
     "flowTitle": "Money in and out",
     "flowDescription": "What this shop has taken, converted to {currency} at today's rate. Unpaid invoices are left out.",
     "flowEmpty": "No settled payments yet — once a customer pays, this adds up here.",
-    "loadError": "Could not load this shop's transactions."
+    "loadError": "Could not load this shop's transactions.",
+    "exportCsv": "Export CSV",
+    "exportFrom": "From",
+    "exportTo": "To",
+    "exportFailure": "We could not build that file. Try again.",
+    "exportTruncated": "More payments than one file holds: the newest {max} are in it. Narrow the range for the rest."
   },
   "invoiceSplit": {
     "netReceive": "You receive {net}",

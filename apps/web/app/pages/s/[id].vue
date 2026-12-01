@@ -27,6 +27,14 @@ const creating = ref(false)
 const payFailure = ref('')
 /** The invoice this visit made, once the buyer asked for one. */
 const payload = ref('')
+/** Its address, which the receipt endpoint names to find it again. */
+const invoiceId = ref('')
+/** Whether the checkout has seen that invoice settle. */
+const receiptReady = ref(false)
+const receiptEmail = ref('')
+const sendingReceipt = ref(false)
+const receiptSent = ref(false)
+const receiptFailure = ref('')
 
 const currency = computed(() => shop.value?.currency ?? 'sol')
 
@@ -123,6 +131,7 @@ async function pay() {
       }))
     )
     payload.value = created.qrPayload
+    invoiceId.value = created.payment.id
     clearBasket()
   } catch (error) {
     payFailure.value = apiErrorMessage(error, t('shopMenu.payFailure'))
@@ -133,8 +142,35 @@ async function pay() {
 
 function backToMenu() {
   payload.value = ''
+  invoiceId.value = ''
   payFailure.value = ''
+  receiptReady.value = false
+  receiptEmail.value = ''
+  receiptSent.value = false
+  receiptFailure.value = ''
   void refreshMenu()
+}
+
+/**
+ * Asks the API to email this invoice's receipt. The address lives in this
+ * component and nowhere else: no storage, no URL, no analytics. A failure
+ * keeps it typed, so trying again is one tap.
+ */
+async function sendReceipt() {
+  if (sendingReceipt.value || receiptSent.value) return
+  sendingReceipt.value = true
+  receiptFailure.value = ''
+  try {
+    await api.emailReceipt(shopId.value, {
+      invoice: invoiceId.value,
+      email: receiptEmail.value.trim()
+    })
+    receiptSent.value = true
+  } catch (error) {
+    receiptFailure.value = apiErrorMessage(error, t('shopMenu.receiptFailure'))
+  } finally {
+    sendingReceipt.value = false
+  }
 }
 </script>
 
@@ -158,7 +194,69 @@ function backToMenu() {
           />
           {{ $t('shopMenu.backToMenu') }}
         </button>
-        <PaymentCheckout :source="payload" />
+        <PaymentCheckout
+          :source="payload"
+          @settled="receiptReady = true"
+        />
+
+        <!--
+          The buyer has proof of payment before this appears: the email is
+          asked for after settlement, never before, so an abandoned invoice
+          collects no address.
+        -->
+        <div
+          v-if="receiptReady"
+          class="mt-4 rounded-xl border border-default p-4"
+        >
+          <h2 class="text-sm font-semibold">
+            {{ $t('shopMenu.receiptTitle') }}
+          </h2>
+          <p class="mt-1 text-xs text-muted">
+            {{ $t('shopMenu.receiptHelp') }}
+          </p>
+
+          <p
+            v-if="receiptSent"
+            class="mt-3 flex items-center gap-1.5 text-sm"
+          >
+            <UIcon
+              name="i-lucide-check"
+              class="size-4 text-success"
+            />
+            {{ $t('shopMenu.receiptSent') }}
+          </p>
+
+          <form
+            v-else
+            class="mt-3 flex flex-col gap-2"
+            @submit.prevent="sendReceipt"
+          >
+            <UFormField :label="$t('shopMenu.receiptLabel')">
+              <UInput
+                v-model="receiptEmail"
+                type="email"
+                autocomplete="email"
+                required
+                class="w-full"
+              />
+            </UFormField>
+            <UAlert
+              v-if="receiptFailure"
+              color="error"
+              variant="subtle"
+              icon="i-lucide-circle-alert"
+              :description="receiptFailure"
+            />
+            <UButton
+              type="submit"
+              :label="$t('shopMenu.receiptSend')"
+              icon="i-lucide-mail"
+              block
+              :loading="sendingReceipt"
+              :disabled="!receiptEmail.trim()"
+            />
+          </form>
+        </div>
       </div>
 
       <div

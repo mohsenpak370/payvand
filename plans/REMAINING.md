@@ -11,6 +11,23 @@ items are folded into the section below. After a fresh `cargo build-sbf`,
 lints; `task verify` is not recorded end to end, and CI does not run web vitest
 or API tests.
 
+## Archived `0011` — Emailed buyer receipt and seller CSV export
+
+Archived 2026-12-01 ([archive/0011-receipts-and-csv-export.md](archive/0011-receipts-and-csv-export.md)).
+The receipt endpoint and its claim table, the success-screen form, the CSV route
+and the export control shipped, and `task verify` passes on the tree that
+shipped them. What is left is checking, not building:
+
+- [ ] One devnet payment with `EMAIL_HOST` unset: the console shows the receipt
+      with the right lines, total and links, and a second request for the same
+      address prints nothing.
+- [ ] The same receipt delivered to a real mailbox with SMTP configured.
+- [ ] A downloaded CSV opened in Excel, Numbers and Google Sheets, with a memo
+      containing a comma and a quote intact.
+- [ ] An export whose range holds no payments: a header row only.
+- [ ] The success-screen form on a phone: it appears only after settlement, and
+      the request carries no session token.
+
 ## Archived `0002` — Fee Model, Treasury, and Budget Accounting
 
 Archived 2026-11-22 ([archive/0002-fee-model-and-treasury.md](archive/0002-fee-model-and-treasury.md)).

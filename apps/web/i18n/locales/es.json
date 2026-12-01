@@ -1172,7 +1172,13 @@
     "lineLimit": "Un pago puede listar como máximo {max} artículos distintos.",
     "payFailureTitle": "No se pudo iniciar el pago",
     "payFailure": "No se pudo iniciar el pago.",
-    "metaDescription": "Menu and prices for {shop}."
+    "metaDescription": "Menu and prices for {shop}.",
+    "receiptTitle": "Recibo por correo",
+    "receiptHelp": "Te enviamos un registro en texto de este pago. No hace falta cuenta.",
+    "receiptLabel": "Correo electrónico",
+    "receiptSend": "Enviarme el recibo",
+    "receiptSent": "Recibo enviado: revisa tu bandeja de entrada.",
+    "receiptFailure": "No hemos podido enviar ese recibo. Inténtalo de nuevo."
   },
   "shopEditor": {
     "loadFailureTitle": "No se pudo abrir este comercio",
@@ -1465,7 +1471,12 @@
     "flowTitle": "Dinero que entra y sale",
     "flowDescription": "Lo que ha cobrado esta tienda, convertido a {currency} al tipo de hoy. Las facturas sin pagar no cuentan.",
     "flowEmpty": "Aún no hay pagos liquidados: en cuanto un cliente pague, el total se sumará aquí.",
-    "loadError": "No se pudieron cargar las transacciones de esta tienda."
+    "loadError": "No se pudieron cargar las transacciones de esta tienda.",
+    "exportCsv": "Exportar CSV",
+    "exportFrom": "Desde",
+    "exportTo": "Hasta",
+    "exportFailure": "No hemos podido crear ese archivo. Inténtalo de nuevo.",
+    "exportTruncated": "Hay más pagos de los que caben en un archivo: están los {max} más recientes. Acota el rango para el resto."
   },
   "invoiceSplit": {
     "netReceive": "Recibes {net}",

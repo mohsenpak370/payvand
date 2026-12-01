@@ -172,6 +172,11 @@ pub(super) const SCHEMA: &[&str] = &[
     // isolates reading the same settlement cannot both send. The primary key
     // is the claim: the first insert wins, and a second returns zero rows.
     "CREATE TABLE IF NOT EXISTS push_payment_notices (\n        invoice    TEXT NOT NULL,\n        endpoint   TEXT NOT NULL,\n        user_id    TEXT NOT NULL,\n        shop_id    TEXT NOT NULL,\n        amount     INTEGER NOT NULL,\n        currency   TEXT NOT NULL,\n        claimed_at INTEGER NOT NULL,\n        sent_at    INTEGER,\n        devices    INTEGER NOT NULL DEFAULT 0,\n        error      TEXT,\n        PRIMARY KEY (invoice, endpoint)\n    )",
+    // Which invoices were emailed to which address. The pair is the claim: the
+    // first insert wins, so two isolates cannot both send the same receipt, and
+    // a send that fails deletes the row so the buyer can ask again. The address
+    // is a dedupe key and nothing else — no route returns it.
+    "CREATE TABLE IF NOT EXISTS receipt_emails (\n        invoice TEXT NOT NULL,\n        email   TEXT NOT NULL,\n        sent_at INTEGER NOT NULL,\n        PRIMARY KEY (invoice, email)\n    )",
     // One reminder per account per month: the cron runs daily, and this is what
     // stops a month of mornings from becoming a month of notifications.
     // One starter-token claim per account. The row is reserved before the

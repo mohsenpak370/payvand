@@ -203,6 +203,8 @@ POST /api/discounts/validate -> prices an invoice with a code
 DELETE /api/discounts/{id}   -> removes a code
 GET  /api/faucet             -> whether the signed-in account can claim starter tokens
 POST /api/faucet             -> sends them to the account's linked wallet (once per account)
+POST /api/shops/{id}/receipt -> emails the buyer a plain-text receipt (public)
+GET  /api/shops/{id}/transactions.csv -> the shop's recorded settlements, as CSV
 ```
 
 Admin operations are kept out of this public list; see **Admin** below.
@@ -579,6 +581,45 @@ Shop pages are `noindex, follow` — previews are distribution, not search
 results. The server fetches the menu through `NUXT_API_INTERNAL_BASE`, which must
 be set to the deployed API origin in production (it defaults to
 `http://127.0.0.1:8787` in development).
+
+### Receipts and exports
+
+A buyer who pays from a shop's menu can have a plain-text receipt emailed to
+them. The offer appears on the success screen, only after `PaymentCheckout`
+reports the invoice settled — asking before payment would collect an address
+for an invoice that may never be paid. `POST /api/shops/{id}/receipt` takes
+`{invoice, email}`, checks the invoice is that shop's own row and that the
+cluster says it settled (409 until it has), then mails the buyer.
+
+The email is built from `invoice_meta`, never from the request: the shop's name,
+one line per item, the total in the shop's currency, the settle date, the invoice
+address, the `/s/{shopId}` link and an explorer link. It carries **no fee, no
+seller proceeds and no buyer wallet address** — those are the seller's, or
+theirs alone — and it is not a tax document. It needs no account and the same
+`EMAIL_HOST` settings the password reset uses (unset prints the message to the
+API console instead of sending). One address gets one email per invoice: a claim
+row makes that true across serverless isolates, and a send that fails deletes
+the claim so asking again works.
+
+A seller downloads their shop's payments from the payments tab as
+`GET /api/shops/{id}/transactions.csv?from=YYYY-MM-DD&to=YYYY-MM-DD`. It needs the
+same session and linked wallet as the page it mirrors, and the same ownership
+rule; the UI defaults the range to the current month, `from` is midnight UTC and
+`to` runs through the end of its day, a range over 366 days is refused, and
+omitting both dates exports everything recorded. Columns are
+`invoice,settled_at,status,currency,memo,name,buyer,amount_base_units,decimals,amount,fee_base_units,seller_proceeds_base_units,items,cluster`
+— base units *and* the decimal amount, so a spreadsheet never has to guess SOL's
+nine decimals against USDC's six. Fields containing a comma, a quote or a newline
+are quoted RFC 4180 style, and a value a spreadsheet would otherwise read as a
+formula is prefixed with a single quote.
+
+The file holds the settlements this API **recorded** — one row per settlement
+some status read resolved — so an export never scans the chain and never holds a
+request open on history. A payment nobody's client observed appears from the
+first read that resolves it; opening the shop's page resolves the recent ones. A
+file is capped at 5000 rows and says so in an `x-export-truncated` response
+header, which the page turns into a warning, so a range that is too wide still
+opens as a valid CSV of the newest rows.
 
 ### Checks
 

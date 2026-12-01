@@ -39,5 +39,7 @@ pub use users::User;
 
 pub(crate) use credentials::normalize_email;
 pub(crate) use session::issue_session;
-pub(crate) use support::{internal, is_unique_violation, nullable_text, random_id, unix_now};
+pub(crate) use support::{
+    frontend_base_url, internal, is_unique_violation, nullable_text, random_id, unix_now,
+};
 pub(crate) use users::{read_user, seller_account};

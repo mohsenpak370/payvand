@@ -74,6 +74,66 @@ pub async fn settlements_paid_by_any(
             return Vec::new();
         }
     };
+    records_from(&mut rows, cluster, endpoint).await
+}
+
+/// The settlements one of a seller's shops took, newest first, from the rows
+/// alone.
+///
+/// This is the export's read, and it is narrower than a feed's on purpose: a
+/// row here is a settlement some read already resolved, so a file of everything
+/// a shop was paid needs no cluster call and no page's worth of history. A
+/// payment nobody's client observed is in this table from the first status read
+/// that resolves it, and not before.
+pub async fn shop_settlements(
+    db: &libsql::Database,
+    endpoint: &str,
+    cluster: &str,
+    user_id: &str,
+    shop_id: &str,
+    limit: usize,
+) -> Vec<PaymentRecord> {
+    let read = async {
+        let connection = db.connect()?;
+        connection
+            .query(
+                &format!(
+                    "SELECT sp.invoice, sp.seller, sp.reference, sp.mint, sp.amount, sp.memo, \
+                            sp.payer, sp.created_at, sp.settled_at, sp.fee, sp.seller_proceeds \
+                     FROM settled_payments sp \
+                     JOIN invoice_meta ON invoice_meta.id = sp.invoice \
+                     WHERE sp.endpoint = ?1 {} \
+                     ORDER BY sp.settled_at DESC LIMIT {}",
+                    super::invoices::in_shop(2),
+                    limit
+                ),
+                (
+                    endpoint.to_string(),
+                    shop_id.to_string(),
+                    user_id.to_string(),
+                ),
+            )
+            .await
+    }
+    .await;
+
+    let mut rows = match read {
+        Ok(rows) => rows,
+        Err(error) => {
+            tracing::info!(%error, "stored settlements were not readable");
+            return Vec::new();
+        }
+    };
+    records_from(&mut rows, cluster, endpoint).await
+}
+
+/// The receipt behind each `settled_payments` row in one result set: the same
+/// columns, read the same way, for every query that lists them.
+async fn records_from(
+    rows: &mut libsql::Rows,
+    cluster: &str,
+    endpoint: &str,
+) -> Vec<PaymentRecord> {
     let mut records = Vec::new();
     while let Ok(Some(row)) = rows.next().await {
         let Ok(invoice) = row.get::<String>(0) else {

@@ -2,7 +2,7 @@
 
 ## Status
 
-Draft
+Completed
 
 ## Linked Docs
 
@@ -142,6 +142,13 @@ Estimated scope: Small.
 Description: An unauthenticated endpoint under the shop that validates,
 verifies settlement and emails the buyer.
 
+As shipped, the row is matched by `id` and `shop_id` in one query, inner-joined
+to `shops`, so an unknown address, another shop's invoice, a code's invoice (no
+shop) and a deleted shop are one 404. The separate non-empty `seller` check is
+gone: a receipt never repeats the seller, so it is not a reason to refuse a
+payment the chain settled. The body has no memo fallback either — a shop invoice
+is always priced from the menu, so its lines are the receipt.
+
 Acceptance criteria:
 
 - [ ] `POST /api/shops/{id}/receipt` with `{ "invoice": "<address>", "email":
@@ -233,8 +240,15 @@ Estimated scope: Small.
 
 #### Task 3.1: Export the shop's payments
 
-Description: A CSV route that reuses the shop's transaction read, with a wider
-limit and an optional date range.
+Description: A CSV route that reuses the shop's recorded settlements, with an
+optional date range.
+
+As shipped, the rows come from `payments::shop_settlements` — a read of
+`settled_payments` joined to `invoice_meta` under the same shop rule the shop
+page uses — rather than from `shop_invoices` plus `resolve_recorded`. That is
+the plan's own technical decision ("recorded rows only"): a settlement is in
+that table once some read resolved it, so the export asks the cluster nothing
+and a 5000-row file stays one query. The page's read is unchanged.
 
 Acceptance criteria:
 

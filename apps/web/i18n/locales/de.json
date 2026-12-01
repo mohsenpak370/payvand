@@ -1172,7 +1172,13 @@
     "lineLimit": "Eine Zahlung kann höchstens {max} verschiedene Artikel listen.",
     "payFailureTitle": "Die Zahlung konnte nicht gestartet werden",
     "payFailure": "Die Zahlung konnte nicht gestartet werden.",
-    "metaDescription": "Menu and prices for {shop}."
+    "metaDescription": "Menu and prices for {shop}.",
+    "receiptTitle": "Beleg per E-Mail",
+    "receiptHelp": "Wir senden dir eine Textaufnahme dieser Zahlung. Kein Konto nötig.",
+    "receiptLabel": "E-Mail-Adresse",
+    "receiptSend": "Beleg per E-Mail senden",
+    "receiptSent": "Beleg gesendet — sieh in deinem Postfach nach.",
+    "receiptFailure": "Wir konnten diesen Beleg nicht senden. Versuche es erneut."
   },
   "shopEditor": {
     "loadFailureTitle": "Dieser Shop konnte nicht geöffnet werden",
@@ -1465,7 +1471,12 @@
     "flowTitle": "Geld rein und raus",
     "flowDescription": "Was dieser Shop eingenommen hat, zum heutigen Kurs in {currency} umgerechnet. Unbezahlte Rechnungen zählen nicht.",
     "flowEmpty": "Noch keine abgewickelten Zahlungen — sobald ein Kunde zahlt, summiert es sich hier.",
-    "loadError": "Die Transaktionen dieses Shops konnten nicht geladen werden."
+    "loadError": "Die Transaktionen dieses Shops konnten nicht geladen werden.",
+    "exportCsv": "CSV exportieren",
+    "exportFrom": "Von",
+    "exportTo": "Bis",
+    "exportFailure": "Wir konnten diese Datei nicht erstellen. Versuche es erneut.",
+    "exportTruncated": "Mehr Zahlungen, als eine Datei fasst: die neuesten {max} sind enthalten. Grenze den Zeitraum für den Rest ein."
   },
   "invoiceSplit": {
     "netReceive": "Sie erhalten {net}",

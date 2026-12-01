@@ -12,6 +12,8 @@
  * a data URI, so the document is self-contained and prints as vectors.
  */
 
+import { downloadBlob } from './download'
+
 const FALLBACK_NAME = 'payvand-code'
 
 /**
@@ -106,30 +108,8 @@ ${lines}
 `
 }
 
-/**
- * How long a download's blob URL stays alive after the click.
- *
- * Safari reads the blob while the click is still unwinding: a URL revoked in
- * the same tick is already gone by the time it asks for the bytes, so it
- * cancels the download instead of saving it. Waiting is the whole fix, and a
- * minute costs one small object.
- */
-const DOWNLOAD_URL_LIFETIME_MS = 60_000
-
 /** The side of the square PNG, in pixels — a code at a print shop's resolution. */
 const PNG_SIDE = 1024
-
-/** Hands a blob to the browser as a file of the given name. */
-function download(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  document.body.append(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_LIFETIME_MS)
-}
 
 /**
  * The code as a PNG, which is the one image format every phone gallery, chat
@@ -142,9 +122,9 @@ function download(blob: Blob, fileName: string): void {
  */
 export async function savePng(svg: string, fileName: string): Promise<void> {
   try {
-    download(await pngBlob(svg), fileName)
+    downloadBlob(await pngBlob(svg), fileName)
   } catch {
-    download(
+    downloadBlob(
       new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }),
       fileName.replace(/\.png$/i, '.svg')
     )
