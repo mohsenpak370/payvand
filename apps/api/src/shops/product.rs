@@ -74,11 +74,12 @@ pub async fn create_product(
 
     let id = auth::random_id();
     let created_at = auth::unix_now();
+    let sold_out = request.sold_out.unwrap_or(false);
     connection
         .execute(
             "INSERT INTO products \
-                (id, user_id, shop_id, name, details, category, price_lamports, created_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                (id, user_id, shop_id, name, details, category, price_lamports, sold_out, created_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             (
                 id.clone(),
                 user.id.clone(),
@@ -87,6 +88,7 @@ pub async fn create_product(
                 details,
                 category,
                 i64::try_from(price_lamports).map_err(|_| bad("That price is too large."))?,
+                if sold_out { 1i64 } else { 0i64 },
                 created_at,
             ),
         )
@@ -170,9 +172,11 @@ pub async fn update_product(
 
     let before = product_in_shop(&connection, &user.id, &shop_id, &product_id).await?;
 
+    let sold_out_value: Option<i64> = request.sold_out.map(|value| if value { 1 } else { 0 });
     let updated = connection
         .execute(
-            "UPDATE products SET name = ?1, details = ?2, category = ?3 \
+            "UPDATE products SET name = ?1, details = ?2, category = ?3, \
+             sold_out = COALESCE(?7, sold_out) \
              WHERE id = ?4 AND shop_id = ?5 AND user_id = ?6",
             (
                 name,
@@ -181,6 +185,7 @@ pub async fn update_product(
                 product_id.clone(),
                 shop_id.clone(),
                 user.id.clone(),
+                sold_out_value,
             ),
         )
         .await

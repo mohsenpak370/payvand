@@ -339,6 +339,11 @@ A lapsed subscription does not hide existing shops or break printed codes: it
 refuses creating or editing shops and products (403), which is what the card on
 `/shops` is there to settle.
 
+A product can be marked sold out from its own page. It stays on the public menu,
+struck through and unorderable, and the invoice endpoint refuses any line whose
+product is sold out ("One of the items just sold out."). The flag is product-level,
+defaults to false, and is additive.
+
 ### Discount codes
 
 Codes are per account, not per invoice: a seller creates percentage-off codes
@@ -524,6 +529,57 @@ follow-up with no current implementation plan:
 Until it lands, no Token-2022 invoice can be paid: the app offers no such mint,
 and the program would refuse one.
 
+### Payment notifications
+
+When an invoice created from a shop's public menu is paid, the account that owns
+the shop gets a Web Push notification on every device it subscribed — within
+seconds, without keeping the shop page open. The notification names the shop and
+the amount; tapping it opens that shop's payments tab.
+
+**What triggers one.** The notification fires when any request resolves that
+invoice's settlement in full — the buyer's checkout polls `GET /api/payments/{pda}`
+every five seconds, so a normal payment notifies within about five seconds.
+Every read path (`settled_record`) goes through the same hook, so the buyer's
+poll is enough; there is no scheduler.
+
+**Freshness.** A settlement older than five minutes (300 s) never notifies, even
+if it is resolved from history. This keeps a shop from being alerted about a
+payment made days ago.
+
+**Best effort, not guaranteed.** The notification is best effort on observation.
+A buyer who closes the page immediately after signing usually still notifies
+(the checkout keeps polling through confirmation), but a wallet that scans the
+invoice's own Solana Pay QR and pays outside the app produces no notice, because
+no client ever asks the API for that invoice's status. The shop's payment history
+still shows the payment; only the alert is missing. Buyer-facing notifications
+are out of scope — buyers have no account and no subscription.
+
+**Exactly once.** A durable claim row (`push_payment_notices`, keyed by
+`(invoice, endpoint)`) makes "this invoice was already noticed" a fact shared by
+every serverless isolate, so two isolates reading the same settlement cannot both
+send. An in-isolate cache skips the claim query for an invoice this isolate
+already noticed. Each notice uses its own tag (`payvand-payment-{invoice}`), so a
+payment alert does not replace an allowance nudge and two payments do not replace
+each other.
+
+**Configuration.** The same VAPID keys the Settings test button uses drive it:
+`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`. With VAPID unset,
+reads still succeed and no claim is written. `PUSH_PAYMENT_NOTICES=off` turns
+all notices off without a code deploy. The switch on the shop page and in
+Settings is account-level: one subscription covers every device the account has
+subscribed, not one shop.
+
+### Shareable shop previews
+
+A `/s/{shopId}` link pasted into WhatsApp, Instagram, Slack or iMessage unfurls as
+the shop: its name as the title, its description as the summary, and a branded
+1200×630 image. The page is server-rendered, so a crawler that runs no
+JavaScript still sees those tags; the menu and the checkout stay client-driven.
+Shop pages are `noindex, follow` — previews are distribution, not search
+results. The server fetches the menu through `NUXT_API_INTERNAL_BASE`, which must
+be set to the deployed API origin in production (it defaults to
+`http://127.0.0.1:8787` in development).
+
 ### Checks
 
 ```bash
@@ -544,6 +600,7 @@ on startup.
 | `SOLANA_CLUSTER`                | web + api    | `devnet`        | Cluster the app targets (localnet/devnet/testnet/mainnet) |
 | `NUXT_PUBLIC_API_BASE`          | web          | `""` (same origin) | Origin of the Axum API in production   |
 | `NUXT_PUBLIC_SOLANA_ENDPOINT`   | web          | cluster default | Custom RPC endpoint                       |
+| `NUXT_API_INTERNAL_BASE`        | web (server) | `http://127.0.0.1:8787` (dev) | Origin the SSR shop page and OG image route read the API from; set to the deployed API origin in production |
 | `BIND_ADDR`                     | api          | `127.0.0.1:8787`| Local listen address                      |
 | `SOLANA_RPC_URL`                | api          | cluster default | RPC endpoint the API uses for status reads |
 | `DATABASE_URL`                  | api          | `data/payvand.db` | libSQL server URL; unset means embedded SQLite |
@@ -562,6 +619,12 @@ on startup.
 | `SPONSOR_IN_FLIGHT_PER_WALLET`  | api          | `3`             | Relayer-signed settles one wallet may have waiting to land |
 | `SPONSOR_IN_FLIGHT_TOTAL`       | api          | `500`           | Relayer-signed settles the deployment may have waiting to land |
 | `SPONSOR_DAILY_LOSS_LAMPORTS`   | api          | `50000000`      | Emergency stop: lamports the relayer may lose to failed settles per rolling 24 h before it pays for nobody (logged as an error) |
+| `SPONSOR_OPEN_DAILY_PER_WALLET` | api          | `3`             | Relayer-sponsored allowance opens one wallet may have per rolling day |
+| `SPONSOR_OPEN_DAILY_TOTAL`      | api          | `200`           | Relayer-sponsored allowance opens the deployment may have per rolling day |
+| `VAPID_PUBLIC_KEY`              | api          | —               | Web Push public key (base64url); unset disables push entirely (Settings test and payment alerts) |
+| `VAPID_PRIVATE_KEY`             | api          | —               | Web Push private key matching `VAPID_PUBLIC_KEY` |
+| `VAPID_SUBJECT`                 | api          | —               | VAPID subject, e.g. `mailto:you@example.com` |
+| `PUSH_PAYMENT_NOTICES`          | api          | `on` (unset)    | Set to `off` to disable shop payment push notifications without a code deploy |
 | `FAUCET_SOL_LAMPORTS`           | api          | `1000000000`    | Lamports of SOL a claim sends (1 SOL)      |
 | `FAUCET_TOKEN_BASE_UNITS`       | api          | `10000000`      | Base units of USDC and EURC a claim sends (10 tokens) |
 

@@ -68,6 +68,7 @@ fn product(name: &str, price_lamports: u64) -> SaveProductRequest {
         details: String::new(),
         category: String::new(),
         price_lamports: Some(price_lamports),
+        sold_out: None,
     }
 }
 
@@ -444,6 +445,7 @@ async fn variants_follow_the_default_and_the_default_can_move() {
             details: String::new(),
             category: String::new(),
             price_lamports: Some(15_000_000),
+            sold_out: None,
         }),
     )
     .await
@@ -832,6 +834,130 @@ async fn a_buyer_prices_an_invoice_from_the_public_menu() {
     )
     .await;
     assert!(refused.is_err());
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// A sold-out product is still on the menu with the flag, refused by the
+/// invoice, and a later text-only edit does not quietly put it back on sale.
+#[tokio::test]
+async fn a_sold_out_product_stays_on_the_menu_but_cannot_be_paid_for() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "soldout@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let seller = bearer(&token);
+
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "UPDATE users SET wallet = ?1 WHERE id = ?2",
+                (
+                    "So11111111111111111111111111111111111111112".to_string(),
+                    id.clone(),
+                ),
+            )
+            .await
+            .expect("wallet");
+    }
+
+    let shop = create(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Bakery".into(),
+            description: String::new(),
+            currency: Some("sol".into()),
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+    let bread = create_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(product("Bread", 3_000_000)),
+    )
+    .await
+    .expect("product")
+    .0;
+    let variant_id = bread.variants[0].id.clone();
+
+    let edit = |sold_out: Option<bool>, name: &'static str| {
+        let state = state.clone();
+        let seller = seller.clone();
+        let shop_id = shop.id.clone();
+        let product_id = bread.id.clone();
+        async move {
+            update_product(
+                StateExtractor(state),
+                seller,
+                Path((shop_id, product_id)),
+                JsonExtractor(SaveProductRequest {
+                    name: name.to_string(),
+                    details: String::new(),
+                    category: String::new(),
+                    price_lamports: None,
+                    sold_out,
+                }),
+            )
+            .await
+        }
+    };
+
+    let marked = edit(Some(true), "Bread").await.expect("mark sold out").0;
+    assert!(marked.sold_out);
+    assert_eq!(marked.price_lamports, 3_000_000);
+
+    let opened = menu(StateExtractor(state.clone()), Path(shop.id.clone()))
+        .await
+        .expect("menu")
+        .0;
+    assert!(opened.products[0].sold_out);
+    assert_eq!(opened.products[0].price_lamports, 3_000_000);
+
+    // A client that does not know about the flag must not lift it.
+    let renamed = edit(None, "Sourdough").await.expect("rename").0;
+    assert!(renamed.sold_out);
+    assert_eq!(renamed.name, "Sourdough");
+
+    let refused = shop_invoice(
+        StateExtractor(state.clone()),
+        Path(shop.id.clone()),
+        JsonExtractor(ShopInvoiceRequest {
+            items: vec![ShopInvoiceItem {
+                variant_id: variant_id.clone(),
+                quantity: 1,
+            }],
+            cluster: "devnet".into(),
+            endpoint: None,
+        }),
+    )
+    .await;
+    match refused {
+        Err(crate::payments::ApiError::BadRequest(message)) => {
+            assert_eq!(message, "One of the items just sold out.")
+        }
+        other => panic!("expected the sold-out refusal, got {other:?}"),
+    }
+
+    // Same line, back on sale: the shop can take the order again.
+    let _ = edit(Some(false), "Sourdough").await.expect("unmark");
+    let _ = shop_invoice(
+        StateExtractor(state.clone()),
+        Path(shop.id.clone()),
+        JsonExtractor(ShopInvoiceRequest {
+            items: vec![ShopInvoiceItem {
+                variant_id,
+                quantity: 1,
+            }],
+            cluster: "devnet".into(),
+            endpoint: None,
+        }),
+    )
+    .await
+    .expect("invoice");
 
     let _ = std::fs::remove_file(path);
 }

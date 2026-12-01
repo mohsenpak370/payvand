@@ -437,8 +437,19 @@ onMounted(() => {
               class="flex min-w-0 items-start justify-between gap-3 py-2"
             >
               <div class="min-w-0">
-                <p class="flex flex-wrap items-center gap-1.5 text-sm font-medium break-words">
+                <p
+                  class="flex flex-wrap items-center gap-1.5 text-sm font-medium break-words"
+                  :class="product.sold_out ? 'text-muted line-through' : ''"
+                >
                   {{ product.name }}
+                  <UBadge
+                    v-if="product.sold_out"
+                    color="error"
+                    variant="subtle"
+                    size="sm"
+                  >
+                    {{ $t('common.soldOut') }}
+                  </UBadge>
                   <UBadge
                     v-if="product.category"
                     color="neutral"

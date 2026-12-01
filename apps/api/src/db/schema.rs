@@ -78,6 +78,7 @@ pub(super) const SCHEMA: &[&str] = &[
         category       TEXT NOT NULL DEFAULT '',
         price_lamports INTEGER NOT NULL,
         default_variant_id TEXT,
+        sold_out       INTEGER NOT NULL DEFAULT 0,
         created_at     INTEGER NOT NULL
     )",
     "CREATE INDEX IF NOT EXISTS products_user_id_idx ON products(user_id)",
@@ -167,6 +168,10 @@ pub(super) const SCHEMA: &[&str] = &[
     // in, because a notification arrives outside the app where no i18n runs.
     "CREATE TABLE IF NOT EXISTS push_subscriptions (\n        endpoint   TEXT PRIMARY KEY,\n        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n        p256dh     TEXT NOT NULL,\n        auth       TEXT NOT NULL,\n        locale     TEXT NOT NULL DEFAULT 'en',\n        created_at INTEGER NOT NULL\n    )",
     "CREATE INDEX IF NOT EXISTS push_subscriptions_user_id_idx ON push_subscriptions(user_id)",
+    // A durable record that a payment notice was claimed and attempted, so two
+    // isolates reading the same settlement cannot both send. The primary key
+    // is the claim: the first insert wins, and a second returns zero rows.
+    "CREATE TABLE IF NOT EXISTS push_payment_notices (\n        invoice    TEXT NOT NULL,\n        endpoint   TEXT NOT NULL,\n        user_id    TEXT NOT NULL,\n        shop_id    TEXT NOT NULL,\n        amount     INTEGER NOT NULL,\n        currency   TEXT NOT NULL,\n        claimed_at INTEGER NOT NULL,\n        sent_at    INTEGER,\n        devices    INTEGER NOT NULL DEFAULT 0,\n        error      TEXT,\n        PRIMARY KEY (invoice, endpoint)\n    )",
     // One reminder per account per month: the cron runs daily, and this is what
     // stops a month of mornings from becoming a month of notifications.
     // One starter-token claim per account. The row is reserved before the

@@ -7,7 +7,8 @@
     "testMode": "Testmodus — Zahlungen nutzen kostenlose Test-SOL",
     "liveMode": "Live — echte SOL werden angenommen",
     "clear": "Zurücksetzen",
-    "loading": "Wird geladen…"
+    "loading": "Wird geladen…",
+    "soldOut": "Sold out"
   },
   "app": {
     "brandHome": "Payvand-Startseite",
@@ -630,7 +631,7 @@
     "unreadableLink": "Dieser Zahlungslink konnte nicht gelesen werden.",
     "preparedMismatch": "Der Payvand-Server hat eine Zahlung geliefert, die nicht zu dieser Rechnung passt, daher wurde sie nicht an deine Wallet gesendet. Lade die Seite neu und versuche es erneut.",
     "notSent": "Die Zahlung konnte nicht gesendet werden.",
-    "paymentNeedsSol": "Diese Zahlung braucht ein wenig SOL für die Solana-Netzwerkgebühr, und Payvand konnte sie diesmal nicht übernehmen. Fülle SOL in deine Wallet und versuche es erneut — auf Devnet sendet https://faucet.solana.com kostenloses Test-SOL.",
+    "paymentNeedsSol": "Diese Zahlung braucht {lamports} Lamports (etwa {sol} SOL) für die Solana-Netzwerkgebühr, und Payvand konnte sie diesmal nicht übernehmen. Fülle SOL in deine Wallet und versuche es erneut — auf Devnet sendet https://faucet.solana.com kostenloses Test-SOL.",
     "walletShortOnPrice": "Diese Rechnung kostet {price}, und deine Wallet hält nicht so viel. Fülle die Wallet auf und versuche es erneut.",
     "balanceUnreadable": "Der Kontostand deiner Wallet ließ sich gerade nicht lesen, daher wurde nichts gesendet. Versuche es gleich noch einmal.",
     "discountFailed": "Dieser Rabattcode konnte nicht angewendet werden.",
@@ -1145,7 +1146,8 @@
     "removeConfirm": "Die Variante „{name}“ entfernen?",
     "saveVariant": "Speichern",
     "variantFailureTitle": "Die Variante konnte nicht gespeichert werden",
-    "variantFailure": "Die Variante konnte nicht gespeichert werden."
+    "variantFailure": "Die Variante konnte nicht gespeichert werden.",
+    "soldOutHelp": "Stays on the menu, struck through, and cannot be ordered in the meantime."
   },
   "shopQr": {
     "title": "Kundenseite",
@@ -1169,7 +1171,8 @@
     "backToMenu": "Zurück zur Karte",
     "lineLimit": "Eine Zahlung kann höchstens {max} verschiedene Artikel listen.",
     "payFailureTitle": "Die Zahlung konnte nicht gestartet werden",
-    "payFailure": "Die Zahlung konnte nicht gestartet werden."
+    "payFailure": "Die Zahlung konnte nicht gestartet werden.",
+    "metaDescription": "Menu and prices for {shop}."
   },
   "shopEditor": {
     "loadFailureTitle": "Dieser Shop konnte nicht geöffnet werden",
@@ -1253,7 +1256,11 @@
     "backToShops": "Zurück zu deinen Shops",
     "createPaymentTitle": "Zahlung erstellen",
     "createPaymentDescription": "Das ganze Zahlungsformular, bepreist aus der Karte dieses Shops, mit deinen Rabattcodes.",
-    "createPayment": "Zahlung erstellen"
+    "createPayment": "Zahlung erstellen",
+    "notificationsTitle": "Zahlungshinweise auf diesem Gerät",
+    "notificationsDescription": "Erhalte eine Push-Benachrichtigung, wenn ein Käufer in diesem Shop zahlt. Der Schalter gilt für dein ganzes Konto, sodass jedes abonnierte Gerät benachrichtigt wird.",
+    "notificationsLabel": "Zahlungshinweise",
+    "notificationsSwitch": "Mich benachrichtigen, wenn eine Zahlung eingeht"
   },
   "settings": {
     "metaTitle": "Einstellungen — Payvand",

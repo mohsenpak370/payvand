@@ -107,6 +107,10 @@ const tab = ref<'payments' | 'shop'>('payments')
           :shop-id="shopId"
         />
 
+        <!-- Payment alerts for this shop's owner: the same switch as Settings,
+             placed where the seller is actually working. -->
+        <ShopNotificationsCard />
+
         <!-- The permanent codes on this shop's counter: what gets printed again
              without being made again. -->
         <ShopPermanentCodes

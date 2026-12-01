@@ -82,6 +82,10 @@ pub struct Product {
     /// The variant new prices are inherited from, when the product has one.
     #[serde(default)]
     pub default_variant_id: Option<String>,
+    /// Whether the seller has marked this product sold out. Stays on the menu,
+    /// struck through, and cannot be paid for.
+    #[serde(default)]
+    pub sold_out: bool,
     pub created_at_unix: i64,
 }
 
@@ -120,6 +124,9 @@ pub struct SaveProductRequest {
     /// the variant's own price stands.
     #[serde(default)]
     pub price_lamports: Option<u64>,
+    /// Omitted means "leave it as it is".
+    #[serde(default)]
+    pub sold_out: Option<bool>,
 }
 
 /// Adds a variant, or edits one. `price_lamports: null` — or no field at all —

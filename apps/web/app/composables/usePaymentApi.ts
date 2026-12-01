@@ -2,7 +2,7 @@ import type { FiatCurrency } from './useFiat'
 
 export type PaymentStatus = 'pending' | 'settled' | 'missing'
 
-export type SupportedCurrency = 'sol' | 'usdc' | 'eurc'
+export type { SupportedCurrency } from '#shared/currency'
 
 /** `GET /api/config`: everything a quote needs, from one cached read. */
 export interface ConfigResponse {

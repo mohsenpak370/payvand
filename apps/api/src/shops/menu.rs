@@ -88,15 +88,19 @@ pub async fn invoice(
     };
     let products = products_for_shop(&connection, &shop.owner, &id).await?;
 
-    // Every variant the shop sells, by id. The default's price has already been
-    // resolved into each variant, so a variant without a price of its own is
-    // priced at what it actually charges.
-    let mut offered: HashMap<String, (String, u64)> = HashMap::new();
+    // Every variant the shop sells, by id, with whether its product is sold
+    // out. A sold-out variant still resolves, so the request gets its own
+    // message instead of the generic one.
+    let mut offered: HashMap<String, (String, u64, bool)> = HashMap::new();
     for product in &products {
         for variant in &product.variants {
             offered.insert(
                 variant.id.clone(),
-                (line_name(product, variant), variant.resolved_price_lamports),
+                (
+                    line_name(product, variant),
+                    variant.resolved_price_lamports,
+                    product.sold_out,
+                ),
             );
         }
     }
@@ -104,9 +108,12 @@ pub async fn invoice(
     let mut items = Vec::with_capacity(request.items.len());
     let mut total: u128 = 0;
     for chosen in &request.items {
-        let Some((name, price)) = offered.get(&chosen.variant_id) else {
+        let Some((name, price, sold_out)) = offered.get(&chosen.variant_id) else {
             return Err(bad("One of the items is no longer on this shop's menu."));
         };
+        if *sold_out {
+            return Err(bad("One of the items just sold out."));
+        }
         if chosen.quantity == 0 || chosen.quantity > MAX_ITEM_QUANTITY {
             return Err(bad(format!(
                 "A line can be for 1 to {MAX_ITEM_QUANTITY} of an item."

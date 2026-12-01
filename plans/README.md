@@ -70,8 +70,9 @@ sequential filename. Templates live in `plans/templates/`.
 
 | ID | Plan | Status |
 | ---- | ---- | -------- |
-| 0004 | [Relayer and sponsored fees (gasless payments)](0004-relayer-sponsored-fees.md) | In Progress |
-| 0007 | [SOL sponsored fees](0007-sol-sponsored-fees.md) | In Progress |
+| 0011 | [Emailed buyer receipt and seller CSV export](0011-receipts-and-csv-export.md) | Draft |
+| 0012 | [Error tracking, payment funnel and rent-exempt preflight](0012-observability-and-rent-preflight.md) | Draft |
+| 0013 | [Alchemy as the RPC provider](0013-alchemy-rpc.md) | Draft |
 
 The 2026-11-09 contract review originally lived in one plan. It was split on
 2026-11-12: `0001` ships the theft, replay, and status fixes, and `0002` builds
@@ -170,4 +171,9 @@ to be reopened for it.
 | ---- | ---- | -------- |
 | 0001 | [Contract Security Hardening](archive/0001-contract-security-hardening.md) | Completed |
 | 0002 | [Fee Model, Treasury, and Budget Accounting](archive/0002-fee-model-and-treasury.md) | Completed |
+| 0004 | [Relayer and sponsored fees (gasless payments)](archive/0004-relayer-sponsored-fees.md) | Completed |
 | 0005 | [Per-shop fee overrides](archive/0005-per-shop-fees.md) | Cancelled |
+| 0007 | [SOL sponsored fees](archive/0007-sol-sponsored-fees.md) | Completed |
+| 0008 | [Tell a shop the moment its buyer invoice settles](archive/0008-shop-payment-push.md) | Completed |
+| 0009 | [Shareable shop previews (SSR shell + per-shop OG)](archive/0009-shareable-shop-previews.md) | Completed |
+| 0010 | [Sold-out products](archive/0010-sold-out-products.md) | Completed |

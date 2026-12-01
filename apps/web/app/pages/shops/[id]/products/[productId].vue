@@ -31,6 +31,9 @@ const category = ref('')
 const savingProduct = ref(false)
 const productFailure = ref('')
 
+const soldOut = ref(false)
+const togglingSoldOut = ref(false)
+
 /** What each variant's fields hold while it is being edited. */
 const drafts = reactive<Record<string, { name: string, price: string }>>({})
 const savingVariant = ref<string | null>(null)
@@ -80,6 +83,7 @@ function syncDrafts(next: Product) {
 
 function applyProduct(next: Product) {
   product.value = next
+  soldOut.value = next.sold_out ?? false
   syncDrafts(next)
 }
 
@@ -103,23 +107,45 @@ async function load() {
   }
 }
 
+/** The product's text fields; prices belong to the variants. */
+function textFields() {
+  return {
+    name: name.value.trim(),
+    details: details.value.trim(),
+    category: category.value.trim()
+  }
+}
+
 async function saveProduct() {
   if (!product.value || savingProduct.value || !name.value.trim()) return
   savingProduct.value = true
   productFailure.value = ''
   try {
-    // The price is not sent from this page: the variants own it, and the
-    // default's is edited below.
-    const updated = await api.updateProduct(shopId.value, productId.value, {
-      name: name.value.trim(),
-      details: details.value.trim(),
-      category: category.value.trim()
-    })
+    const updated = await api.updateProduct(shopId.value, productId.value, textFields())
     applyProduct(updated)
   } catch (error) {
     productFailure.value = apiErrorMessage(error, t('productPage.saveFailure'))
   } finally {
     savingProduct.value = false
+  }
+}
+
+async function toggleSoldOut(value: boolean) {
+  if (!product.value || togglingSoldOut.value) return
+  const previous = soldOut.value
+  togglingSoldOut.value = true
+  productFailure.value = ''
+  try {
+    const updated = await api.updateProduct(shopId.value, productId.value, {
+      ...textFields(),
+      sold_out: value
+    })
+    applyProduct(updated)
+  } catch (error) {
+    soldOut.value = previous
+    productFailure.value = apiErrorMessage(error, t('productPage.saveFailure'))
+  } finally {
+    togglingSoldOut.value = false
   }
 }
 
@@ -292,6 +318,22 @@ onMounted(() => {
               :title="$t('productPage.saveFailureTitle')"
               :description="productFailure"
             />
+
+            <div class="flex items-start justify-between gap-3 rounded-md border border-default p-3">
+              <div class="flex flex-col gap-1">
+                <span class="text-sm font-medium">
+                  {{ $t('common.soldOut') }}
+                </span>
+                <p class="text-xs text-muted">
+                  {{ $t('productPage.soldOutHelp') }}
+                </p>
+              </div>
+              <USwitch
+                :model-value="soldOut"
+                :disabled="togglingSoldOut"
+                @update:model-value="toggleSoldOut"
+              />
+            </div>
 
             <UButton
               :label="$t('productPage.saveProduct')"

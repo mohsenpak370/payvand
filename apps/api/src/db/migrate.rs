@@ -122,6 +122,18 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
             .await?;
         eprintln!("[db] migrate: added products.default_variant_id and one variant per product");
     }
+    // A product the seller has marked sold out. Stays on the menu, struck
+    // through, and cannot be paid for. Additive: an existing product reads as
+    // not sold out.
+    if !has_column(connection, "products", "sold_out").await? {
+        connection
+            .execute(
+                "ALTER TABLE products ADD COLUMN sold_out INTEGER NOT NULL DEFAULT 0",
+                (),
+            )
+            .await?;
+        eprintln!("[db] migrate: added products.sold_out");
+    }
     // Who started a signed settle when they were not signed in: a hash of the
     // caller's address, which is what an anonymous pause is keyed by.
     if !has_column(connection, "sponsored_settlements", "caller").await? {

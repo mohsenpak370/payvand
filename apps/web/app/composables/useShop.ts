@@ -7,20 +7,14 @@
  * instead of typing.
  */
 
+import type { Product, ProductVariant, Shop, ShopWithProducts } from '#shared/shop'
 import type { TransactionsResponse } from '~/composables/useAuth'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
 import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
 
-export interface Shop {
-  id: string
-  name: string
-  description: string
-  /**
-   * What the menu is priced — and charged — in. The shop's own payment page
-   * prices its invoice in it, so a shop in EURC is paid in EURC.
-   */
-  currency: SupportedCurrency
-}
+// The shapes the catalogue is read in are shared with the server's own reads,
+// so they are defined in `shared/shop.ts` and named from here.
+export type { Product, ProductVariant, Shop, ShopWithProducts } from '#shared/shop'
 
 /**
  * One price, written in the unit its shop charges in. Every stored price is in
@@ -33,60 +27,14 @@ export function priceInCurrency(amount: number, currency: SupportedCurrency): st
     : `${formatTokenAmount(amount, 6)} ${currencySymbol(currency)}`
 }
 
-/**
- * One way a product is sold — a size, a colour, or the product itself when it
- * has no options. Every product has at least one, and one of them is the
- * default: the first created, until the seller picks another.
- */
-export interface ProductVariant {
-  id: string
-  name: string
-  /**
-   * The price written on this variant, `null` when it has none of its own and
-   * follows the default variant's price. The product page says so beside the
-   * empty field.
-   */
-  price_lamports: number | null
-  /** What it actually charges: its own price, or the default's. */
-  resolved_price_lamports: number
-  is_default: boolean
-  created_at_unix: number
-}
-
-export interface Product {
-  id: string
-  /** The shop this product is sold from. */
-  shop_id: string
-  name: string
-  /** What is in it, the size, the allergens — never sent with a payment. */
-  details: string
-  /** The heading the menu lists it under, empty for no category. */
-  category: string
-  /**
-   * The default variant's price, in the shop's currency's base units — every
-   * receipt line and cart total is built from it, or from a variant's own. The
-   * name predates the currency choice; the unit is always the shop's, never
-   * assumed to be SOL.
-   */
-  price_lamports: number
-  /** Every option the product is sold in, in creation order. */
-  variants: ProductVariant[]
-  /** The variant new prices are inherited from. */
-  default_variant_id: string | null
-  created_at_unix: number
-}
-
-/** A shop with its catalogue — what the shop page and the payment page read. */
-export interface ShopWithProducts extends Shop {
-  products: Product[]
-}
-
 export interface ProductInput {
   name: string
   details: string
   category: string
   /** The default variant's price. Left out by an edit that only changes text. */
   price_lamports?: number
+  /** Omitted keeps the current value. */
+  sold_out?: boolean
 }
 
 export interface VariantInput {

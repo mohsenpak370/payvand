@@ -202,10 +202,14 @@ export function useCheckoutPayment(deps: {
     // two signatures, so it covers the wallet's one with room to spare.
     const advances = input.quote.invoiceRent + input.quote.receiptRent + input.quote.sponsorshipFee
     const extra = input.mint ? 0 : input.amount
+    const needed = extra + advances
     const held = input.held ?? Number(
       (await client.rpc.getBalance(input.payerAddress, { commitment: 'confirmed' }).send()).value
     )
-    if (held < extra + advances) throw new Error(appT('errors.paymentNeedsSol'))
+    if (held < needed) throw new Error(appT('errors.paymentNeedsSol', {
+      lamports: needed,
+      sol: (needed / 1_000_000_000).toFixed(9).replace(/\.?0+$/, '')
+    }))
     const wire = await compileWireTransaction({
       instruction: [computeUnitLimitInstruction(), await input.settleFor(input.payerAddress)],
       payer: input.payerAddress,

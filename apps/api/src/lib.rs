@@ -10,6 +10,7 @@ pub mod faucet;
 pub mod payments;
 pub mod push;
 mod push_budget;
+pub mod push_payments;
 pub mod rate_limit;
 pub mod reusable;
 pub mod saved;

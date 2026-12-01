@@ -167,6 +167,40 @@ pub async fn unsubscribe(
     Ok(Json(json!({ "ok": true })))
 }
 
+/// Outcome of notifying an account's devices.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct NoticeOutcome {
+    pub sent: usize,
+    pub expired: usize,
+    pub failed: usize,
+}
+
+/// Sends one payload to every device subscribed by this account, removing
+/// expired subscriptions. Used by the Settings test button, the daily nudge,
+/// and the payment notice.
+pub async fn notify_account(db: &libsql::Database, user_id: &str, payload: &str) -> NoticeOutcome {
+    let devices = match subscriptions_for_db(db, Some(user_id)).await {
+        Ok(devices) => devices,
+        Err(_) => return NoticeOutcome::default(),
+    };
+    if devices.is_empty() {
+        return NoticeOutcome::default();
+    }
+
+    let mut outcome = NoticeOutcome::default();
+    for device in &devices {
+        match deliver(device, payload).await {
+            Ok(Delivery::Sent) => outcome.sent += 1,
+            Ok(Delivery::Expired) => {
+                outcome.expired += 1;
+                let _ = remove_subscription_db(db, &device.endpoint).await;
+            }
+            Err(_) => outcome.failed += 1,
+        }
+    }
+    outcome
+}
+
 /// One notification to this account's own devices — the Settings button that
 /// proves the pipeline works.
 pub async fn test(
@@ -469,7 +503,14 @@ async fn subscriptions_for(
     state: &crate::AppState,
     user_id: Option<&str>,
 ) -> ApiResult<Vec<StoredSubscription>> {
-    let connection = state.db.connect().map_err(auth::internal)?;
+    subscriptions_for_db(&state.db, user_id).await
+}
+
+async fn subscriptions_for_db(
+    db: &libsql::Database,
+    user_id: Option<&str>,
+) -> ApiResult<Vec<StoredSubscription>> {
+    let connection = db.connect().map_err(auth::internal)?;
     let (sql, params): (&str, Option<&str>) = match user_id {
         Some(id) => (
             "SELECT p.endpoint, p.p256dh, p.auth, p.locale, p.user_id, u.wallet \
@@ -506,7 +547,11 @@ async fn subscriptions_for(
 }
 
 async fn remove_subscription(state: &crate::AppState, endpoint: &str) -> ApiResult<()> {
-    let connection = state.db.connect().map_err(auth::internal)?;
+    remove_subscription_db(&state.db, endpoint).await
+}
+
+async fn remove_subscription_db(db: &libsql::Database, endpoint: &str) -> ApiResult<()> {
+    let connection = db.connect().map_err(auth::internal)?;
     connection
         .execute(
             "DELETE FROM push_subscriptions WHERE endpoint = ?1",

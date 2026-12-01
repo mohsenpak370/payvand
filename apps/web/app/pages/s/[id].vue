@@ -6,22 +6,19 @@
 // Nothing here decides a price. The page sends the variant ids and quantities,
 // and the API answers with an invoice priced from the shop's own rows, which is
 // then handed to the same checkout every other code uses.
-import type { ShopWithProducts } from '~/composables/useShop'
 import { menuGroups, priceInCurrency, variantLabel } from '~/composables/useShop'
 
 definePageMeta({ layout: 'blank' })
 
 const { t } = useI18n()
-useSeoMeta({ title: t('shopMenu.metaTitle') })
 
 const route = useRoute()
 const shopId = computed(() => String(route.params.id ?? ''))
 
 const api = useShopApi()
 
-const shop = ref<ShopWithProducts | null>(null)
-const loading = ref(true)
-const loadFailure = ref('')
+const { shop, pending: loading, error: loadError, refresh: refreshMenu } = useShopMenu(shopId)
+const loadFailure = computed(() => (loadError.value ? apiErrorMessage(loadError.value, t('shopMenu.loadFailure')) : ''))
 
 /** How many of each variant the buyer picked, keyed by variant id. */
 const quantities = reactive<Record<string, number>>({})
@@ -33,6 +30,45 @@ const payload = ref('')
 
 const currency = computed(() => shop.value?.currency ?? 'sol')
 
+// Per-shop metadata for unfurling. Built from the prefetched menu; a failed
+// prefetch degrades to the generic shop title, never a 500.
+const siteUrl = String(useRuntimeConfig().public.siteUrl ?? '').replace(/\/+$/, '')
+const shopName = computed(() => shop.value?.name?.trim() || '')
+const title = computed(() =>
+  shopName.value ? `${shopName.value} · Payvand` : t('shopMenu.metaTitle')
+)
+function collapse(text: string): string {
+  return text.replace(/\s+/g, ' ').trim()
+}
+const description = computed(() => {
+  const raw = collapse(shop.value?.description ?? '')
+  if (raw) return raw.length > 160 ? `${raw.slice(0, 159)}…` : raw
+  return t('shopMenu.metaDescription', { shop: shopName.value || t('shopMenu.metaTitle') })
+})
+const ogImage = computed(() => `${siteUrl}/og/shop/${encodeURIComponent(shopId.value)}.png`)
+
+useHead({
+  meta: [{ name: 'robots', content: 'noindex, follow' }]
+})
+
+useSeoMeta({
+  title,
+  description,
+  ogTitle: title,
+  ogDescription: description,
+  ogImage,
+  ogImageAlt: description,
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  ogImageType: 'image/png',
+  ogType: 'website',
+  ogSiteName: 'Payvand',
+  twitterCard: 'summary_large_image',
+  twitterTitle: title,
+  twitterDescription: description,
+  twitterImage: ogImage
+})
+
 /** Every variant on the menu, with the product it belongs to. */
 const options = computed(() =>
   (shop.value?.products ?? []).flatMap(product =>
@@ -42,6 +78,7 @@ const options = computed(() =>
 
 const lines = computed(() =>
   options.value
+    .filter(option => !(option.product.sold_out ?? false))
     .map(option => ({ ...option, quantity: quantities[option.variant.id] ?? 0 }))
     .filter(line => line.quantity > 0)
 )
@@ -61,6 +98,9 @@ function quantityOf(variantId: string): number {
 }
 
 function change(variantId: string, delta: number) {
+  // A sold-out product cannot be ordered, even from a stale basket.
+  const option = options.value.find(item => item.variant.id === variantId)
+  if (option?.product.sold_out) return
   // Zero is a value, not an absent key: a line disappears from the basket by
   // being zero, which keeps every write an assignment.
   quantities[variantId] = Math.max(0, Math.min(99, quantityOf(variantId) + delta))
@@ -68,18 +108,6 @@ function change(variantId: string, delta: number) {
 
 function clearBasket() {
   for (const key of Object.keys(quantities)) quantities[key] = 0
-}
-
-async function load() {
-  loading.value = true
-  loadFailure.value = ''
-  try {
-    shop.value = await api.publicMenu(shopId.value)
-  } catch (error) {
-    loadFailure.value = apiErrorMessage(error, t('shopMenu.loadFailure'))
-  } finally {
-    loading.value = false
-  }
 }
 
 async function pay() {
@@ -106,10 +134,8 @@ async function pay() {
 function backToMenu() {
   payload.value = ''
   payFailure.value = ''
-  void load()
+  void refreshMenu()
 }
-
-onMounted(load)
 </script>
 
 <template>
@@ -208,12 +234,22 @@ onMounted(load)
                   class="border-b border-default p-3 last:border-b-0"
                 >
                   <div class="mb-1">
-                    <p class="text-sm font-medium break-words">
+                    <p
+                      class="text-sm font-medium break-words"
+                      :class="product.sold_out ? 'text-muted line-through' : ''"
+                    >
                       {{ product.name }}
+                      <span
+                        v-if="product.sold_out"
+                        class="ms-1 text-xs font-normal text-error"
+                      >
+                        {{ $t('common.soldOut') }}
+                      </span>
                     </p>
                     <p
                       v-if="product.details"
                       class="text-xs text-muted break-words"
+                      :class="product.sold_out ? 'line-through' : ''"
                     >
                       {{ product.details }}
                     </p>
@@ -226,10 +262,16 @@ onMounted(load)
                       class="flex min-w-0 items-center justify-between gap-3 py-2"
                     >
                       <div class="min-w-0">
-                        <p class="text-sm break-words">
+                        <p
+                          class="text-sm break-words"
+                          :class="product.sold_out ? 'text-muted line-through' : ''"
+                        >
                           {{ variantLabel(product, variant) }}
                         </p>
-                        <p class="text-xs text-muted tabular-nums">
+                        <p
+                          class="text-xs text-muted tabular-nums"
+                          :class="product.sold_out ? 'line-through' : ''"
+                        >
                           {{ priceInCurrency(variant.resolved_price_lamports, currency) }}
                         </p>
                       </div>
@@ -241,11 +283,14 @@ onMounted(load)
                           variant="outline"
                           size="xs"
                           square
-                          :disabled="quantityOf(variant.id) === 0"
+                          :disabled="product.sold_out || quantityOf(variant.id) === 0"
                           :aria-label="$t('productPicker.decreaseAria', { name: variantLabel(product, variant) })"
                           @click="change(variant.id, -1)"
                         />
-                        <span class="w-6 text-center text-sm tabular-nums">{{ quantityOf(variant.id) }}</span>
+                        <span
+                          class="w-6 text-center text-sm tabular-nums"
+                          :class="product.sold_out ? 'text-muted' : ''"
+                        >{{ quantityOf(variant.id) }}</span>
                         <UButton
                           icon="i-lucide-plus"
                           color="neutral"
@@ -253,7 +298,7 @@ onMounted(load)
                           size="xs"
                           square
                           :aria-label="$t('productPicker.increaseAria', { name: variantLabel(product, variant) })"
-                          :disabled="quantityOf(variant.id) === 0 && lines.length >= MAX_LINES"
+                          :disabled="product.sold_out || (quantityOf(variant.id) === 0 && lines.length >= MAX_LINES)"
                           @click="change(variant.id, 1)"
                         />
                       </div>

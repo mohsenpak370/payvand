@@ -7,7 +7,8 @@
     "testMode": "Test mode — payments use free test SOL",
     "liveMode": "Live — accepting real SOL",
     "clear": "Clear",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "soldOut": "Sold out"
   },
   "app": {
     "brandHome": "Payvand home",
@@ -630,7 +631,7 @@
     "unreadableLink": "Could not read this payment link.",
     "preparedMismatch": "Payvand's server returned a payment that is not this invoice, so it was not sent to your wallet. Reload the page and try again.",
     "notSent": "The payment could not be sent.",
-    "paymentNeedsSol": "This payment needs a little SOL for the Solana network fee, and Payvand could not cover it this time. Add SOL to your wallet and try again — on devnet, https://faucet.solana.com sends free test SOL.",
+    "paymentNeedsSol": "This payment needs {lamports} lamports (about {sol} SOL) for the Solana network fee, and Payvand could not cover it this time. Add SOL to your wallet and try again — on devnet, https://faucet.solana.com sends free test SOL.",
     "walletShortOnPrice": "This invoice costs {price} and your wallet does not hold that much. Add funds to the wallet and try again.",
     "balanceUnreadable": "Your wallet's balance could not be read just now, so nothing was sent. Try again in a moment.",
     "discountFailed": "That discount code could not be applied.",
@@ -1145,7 +1146,8 @@
     "removeConfirm": "Remove the option “{name}”?",
     "saveVariant": "Save",
     "variantFailureTitle": "Could not save the option",
-    "variantFailure": "Could not save the option."
+    "variantFailure": "Could not save the option.",
+    "soldOutHelp": "Stays on the menu, struck through, and cannot be ordered in the meantime."
   },
   "shopQr": {
     "title": "Customer page",
@@ -1169,7 +1171,8 @@
     "backToMenu": "Back to the menu",
     "lineLimit": "A payment can list at most {max} different items.",
     "payFailureTitle": "Could not start the payment",
-    "payFailure": "Could not start the payment."
+    "payFailure": "Could not start the payment.",
+    "metaDescription": "Menu and prices for {shop}."
   },
   "shopEditor": {
     "loadFailureTitle": "Could not open this shop",
@@ -1253,7 +1256,11 @@
     "backToShops": "Back to your shops",
     "createPaymentTitle": "Create a payment",
     "createPaymentDescription": "The whole payment form, priced from this shop’s menu, with your discount codes.",
-    "createPayment": "Create payment"
+    "createPayment": "Create payment",
+    "notificationsTitle": "Payment alerts on this device",
+    "notificationsDescription": "Get a push notification when a buyer pays this shop. The switch is for your whole account, so every device you have subscribed gets alerted.",
+    "notificationsLabel": "Payment alerts",
+    "notificationsSwitch": "Notify me when a payment arrives"
   },
   "settings": {
     "metaTitle": "Settings — Payvand",

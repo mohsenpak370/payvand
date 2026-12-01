@@ -62,6 +62,11 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   runtimeConfig: {
+    // Server-only: where SSR (and the OG image route) reach the Axum API.
+    // The browser keeps using the public apiBase (empty = same origin via
+    // the dev proxy). Defaults to the local API in development; production
+    // must set NUXT_API_INTERNAL_BASE to the deployed API origin.
+    apiInternalBase: process.env.NUXT_API_INTERNAL_BASE || (process.env.NODE_ENV === 'production' ? '' : 'http://127.0.0.1:8787'),
     public: {
       // Empty means same origin. In dev Nitro proxies /api to the Axum
       // server below; in production set NUXT_PUBLIC_API_BASE to the API's
@@ -115,10 +120,11 @@ export default defineNuxtConfig({
     // shop's payment page prices an invoice from the chain. Rendered on the
     // server they throw "Vue Solana plugin is not installed" and answer 500.
     '/shops': { ssr: false },
-    '/shops/**': { ssr: false },
-    // The customer's shop page ends in the checkout, which reads the wallet and
-    // the allowance — the same client-only reasons as /p.
-    '/s/**': { ssr: false }
+    '/shops/**': { ssr: false }
+    // The customer's shop page is server-rendered so a shared link unfurls
+    // with the shop's name, description and a branded image. The checkout
+    // itself stays client-only: it only mounts once the buyer taps Pay, so no
+    // wallet or Solana code runs during SSR.
   },
 
   // Listen on every interface so a phone on the same network can open the
