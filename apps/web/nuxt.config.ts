@@ -66,15 +66,23 @@ export default defineNuxtConfig({
     '@sentry/nuxt/module'
   ],
 
-  // Source maps are uploaded only when a token is present, so a local build
-  // never fails for a missing one (a CI build sets `SENTRY_AUTH_TOKEN`).
+  // Source maps are generated, uploaded and then deleted from the output only
+  // when a token is present. A build without one neither fails nor ships a
+  // `.map` file, so a deploy that forgets the token leaks no source — it just
+  // keeps having minified browser frames. `hidden` keeps the maps out of the
+  // bundle's comments, and the deletion keeps them out of `public` once Sentry
+  // has them, which is what makes them safe to generate at all.
   ...(process.env.SENTRY_AUTH_TOKEN
     ? {
+        sourcemap: { client: 'hidden' as const },
         sentry: {
           org: process.env.SENTRY_ORG,
           project: process.env.SENTRY_PROJECT,
           authToken: process.env.SENTRY_AUTH_TOKEN,
-          telemetry: false
+          telemetry: false,
+          sourcemaps: {
+            filesToDeleteAfterUpload: ['.output/**/public/**/*.map']
+          }
         }
       }
     : {}),

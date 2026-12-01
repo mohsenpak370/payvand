@@ -1,8 +1,10 @@
 //! Crash reporting for the API, off unless an operator turns it on.
 //!
-//! One Sentry project serves the web app and this API, tagged by release and
-//! environment; the free plan is a budget of 5 000 exceptions a month, so only
-//! panics and 5xx responses are sent. A buyer's 400, 401 and 429 are answers,
+//! This API has its own Sentry project (`payvand-api`), apart from the web
+//! app's (`payvand-web`), so an API fault and a browser fault are counted
+//! separately and either can be silenced on its own. Each project's free plan is
+//! a budget of 5 000 exceptions a month, so only panics and 5xx responses are
+//! sent. A buyer's 400, 401 and 429 are answers,
 //! not faults, and are counted in the funnel instead
 //! (`plans/0012-observability-and-rent-preflight.md`, D7).
 //!
