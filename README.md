@@ -693,7 +693,9 @@ on startup.
 | `NUXT_PUBLIC_SOLANA_ENDPOINT`   | web          | cluster default | Custom RPC endpoint                       |
 | `NUXT_API_INTERNAL_BASE`        | web (server) | `http://127.0.0.1:8787` (dev) | Origin the SSR shop page and OG image route read the API from; set to the deployed API origin in production |
 | `BIND_ADDR`                     | api          | `127.0.0.1:8787`| Local listen address                      |
-| `SOLANA_RPC_URL`                | api          | cluster default | RPC endpoint the API uses for status reads |
+| `SOLANA_RPC_URL_<CLUSTER>`      | api          | cluster default | RPC endpoint for one cluster (`MAINNET`, `DEVNET`, `TESTNET`, `LOCALNET`); wins over the legacy variable, so a mainnet key never reaches devnet reads |
+| `SOLANA_RPC_FALLBACK_URL_<CLUSTER>` | api      | cluster's public endpoint | Where a read or send goes when that provider refuses it; must be an allowlisted origin |
+| `SOLANA_RPC_URL`                | api          | cluster default | Legacy: one endpoint for every cluster, used only where no per-cluster variable is set |
 | `DATABASE_URL`                  | api          | `data/payvand.db` | libSQL server URL; unset means embedded SQLite |
 | `LIBSQL_AUTH_TOKEN`             | api          | —               | Required when `DATABASE_URL` is remote   |
 | `FRONTEND_BASE_URL`             | api          | `http://localhost:3000` | Origin that password-reset links point at |
@@ -776,7 +778,15 @@ serverless cold start.
   The shareable link (`<origin>/pay?p=<payload>`) is unchanged and remains the
   way any phone camera opens the printable payment page.
 - Cluster defaults in the API are the public `api.*.solana.com` endpoints. For
-  anything beyond testing, set `SOLANA_RPC_URL` to a dedicated provider.
+  anything beyond testing, set the per-cluster `SOLANA_RPC_URL_<CLUSTER>` to a
+  dedicated provider (Alchemy on the free tier today), and set the web
+  project's `NUXT_PUBLIC_SOLANA_ENDPOINT` to the same cluster's URL so the
+  browser and the server resolve one endpoint. That URL's identity is baked
+  into payment codes, `invoice_meta.endpoint` and `settled_payments`, so
+  changing it later forks those keys: keep the old key valid long enough for
+  every printed code to be scanned. A provider's key is public by construction;
+  `docs/payment-costs.md` records what that means for `GET /api/health` (origin
+  only) and for the API's logs.
 - `settle_payment` creates the invoice account (funded by the payer), moves
   `amount − fee` to the seller and `fee` to the treasury, writes a permanent
   receipt at `["payment-receipt", invoice]` and closes the invoice account in

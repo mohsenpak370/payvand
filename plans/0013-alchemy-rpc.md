@@ -2,7 +2,7 @@
 
 ## Status
 
-Draft
+In Progress (started 2026-12-01)
 
 ## Linked Docs
 
@@ -117,6 +117,47 @@ Out of scope:
 | 6 | No documentation or verification path for running against Alchemy | Low | 4 |
 | 7 | A month whose CU are exhausted leaves the checkout dead, with no second endpoint | High | 3 |
 | 8 | A provider-refused send has no second path, and rebuilding it could double-pay | High | 3 |
+
+## Progress — 2026-12-01
+
+Shipped in code:
+
+- Phase 1: `rpc_url_for(cluster)` resolves `SOLANA_RPC_URL_<CLUSTER>` → the legacy
+  `SOLANA_RPC_URL` → the cluster default, and `push::rpc_url` now calls it instead
+  of resolving on its own. `allowed_origins` includes every per-cluster and
+  fallback variable. Tests cover the precedence, the cross-cluster refusal and
+  the unknown cluster.
+- Phase 2: `redact_endpoint` (scheme + host + port) and `redact_urls` (the same
+  for a URL inside an error's own text). The three `%endpoint` log sites are
+  redacted, the sponsored settle and allowance paths no longer echo the
+  provider's error to the buyer, and `grep -rn "%endpoint" apps/api/src` is
+  empty.
+- Phase 3.2: `fallback_rpc_url(cluster)` — `SOLANA_RPC_FALLBACK_URL_<CLUSTER>`
+  when set and allowlisted, else the cluster's public endpoint.
+- Phase 3.3: `payments::provider` classifies failures (chain answers are never
+  retried elsewhere), holds a process-wide breaker (60 s for pacing, 15 min for
+  an exhausted allowance) and logs each transition once with the origin only.
+- Phase 3.4 (partial): the fallback wraps the single-invoice read, the watched
+  batch, the program scan and the fee-policy and rent reads, through one
+  `with_fallback(cluster, endpoint, call)` helper, so the endpoint identity in
+  the record is unchanged.
+- Measured with the free-tier key on 2026-12-01: a 10-call
+  `getSignaturesForAddress` batch (≈400 CU) is **accepted** (HTTP 200), so
+  `RPC_BATCH_LIMIT` stays at 10. A devnet transaction from **2026-10-28** (34
+  days old) answered `getSignaturesForAddress` + `getTransaction` with a full
+  result, so the free tier serves the history the platform needs; mainnet depth
+  is still unprobed.
+- Wired: the key is in the API project as `SOLANA_RPC_URL_DEVNET` and
+  `_MAINNET`, and in the web project as `NUXT_PUBLIC_SOLANA_ENDPOINT` (devnet).
+
+Owed:
+
+- 3.4 for the settlement-history batches, the allowance lookup and the push
+  nudge.
+- 3.5 entirely (sends): sponsored settle and allowance, Solana Pay settle,
+  faucet. Today a provider refusal on a send fails the payment as before; it
+  never rebuilds the transaction, so it cannot double-pay.
+- 3.6 (browser fallback) and Phase 4's devnet/mainnet runs.
 
 ## Phases
 

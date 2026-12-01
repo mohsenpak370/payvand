@@ -218,7 +218,11 @@ pub async fn detect_allowance(
     let accounts = match rpc.get_multiple_accounts(&addresses).await {
         Ok(accounts) => accounts,
         Err(error) => {
-            tracing::info!(%endpoint, %error, "allowance accounts not readable");
+            tracing::info!(
+                endpoint = %super::config::redact_endpoint(endpoint),
+                reason = %super::provider::redact_urls(&error.to_string()),
+                "allowance accounts not readable"
+            );
             return None;
         }
     };

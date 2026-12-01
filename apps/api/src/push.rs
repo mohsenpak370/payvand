@@ -410,16 +410,12 @@ fn program_id() -> Result<Pubkey, ApiError> {
         .map_err(|_| ApiError::Internal("PAYVAND_PROGRAM_ID is not an address".to_string()))
 }
 
+/// The same resolution every other module uses: per-cluster, then legacy, then
+/// the cluster default. A push read that pointed somewhere else than the rest
+/// of the API would be reading a different cluster's accounts.
 fn rpc_url() -> String {
-    if let Some(url) = env_value("SOLANA_RPC_URL") {
-        return url;
-    }
-    match cluster_name().as_str() {
-        "mainnet" | "mainnet-beta" => "https://api.mainnet-beta.solana.com".to_string(),
-        "testnet" => "https://api.testnet.solana.com".to_string(),
-        "localnet" => "http://127.0.0.1:8899".to_string(),
-        _ => "https://api.devnet.solana.com".to_string(),
-    }
+    crate::payments::rpc_url_for(&cluster_name())
+        .unwrap_or_else(|_| "https://api.devnet.solana.com".to_string())
 }
 
 /// The cluster the API settles on, read the way every other module reads it.

@@ -435,11 +435,14 @@ pub async fn settle(
     // program error all read differently here, and the buyer's screen says only
     // that the payment was not accepted.
     let sent = rpc.send_transaction(&transaction).await.map_err(|error| {
+        // The reason is logged with every URL reduced to its origin, because a
+        // provider's URL carries its key and a transport error quotes it. The
+        // buyer gets a fixed sentence: an internal error is not theirs to read,
+        // and it can quote an address, a program log or a key.
         tracing::warn!(
-            %error,
-            details = ?error,
+            reason = %crate::payments::redact_urls(&error.to_string()),
             cluster = %logged(&fields.cluster),
-            endpoint = %endpoint,
+            endpoint = %crate::payments::redact_endpoint(&endpoint),
             buyer = %params.buyer,
             seller = %params.seller,
             amount = params.amount,
@@ -447,7 +450,9 @@ pub async fn settle(
             sponsor_signature = %relayer_signature,
             "the cluster refused a sponsored settle"
         );
-        ApiError::BadRequest(format!("The sponsored payment was not accepted: {error}"))
+        ApiError::BadRequest(
+            "The sponsored payment was not accepted. Try again in a moment.".into(),
+        )
     })?;
     mark_submitted(&state, &sent.to_string()).await?;
 
@@ -646,10 +651,9 @@ pub async fn settle_budget(
     );
     let sent = rpc.send_transaction(&transaction).await.map_err(|error| {
         tracing::warn!(
-            %error,
-            details = ?error,
+            reason = %crate::payments::redact_urls(&error.to_string()),
             cluster = %logged(&fields.cluster),
-            endpoint = %endpoint,
+            endpoint = %crate::payments::redact_endpoint(&endpoint),
             buyer = %params.buyer,
             mint = %params.mint.map(|mint| mint.to_string()).unwrap_or_default(),
             monthly_limit = params.monthly_limit,
@@ -657,7 +661,9 @@ pub async fn settle_budget(
             sponsor_signature = %relayer_signature,
             "the cluster refused a sponsored allowance"
         );
-        ApiError::BadRequest(format!("The sponsored allowance was not accepted: {error}"))
+        ApiError::BadRequest(
+            "The sponsored allowance was not accepted. Try again in a moment.".into(),
+        )
     })?;
 
     Ok(Json(BudgetSettleResponse {

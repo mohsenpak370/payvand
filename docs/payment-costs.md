@@ -298,6 +298,18 @@ per caller (10 a minute, plus 6 a minute for `budget/settle` per wallet).
 
 ## Not yet verified or still open
 
+- **A provider refusal during a settle.** Since plan 0013 the reads behind a
+  settle (`getMinimumBalanceForRentExemption`, the invoice account, the fee
+  policy) go through the cluster's configured RPC provider, and a
+  provider-level refusal — a 429, a 403, a spent month of compute units, a
+  connection that never opened — is answered by that cluster's public endpoint
+  instead. The identity stays the configured endpoint, so a cache key and a
+  `settled_payments` row do not fork. What is *not* yet wired: the sponsored
+  send itself still has one endpoint, so a provider refusal there fails the
+  payment as before (it never double-pays, because the transaction is not
+  rebuilt). Verified only by unit tests and by provider probes; a forced-failure
+  devnet run is still owed.
+
 - **Wallet preview, closed.** This flow rests on wallets previewing a
   transaction the relayer has already signed, and leaving it unchanged.
   Phantom on Android does: it previewed a relayer-signed SOL settle and the

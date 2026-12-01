@@ -82,10 +82,110 @@ fn origin_of(raw: &str) -> Option<String> {
     Some(parsed.origin().ascii_serialization())
 }
 
+/// The cluster's own RPC: the public endpoint the platform has always used.
+fn cluster_default(cluster: &str) -> Option<&'static str> {
+    match cluster {
+        "devnet" => Some("https://api.devnet.solana.com"),
+        "testnet" => Some("https://api.testnet.solana.com"),
+        "mainnet" | "mainnet-beta" => Some("https://api.mainnet-beta.solana.com"),
+        "localnet" => Some("http://127.0.0.1:8899"),
+        _ => None,
+    }
+}
+
+/// The suffix a cluster's variables use: `SOLANA_RPC_URL_MAINNET` and friends.
+/// An unknown cluster has none, so only the legacy variable can name it.
+fn cluster_suffix(cluster: &str) -> Option<&'static str> {
+    match cluster {
+        "devnet" => Some("DEVNET"),
+        "testnet" => Some("TESTNET"),
+        "mainnet" | "mainnet-beta" => Some("MAINNET"),
+        "localnet" => Some("LOCALNET"),
+        _ => None,
+    }
+}
+
+/// A non-empty environment value, trimmed.
+fn env_url(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
+
+/// Reads a variable, or `None`. Taken as a parameter by the resolvers so the
+/// precedence can be tested without writing to the process environment, which
+/// every test thread shares.
+type Lookup<'a> = &'a dyn Fn(&str) -> Option<String>;
+
+/// The operator's endpoint for one cluster, if they set one.
+///
+/// Per-cluster first, so a mainnet key is never handed to devnet reads (or the
+/// other way round) just because one variable was set; then the legacy
+/// `SOLANA_RPC_URL`, which predates the per-cluster names and still applies to
+/// every cluster that has no variable of its own.
+fn configured_url_with(lookup: Lookup<'_>, cluster: &str) -> Option<String> {
+    if let Some(suffix) = cluster_suffix(cluster) {
+        if let Some(url) = lookup(&format!("SOLANA_RPC_URL_{suffix}")) {
+            return Some(url);
+        }
+    }
+    lookup("SOLANA_RPC_URL")
+}
+
+/// The endpoint every read and write for `cluster` uses, before any
+/// provider-level fallback: the operator's per-cluster URL, else the legacy
+/// one, else the cluster's public endpoint.
+fn rpc_url_with(lookup: Lookup<'_>, cluster: &str) -> ApiResult<String> {
+    if let Some(url) = configured_url_with(lookup, cluster) {
+        return Ok(url);
+    }
+    cluster_default(cluster).map(str::to_string).ok_or_else(|| {
+        bad(format!(
+            "unknown cluster {cluster:?}; add its RPC to ALLOWED_RPC_ENDPOINTS to use it"
+        ))
+    })
+}
+
+/// The endpoint that answers `cluster`'s calls when the configured one reports a
+/// provider-level failure.
+///
+/// `SOLANA_RPC_FALLBACK_URL_<CLUSTER>` when set — it has to be an origin this
+/// API already trusts, checked here rather than at send time, so a typo cannot
+/// turn the safety net into a request to an arbitrary host — and the cluster's
+/// own public endpoint otherwise. A fallback is never chosen as the primary.
+fn fallback_url_with(lookup: Lookup<'_>, allowed: &[String], cluster: &str) -> ApiResult<String> {
+    if let Some(suffix) = cluster_suffix(cluster) {
+        if let Some(url) = lookup(&format!("SOLANA_RPC_FALLBACK_URL_{suffix}")) {
+            let origin = origin_of(&url)
+                .ok_or_else(|| bad("SOLANA_RPC_FALLBACK_URL must be an http(s) rpc url"))?;
+            if !allowed.contains(&origin) {
+                return Err(bad(
+                    "SOLANA_RPC_FALLBACK_URL points at an RPC server this API does not allow.",
+                ));
+            }
+            return Ok(url);
+        }
+    }
+    cluster_default(cluster).map(str::to_string).ok_or_else(|| {
+        bad(format!(
+            "unknown cluster {cluster:?} has no fallback endpoint"
+        ))
+    })
+}
+
+pub(crate) fn rpc_url_for(cluster: &str) -> ApiResult<String> {
+    rpc_url_with(&env_url, cluster)
+}
+
+pub(crate) fn fallback_rpc_url(cluster: &str) -> ApiResult<String> {
+    fallback_url_with(&env_url, &allowed_origins(), cluster)
+}
+
 /// Origins this API is willing to speak JSON-RPC to.
 ///
-/// The cluster defaults, plus whatever the operator configured: `SOLANA_RPC_URL`
-/// (the endpoint the API already trusts for its own reads) and
+/// The cluster defaults, plus whatever the operator configured: every per-cluster
+/// variable, the legacy `SOLANA_RPC_URL`, every fallback variable and
 /// `ALLOWED_RPC_ENDPOINTS` (a comma-separated list, for a local validator on an
 /// unusual port or a second provider). Nothing else.
 fn allowed_origins() -> Vec<String> {
@@ -95,8 +195,20 @@ fn allowed_origins() -> Vec<String> {
         "https://api.mainnet-beta.solana.com".to_string(),
         "http://127.0.0.1:8899".to_string(),
     ];
-    if let Ok(configured) = std::env::var("SOLANA_RPC_URL") {
-        origins.extend(origin_of(&configured));
+    for name in [
+        "SOLANA_RPC_URL_MAINNET",
+        "SOLANA_RPC_URL_DEVNET",
+        "SOLANA_RPC_URL_TESTNET",
+        "SOLANA_RPC_URL_LOCALNET",
+        "SOLANA_RPC_URL",
+        "SOLANA_RPC_FALLBACK_URL_MAINNET",
+        "SOLANA_RPC_FALLBACK_URL_DEVNET",
+        "SOLANA_RPC_FALLBACK_URL_TESTNET",
+        "SOLANA_RPC_FALLBACK_URL_LOCALNET",
+    ] {
+        if let Some(url) = env_url(name) {
+            origins.extend(origin_of(&url));
+        }
     }
     if let Ok(list) = std::env::var("ALLOWED_RPC_ENDPOINTS") {
         origins.extend(list.split(',').filter_map(origin_of));
@@ -104,7 +216,19 @@ fn allowed_origins() -> Vec<String> {
     origins
 }
 
-/// Explicit endpoint wins, then `SOLANA_RPC_URL`, then the cluster default.
+/// The reassuring half of an endpoint, for a log line or an error an operator
+/// reads: `https://solana-mainnet.g.alchemy.com/v2/<key>` becomes
+/// `https://solana-mainnet.g.alchemy.com`.
+///
+/// A provider URL carries its API key in the path, and the point of logging it
+/// is to know *which* provider was slow or refused — the key adds nothing and
+/// would put a spendable credential in the log stream.
+pub(crate) fn redact_endpoint(raw: &str) -> String {
+    origin_of(raw).unwrap_or_else(|| raw.trim().to_string())
+}
+
+/// Explicit endpoint wins, then the cluster's configured URL, then the cluster
+/// default.
 ///
 /// The explicit one arrives inside a payment code written by a stranger, so it
 /// is checked against the allowlist first: without that, `?endpoint=` would be
@@ -121,20 +245,7 @@ pub(crate) fn resolve_endpoint(endpoint: Option<&str>, cluster: &str) -> ApiResu
         }
         return Ok(endpoint.trim().to_string());
     }
-    if let Ok(url) = std::env::var("SOLANA_RPC_URL") {
-        if !url.is_empty() {
-            return Ok(url);
-        }
-    }
-    match cluster {
-        "devnet" => Ok("https://api.devnet.solana.com".to_string()),
-        "testnet" => Ok("https://api.testnet.solana.com".to_string()),
-        "mainnet" | "mainnet-beta" => Ok("https://api.mainnet-beta.solana.com".to_string()),
-        "localnet" => Ok("http://127.0.0.1:8899".to_string()),
-        other => Err(bad(format!(
-            "unknown cluster {other:?}; add its RPC to ALLOWED_RPC_ENDPOINTS to use it"
-        ))),
-    }
+    rpc_url_for(cluster)
 }
 
 #[cfg(test)]

@@ -10,6 +10,7 @@ use super::{
     error::{bad, parse_pubkey, ApiError, ApiResult},
     model::{PaymentRecord, MAX_WATCH_PDAS},
     pda::receipt_pda,
+    provider::with_fallback,
     status::InvoiceReader,
 };
 
@@ -97,7 +98,12 @@ pub(crate) async fn fetch_many_at(
             keys.push(receipt_pda(&program, invoice));
         }
 
-        let accounts = match rpc.get_multiple_accounts(&keys).await {
+        let accounts = match with_fallback(cluster, endpoint, |url| {
+            let keys = keys.clone();
+            async move { payment_rpc(url).get_multiple_accounts(&keys).await }
+        })
+        .await
+        {
             Ok(accounts) => accounts,
             Err(error) => {
                 tracing::info!(%error, "payment accounts not readable");

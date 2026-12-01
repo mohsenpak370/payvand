@@ -14,6 +14,7 @@ mod model;
 mod onchain;
 mod options;
 mod pda;
+mod provider;
 mod qr;
 mod rpc;
 mod scan;
@@ -50,6 +51,9 @@ pub use settlement::{HistoryBudget, MAX_HISTORY_READS};
 pub use status::{fetch_payment, PaymentQuery};
 pub use watch::{fetch_many, WatchRequest};
 
-pub(crate) use config::{default_cluster, payment_rpc, resolve_endpoint};
+pub(crate) use config::{
+    default_cluster, payment_rpc, redact_endpoint, resolve_endpoint, rpc_url_for,
+};
 pub(crate) use error::{bad, parse_pubkey};
+pub(crate) use provider::{redact_urls, with_fallback};
 pub(crate) use status::fetch_payment_at;
