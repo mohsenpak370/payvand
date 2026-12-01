@@ -12,6 +12,7 @@
 mod airdrops;
 mod chain;
 mod feed;
+mod funnel;
 mod records;
 mod users;
 mod waitlist;
@@ -22,6 +23,7 @@ mod tests;
 pub use airdrops::{airdrops, Airdrop, AirdropPage, AirdropQuery};
 pub use chain::{chain, ChainAccount, ChainOverview, ProgramInfo, ServerWallet, TokenBalances};
 pub use feed::{list_payments, AdminPayment, PaymentListQuery, PaymentsPage};
+pub use funnel::{funnel, Funnel, FunnelDay, FunnelQuery};
 pub use records::*;
 pub use users::{delete_user, list_users, stats, AdminUser, Stats, UserListQuery, UserPage};
 pub use waitlist::{remove_waitlist, waitlist, WaitlistEntry, WaitlistPage};

@@ -156,6 +156,25 @@ export interface OkResponse {
   ok: true
 }
 
+/** One UTC day of the stages the API's own rows can prove. */
+export interface FunnelDay {
+  day: string
+  invoices: number
+  shop_invoices: number
+  prepared: number
+  settled: number
+  failed: number
+  expired: number
+}
+
+export interface AdminFunnel {
+  from: string
+  to: string
+  days: FunnelDay[]
+  /** The stages only the browser reports, named so a gap is not read as a zero. */
+  blind_spots: string[]
+}
+
 /**
  * Admin endpoints. Access is decided by the API (`ADMIN_EMAILS`), not by
  * the client — every call can still come back 403 and the page must handle
@@ -294,8 +313,24 @@ export function useAdminApi() {
     })
   }
 
+  /**
+   * The provable funnel for the last `days` days, as inclusive UTC dates.
+   * Read-only, and computed from rows the API already keeps: it survives an
+   * ad-blocker that swallowed the analytics script.
+   */
+  async function fetchFunnel(days: number): Promise<AdminFunnel> {
+    const to = new Date()
+    const from = new Date(to.getTime() - (days - 1) * 86_400_000)
+    const date = (value: Date) => value.toISOString().slice(0, 10)
+    return await $fetch<AdminFunnel>(`${base}/api/admin/funnel`, {
+      headers: authHeaders(),
+      query: { from: date(from), to: date(to) }
+    })
+  }
+
   return {
     fetchStats,
+    fetchFunnel,
     fetchUsers,
     fetchShops,
     fetchProducts,

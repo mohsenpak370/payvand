@@ -3,6 +3,7 @@
 use axum::http::{header, Method};
 use axum::routing::{delete, get, patch, post};
 use axum::Router;
+use sentry_tower::{NewSentryLayer, SentryHttpLayer};
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
 
@@ -49,6 +50,7 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/sponsor/budget/settle",
     "/api/faucet",
     "/api/admin/stats",
+    "/api/admin/funnel",
     "/api/admin/users",
     "/api/admin/users/{id}",
     "/api/admin/payments",
@@ -132,6 +134,15 @@ pub fn build_router(state: AppState) -> Router {
                 ]),
         )
         .layer(TraceLayer::new_for_http())
+        // Attaches this request to the Sentry scope, so a report made while it
+        // runs carries the route instead of nothing. Left at the default: no
+        // performance transaction, and no PII, which the layer reads from the
+        // client's `send_default_pii`. Panics are captured by the SDK's own
+        // panic hook, which the guard in `telemetry::init` keeps installed, and
+        // a 5xx is reported where it is turned into a response
+        // (`ApiError::into_response`).
+        .layer(SentryHttpLayer::new())
+        .layer(NewSentryLayer::new_from_top())
         .with_state(state)
 }
 
@@ -208,6 +219,7 @@ fn integration_routes() -> Router<AppState> {
 fn admin_routes() -> Router<AppState> {
     Router::<AppState>::new()
         .route("/api/admin/stats", get(admin::stats))
+        .route("/api/admin/funnel", get(admin::funnel))
         .route("/api/admin/users", get(admin::list_users))
         .route("/api/admin/users/{id}", delete(admin::delete_user))
         .route("/api/admin/payments", get(admin::list_payments))

@@ -6,15 +6,19 @@ import {
   compileWireTransactionMock,
   eurcMint,
   execute,
+  funnelCapture,
   getSponsor,
   mint,
   payer,
   preparedSettleMatchesMock,
   preparedWire,
   quoteFor,
+  quoteForSol,
   reference,
+  relayerAvailable,
   relayerPaused,
   relayerUnavailable,
+  rentExempt,
   seller,
   setupCheckout,
   signTransactions,
@@ -249,6 +253,154 @@ describe('a SOL price the wallet has to pay', () => {
     expect(sponsorPrepare).not.toHaveBeenCalled()
     expect(execute).not.toHaveBeenCalled()
     expect(signTransactions).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * The cluster refuses a transaction that leaves a wallet holding more than zero
+ * and less than the rent-exempt minimum, and says nothing a buyer could act on.
+ * The checkout asks before a signature instead — on the balance the wallet
+ * actually ends with, never the peak the fallback fronts and is refunded.
+ */
+describe('a wallet that would end unrentable', () => {
+  const price = 1_000_000_000
+
+  it('refuses a relayer payment that would leave dust, before anything is prepared', async () => {
+    walletLamports.value = price + 100
+    const checkout = checkoutForSol(price)
+
+    await checkout.pay()
+
+    expect(checkout.failure.value).toBe('errors.walletLeavesUnrentableBalance')
+    expect(buildInstructionMock).not.toHaveBeenCalled()
+    expect(sponsorPrepare).not.toHaveBeenCalled()
+    expect(signTransactions).not.toHaveBeenCalled()
+    expect(execute).not.toHaveBeenCalled()
+  })
+
+  it('pays when the wallet is left rent-exempt', async () => {
+    walletLamports.value = price + rentExempt.value
+    const checkout = checkoutForSol(price)
+
+    await checkout.pay()
+
+    expect(checkout.failure.value).toBe('')
+    expect(sponsorPrepare).toHaveBeenCalledTimes(1)
+    expect(checkout.signature.value).toBe('SPONSORED_SIGNATURE')
+  })
+
+  it('pays when the wallet is left exactly empty', async () => {
+    walletLamports.value = price
+    const checkout = checkoutForSol(price)
+
+    await checkout.pay()
+
+    // A system account may be purged for being empty; only a dust balance is
+    // refused.
+    expect(checkout.failure.value).toBe('')
+    expect(signTransactions).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not judge a token payment, which spends none of the wallet\'s SOL', async () => {
+    rentExempt.value = 10_000_000
+    walletLamports.value = 0
+    const checkout = checkoutFor(quoteFor(false))
+
+    await checkout.pay()
+
+    expect(checkout.failure.value).toBe('')
+    expect(sponsorPrepare).toHaveBeenCalledTimes(1)
+  })
+
+  it('pays when the cluster cannot say what the minimum is', async () => {
+    rentExempt.unreachable = true
+    walletLamports.value = price + 100
+    const checkout = checkoutForSol(price)
+
+    await checkout.pay()
+
+    // Unknown is not unsafe: a check that cannot judge must not refuse a
+    // payment the chain would take.
+    expect(checkout.failure.value).toBe('')
+    expect(sponsorPrepare).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses a self-paid SOL fallback whose refunds still leave dust', async () => {
+    getSponsor.mockImplementation(async () => relayerUnavailable())
+    const quote = quoteForSol(price)
+    // Exactly enough to front the rents and its one signature, which is what
+    // makes the peak affordable and the final balance the question.
+    walletLamports.value = price + quote.invoiceRent + quote.receiptRent + quote.sponsorshipFee
+    // Above what the refunds give back, so the final balance is short.
+    rentExempt.value = 5_000_000
+    const checkout = checkoutForSol(price)
+
+    await checkout.pay()
+
+    expect(checkout.failure.value).toBe('errors.walletLeavesUnrentableBalance')
+    expect(execute).not.toHaveBeenCalled()
+  })
+
+  it('refuses a self-paid token fallback that ends with dust SOL', async () => {
+    getSponsor.mockImplementation(async () => relayerUnavailable())
+    const quote = quoteFor(false)
+    walletLamports.value = quote.invoiceRent + quote.receiptRent + quote.sponsorshipFee
+    rentExempt.value = 10_000_000
+    const checkout = checkoutFor(quote)
+
+    await checkout.pay()
+
+    expect(checkout.failure.value).toBe('errors.walletLeavesUnrentableBalance')
+    expect(execute).not.toHaveBeenCalled()
+  })
+
+  it('still names the missing SOL first when the wallet holds none at all', async () => {
+    getSponsor.mockImplementation(async () => relayerUnavailable())
+    walletLamports.value = 0
+    const checkout = checkoutFor(quoteFor(false))
+
+    await checkout.pay()
+
+    // Nothing can front the fee, so there is no final balance to judge.
+    expect(checkout.failure.value).toBe('errors.paymentNeedsSol')
+  })
+})
+
+/**
+ * The stage and the method belong to one attempt. A second press on the same
+ * page starts from nothing, so a refusal at the price is not reported as a
+ * failure at the send, and a wallet payment is not reported as whatever the
+ * first attempt happened to be.
+ */
+describe('a second attempt on the same page', () => {
+  it('reports its own stage and method, not the first attempt\u2019s', async () => {
+    // First attempt: no relayer, so the wallet pays its own way.
+    getSponsor.mockImplementation(async () => relayerUnavailable())
+    walletLamports.value = 10_000_000_000
+    const checkout = checkoutFor(quoteFor(false))
+
+    await checkout.pay()
+
+    expect(checkout.signature.value).toBe('SIGNATURE')
+    expect(checkout.method.value).toBe('self_paid')
+    expect(funnelCapture).toHaveBeenCalledWith('checkout_self_paid', { currency: 'usdc' })
+
+    // Second attempt on the same page: a relayer is back and the wallet holds
+    // none of the token, so it stops at the price, before anything is prepared.
+    getSponsor.mockImplementation(async () => relayerAvailable())
+    checkout.signature.value = null
+    walletTokens.value = 0
+    funnelCapture.mockClear()
+
+    await checkout.pay()
+
+    const failed = funnelCapture.mock.calls.find(([event]) => event === 'checkout_failed')
+    expect(failed?.[1]).toEqual({ stage: 'price', reason: 'wallet_short_on_price' })
+    expect(checkout.method.value).toBe('wallet_relayer')
+    // Nothing from the first attempt's stages is reported again.
+    expect(funnelCapture.mock.calls.map(([event]) => event)).not.toContain(
+      'checkout_self_paid'
+    )
   })
 })
 

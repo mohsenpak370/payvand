@@ -70,7 +70,6 @@ sequential filename. Templates live in `plans/templates/`.
 
 | ID | Plan | Status |
 | ---- | ---- | -------- |
-| 0012 | [Error tracking, payment funnel and rent-exempt preflight](0012-observability-and-rent-preflight.md) | Draft |
 | 0013 | [Alchemy as the RPC provider](0013-alchemy-rpc.md) | Draft |
 
 The 2026-11-09 contract review originally lived in one plan. It was split on
@@ -177,3 +176,4 @@ to be reopened for it.
 | 0009 | [Shareable shop previews (SSR shell + per-shop OG)](archive/0009-shareable-shop-previews.md) | Completed |
 | 0010 | [Sold-out products](archive/0010-sold-out-products.md) | Completed |
 | 0011 | [Emailed buyer receipt and seller CSV export](archive/0011-receipts-and-csv-export.md) | Completed |
+| 0012 | [Error tracking, payment funnel and rent-exempt preflight](archive/0012-observability-and-rent-preflight.md) | Completed |

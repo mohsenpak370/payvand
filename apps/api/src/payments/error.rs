@@ -28,6 +28,14 @@ pub enum ApiError {
 
 impl axum::response::IntoResponse for ApiError {
     fn into_response(self) -> axum::response::Response {
+        // Only the two 5xx variants are faults worth a report: a 400, a 401 and
+        // a 429 are answers, and the free quota is a budget
+        // (`plans/0012-observability-and-rent-preflight.md`, D7).
+        match &self {
+            Self::Internal(_) => crate::telemetry::report_failure("internal"),
+            Self::BadGateway(_) => crate::telemetry::report_failure("bad_gateway"),
+            _ => {}
+        }
         let status = match &self {
             Self::BadRequest(_) => axum::http::StatusCode::BAD_REQUEST,
             Self::Unauthorized => axum::http::StatusCode::UNAUTHORIZED,

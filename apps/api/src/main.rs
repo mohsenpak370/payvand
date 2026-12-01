@@ -12,6 +12,8 @@ use vercel_runtime::Error;
 #[tokio::main]
 async fn main() -> Result<(), Error> {
     eprintln!("[axum] entrypoint starting");
+    // Held for the process's lifetime: dropping the guard flushes the transport.
+    let _sentry = payvand_server::telemetry::init();
     let router = app().await;
     eprintln!("[axum] router built (db open + migrations done)");
     let service = ServiceBuilder::new()

@@ -21,6 +21,7 @@ pub mod solana_pay;
 mod spl;
 pub mod sponsor;
 pub mod subscription;
+pub mod telemetry;
 pub mod waitlist;
 pub mod wallet;
 

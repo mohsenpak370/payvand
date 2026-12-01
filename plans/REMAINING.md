@@ -11,6 +11,28 @@ items are folded into the section below. After a fresh `cargo build-sbf`,
 lints; `task verify` is not recorded end to end, and CI does not run web vitest
 or API tests.
 
+## Archived `0012` — Error tracking, a payment funnel, and the rent-exempt gap
+
+Archived 2026-12-01 ([archive/0012-observability-and-rent-preflight.md](archive/0012-observability-and-rent-preflight.md)).
+The three code paths shipped — Sentry in both services, the typed funnel, the
+rent-exempt refusal — and `task verify` (`215` API tests, `70` contract tests)
+plus `pnpm -C apps/web build` pass. What is left needs accounts and a devnet
+wallet:
+
+- [ ] Create the free Sentry and PostHog projects and set
+      `NUXT_PUBLIC_SENTRY_DSN`, `NUXT_PUBLIC_POSTHOG_KEY` (plus `SENTRY_DSN` on
+      the API), with `SENTRY_ORG`/`SENTRY_PROJECT`/`SENTRY_AUTH_TOKEN` in CI.
+- [ ] One forced browser error and one forced API 500 appear once each, with the
+      right release and no address, token or body in the event.
+- [ ] One devnet shop payment produces the five stages in order in PostHog, and
+      cancelling the wallet prompt produces `checkout_failed`/`wallet_rejected`.
+- [ ] With the PostHog host blocked, the payment still completes and the admin
+      funnel card still counts it.
+- [ ] The devnet wallet matrix: exactly the price (pays, ends at 0), price + 100
+      lamports (refused with the shortfall named), price + rent minimum (pays),
+      and the self-paid fallback with dust (refused, not a cluster error).
+- [ ] Compare one day of the admin card with a direct SQL read.
+
 ## Archived `0011` — Emailed buyer receipt and seller CSV export
 
 Archived 2026-12-01 ([archive/0011-receipts-and-csv-export.md](archive/0011-receipts-and-csv-export.md)).

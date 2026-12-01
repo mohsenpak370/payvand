@@ -204,6 +204,11 @@ async fn check_limits(state: &AppState, wallet: Option<&str>) -> ApiResult<()> {
             limit = limits.daily_loss_lamports,
             "the relayer's daily loss limit is reached: it pays for nobody until it rolls over"
         );
+        // The log line is only read by whoever is already watching; this is the
+        // condition that stops every sponsored payment until the day rolls over.
+        crate::telemetry::report_emergency(
+            "the relayer's daily loss limit is reached: it pays for nobody until it rolls over",
+        );
         return Err(unavailable());
     }
     if in_flight(state, None).await? >= limits.in_flight_total {

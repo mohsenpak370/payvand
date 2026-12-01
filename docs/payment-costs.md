@@ -79,6 +79,10 @@ passes through the seller and back, so it costs them nothing. It does make a SOL
 invoice's minimum `invoice rent + receipt rent + fee`, because the price has to
 carry it for the length of the instruction.
 
+The buyer ends at `balance − amount`, which has to be zero or rent-exempt:
+`0 < balance − amount < rent minimum` is a state the cluster refuses, so the
+checkout refuses it before the wallet is asked to sign (invariant 11).
+
 ### Token invoice, wallet payment (`settle_token_payment`)
 
 | Who | Moves | Net |
@@ -276,6 +280,7 @@ per caller (10 a minute, plus 6 a minute for `budget/settle` per wallet).
 | 8 | The seller is charged the permanent receipt's rent and the network fee (or the rate, if larger), never the invoice account's rent | `fee_for_signatures`, the two splits | `tests/settle.rs`; `invoiceCost.test.ts` |
 | 9 | Quotes assume the relayer's 2 signatures unless the path is known to carry 1 | `estimateInvoiceCosts` (default `2`), `useCheckoutCosts` | `useInvoiceCosts.test.ts` |
 | 10 | `network_fee_lamports` is at least one signature's base fee (5 000), so a refund covers what the fee payer paid | the policy on chain (`pnpm fee:anchor`) | `DEV.md` devnet runs |
+| 11 | The buyer's wallet ends either empty or rent-exempt: a payment whose final balance would be dust is refused before the wallet prompt | `unrentableShortfall`, `useCheckoutPayment.ts` | `a wallet that would end unrentable` in `usePaymentCheckout.test.ts`; `walletBalance.test.ts` |
 
 ## Before you change this flow
 
@@ -303,9 +308,17 @@ per caller (10 a minute, plus 6 a minute for `budget/settle` per wallet).
   it builds were simulated on devnet in all three shapes (self-sponsored,
   relayer-sponsored, unsigned fee payer) and each pays exactly the price. The
   details are in `DEV.md`.
-- A SOL payment leaves the buyer's wallet with `balance − amount`. If that is
-  above zero but below the rent-exempt minimum (about 0.00089 SOL), the cluster
-  refuses the transaction. The checkout does not check for this yet.
+- **Rent-exempt final balance, closed.** A wallet payment leaves the buyer's
+  wallet with `balance − amount`. Solana refuses an account holding more than
+  zero and less than the rent-exempt minimum (about 0.00089 SOL), and says
+  nothing a buyer could act on, so the checkout asks first and refuses before
+  any signature (`unrentableShortfall` in `apps/web/app/utils/walletBalance.ts`).
+  The rule is per path and about the **final** balance: relayer SOL `held −
+  amount`, self-paid `held − amount − one signature's fee` (or `held − fee` for
+  a token), and no check on a relayer-paid token payment, which spends none of
+  the wallet's SOL. Zero is allowed — an empty account is purged, not rejected.
+  The minimum is read from the invoice's cluster, never hard-coded, and an
+  unanswerable cluster skips the check: unknown is not unsafe.
 - `withdraw_treasury`'s reserve is sized for a one-signature refund. A
   relayer-paid token refund is one signature larger. The difference is 5 000
   lamports per settlement, inside the reserve's margin.

@@ -16,9 +16,16 @@ const route = useRoute()
 const shopId = computed(() => String(route.params.id ?? ''))
 
 const api = useShopApi()
+const funnel = useFunnel()
 
 const { shop, pending: loading, error: loadError, refresh: refreshMenu } = useShopMenu(shopId)
 const loadFailure = computed(() => (loadError.value ? apiErrorMessage(loadError.value, t('shopMenu.loadFailure')) : ''))
+
+// A menu that did not load is stage 1's drop-out: the buyer never saw a price.
+watch(loadError, (value) => {
+  if (!value) return
+  funnel.capture('checkout_failed', { stage: 'load', reason: checkoutFailure(value, '').code })
+})
 
 /** How many of each variant the buyer picked, keyed by variant id. */
 const quantities = reactive<Record<string, number>>({})
@@ -37,6 +44,16 @@ const receiptSent = ref(false)
 const receiptFailure = ref('')
 
 const currency = computed(() => shop.value?.currency ?? 'sol')
+
+// The funnel's first stage: the menu resolved, so somebody opened the shop.
+// Counts and a currency only — never the shop's name, its items or a buyer.
+watch(shop, (value) => {
+  if (!value) return
+  funnel.capture('shop_menu_viewed', {
+    currency: value.currency || 'sol',
+    product_count: value.products?.length ?? 0
+  })
+}, { immediate: true })
 
 // Per-shop metadata for unfurling. Built from the prefetched menu; a failed
 // prefetch degrades to the generic shop title, never a 500.
@@ -130,11 +147,19 @@ async function pay() {
         quantity: line.quantity
       }))
     )
+    funnel.capture('shop_invoice_created', {
+      currency: currency.value,
+      line_count: lines.value.length
+    })
     payload.value = created.qrPayload
     invoiceId.value = created.payment.id
     clearBasket()
   } catch (error) {
     payFailure.value = apiErrorMessage(error, t('shopMenu.payFailure'))
+    funnel.capture('checkout_failed', {
+      stage: 'price',
+      reason: checkoutFailure(error, payFailure.value).code
+    })
   } finally {
     creating.value = false
   }

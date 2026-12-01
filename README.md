@@ -621,6 +621,56 @@ file is capped at 5000 rows and says so in an `x-export-truncated` response
 header, which the page turns into a warning, so a range that is too wide still
 opens as a valid CSV of the newest rows.
 
+### Error tracking and the payment funnel
+
+Both are off until a key is set, and either can be switched off again without a
+code change: `NUXT_PUBLIC_SENTRY_ENABLED=false`, `SENTRY_ENABLED=false`,
+`NUXT_PUBLIC_POSTHOG_ENABLED=false`, or unsetting the key. A development run has
+neither, makes no request to either vendor and logs nothing about them.
+
+**Exceptions** go to Sentry from the browser and from Nitro (`@sentry/nuxt`,
+initialized by `sentry.client.config.ts` and `sentry.server.config.ts`) and from
+the API (the `sentry` crate, rustls only, no system TLS). One project serves
+both, tagged by release and environment; `POSTHOG_*` and `SENTRY_*` share nothing
+else. Errors only: tracing and replay sample at 0, and the API reports panics and
+5xx answers but never a buyer's 400, 401 or 429 — the free Developer plan is
+5,000 exceptions a month and drops what it cannot take rather than billing.
+`beforeSend` strips the request body, the `authorization`/`cookie` headers and
+every wallet- or invoice-shaped query value, because a crash report must not
+become an address log. Source maps upload only when `SENTRY_AUTH_TOKEN` is set.
+
+**The funnel** goes to PostHog's EU host, in one project, as
+`shop_menu_viewed`, `checkout_opened`, `shop_invoice_created`,
+`checkout_prepared`, `checkout_wallet_signed`, `checkout_self_paid`,
+`checkout_allowance_paid`, `checkout_settled` and `checkout_failed`. It is
+anonymous and quiet: `useFunnel()` is the only caller and `app/utils/funnel.ts`
+is the allowlist, so an event that is not on the list and a prop it does not
+name are dropped, and a string that is not one of the enumerated values (a
+wallet address, an email) is dropped too. Only counts, enums and elapsed seconds
+are sent — no address, invoice id, amount, memo, item name or error text.
+Autocapture, pageviews and session recording are off and `persistence: 'memory'`
+keeps the id in the page, so there is no cookie and no cross-session identity.
+Blocked by an ad-blocker or a vendor outage, the checkout still pays.
+
+An ad-blocked buyer is invisible to PostHog, so `/admin` carries a funnel card
+backed by `GET /api/admin/funnel`: the stages the database can prove — invoices
+created, settles prepared, settlements recorded, failed and expired — per UTC
+day for up to 90 days, with every rate as a numerator and denominator and the
+stages it cannot see named in the response.
+
+**The rent-exempt refusal** closes the gap `docs/payment-costs.md` used to list
+as unverified: a SOL payment that would leave the wallet holding more than zero
+and less than the rent-exempt minimum is refused before the wallet prompt, with
+the shortfall named in SOL. The minimum is read from the cluster, never
+hard-coded, the rule looks at the balance the wallet *ends* with (the fallback's
+refunded rents are not counted), and an unanswerable cluster skips the check.
+
+`NUXT_PUBLIC_SENTRY_DSN`, `NUXT_PUBLIC_SENTRY_ENABLED`,
+`NUXT_PUBLIC_POSTHOG_KEY`, `NUXT_PUBLIC_POSTHOG_HOST`,
+`NUXT_PUBLIC_POSTHOG_ENABLED`, `SENTRY_DSN`, `SENTRY_ENABLED`,
+`SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN` are documented in
+`apps/web/.env.example`.
+
 ### Checks
 
 ```bash

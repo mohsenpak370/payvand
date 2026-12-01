@@ -2,7 +2,7 @@
 
 ## Status
 
-Draft
+Completed
 
 ## Linked Docs
 
@@ -682,6 +682,35 @@ tables.
 - [ ] The funnel shows a real devnet shop payment from menu view to settled,
       and the admin card agrees with the database.
 - [ ] The plan is moved to `plans/archive/` and listed in `plans/README.md`.
+
+## As Shipped
+
+2026-12-01. All five phases landed; where the code differs from the design above,
+the difference is listed here so the two do not drift.
+
+- **Sentry, web.** `@sentry/nuxt` 11 has no `sendDefaultPii` option (nor does
+  `@sentry/core` 11 expose one), so D6 rests on the scrubber alone:
+  `beforeSend` drops the request body, the `authorization` / `cookie` /
+  `set-cookie` / `x-api-key` headers, and every wallet-, invoice-, payment-,
+  token-, key- and email-shaped query value. There is also no tracing and no
+  replay to sample, so `tracesSampleRate` and both replay rates are `0`.
+- **Sentry, API.** `sentry-tower` 0.49's `SentryHttpLayer` attaches the request
+  to the scope but cannot filter by status, so a 5xx report is made where the
+  answer is built (`ApiError::into_response`) — the variant name, never the
+  message, which can quote a query or an address. Panics come from the SDK's own
+  panic hook. The tower layers stay, for the route a report carries.
+- **The funnel.** `checkout_wallet_connected` is not sent: at that point the
+  checkout cannot tell an injected wallet from a deep link, and a guessed
+  `wallet_family` is worse than a missing event.
+- `checkout_opened.surface` is always `payment_link`. A shop's invoice and a
+  shared link arrive as the same payload, and it carries no shop id;
+  `has_items` is what separates them.
+- `checkout_failed` carries `stage` and `reason` only. A load failure has no
+  currency or method, and inventing one would put a wrong value in the funnel.
+- **The admin card** reads `GET /api/admin/funnel`, whose days are `invoices`,
+  `shop_invoices`, `prepared`, `settled`, `failed` and `expired`, with the
+  stages it cannot see named in `blind_spots`. The route is capped at 90 days
+  inclusive.
 
 ## Open Questions
 

@@ -16,6 +16,14 @@ import {
   type PaymentRecord
 } from './usePaymentApi'
 import { HOLD_TICK_MS, HOLD_TO_PAY_MS } from './checkoutVerification'
+import {
+  CheckoutFailure,
+  checkoutFailure,
+  type CheckoutFailureCode,
+  type CheckoutStage
+} from '~/utils/checkoutError'
+import type { PaymentMethod } from '~/utils/funnel'
+import { oneSignatureFee, unrentableShortfall } from '~/utils/walletBalance'
 
 /** The price as the buyer reads it: "1 SOL", "1.5 USDC". */
 function priceLabel(option: PaymentOption, amount: number): string {
@@ -33,8 +41,37 @@ function priceLabel(option: PaymentOption, amount: number): string {
  * record rents — so this is the one thing no sponsorship can make up for, and
  * the chain would refuse the settlement after the buyer had signed it.
  */
-function shortOnPrice(option: PaymentOption, amount: number): string {
-  return appT('errors.walletShortOnPrice', { price: priceLabel(option, amount) })
+function shortOnPrice(option: PaymentOption, amount: number): CheckoutFailure {
+  return new CheckoutFailure(
+    'wallet_short_on_price',
+    appT('errors.walletShortOnPrice', { price: priceLabel(option, amount) })
+  )
+}
+
+/**
+ * The refusal for a payment that would leave the wallet holding more than zero
+ * and less than the rent-exempt minimum — a state the cluster rejects without
+ * saying which number it objected to, so the page says both.
+ *
+ * `null` when the balance is fine, and when the cluster could not say what the
+ * minimum is: unknown is not unsafe, and a check that cannot judge must not
+ * refuse a payment the chain would take.
+ */
+function unrentableRefusal(
+  held: number,
+  spent: number,
+  minimum: number | null
+): CheckoutFailure | null {
+  if (minimum === null) return null
+  const shortfall = unrentableShortfall(held, spent, minimum)
+  if (shortfall === null) return null
+  return new CheckoutFailure(
+    'wallet_leaves_unrentable_balance',
+    appT('errors.walletLeavesUnrentableBalance', {
+      shortfall: lamportsToSol(shortfall),
+      minimum: lamportsToSol(minimum)
+    })
+  )
 }
 
 /**
@@ -61,14 +98,12 @@ async function tokenBalance(
 }
 
 /**
- * What to show when a payment fails. The API explains a refused send in
- * `{ error }`, which `$fetch` buries in the thrown value's `data`: without this
- * the buyer reads "400 Bad Request" and nothing about what was objected to.
+ * What to show when a payment fails, and the code the funnel records for it.
+ * Both come from `checkoutFailure`, so the message a buyer reads and the reason
+ * analytics counts cannot drift apart.
  */
-function failureMessage(cause: unknown): string {
-  const data = (cause as { data?: { error?: unknown } } | null)?.data
-  if (data && typeof data.error === 'string' && data.error.trim()) return data.error
-  return cause instanceof Error ? cause.message : appT('errors.notSent')
+function failureOf(cause: unknown): { code: CheckoutFailureCode, message: string } {
+  return checkoutFailure(cause, appT('errors.notSent'))
 }
 
 /**
@@ -106,12 +141,21 @@ export function useCheckoutPayment(deps: {
   costsError: Ref<string>
   refreshCosts: () => Promise<InvoiceCosts | null>
   addressFor: (option: PaymentOption, amount: number) => Promise<Address>
+  /** The cluster's rent-exempt minimum in lamports, or null when unknown. */
+  rentMinimum: () => Promise<number | null>
 }) {
   const {
     api, budget, client, execute, signTransactions, payer, payload, record, busy,
     signature, failure, settled, canPaySilently, canPayFromAllowance, selected,
-    payableAmount, costs, costsError, refreshCosts, addressFor, restartChainReads
+    payableAmount, costs, costsError, refreshCosts, addressFor, restartChainReads,
+    rentMinimum
   } = deps
+
+  const funnel = useFunnel()
+  /** Which way this page's last attempt chose to pay: the funnel separates them. */
+  const method = ref<PaymentMethod>('wallet_relayer')
+  /** How far the attempt in flight had reached, for the failure it reports. */
+  let reached: CheckoutStage = 'price'
 
   /**
    * The relayer to hand this settlement to, or null when the wallet has to pay
@@ -131,7 +175,9 @@ export function useCheckoutPayment(deps: {
     } catch {
       return null
     }
-    if (info.paused) throw new Error(pausedMessage(info.paused, info.paused_until))
+    if (info.paused) {
+      throw new CheckoutFailure('sponsor_paused', pausedMessage(info.paused, info.paused_until))
+    }
     return info.available && info.address ? address(info.address) : null
   }
 
@@ -183,14 +229,26 @@ export function useCheckoutPayment(deps: {
         endpoint: current.endpoint
       }
       const instruction = await input.settleFor(relayer)
+      reached = 'prepare'
       const prepared = await api.sponsorPrepare(fields)
+      funnel.capture('checkout_prepared', {
+        currency: selected.value.currency,
+        method: 'wallet_relayer'
+      })
       const wire = wireFromBase64(prepared.transaction)
       // The bytes the buyer signs came from a server: they have to be this
       // invoice's settle and nothing else before any wallet prompt opens.
       if (!preparedSettleMatches(wire, relayer, instruction)) {
-        throw new Error(appT('errors.preparedMismatch'))
+        throw new CheckoutFailure('prepared_mismatch', appT('errors.preparedMismatch'))
       }
+      reached = 'sign'
       const [signed] = await signTransactions([wire])
+      funnel.capture('checkout_wallet_signed', {
+        currency: selected.value.currency,
+        method: 'wallet_relayer'
+      })
+      reached = 'send'
+      method.value = 'wallet_relayer'
       return (await api.sponsorSettle({
         ...fields,
         transaction: base64WireTransaction(signed!)
@@ -206,15 +264,30 @@ export function useCheckoutPayment(deps: {
     const held = input.held ?? Number(
       (await client.rpc.getBalance(input.payerAddress, { commitment: 'confirmed' }).send()).value
     )
-    if (held < needed) throw new Error(appT('errors.paymentNeedsSol', {
-      lamports: needed,
-      sol: (needed / 1_000_000_000).toFixed(9).replace(/\.?0+$/, '')
-    }))
+    if (held < needed) {
+      throw new CheckoutFailure('payment_needs_sol', appT('errors.paymentNeedsSol', {
+        lamports: needed,
+        sol: (needed / 1_000_000_000).toFixed(9).replace(/\.?0+$/, '')
+      }))
+    }
+    // The wallet fronts both rents and its signature, and the program returns
+    // all three inside the same instruction, so what it is out of pocket for is
+    // the price plus that one fee — not the peak. What is left must be zero or
+    // rent-exempt; anywhere in between is a settle the cluster refuses.
+    const refusal = unrentableRefusal(
+      held,
+      extra + oneSignatureFee(input.quote.sponsorshipFee),
+      await rentMinimum()
+    )
+    if (refusal) throw refusal
     const wire = await compileWireTransaction({
       instruction: [computeUnitLimitInstruction(), await input.settleFor(input.payerAddress)],
       payer: input.payerAddress,
       rpc: client.rpc
     })
+    funnel.capture('checkout_self_paid', { currency: selected.value.currency })
+    reached = 'send'
+    method.value = 'self_paid'
     return await execute(wire, {
       confirm: true,
       confirmation: { commitment: 'confirmed', timeoutMs: 120_000 }
@@ -286,6 +359,10 @@ export function useCheckoutPayment(deps: {
 
     failure.value = ''
     busy.value = true
+    // The funnel's per-attempt state starts over with the attempt: a second
+    // press on the same page must not report the first one's stage or method.
+    reached = 'price'
+    method.value = 'wallet_relayer'
     try {
       const seller = address(current.seller)
       const reference = address(current.reference)
@@ -302,9 +379,18 @@ export function useCheckoutPayment(deps: {
       // the button, so this is what guards every other caller; the test beside
       // this file fails if either goes away.
       const quote = costs.value ?? await refreshCosts()
-      if (!quote) throw new Error(costsError.value || appT('errors.feeConfigUnavailable'))
-      if (quote.treasuryTokenAccountMissing) throw new Error(appT('errors.treasuryTokenAccountMissing'))
-      if (amount < quote.minPayable) throw new Error(appT('errors.invoiceTooSmall'))
+      if (!quote) {
+        throw new CheckoutFailure(
+          'config_unavailable',
+          costsError.value || appT('errors.feeConfigUnavailable')
+        )
+      }
+      if (quote.treasuryTokenAccountMissing) {
+        throw new CheckoutFailure('treasury_missing', appT('errors.treasuryTokenAccountMissing'))
+      }
+      if (amount < quote.minPayable) {
+        throw new CheckoutFailure('invoice_too_small', appT('errors.invoiceTooSmall'))
+      }
 
       const payment = await addressFor(option, amount)
 
@@ -318,6 +404,8 @@ export function useCheckoutPayment(deps: {
             amount,
             memo
           })
+          funnel.capture('checkout_allowance_paid', { currency: selected.value.currency })
+          method.value = 'allowance'
         } else {
           // The relayer pays the fee and fronts the two records, never the
           // price: a wallet that does not hold the price cannot pay this
@@ -326,7 +414,12 @@ export function useCheckoutPayment(deps: {
           const held = Number(
             (await client.rpc.getBalance(payerAddress, { commitment: 'confirmed' }).send()).value
           )
-          if (held < amount) throw new Error(shortOnPrice(option, amount))
+          if (held < amount) throw shortOnPrice(option, amount)
+          // A relayer covers the fee and both rents, so the price is all this
+          // wallet spends. Its remaining balance has to be zero or rent-exempt:
+          // the cluster refuses a dust balance only after the buyer has signed.
+          const refusal = unrentableRefusal(held, amount, await rentMinimum())
+          if (refusal) throw refusal
 
           sent = await settleThroughRelayer({
             payerAddress,
@@ -376,14 +469,16 @@ export function useCheckoutPayment(deps: {
             amount,
             memo
           })
+          funnel.capture('checkout_allowance_paid', { currency: selected.value.currency })
+          method.value = 'allowance'
         } else {
           // The price is in the token, so the wallet has to hold it whoever
           // pays the fee: an account with less than the price can only end in a
           // signature the chain refuses.
           const heldTokens = await tokenBalance(client, payerAddress, mint).catch(() => {
-            throw new Error(appT('errors.balanceUnreadable'))
+            throw new CheckoutFailure('balance_unreadable', appT('errors.balanceUnreadable'))
           })
-          if (heldTokens < amount) throw new Error(shortOnPrice(option, amount))
+          if (heldTokens < amount) throw shortOnPrice(option, amount)
 
           // The fee leaves the buyer's account for the treasury's own token
           // account and the treasury refunds the record rents in SOL, so the
@@ -432,11 +527,13 @@ export function useCheckoutPayment(deps: {
         endpoint: current.endpoint
       })
     } catch (cause) {
-      failure.value = failureMessage(cause)
+      const failed = failureOf(cause)
+      failure.value = failed.message
+      funnel.capture('checkout_failed', { stage: reached, reason: failed.code })
     } finally {
       busy.value = false
     }
   }
 
-  return { holding, holdProgress, beginHold, stopHold, pay }
+  return { holding, holdProgress, beginHold, stopHold, pay, method }
 }

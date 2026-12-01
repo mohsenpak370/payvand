@@ -7,6 +7,7 @@ import { useCheckoutInvoice } from './useCheckoutInvoice'
 import { useCheckoutLoader } from './useCheckoutLoader'
 import { useCheckoutPayment } from './useCheckoutPayment'
 import { useCheckoutState } from './useCheckoutState'
+import { rentMinimum } from './rents'
 
 /**
  * Resolves an invoice from the shared link and carries it to payment.
@@ -86,7 +87,21 @@ export function usePaymentCheckout() {
     restartChainReads
   } = useCheckoutChain({ payload, record, settled, activePda, options, api, client })
 
-  const { holding, holdProgress, beginHold, stopHold, pay } = useCheckoutPayment({
+  /**
+   * The rent-exempt minimum for a zero-data account, on the invoice's own
+   * cluster. `rents.ts` holds the answer for a minute, so a second payment on
+   * the same page asks the cluster nothing. An unanswerable cluster is not an
+   * unsafe wallet: it answers null and the check is skipped.
+   */
+  async function rentExemptMinimum(): Promise<number | null> {
+    try {
+      return await rentMinimum(client, 0, payload.value?.cluster ?? '')
+    } catch {
+      return null
+    }
+  }
+
+  const { holding, holdProgress, beginHold, stopHold, pay, method } = useCheckoutPayment({
     api,
     budget,
     client,
@@ -107,7 +122,30 @@ export function usePaymentCheckout() {
     costs,
     costsError,
     refreshCosts,
-    addressFor
+    addressFor,
+    rentMinimum: rentExemptMinimum
+  })
+
+  // The funnel's last stage: one settle per page load, timed from the load, and
+  // never twice for a payment the poll and the page both observed.
+  const funnel = useFunnel()
+  let openedAt = 0
+  let reportedSettle = false
+  watch(loading, (value) => {
+    if (!value) return
+    // A load is a new attempt: the clock restarts and the settle is unreported
+    // again, so the next invoice on this page reports its own settle.
+    openedAt = Date.now()
+    reportedSettle = false
+  })
+  watch(settled, (isSettled) => {
+    if (!isSettled || reportedSettle || !payload.value) return
+    reportedSettle = true
+    funnel.capture('checkout_settled', {
+      currency: selected.value.currency,
+      method: method.value,
+      seconds_to_settle: openedAt ? Math.round((Date.now() - openedAt) / 1000) : 0
+    })
   })
 
   const { applyDiscount, clearDiscount } = useCheckoutDiscount({
@@ -170,6 +208,7 @@ export function usePaymentCheckout() {
     holdProgress,
     beginHold,
     stopHold,
+    method,
     payableLamports,
     priceLamports,
     costs,

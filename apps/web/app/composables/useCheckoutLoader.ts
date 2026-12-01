@@ -3,6 +3,7 @@ import type { ComputedRef } from 'vue'
 import type { InvoiceCosts } from '~/utils/invoiceCost'
 import type { PaymentOption, SupportedCurrency } from './usePaymentApi'
 import { verifyPaymentCode } from './checkoutVerification'
+import { checkoutFailure } from '~/utils/checkoutError'
 import type { PaymentCheckoutState } from './useCheckoutState'
 
 /**
@@ -33,6 +34,7 @@ export function useCheckoutLoader(deps: {
   const { watchAddresses, settleFromChain, restartChainReads } = deps
   const { payload, code, record, loading, error, failure, signature, activePda } = state
   const { discount, discountInput, discountError, selectedCurrency } = state
+  const funnel = useFunnel()
 
   /**
    * Switching currency moves the invoice to a different on-chain address, so
@@ -102,10 +104,23 @@ export function useCheckoutLoader(deps: {
       // paid on is checked, so a payment in another currency counts too.
       await settleFromChain(watchAddresses())
 
+      // A shop invoice and a shared payment link both arrive as this one payload,
+      // so the surface here is the payment link; `has_items` is what tells a
+      // shop's invoice from a typed one.
+      funnel.capture('checkout_opened', {
+        surface: 'payment_link',
+        currency_count: parsed.options?.length ?? 1,
+        has_items: (payload.value.items?.length ?? 0) > 0
+      })
+
       restartChainReads()
       startPolling()
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : appT('errors.unreadableLink')
+      funnel.capture('checkout_failed', {
+        stage: 'load',
+        reason: checkoutFailure(cause, error.value).code
+      })
     } finally {
       loading.value = false
     }

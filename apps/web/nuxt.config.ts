@@ -27,6 +27,14 @@ const solanaEndpoint
 // crawler does not follow the card links on the index page, so the guides are
 // listed here and prerendered as static HTML — which also keeps the content
 // database out of the deployed server function's request path.
+// Where Sentry says this build is running, so a preview crash is not counted as
+// a production one. Vercel sets VERCEL_ENV on every deployment; a local build
+// says development.
+const releaseEnvironment
+  = process.env.SENTRY_ENVIRONMENT
+    || process.env.VERCEL_ENV
+    || (process.env.NODE_ENV === 'production' ? 'production' : 'development')
+
 // The release number is the workspace root's version, read at build time so the
 // footer cannot drift from it: bumping package.json is the whole of a release.
 const { version } = JSON.parse(
@@ -52,8 +60,24 @@ export default defineNuxtConfig({
     '@nuxt/content',
     '@vite-pwa/nuxt',
     '@vue-solana/nuxt',
-    '@vercel/analytics/nuxt'
+    '@vercel/analytics/nuxt',
+    // Exception tracking only: the SDK is initialized by the two root config
+    // files, and does nothing at all when `NUXT_PUBLIC_SENTRY_DSN` is empty.
+    '@sentry/nuxt/module'
   ],
+
+  // Source maps are uploaded only when a token is present, so a local build
+  // never fails for a missing one (a CI build sets `SENTRY_AUTH_TOKEN`).
+  ...(process.env.SENTRY_AUTH_TOKEN
+    ? {
+        sentry: {
+          org: process.env.SENTRY_ORG,
+          project: process.env.SENTRY_PROJECT,
+          authToken: process.env.SENTRY_AUTH_TOKEN,
+          telemetry: false
+        }
+      }
+    : {}),
 
   devtools: {
     enabled: true
@@ -77,7 +101,19 @@ export default defineNuxtConfig({
       // Where the app is served from, for the metadata a crawler cannot resolve
       // relative to the page (`og:image`). The production origin by default;
       // NUXT_PUBLIC_SITE_URL points it at another host, such as a custom domain.
-      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://payvand-app.vercel.app'
+      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://payvand-app.vercel.app',
+      // Exception tracking and the funnel. Both are off until a key is set, and
+      // either can be switched off again without a deploy of its own.
+      sentry: {
+        dsn: process.env.NUXT_PUBLIC_SENTRY_DSN || '',
+        enabled: process.env.NUXT_PUBLIC_SENTRY_ENABLED || '',
+        environment: releaseEnvironment
+      },
+      posthog: {
+        key: process.env.NUXT_PUBLIC_POSTHOG_KEY || '',
+        host: process.env.NUXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com',
+        enabled: process.env.NUXT_PUBLIC_POSTHOG_ENABLED || ''
+      }
     }
   },
 
