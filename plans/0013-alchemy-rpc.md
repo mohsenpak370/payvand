@@ -165,11 +165,20 @@ Shipped in code:
   a URL inside an error's text), and for sends — one attempt per endpoint with
   identical bytes, `already processed` accepted, a program refusal never resent.
 
-Owed:
-
-- 3.6 (browser fallback). `apps/web` never builds its own `Connection`: the
-  transport comes from `@vue-solana/nuxt`, so this needs that module's hook (or
-  a recorded primary-only decision) before it can be written honestly.
+- 3.6, recorded as primary-only, per this plan's own rule for a call with no
+  transport hook. Checked in `@vue-solana/nuxt` 4.8.0: the module's config takes
+  `solanaEndpoint` only, the browser client is built inside its plugin
+  (`createSolanaClient` in `dist/runtime/server.mjs`, nothing exported for the
+  client side), and no option accepts a custom `rpc`, `transport` or `fetch`.
+  There is therefore no seam through which a bundled call — receipt check,
+  balance, blockhash, signature status — could be retried on a second endpoint
+  without re-implementing the client. `apps/web` does not build its own
+  `Connection` either: every read goes through `useSolanaClient()`.
+  What that leaves: a browser read the provider refuses fails as it does today,
+  and the checkout falls back to the API's own poll, which *does* fall back
+  server-side (Phase 3.4) — the same degradation the plan already accepts for a
+  history read. Revisit when the module exposes a transport hook, or when
+  `@vue-solana` 4.10's adoption work (plan 0014) replaces the client.
 - The Solana Pay settle's blockhash read is still primary-only, as is the
   single-invoice history read (`settled_from_history`); both degrade the way the
   plan already specifies (a marker-only record), never into an invented status.
