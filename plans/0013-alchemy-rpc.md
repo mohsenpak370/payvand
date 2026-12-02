@@ -200,8 +200,8 @@ Shipped in code:
   back over settlements still resolvable, which this window covers many times
   over.
 - Still owed: 4.3's mainnet smoke payment, which needs a funded mainnet wallet
-  and a decision to spend real funds; the devnet matrix itself ran on 2026-12-02
-  (below), less its Solana Pay, allowance and CU-dashboard cells.
+  and a decision to spend real funds; the devnet matrix ran on 2026-12-02
+  (below), less its CU-dashboard figure and a payment through the fallback.
 
 ## Progress — 2026-12-02
 
@@ -228,11 +228,31 @@ USDC account — and exactly 1.0000 USDC out. A relayer-paid settle therefore
 cost the buyer the price and nothing else, and the self-paid settle was refunded
 its own fee inside the instruction.
 
-Not covered by this pass: the Solana Pay scan, an allowance opened and paid
-from, the Alchemy dashboard's CU total for the run, and a check of the Vercel
-logs for 429/403 — the last needs the deployment's logs, which this shell cannot
-read. The self-paid path was exercised by building the settle with the buyer as
-sponsor; the relayer was up, so the "relayer unavailable" branch was not forced.
+The matrix is a script rather than a one-off now: `apps/web/scripts/payment-matrix.mjs`
+(`pnpm matrix:devnet`), parameterised by `--cluster devnet|mainnet|localnet`,
+with one cell per payment path — `--only relayer,self,token,solana-pay,allowance,logs`.
+Each cell asserts its invoice settled, prints the endpoint the invoice recorded,
+and the run measures the buyer's balances before and after, so what a payment
+cost is read rather than assumed. Mainnet refuses to run without `--spend-real`.
+
+The cells that were still open ran on devnet the same day:
+
+| Cell | Result |
+| --- | --- |
+| Solana Pay | invoice `2uMYRz64qu3a…` paid the way a wallet pays a code — `GET` then `POST /api/solana-pay/{token}`, the API's own transaction signed and sent: settled, `32aeRwFqCSkR…` |
+| Allowance | budget `fQadYNyEc…` opened through `/api/sponsor/budget/prepare` + `settle` at 30 000 000 lamports; invoice `EEnA8PaJbw2M…` paid by the session key alone (`3B4FLjd9t9ZU…`, `settled_by` is that key); the 3 716 640 lamports of float swept home, then the budget closed |
+| API logs | 250 runtime entries across the run's window: **0** provider 429/403 and **0** fallback transitions |
+
+The allowance cell reused a budget an earlier dev run had left open, so closing
+it returned that pot and its rent to the buyer and the run's SOL delta reads as
+a small gain. A run that opens the budget itself pays its 579 375 lamports of
+rent and the figure is a cost.
+
+Not covered yet: the Alchemy dashboard's CU total for the run (no dashboard
+access from here), a settlement resolved on a genuinely cold instance, the
+program scan asserted against expected accounts rather than "it answered", and
+a payment proving the fallback — the self-paid branch is driven directly with
+the relayer up, so the "relayer unavailable" branch was never forced.
 
 The 4.1 forced-failure half was done on 2026-12-01 (above). Repeating the matrix
 needs a pause: `SPONSOR_IN_FLIGHT_PER_WALLET` (3) counts a prepared settle for
@@ -707,10 +727,14 @@ Acceptance criteria:
 - [ ] A self-paid fallback payment settles when the relayer is unavailable.
 - [ ] A settled invoice resolves from history on a cold instance (no cache).
 - [ ] Program scan returns the expected accounts.
-- [ ] No 429 or 403 in the API logs during the normal run.
+- [x] No 429 or 403 in the API logs during the normal run. (2026-12-02: 250
+      runtime entries, 0 provider 429/403, 0 fallback transitions — the `logs`
+      cell of `payment-matrix.mjs`.)
 - [ ] With the primary forced to fail (an invalid key or a blocked host in a
       staging deployment), the same payment still settles through the public
       devnet endpoint, and the record's `endpoint` is still the Alchemy URL.
+      (The read half is done: 2026-12-01's forced-failure run. A payment through
+      the fallback needs a deployment whose primary is refused.)
 - [ ] Dashboard shows the run's CU consumption and it is within the free tier.
 
 Verification:

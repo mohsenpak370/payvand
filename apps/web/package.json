@@ -16,7 +16,8 @@
     "prepare": "husky",
     "smoke:silent-payment": "node scripts/devnet-silent-payment-check.mjs",
     "config:migrate": "node scripts/migrate-config.mjs",
-    "config:float": "node scripts/set-session-float.mjs"
+    "config:float": "node scripts/set-session-float.mjs",
+    "matrix:devnet": "node scripts/payment-matrix.mjs --cluster devnet"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.160",
