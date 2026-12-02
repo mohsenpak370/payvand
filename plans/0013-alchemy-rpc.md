@@ -200,8 +200,8 @@ Shipped in code:
   back over settlements still resolvable, which this window covers many times
   over.
 - Still owed: 4.3's mainnet smoke payment, which needs a funded mainnet wallet
-  and a decision to spend real funds; the devnet matrix ran on 2026-12-02
-  (below), less its CU-dashboard figure and a payment through the fallback.
+  and a decision to spend real funds. The devnet matrix ran on 2026-12-02
+  (below), with its forced-failure payment but without a CU-dashboard figure.
 
 ## Progress — 2026-12-02
 
@@ -251,8 +251,33 @@ rent and the figure is a cost.
 Not covered yet: the Alchemy dashboard's CU total for the run (no dashboard
 access from here), a settlement resolved on a genuinely cold instance, the
 program scan asserted against expected accounts rather than "it answered", and
-a payment proving the fallback — the self-paid branch is driven directly with
-the relayer up, so the "relayer unavailable" branch was never forced.
+the self-paid path forced by taking the relayer away — it is driven directly,
+with the relayer up.
+
+### The forced-failure payment
+
+Task 4.1's last criterion needed a deployment whose primary is refused, so the
+API ran locally (`BIND_ADDR=127.0.0.1:8787`, a fresh `DATABASE_URL`, a
+`SPONSOR_KEYPAIR` of its own) with `SOLANA_RPC_URL_DEVNET` pointing at a refused
+key and the public devnet endpoint as the fallback.
+
+The first run **failed** the criterion and found a real gap:
+`/api/sponsor/prepare` read its blockhash and dry-ran the settle on the primary
+alone, so a sponsored payment answered `500` before anything was signed
+(`latest blockhash unavailable for a sponsored settle error=HTTP status client
+error (401 Unauthorized) for url (…)` — which also wrote the endpoint's key path
+to the log, the thing phase 2 set out to prevent). Both reads now go through
+`with_fallback`, that log line is redacted, and the Solana Pay handler's
+blockhash read was the same shape and got the same treatment.
+
+The rerun settled: invoice `BvdX21nnwm8N…`, whose record kept
+`solana-devnet.g.alchemy.com` as its endpoint, paid through the public endpoint
+in `62XLGJCLXcUP…`, the buyer exactly `−0.01 SOL` (the price, nothing for the
+fee or the rents), with one
+`rpc provider falling back … cooldown_secs=900 reason="exhausted"` line in the
+API's log. The local relayer had to be a key of its own: with the deploy wallet
+as both buyer and sponsor, the transaction's two signature slots carry one
+address, which is not a shape the app produces.
 
 The 4.1 forced-failure half was done on 2026-12-01 (above). Repeating the matrix
 needs a pause: `SPONSOR_IN_FLIGHT_PER_WALLET` (3) counts a prepared settle for
@@ -730,11 +755,11 @@ Acceptance criteria:
 - [x] No 429 or 403 in the API logs during the normal run. (2026-12-02: 250
       runtime entries, 0 provider 429/403, 0 fallback transitions — the `logs`
       cell of `payment-matrix.mjs`.)
-- [ ] With the primary forced to fail (an invalid key or a blocked host in a
+- [x] With the primary forced to fail (an invalid key or a blocked host in a
       staging deployment), the same payment still settles through the public
       devnet endpoint, and the record's `endpoint` is still the Alchemy URL.
-      (The read half is done: 2026-12-01's forced-failure run. A payment through
-      the fallback needs a deployment whose primary is refused.)
+      (2026-12-02: a local API with a refused devnet key settled
+      `BvdX21nnwm8N…` in `62XLGJCLXcUP…` for exactly the price. See Progress.)
 - [ ] Dashboard shows the run's CU consumption and it is within the free tier.
 
 Verification:

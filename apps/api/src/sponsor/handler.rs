@@ -232,7 +232,10 @@ async fn check_limits(state: &AppState, wallet: Option<&str>) -> ApiResult<()> {
 /// a settle that would fail now — the buyer lacks the price, the invoice is
 /// already paid, the treasury cannot refund — is refused here, before there is
 /// anything for anyone to send and fail.
-async fn dry_run(endpoint: &str, message: &VersionedMessage) -> ApiResult<()> {
+/// Answers `Ok(None)` when the simulation passed, `Ok(Some(reason))` when the
+/// program would refuse it, and `Err(reason)` when the cluster did not answer at
+/// all — a transport failure, which is the only kind the fallback may retry.
+async fn dry_run(endpoint: &str, message: &VersionedMessage) -> Result<Option<String>, String> {
     use solana_rpc_client_api::config::RpcSimulateTransactionConfig;
     let signers = usize::from(message.header().num_required_signatures);
     let transaction = VersionedTransaction {
@@ -251,27 +254,55 @@ async fn dry_run(endpoint: &str, message: &VersionedMessage) -> ApiResult<()> {
             },
         )
         .await
-        .map_err(|error| {
-            tracing::info!(%error, "a sponsored settle's dry run did not answer");
-            ApiError::Internal("The network did not answer. Try again.".into())
-        })?;
-    if let Some(error) = result.value.err {
-        // The program's own words, when it said any: `InvoiceTooSmall`,
-        // `AlreadySettled`, an SPL "insufficient funds".
-        let reason = result
-            .value
-            .logs
-            .unwrap_or_default()
-            .into_iter()
-            .rev()
-            .find(|line| line.contains("Error") || line.contains("insufficient"))
-            .unwrap_or_else(|| format!("{error:?}"));
-        tracing::info!(%reason, "a sponsored settle failed its dry run");
-        return Err(bad(format!(
-            "This payment would be refused by the network, so it was not sent: {reason}"
-        )));
+        .map_err(|error| error.to_string())?;
+    let Some(error) = result.value.err else {
+        return Ok(None);
+    };
+    // The program's own words, when it said any: `InvoiceTooSmall`,
+    // `AlreadySettled`, an SPL "insufficient funds".
+    let reason = result
+        .value
+        .logs
+        .unwrap_or_default()
+        .into_iter()
+        .rev()
+        .find(|line| line.contains("Error") || line.contains("insufficient"))
+        .unwrap_or_else(|| format!("{error:?}"));
+    Ok(Some(reason))
+}
+
+/// The dry run with the cluster's fallback behind it. A provider that refuses
+/// the simulation is retried on the public endpoint; a refusal the program
+/// itself made is the buyer's sentence and is never retried anywhere.
+async fn dry_run_with_fallback(
+    cluster: &str,
+    endpoint: &str,
+    message: &VersionedMessage,
+) -> ApiResult<()> {
+    let message = message.clone();
+    let outcome = crate::payments::with_fallback(cluster, endpoint, |url| {
+        let message = message.clone();
+        async move { dry_run(&url, &message).await }
+    })
+    .await;
+    match outcome {
+        Err(reason) => {
+            tracing::info!(
+                reason = %crate::payments::redact_urls(&reason),
+                "a sponsored settle's dry run did not answer"
+            );
+            Err(ApiError::Internal(
+                "The network did not answer. Try again.".into(),
+            ))
+        }
+        Ok(Some(reason)) => {
+            tracing::info!(%reason, "a sponsored settle failed its dry run");
+            Err(bad(format!(
+                "This payment would be refused by the network, so it was not sent: {reason}"
+            )))
+        }
+        Ok(None) => Ok(()),
     }
-    Ok(())
 }
 
 /// Signs `message` as the relayer and records the signature before it leaves
@@ -303,10 +334,24 @@ async fn sign_and_record(
     ))
 }
 
-async fn latest_blockhash(endpoint: &str) -> ApiResult<Hash> {
-    let rpc = solana_rpc_client::nonblocking::rpc_client::RpcClient::new(endpoint.to_owned());
-    rpc.get_latest_blockhash().await.map_err(|error| {
-        tracing::info!(%error, "latest blockhash unavailable for a sponsored settle");
+/// The blockhash the settle will carry, read through the cluster's fallback:
+/// a provider that refuses reads is exactly the case the fallback exists for,
+/// and a settle that cannot be built is a checkout that cannot pay.
+async fn latest_blockhash(cluster: &str, endpoint: &str) -> ApiResult<Hash> {
+    crate::payments::with_fallback(cluster, endpoint, |url| async move {
+        solana_rpc_client::nonblocking::rpc_client::RpcClient::new(url)
+            .get_latest_blockhash()
+            .await
+            .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|reason| {
+        // The provider's own words, with the endpoint's path redacted: it names
+        // the key.
+        tracing::info!(
+            reason = %crate::payments::redact_urls(&reason),
+            "latest blockhash unavailable for a sponsored settle"
+        );
         ApiError::Internal("The network did not return a blockhash. Try again.".into())
     })
 }
@@ -357,9 +402,9 @@ pub async fn prepare(
     check_limits(&state, Some(&params.buyer.to_string())).await?;
 
     let endpoint = resolve_endpoint(request.endpoint.as_deref(), &request.cluster)?;
-    let blockhash = latest_blockhash(&endpoint).await?;
+    let blockhash = latest_blockhash(&request.cluster, &endpoint).await?;
     let message = expected_message(&params, &sponsor.pubkey(), blockhash)?;
-    dry_run(&endpoint, &message).await?;
+    dry_run_with_fallback(&request.cluster, &endpoint, &message).await?;
     let (transaction, signature) = sign_and_record(
         &state,
         caller.signer(),
@@ -590,11 +635,11 @@ pub async fn prepare_budget(
     check_open_limits(&state, &params.buyer.to_string()).await?;
 
     let endpoint = resolve_endpoint(request.endpoint.as_deref(), &request.cluster)?;
-    let blockhash = latest_blockhash(&endpoint).await?;
+    let blockhash = latest_blockhash(&request.cluster, &endpoint).await?;
     let message = expected_budget_message(&params, &sponsor.pubkey(), blockhash)?;
     // The buyer's own deposit is what a dry run checks: an allowance they cannot
     // fund is refused here, before the relayer signs anything.
-    dry_run(&endpoint, &message).await?;
+    dry_run_with_fallback(&request.cluster, &endpoint, &message).await?;
     let (transaction, signature) = sign_and_record_open(
         &state,
         caller.signer(),
@@ -885,7 +930,10 @@ pub async fn solana_pay_settle(
     };
     // A settle that would fail is not signed; the wallet then gets the
     // self-paid one, which its own preview will show failing.
-    if dry_run(&endpoint, &message).await.is_err() {
+    if dry_run_with_fallback(request.cluster, &endpoint, &message)
+        .await
+        .is_err()
+    {
         return Ok(None);
     }
     let signer = SignedBy {

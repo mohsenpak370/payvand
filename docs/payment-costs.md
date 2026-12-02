@@ -298,17 +298,19 @@ per caller (10 a minute, plus 6 a minute for `budget/settle` per wallet).
 
 ## Not yet verified or still open
 
-- **A provider refusal during a settle.** Since plan 0013 the reads behind a
-  settle (`getMinimumBalanceForRentExemption`, the invoice account, the fee
-  policy) go through the cluster's configured RPC provider, and a
-  provider-level refusal — a 429, a 403, a spent month of compute units, a
-  connection that never opened — is answered by that cluster's public endpoint
-  instead. The identity stays the configured endpoint, so a cache key and a
-  `settled_payments` row do not fork. What is *not* yet wired: the sponsored
-  send itself still has one endpoint, so a provider refusal there fails the
-  payment as before (it never double-pays, because the transaction is not
-  rebuilt). Verified only by unit tests and by provider probes; a forced-failure
-  devnet run is still owed.
+- **A provider refusal during a settle, closed.** Since plan 0013 every read
+  behind a settle (`getMinimumBalanceForRentExemption`, the invoice account, the
+  fee policy, the blockhash, the dry run) goes through the cluster's configured
+  RPC provider, and a provider-level refusal — a 429, a 403, a spent month of
+  compute units, a connection that never opened — is answered by that cluster's
+  public endpoint instead. The identity stays the configured endpoint, so a
+  cache key and a `settled_payments` row do not fork. The sponsored send
+  resends the identical signed bytes on the fallback, and `already processed`
+  counts as accepted, so a refusal there can neither double-pay nor fail the
+  payment. Verified on 2026-12-02 against a local API whose devnet endpoint was
+  a refused key: a relayer-paid SOL invoice was built, dry-run and settled
+  through the public endpoint while its record kept the refused URL, and the
+  buyer spent exactly the price (plan 0013, task 4.1).
 
 - **Wallet preview, closed.** This flow rests on wallets previewing a
   transaction the relayer has already signed, and leaving it unchanged.

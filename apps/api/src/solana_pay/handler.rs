@@ -89,9 +89,20 @@ pub async fn transaction(
     // just data handed to us by a stranger, and this fetch must not become a
     // request to an arbitrary host.
     let endpoint = resolve_endpoint(None, &invoice.cluster)?;
-    let rpc = RpcClient::new(endpoint);
-    let blockhash = rpc.get_latest_blockhash().await.map_err(|error| {
-        tracing::info!(%error, "latest blockhash unavailable for a solana pay request");
+    // Through the fallback: a provider that refuses reads must not turn a
+    // scanned code into a wallet that cannot pay it.
+    let blockhash = crate::payments::with_fallback(&invoice.cluster, &endpoint, |url| async move {
+        RpcClient::new(url)
+            .get_latest_blockhash()
+            .await
+            .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|reason| {
+        tracing::info!(
+            reason = %crate::payments::redact_urls(&reason),
+            "latest blockhash unavailable for a solana pay request"
+        );
         ApiError::Internal("The network did not return a blockhash. Try again.".into())
     })?;
 

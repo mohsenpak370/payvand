@@ -462,10 +462,14 @@ async function main() {
   const usdcBefore = await tokenBalance(buyer.address, usdc)
   console.log(`before   ${solBefore / 1e9} SOL, ${usdcBefore / 1e6} USDC\n`)
 
-  const account = await signUp()
-  console.log(`account  ${account.email} (${account.id})`)
+  // Creating an invoice is the seller's act, so only the cells that create one
+  // need an account; `logs` reads the deployment and never touches the API.
   const seller = await freshAddress()
   const memo = `payment matrix ${CLUSTER}`
+  if (ALL_CELLS.some(wants)) {
+    const account = await signUp()
+    console.log(`account  ${account.email} (${account.id})`)
+  }
 
   if (wants('relayer')) {
     const invoice = await createInvoice({ seller, amount, memo: `${memo} relayer` })
