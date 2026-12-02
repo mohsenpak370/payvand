@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import type { Product, ProductVariant } from '#shared/shop'
+import { filterProducts } from './useShop'
+
+/**
+ * The shop page narrows its menu as the buyer types, so what counts as a match
+ * is worth pinning: a size or a fabric is part of the item, not a separate
+ * search field the buyer has to know about.
+ */
+
+function variant(name: string): ProductVariant {
+  return {
+    id: `${name}-v`,
+    name,
+    price_lamports: 1_000_000,
+    resolved_price_lamports: 1_000_000,
+    is_default: true,
+    created_at_unix: 0
+  }
+}
+
+function product(id: string, name: string, category: string, details = '', options = ['Default']): Product {
+  return {
+    id,
+    shop_id: 'shop',
+    name,
+    details,
+    category,
+    price_lamports: 1_000_000,
+    variants: options.map(variant),
+    default_variant_id: `${options[0]}-v`,
+    created_at_unix: 0
+  }
+}
+
+const hoody = product('1', 'Hoody', 'Tops', 'Heavy cotton, unisex fit', ['Small', 'Large'])
+const cap = product('2', 'Cap', 'Accessories', 'One size')
+const mug = product('3', 'Mug', '', 'Stoneware')
+const menu = [hoody, cap, mug]
+
+const names = (products: Product[]) => products.map(item => item.name)
+
+describe('filterProducts', () => {
+  it('keeps the whole menu for an empty search', () => {
+    expect(names(filterProducts(menu, ''))).toEqual(['Hoody', 'Cap', 'Mug'])
+    expect(names(filterProducts(menu, '   '))).toEqual(['Hoody', 'Cap', 'Mug'])
+  })
+
+  it('matches a name, a detail line or an option, ignoring case', () => {
+    expect(names(filterProducts(menu, 'hood'))).toEqual(['Hoody'])
+    expect(names(filterProducts(menu, 'COTTON'))).toEqual(['Hoody'])
+    expect(names(filterProducts(menu, 'large'))).toEqual(['Hoody'])
+  })
+
+  it('narrows to one shelf, and to nothing when the two disagree', () => {
+    expect(names(filterProducts(menu, '', 'Accessories'))).toEqual(['Cap'])
+    expect(names(filterProducts(menu, '', ''))).toEqual(['Hoody', 'Cap', 'Mug'])
+    expect(filterProducts(menu, 'mug', 'Tops')).toEqual([])
+  })
+
+  it('reports no match rather than the whole menu', () => {
+    expect(filterProducts(menu, 'nonexistent')).toEqual([])
+  })
+})

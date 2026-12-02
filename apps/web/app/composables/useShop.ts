@@ -57,6 +57,26 @@ export interface MenuGroup {
 }
 
 /**
+ * The products a buyer's search and shelf leave. The query is matched against
+ * the product's name, its details and every option's name, case-insensitively,
+ * so "large" finds the size and "cotton" finds the description. An empty query
+ * keeps everything, and an empty shelf means every shelf.
+ */
+export function filterProducts(products: Product[], query: string, category = ''): Product[] {
+  const needle = query.trim().toLowerCase()
+  return products.filter((product) => {
+    if (category && product.category !== category) return false
+    if (!needle) return true
+    const haystack = [
+      product.name,
+      product.details,
+      ...product.variants.map(variant => variant.name)
+    ]
+    return haystack.some(text => text.toLowerCase().includes(needle))
+  })
+}
+
+/**
  * A catalogue as a menu: products grouped under their category, headings in the
  * order they first appear. Uncategorised products keep their place rather than
  * being swept into a group at the end.

@@ -177,3 +177,5 @@ to be reopened for it.
 | 0010 | [Sold-out products](archive/0010-sold-out-products.md) | Completed |
 | 0011 | [Emailed buyer receipt and seller CSV export](archive/0011-receipts-and-csv-export.md) | Completed |
 | 0012 | [Error tracking, payment funnel and rent-exempt preflight](archive/0012-observability-and-rent-preflight.md) | Completed |
+| 0015 | [Expiring one-time invoice links](archive/0015-expiring-invoice-links.md) | Completed |
+| 0016 | [A shop menu that reads as the shop and is quick to search](archive/0016-shop-menu-browse.md) | Completed |
