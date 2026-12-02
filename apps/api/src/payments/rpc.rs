@@ -26,30 +26,49 @@ fn rpc_http() -> Option<&'static reqwest::Client> {
 /// from being refused outright.
 const RPC_BATCH_LIMIT: usize = 10;
 
-/// Posts every call, in batches the node accepts. A batch that fails costs only
-/// its own invoices their detail; the rest still resolve.
+/// Posts every call, in batches the node accepts, on the cluster's fallback when
+/// the provider refuses the first endpoint.
+///
+/// A batch that fails costs its invoices their detail — the caller answers those
+/// from their markers — so the result is whatever was answered, and the whole
+/// set is retried on the fallback only when the provider, not the chain, is what
+/// failed.
 pub(crate) async fn rpc_batch_all(
+    cluster: &str,
     endpoint: &str,
     calls: Vec<serde_json::Value>,
 ) -> Vec<serde_json::Value> {
-    let mut results = Vec::with_capacity(calls.len());
-    for batch in calls.chunks(RPC_BATCH_LIMIT) {
-        if let Some(mut answered) = rpc_batch(endpoint, batch.to_vec()).await {
-            results.append(&mut answered);
+    let batches: Vec<Vec<serde_json::Value>> = calls
+        .chunks(RPC_BATCH_LIMIT)
+        .map(<[serde_json::Value]>::to_vec)
+        .collect();
+    let answered = super::provider::with_fallback(cluster, endpoint, |url| {
+        let batches = batches.clone();
+        async move {
+            let mut results = Vec::new();
+            for batch in batches {
+                results.extend(rpc_batch(&url, batch).await?);
+            }
+            Ok::<Vec<serde_json::Value>, String>(results)
         }
-    }
-    results
+    })
+    .await;
+    answered.unwrap_or_default()
 }
 
 /// Posts a JSON-RPC batch and returns its entries. One retry, because the
 /// public cluster answers a batch it is pacing with 429 and a retry usually
-/// lands after the window; anything else is a miss the caller already handles.
+/// lands after the window; the refusal's own text comes back so the caller can
+/// tell a paced provider from a chain that had nothing to say.
 async fn rpc_batch(
     endpoint: &str,
     calls: Vec<serde_json::Value>,
-) -> Option<Vec<serde_json::Value>> {
-    let client = rpc_http()?;
-    let body = serde_json::to_vec(&serde_json::Value::Array(calls)).ok()?;
+) -> Result<Vec<serde_json::Value>, String> {
+    let Some(client) = rpc_http() else {
+        return Err("no http client".to_string());
+    };
+    let body =
+        serde_json::to_vec(&serde_json::Value::Array(calls)).map_err(|error| error.to_string())?;
 
     for attempt in 0..2 {
         let response = client
@@ -62,14 +81,19 @@ async fn rpc_batch(
             continue;
         };
         if response.status().is_success() {
-            let text = response.text().await.ok()?;
+            let text = response.text().await.map_err(|error| error.to_string())?;
             return serde_json::from_str::<serde_json::Value>(&text)
-                .ok()?
+                .map_err(|error| error.to_string())?
                 .as_array()
-                .cloned();
+                .cloned()
+                .ok_or_else(|| "batch answer was not a list".to_string());
         }
-        tracing::info!(status = %response.status(), attempt, "settlement history batch was refused");
+        let status = response.status();
+        tracing::info!(status = %status, attempt, "settlement history batch was refused");
+        if attempt == 1 {
+            return Err(format!("HTTP {status}"));
+        }
         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
     }
-    None
+    Err("the batch was refused".to_string())
 }

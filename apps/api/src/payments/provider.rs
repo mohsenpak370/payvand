@@ -15,6 +15,8 @@ use std::fmt::Display;
 use std::future::Future;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 
+use solana_signature::Signature;
+
 use super::config::{fallback_rpc_url, redact_endpoint};
 
 /// How long the primary is skipped after a throughput refusal. Short enough
@@ -104,6 +106,47 @@ fn redact_url_in_word(word: &str) -> String {
         redact_endpoint(&rest[..end]),
         &rest[end..]
     )
+}
+
+/// Whether a send's refusal means the bytes are already on the cluster.
+///
+/// The same signed transaction sent twice is one transaction, so this is an
+/// acceptance: the fallback answering it has nothing left to do.
+pub(crate) fn already_processed(message: &str) -> bool {
+    let message = message.to_lowercase();
+    [
+        "already been processed",
+        "already processed",
+        "alreadyprocessed",
+        "already been confirmed",
+    ]
+    .iter()
+    .any(|marker| message.contains(marker))
+}
+
+/// Sends the bytes as they were signed: once, and again on the fallback when the
+/// provider refused the first attempt.
+///
+/// The bytes carry their own signature, so the retry is the *same* transaction
+/// rather than a second one — nothing here rebuilds, re-signs or re-quotes — and
+/// an "already processed" answer, from either endpoint, is that transaction
+/// having landed. `known` is the signature the bytes were signed with, which is
+/// what such an answer means.
+pub(crate) async fn send_with_fallback<F, Fut>(
+    cluster: &str,
+    endpoint: &str,
+    known: Signature,
+    call: F,
+) -> Result<Signature, String>
+where
+    F: Fn(String) -> Fut,
+    Fut: Future<Output = Result<Signature, String>>,
+{
+    match with_fallback(cluster, endpoint, call).await {
+        Ok(signature) => Ok(signature),
+        Err(reason) if already_processed(&reason) => Ok(known),
+        Err(reason) => Err(reason),
+    }
 }
 
 /// Whether the other endpoint can plausibly fix this failure.

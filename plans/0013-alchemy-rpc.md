@@ -150,14 +150,30 @@ Shipped in code:
 - Wired: the key is in the API project as `SOLANA_RPC_URL_DEVNET` and
   `_MAINNET`, and in the web project as `NUXT_PUBLIC_SOLANA_ENDPOINT` (devnet).
 
+- Phase 3.4 complete: the settlement-history batches (`rpc_batch_all` now
+  reports the refusal's text so the whole set is retried on the fallback), the
+  allowance lookup and the push nudge's `getMultipleAccounts` all go through the
+  helper too.
+- Phase 3.5 complete: `send_with_fallback` repeats the *same* signed bytes on
+  the fallback (the sponsored settle, the sponsored allowance, the faucet's
+  starter transfer), and an `already processed` answer from either endpoint is
+  an acceptance that records the one signature. Nothing rebuilds, re-signs or
+  re-quotes. A local validator never falls back — it is its own cluster, so a
+  public endpoint would answer with a different ledger; that rule is also what
+  keeps the stub-chain tests hermetic.
+- Tests: the classifier table, the per-cluster precedence, redaction (origin and
+  a URL inside an error's text), and for sends — one attempt per endpoint with
+  identical bytes, `already processed` accepted, a program refusal never resent.
+
 Owed:
 
-- 3.4 for the settlement-history batches, the allowance lookup and the push
-  nudge.
-- 3.5 entirely (sends): sponsored settle and allowance, Solana Pay settle,
-  faucet. Today a provider refusal on a send fails the payment as before; it
-  never rebuilds the transaction, so it cannot double-pay.
-- 3.6 (browser fallback) and Phase 4's devnet/mainnet runs.
+- 3.6 (browser fallback). `apps/web` never builds its own `Connection`: the
+  transport comes from `@vue-solana/nuxt`, so this needs that module's hook (or
+  a recorded primary-only decision) before it can be written honestly.
+- The Solana Pay settle's blockhash read is still primary-only, as is the
+  single-invoice history read (`settled_from_history`); both degrade the way the
+  plan already specifies (a marker-only record), never into an invented status.
+- Phase 4's devnet/mainnet runs.
 
 ## Phases
 

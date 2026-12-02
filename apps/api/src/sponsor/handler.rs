@@ -427,33 +427,51 @@ pub async fn settle(
     crate::rate_limit::hit("sponsor-wallet", &wallet, 6, crate::rate_limit::MINUTE)?;
 
     let endpoint = resolve_endpoint(fields.endpoint.as_deref(), &fields.cluster)?;
-    let rpc = solana_rpc_client::nonblocking::rpc_client::RpcClient::new_with_commitment(
-        endpoint.clone(),
-        solana_commitment_config::CommitmentConfig::confirmed(),
-    );
-    // The cluster's own words: a preflight failure, an expired blockhash and a
-    // program error all read differently here, and the buyer's screen says only
-    // that the payment was not accepted.
-    let sent = rpc.send_transaction(&transaction).await.map_err(|error| {
-        // The reason is logged with every URL reduced to its origin, because a
-        // provider's URL carries its key and a transport error quotes it. The
-        // buyer gets a fixed sentence: an internal error is not theirs to read,
-        // and it can quote an address, a program log or a key.
-        tracing::warn!(
-            reason = %crate::payments::redact_urls(&error.to_string()),
-            cluster = %logged(&fields.cluster),
-            endpoint = %crate::payments::redact_endpoint(&endpoint),
-            buyer = %params.buyer,
-            seller = %params.seller,
-            amount = params.amount,
-            mint = %mint_label(&params),
-            sponsor_signature = %relayer_signature,
-            "the cluster refused a sponsored settle"
-        );
-        ApiError::BadRequest(
-            "The sponsored payment was not accepted. Try again in a moment.".into(),
-        )
-    })?;
+    // The relayer's signature is in the bytes, so a refused send can be repeated
+    // on the fallback as the very same transaction: it cannot become a second
+    // payment, and "already processed" means this one landed.
+    let known = transaction
+        .signatures
+        .first()
+        .copied()
+        .unwrap_or(relayer_signature);
+    let send = |url: String| {
+        let transaction = transaction.clone();
+        async move {
+            solana_rpc_client::nonblocking::rpc_client::RpcClient::new_with_commitment(
+                url,
+                solana_commitment_config::CommitmentConfig::confirmed(),
+            )
+            .send_transaction(&transaction)
+            .await
+            .map_err(|error| error.to_string())
+        }
+    };
+    let sent =
+        match crate::payments::send_with_fallback(&fields.cluster, &endpoint, known, send).await {
+            Ok(signature) => signature,
+            Err(reason) => {
+                // The reason is logged with every URL reduced to its origin,
+                // because a provider's URL carries its key and a transport error
+                // quotes it. The buyer gets a fixed sentence: an internal error is
+                // not theirs to read, and it can quote an address, a program log
+                // or a key.
+                tracing::warn!(
+                    reason = %crate::payments::redact_urls(&reason),
+                    cluster = %logged(&fields.cluster),
+                    endpoint = %crate::payments::redact_endpoint(&endpoint),
+                    buyer = %params.buyer,
+                    seller = %params.seller,
+                    amount = params.amount,
+                    mint = %mint_label(&params),
+                    sponsor_signature = %relayer_signature,
+                    "the cluster refused a sponsored settle"
+                );
+                return Err(ApiError::BadRequest(
+                    "The sponsored payment was not accepted. Try again in a moment.".into(),
+                ));
+            }
+        };
     mark_submitted(&state, &sent.to_string()).await?;
 
     Ok(Json(SettleResponse {
@@ -645,26 +663,45 @@ pub async fn settle_budget(
     )?;
 
     let endpoint = resolve_endpoint(fields.endpoint.as_deref(), &fields.cluster)?;
-    let rpc = solana_rpc_client::nonblocking::rpc_client::RpcClient::new_with_commitment(
-        endpoint.clone(),
-        solana_commitment_config::CommitmentConfig::confirmed(),
-    );
-    let sent = rpc.send_transaction(&transaction).await.map_err(|error| {
-        tracing::warn!(
-            reason = %crate::payments::redact_urls(&error.to_string()),
-            cluster = %logged(&fields.cluster),
-            endpoint = %crate::payments::redact_endpoint(&endpoint),
-            buyer = %params.buyer,
-            mint = %params.mint.map(|mint| mint.to_string()).unwrap_or_default(),
-            monthly_limit = params.monthly_limit,
-            restart = params.restart,
-            sponsor_signature = %relayer_signature,
-            "the cluster refused a sponsored allowance"
-        );
-        ApiError::BadRequest(
-            "The sponsored allowance was not accepted. Try again in a moment.".into(),
-        )
-    })?;
+    // Same bytes on the fallback: an allowance open is signed by the relayer
+    // already, so the retry is the same transaction and cannot open twice.
+    let known = transaction
+        .signatures
+        .first()
+        .copied()
+        .unwrap_or(relayer_signature);
+    let send = |url: String| {
+        let transaction = transaction.clone();
+        async move {
+            solana_rpc_client::nonblocking::rpc_client::RpcClient::new_with_commitment(
+                url,
+                solana_commitment_config::CommitmentConfig::confirmed(),
+            )
+            .send_transaction(&transaction)
+            .await
+            .map_err(|error| error.to_string())
+        }
+    };
+    let sent =
+        match crate::payments::send_with_fallback(&fields.cluster, &endpoint, known, send).await {
+            Ok(signature) => signature,
+            Err(reason) => {
+                tracing::warn!(
+                    reason = %crate::payments::redact_urls(&reason),
+                    cluster = %logged(&fields.cluster),
+                    endpoint = %crate::payments::redact_endpoint(&endpoint),
+                    buyer = %params.buyer,
+                    mint = %params.mint.map(|mint| mint.to_string()).unwrap_or_default(),
+                    monthly_limit = params.monthly_limit,
+                    restart = params.restart,
+                    sponsor_signature = %relayer_signature,
+                    "the cluster refused a sponsored allowance"
+                );
+                return Err(ApiError::BadRequest(
+                    "The sponsored allowance was not accepted. Try again in a moment.".into(),
+                ));
+            }
+        };
 
     Ok(Json(BudgetSettleResponse {
         signature: sent.to_string(),

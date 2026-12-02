@@ -252,7 +252,7 @@ pub async fn nudge(
     // budget account simply has nothing to remind about.
     let program = program_id()?;
     let cluster = cluster_name();
-    let rpc = RpcClient::new_with_commitment(rpc_url(), CommitmentConfig::confirmed());
+    let endpoint = rpc_url();
     let mints: Vec<Pubkey> = ["usdc", "eurc"]
         .iter()
         .filter_map(|currency| mint_for(currency, &cluster))
@@ -293,11 +293,25 @@ pub async fn nudge(
     addresses.extend(token_budgets.iter().map(|(_, _, vault)| *vault));
     let mut accounts = Vec::with_capacity(addresses.len());
     for chunk in addresses.chunks(MAX_ACCOUNT_READS) {
-        accounts.extend(
-            rpc.get_multiple_accounts(chunk)
-                .await
-                .map_err(|error| ApiError::Internal(format!("budget read failed: {error}")))?,
-        );
+        let chunk = chunk.to_vec();
+        let read = crate::payments::with_fallback(&cluster, &endpoint, |url| {
+            let chunk = chunk.clone();
+            async move {
+                RpcClient::new_with_commitment(url, CommitmentConfig::confirmed())
+                    .get_multiple_accounts(&chunk)
+                    .await
+                    .map_err(|error| error.to_string())
+            }
+        })
+        .await
+        .map_err(|reason| {
+            tracing::warn!(
+                reason = %crate::payments::redact_urls(&reason),
+                "budget read failed"
+            );
+            ApiError::Internal("The cluster did not answer. Try again.".into())
+        })?;
+        accounts.extend(read);
     }
 
     let sol_accounts = &accounts[..sol_budgets.len()];

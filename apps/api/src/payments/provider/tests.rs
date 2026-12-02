@@ -163,6 +163,113 @@ async fn a_success_closes_the_breaker() {
     );
 }
 
+/// A send the provider refused is repeated with the very same bytes. The
+/// signature is inside them, so the retry is one transaction rather than a
+/// second one — which is what makes a fallback send safe to make at all.
+#[tokio::test]
+async fn a_refused_send_is_repeated_with_the_same_bytes() {
+    let _guard = lock();
+    let wire: Vec<u8> = vec![7, 1, 2, 3, 4, 5];
+    let signature = Signature::default();
+    let seen = std::sync::Mutex::new(Vec::new());
+
+    let call = |url: String| {
+        let sent = wire.clone();
+        let primary = url.contains("primary");
+        seen.lock().unwrap().push((primary, sent));
+        async move {
+            if primary {
+                Err("error sending request: HTTP 429 Too Many Requests".to_string())
+            } else {
+                Ok(signature)
+            }
+        }
+    };
+
+    let sent = send_with_fallback("devnet", "https://primary.example/v2/key", signature, call)
+        .await
+        .unwrap();
+
+    assert_eq!(sent, signature);
+    let attempts = seen.lock().unwrap();
+    // One attempt on each endpoint, and the bytes did not change between them.
+    assert_eq!(attempts.len(), 2);
+    assert!(
+        attempts[0].0,
+        "the first attempt is the configured endpoint"
+    );
+    assert!(!attempts[1].0, "the second is the fallback");
+    assert_eq!(attempts[0].1, attempts[1].1);
+    assert_eq!(attempts[0].1, wire);
+}
+
+/// The fallback answering "already processed" is the transaction having landed,
+/// so the caller records it as sent instead of reporting a failure. One
+/// signature is recorded, because there was only ever one transaction.
+#[tokio::test]
+async fn an_already_processed_send_counts_as_accepted() {
+    let _guard = lock();
+    let signature = Signature::default();
+    let attempts = std::sync::Mutex::new(0);
+
+    let call = |url: String| {
+        *attempts.lock().unwrap() += 1;
+        async move {
+            if url.contains("primary") {
+                Err("HTTP 429".to_string())
+            } else {
+                Err(
+                    "RPC response error -32002: Transaction simulation failed: This transaction has already been processed"
+                        .to_string(),
+                )
+            }
+        }
+    };
+
+    let sent =
+        send_with_fallback("devnet", "https://primary.example/v2/key", signature, call).await;
+
+    assert_eq!(sent.unwrap(), signature);
+    assert_eq!(*attempts.lock().unwrap(), 2);
+}
+
+/// A chain verdict on a send is final: the transaction was refused by the
+/// program, so no other endpoint is asked and the caller keeps today's failure.
+#[tokio::test]
+async fn a_refused_transaction_is_not_sent_again() {
+    let _guard = lock();
+    let signature = Signature::default();
+    let attempts = std::sync::Mutex::new(0);
+
+    let call = |_url: String| {
+        *attempts.lock().unwrap() += 1;
+        async move {
+            Err::<Signature, String>(
+                "RPC response error -32002: Transaction simulation failed: InstructionError(0, Custom(5))"
+                    .to_string(),
+            )
+        }
+    };
+
+    let sent =
+        send_with_fallback("devnet", "https://primary.example/v2/key", signature, call).await;
+
+    assert!(sent.is_err());
+    assert_eq!(*attempts.lock().unwrap(), 1);
+}
+
+#[test]
+fn an_already_processed_answer_is_recognised() {
+    for answer in [
+        "This transaction has already been processed",
+        "signature has already been processed",
+        "Transaction already processed",
+    ] {
+        assert!(already_processed(answer), "{answer}");
+    }
+    assert!(!already_processed("BlockhashNotFound"));
+}
+
 /// An exhausted month is not pacing: the cooldown has to outlast a request
 /// burst, or the primary is re-probed every minute for the rest of the month.
 #[test]

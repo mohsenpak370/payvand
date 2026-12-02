@@ -148,7 +148,7 @@ pub(crate) async fn program_scan_at(
     }
 
     let invoices: Vec<Pubkey> = unresolved.iter().map(|marker| marker.invoice).collect();
-    let resolved = settlements_from_history(endpoint, &invoices).await;
+    let resolved = settlements_from_history(cluster, endpoint, &invoices).await;
     let mut fresh = Vec::new();
     for marker in unresolved {
         match resolved.get(&marker.invoice) {

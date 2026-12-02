@@ -55,5 +55,5 @@ pub(crate) use config::{
     default_cluster, payment_rpc, redact_endpoint, resolve_endpoint, rpc_url_for,
 };
 pub(crate) use error::{bad, parse_pubkey};
-pub(crate) use provider::{redact_urls, with_fallback};
+pub(crate) use provider::{redact_urls, send_with_fallback, with_fallback};
 pub(crate) use status::fetch_payment_at;

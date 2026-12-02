@@ -137,6 +137,7 @@ async fn maybe_notify(db: &libsql::Database, invoice: &str, endpoint: &str) {
 /// A missing entry means history did not answer for that invoice; the caller
 /// falls back to the marker it already has.
 pub(crate) async fn settlements_from_history(
+    cluster: &str,
     endpoint: &str,
     invoices: &[Pubkey],
 ) -> HashMap<Pubkey, OnchainReceipt> {
@@ -160,7 +161,7 @@ pub(crate) async fn settlements_from_history(
         })
         .collect();
     let mut signatures: HashMap<usize, (Pubkey, String)> = HashMap::new();
-    for result in rpc_batch_all(endpoint, calls).await {
+    for result in rpc_batch_all(cluster, endpoint, calls).await {
         let Some(id) = result.get("id").and_then(serde_json::Value::as_u64) else {
             continue;
         };
@@ -200,7 +201,7 @@ pub(crate) async fn settlements_from_history(
             })
         })
         .collect();
-    let results = rpc_batch_all(endpoint, calls).await;
+    let results = rpc_batch_all(cluster, endpoint, calls).await;
 
     for result in results {
         let Some(id) = result.get("id").and_then(serde_json::Value::as_u64) else {
