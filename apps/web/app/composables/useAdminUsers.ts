@@ -58,24 +58,47 @@ export function useAdminUsers() {
     void loadUsers()
   }
 
+  /**
+   * Deletes the rows, then the bookkeeping both entry points share: back a page
+   * when the page it showed is gone, reload, and say what failed. Each caller
+   * keeps its own confirm and its own wording for the failure.
+   */
+  async function deleteAccounts(
+    rowsToDelete: AdminUser[],
+    failureFor: (failed: number, error: unknown) => string
+  ) {
+    if (!rowsToDelete.length) return
+
+    usersBusy.value = true
+    let failed = 0
+    let firstError: unknown = null
+    try {
+      for (const row of rowsToDelete) {
+        try {
+          await deleteUser(row.id)
+        } catch (error) {
+          failed += 1
+          firstError ??= error
+        }
+      }
+      // Stepping back a page keeps the table from going empty after the whole
+      // page it showed was deleted.
+      if (rowsToDelete.length - failed >= rows.value.length && offset.value > 0) {
+        offset.value = Math.max(0, offset.value - ADMIN_PAGE_SIZE)
+      }
+      await loadUsers()
+      usersFailure.value = failureFor(failed, firstError)
+    } finally {
+      usersBusy.value = false
+    }
+  }
+
   async function removeUser(row: AdminUser) {
     const confirmed = window.confirm(t('admin.users.deleteConfirm', { email: row.email }))
     if (!confirmed) return
 
-    usersBusy.value = true
-    try {
-      await deleteUser(row.id)
-      // Stepping back a page keeps the table from going empty after the
-      // last row on a later page is deleted.
-      if (rows.value.length === 1 && offset.value > 0) {
-        offset.value = Math.max(0, offset.value - ADMIN_PAGE_SIZE)
-      }
-      await loadUsers()
-    } catch (error) {
-      usersFailure.value = apiErrorMessage(error, t('admin.users.deleteFailure'))
-    } finally {
-      usersBusy.value = false
-    }
+    await deleteAccounts([row], (failed, error) =>
+      (failed ? apiErrorMessage(error, t('admin.users.deleteFailure')) : ''))
   }
 
   onMounted(loadUsers)
@@ -92,28 +115,8 @@ export function useAdminUsers() {
     )
     if (!confirmed) return
 
-    usersBusy.value = true
-    let failed = 0
-    try {
-      for (const row of rowsToDelete) {
-        try {
-          await deleteUser(row.id)
-        } catch {
-          failed += 1
-        }
-      }
-      // Stepping back a page keeps the table from going empty after the
-      // whole page it showed was deleted.
-      if (rowsToDelete.length >= rows.value.length && offset.value > 0) {
-        offset.value = Math.max(0, offset.value - ADMIN_PAGE_SIZE)
-      }
-      await loadUsers()
-      if (failed) {
-        usersFailure.value = t('admin.users.deleteManyFailure', { count: failed })
-      }
-    } finally {
-      usersBusy.value = false
-    }
+    await deleteAccounts(rowsToDelete, failed =>
+      (failed ? t('admin.users.deleteManyFailure', { count: failed }) : ''))
   }
 
   return {

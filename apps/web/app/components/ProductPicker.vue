@@ -156,7 +156,7 @@ const fiatTotal = computed(() => {
                 variant="outline"
                 size="xs"
                 square
-                :disabled="product.sold_out || quantityFor(product, variant) === 0"
+                :disabled="quantityFor(product, variant) === 0"
                 :aria-label="$t('productPicker.decreaseAria', { name: variantLabel(product, variant) })"
                 @click="decrease(product, variant)"
               />
