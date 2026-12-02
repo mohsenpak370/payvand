@@ -49,6 +49,56 @@ async fn a_second_viewer_is_answered_from_the_first_read() {
     let _ = std::fs::remove_file(path);
 }
 
+/// A link nobody paid does not stay "awaiting payment" forever: past the
+/// window the read says expired, and one still inside it stays pending. The
+/// clock is our own invoice row, because the chain keeps no creation time for
+/// an invoice nobody has paid.
+#[tokio::test]
+async fn an_unpaid_invoice_expires_after_its_window() {
+    let (db, path) = temp_db().await;
+    let now = crate::auth::unix_now();
+    let stale = Pubkey::from([0x41u8; 32]);
+    let fresh = Pubkey::from([0x42u8; 32]);
+    remember_row(&db, &stale.to_string(), now - INVOICE_EXPIRY_SECONDS - 1).await;
+    remember_row(&db, &fresh.to_string(), now - 60).await;
+
+    let (endpoint, _) = stub_rpc(|call| {
+        let id = call.get("id").cloned().unwrap_or_default();
+        serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "result": {"context": {"slot": 1}, "value": [null, null]},
+        })
+    })
+    .await;
+
+    let expired = fetch_payment_at(&endpoint, "devnet", stale, &db)
+        .await
+        .expect("stale read");
+    assert_eq!(expired.status, PaymentStatus::Expired);
+    assert_eq!(expired.created_at_unix, now - INVOICE_EXPIRY_SECONDS - 1);
+
+    let waiting = fetch_payment_at(&endpoint, "devnet", fresh, &db)
+        .await
+        .expect("fresh read");
+    assert_eq!(waiting.status, PaymentStatus::Pending);
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// One invoice row, with only the columns the schema insists on.
+async fn remember_row(db: &libsql::Database, id: &str, created_at: i64) {
+    let connection = db.connect().expect("db");
+    connection
+        .execute(
+            "INSERT INTO invoice_meta (id, seller, name, description, created_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            libsql::params![id.to_string(), "seller", "Test", "", created_at],
+        )
+        .await
+        .expect("invoice row");
+}
+
 /// A cluster that does not answer is an error, not "unpaid": nothing is
 /// remembered, and the next poll asks again rather than serving the failure
 /// as a status.

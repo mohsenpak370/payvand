@@ -18,17 +18,19 @@ export const STATUS_POLL_MS = 5_000
  * is a receipt, and the allowance is always preferred over a wallet approval —
  * but only the buyer's press ever starts a payment.
  *
- * `pick`   no wallet in this browser yet → offer the wallet list
- * `wallet` a connected wallet approves it (`budgetState === null` there means
- *          no allowance exists yet, so the page offers to set one up)
- * `setup`  a budget exists, but this device holds no session key for it
- * `silent` the allowance covers it: one deliberate, held press pays it
+ * `pick`    no wallet in this browser yet → offer the wallet list
+ * `wallet`  a connected wallet approves it (`budgetState === null` there means
+ *           no allowance exists yet, so the page offers to set one up)
+ * `setup`   a budget exists, but this device holds no session key for it
+ * `silent`  the allowance covers it: one deliberate, held press pays it
+ * `expired` the one-time link lapsed unpaid → nothing is offered
  */
 export type CheckoutStage
   = | 'loading'
     | 'invalid'
     | 'settled'
     | 'confirming'
+    | 'expired'
     | 'silent'
     | 'wallet'
     | 'setup'

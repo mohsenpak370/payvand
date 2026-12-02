@@ -23,6 +23,13 @@ export function useCheckoutEligibility(deps: {
   const settled = computed(() => record.value?.status === 'settled')
 
   /**
+   * A one-time link past its window. The API stops calling it pending, so the
+   * page stops offering a payment — the invoice was never paid, and a button
+   * here could only fail on chain.
+   */
+  const expired = computed(() => record.value?.status === 'expired')
+
+  /**
    * The invoice itself, whatever signs: nothing is sent while one payment is in
    * flight, after one landed, or to a seller whose fee account does not exist.
    * An unpaid invoice is a record that is not settled — `pending` and the older
@@ -38,6 +45,7 @@ export function useCheckoutEligibility(deps: {
     () =>
       Boolean(record.value)
       && !settled.value
+      && !expired.value
       && !busy.value
       && !signature.value
       && !treasuryTokenAccountMissing.value
@@ -76,6 +84,7 @@ export function useCheckoutEligibility(deps: {
     if (loading.value) return 'loading'
     if (error.value || !payload.value) return 'invalid'
     if (settled.value) return 'settled'
+    if (expired.value) return 'expired'
     // Sent from here, not yet settled: the button stays out of reach while the
     // record catches up, and the poll below is what brings it in.
     if (signature.value) return 'confirming'
@@ -89,6 +98,7 @@ export function useCheckoutEligibility(deps: {
 
   return {
     settled,
+    expired,
     invoicePayable,
     walletReady,
     canPayFromAllowance,

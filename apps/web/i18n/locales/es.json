@@ -573,6 +573,10 @@
       "paidByLabel": "Pagado por",
       "copyWallet": "Copiar cartera"
     },
+    "expired": {
+      "title": "Este enlace de pago ha caducado",
+      "description": "Se podía pagar durante {hours} horas. Pide al vendedor un enlace nuevo."
+    },
     "hold": {
       "label": "Mantén para pagar {amount}",
       "holding": "Sigue manteniendo…",
@@ -632,7 +636,8 @@
   },
   "status": {
     "paid": "Pagado",
-    "awaitingPayment": "Pendiente de pago"
+    "awaitingPayment": "Pendiente de pago",
+    "expired": "Caducado"
   },
   "network": {
     "localnet": "Red de prueba local",
@@ -1061,6 +1066,7 @@
     "newPayment": "Nuevo pago",
     "showToCustomer": "Mostrar al cliente",
     "scanHint": "Cualquier cámara de móvil lo abre — y la página cobra el pago.",
+    "expiryNote": "Este enlace deja de funcionar a las {hours} horas.",
     "openPage": "Abrir página de pago",
     "linkCopied": "Enlace copiado",
     "copyLink": "Copiar enlace",
@@ -1188,6 +1194,10 @@
     "loadFailure": "No se pudo abrir esta tienda.",
     "emptyMenu": "Esta tienda todavía no ha publicado nada.",
     "pricesIn": "Los precios están en {currency}.",
+    "items": "{count} artículo | {count} artículos",
+    "searchPlaceholder": "Buscar en la carta…",
+    "allItems": "Todo",
+    "noResults": "Nada en esta carta coincide con esa búsqueda.",
     "total": "Total",
     "pay": "Pagar",
     "clear": "Vaciar",

@@ -314,6 +314,14 @@ it, connect a wallet and pay, and `POST /api/discounts/validate` is public for
 the same reason. Only creating invoices, managing discount codes and the
 monthly budget require a session.
 
+A one-time invoice is payable for **48 hours**. The API dates an invoice from
+the row it writes when it makes one (the chain keeps no creation time for an
+unpaid invoice) and reports an unpaid one as `expired` once the window has
+passed, so it stops sitting as `pending` for good; the pay page then offers no
+payment and says why, and the seller's screen says the same where the code is
+made. Nothing on chain enforces the window: a wallet that kept the code can
+still pay, and the invoice then reads `settled`, because the money did arrive.
+
 ### Shops subscription
 
 Shops and products are sold by the month: **€1.70 for 30 days**, payable in

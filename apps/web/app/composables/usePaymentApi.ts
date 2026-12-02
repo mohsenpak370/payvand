@@ -1,6 +1,13 @@
 import type { FiatCurrency } from './useFiat'
 
-export type PaymentStatus = 'pending' | 'settled' | 'missing'
+export type PaymentStatus = 'pending' | 'settled' | 'missing' | 'expired'
+
+/**
+ * How long a one-time invoice stays payable. The API marks an unpaid invoice
+ * `expired` after this (its own `INVOICE_EXPIRY_SECONDS`), and the page states
+ * the same number to the seller who makes the link and the buyer who opens it.
+ */
+export const INVOICE_EXPIRY_HOURS = 48
 
 export type { SupportedCurrency } from '#shared/currency'
 
@@ -488,6 +495,7 @@ export function solToLamports(sol: number): number {
 
 export function statusLabel(status: PaymentStatus): string {
   if (status === 'settled') return appT('status.paid')
+  if (status === 'expired') return appT('status.expired')
   // Unpaid invoices have no account at all: settlement creates the invoice
   // account and its receipt together, so `pending` and the old `missing` both
   // mean "nobody has paid this yet".

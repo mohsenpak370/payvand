@@ -40,8 +40,8 @@ pub use db::settlements::{settlements_paid_by, settlements_paid_by_any, shop_set
 pub use error::{ApiError, ApiResult};
 pub use model::{
     BudgetAccount, PaymentDiscount, PaymentItem, PaymentOption, PaymentRecord, PaymentStatus,
-    MAX_DESCRIPTION_LEN, MAX_ITEMS, MAX_ITEM_NAME_LEN, MAX_ITEM_QUANTITY, MAX_MEMO_LEN,
-    MAX_NAME_LEN, MAX_WATCH_PDAS, SOL_CURRENCY, SOL_DECIMALS, STABLE_DECIMALS,
+    INVOICE_EXPIRY_SECONDS, MAX_DESCRIPTION_LEN, MAX_ITEMS, MAX_ITEM_NAME_LEN, MAX_ITEM_QUANTITY,
+    MAX_MEMO_LEN, MAX_NAME_LEN, MAX_WATCH_PDAS, SOL_CURRENCY, SOL_DECIMALS, STABLE_DECIMALS,
 };
 pub use options::{build_options, MAX_OPTIONS};
 pub use pda::{receipt_pda, PAYMENT_RECEIPT_SEED, PAYMENT_SEED, TOKEN_PAYMENT_SEED};

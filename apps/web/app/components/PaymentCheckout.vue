@@ -674,6 +674,21 @@ if (!props.embedded) {
               </div>
 
               <!--
+                A one-time link lapses: past its window nothing is offered, and
+                the sheet says why instead of leaving a button that could only
+                fail on chain.
+              -->
+              <UAlert
+                v-else-if="stage === 'expired'"
+                color="warning"
+                variant="subtle"
+                icon="i-lucide-clock"
+                :title="$t('checkout.expired.title')"
+                :description="$t('checkout.expired.description', { hours: INVOICE_EXPIRY_HOURS })"
+                class="text-start"
+              />
+
+              <!--
                 The send is confirmed, but the record the page reads comes from
                 the API and has not caught up with it. Another press in that
                 window would only be rejected on chain, so the button stays away

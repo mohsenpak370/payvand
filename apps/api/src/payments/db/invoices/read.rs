@@ -13,6 +13,27 @@ use crate::payments::model::{
 /// buyer's poll, or the program scan.
 pub const AWAITING_REUSABLE_LIMIT: usize = 32;
 
+/// When this API wrote the invoice behind an address, if it wrote one.
+///
+/// The chain cannot date an unpaid invoice: the account only exists once it
+/// settles. This row is the only clock an expiry can be measured from, and an
+/// address with no row (an older invoice, or one read off a scan) is left
+/// undated rather than guessed at.
+pub async fn invoice_created_at(db: &libsql::Database, invoice: &str) -> Option<i64> {
+    let read = async {
+        let connection = db.connect()?;
+        connection
+            .query(
+                "SELECT created_at FROM invoice_meta WHERE id = ?1",
+                libsql::params![invoice.to_string()],
+            )
+            .await
+    }
+    .await;
+    let mut rows = read.ok()?;
+    rows.next().await.ok()??.get::<i64>(0).ok()
+}
+
 /// The invoices this wallet made, newest first, as far as our own rows can
 /// say — no cluster read at all.
 ///

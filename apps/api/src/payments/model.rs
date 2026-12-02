@@ -39,7 +39,16 @@ pub enum PaymentStatus {
     Settled,
     /// No matching payment account is readable yet.
     Missing,
+    /// Nobody paid the invoice and its window has passed: the link no longer
+    /// offers a payment, so it stops sitting as "awaiting" for good.
+    Expired,
 }
+
+/// How long a one-time invoice stays payable. Past this an unpaid invoice reads
+/// as [`PaymentStatus::Expired`]; the clock is the row this API wrote when it
+/// made the invoice, because the chain keeps no creation time for one nobody
+/// paid. Stated to the seller and the buyer as the same number of hours.
+pub const INVOICE_EXPIRY_SECONDS: i64 = 48 * 60 * 60;
 
 /// A discount baked into an invoice when the seller created it. The buyer's
 /// screen applies it on its own: the code is never typed, and the page that

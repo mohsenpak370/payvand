@@ -573,6 +573,10 @@
       "paidByLabel": "Paid by",
       "copyWallet": "Copy wallet"
     },
+    "expired": {
+      "title": "This payment link has expired",
+      "description": "It could be paid for {hours} hours. Ask the seller for a new link."
+    },
     "hold": {
       "label": "Hold to pay {amount}",
       "holding": "Keep holding…",
@@ -632,7 +636,8 @@
   },
   "status": {
     "paid": "Paid",
-    "awaitingPayment": "Awaiting payment"
+    "awaitingPayment": "Awaiting payment",
+    "expired": "Expired"
   },
   "network": {
     "localnet": "Local test network",
@@ -1061,6 +1066,7 @@
     "newPayment": "New payment",
     "showToCustomer": "Show to customer",
     "scanHint": "Any phone camera opens this — and the page takes the payment.",
+    "expiryNote": "This link stops working after {hours} hours.",
     "openPage": "Open payment page",
     "linkCopied": "Link copied",
     "copyLink": "Copy link",
@@ -1188,6 +1194,10 @@
     "loadFailure": "This shop could not be opened.",
     "emptyMenu": "This shop has not listed anything yet.",
     "pricesIn": "Prices are in {currency}.",
+    "items": "{count} item | {count} items",
+    "searchPlaceholder": "Search the menu…",
+    "allItems": "All",
+    "noResults": "Nothing on this menu matches that search.",
     "total": "Total",
     "pay": "Pay",
     "clear": "Clear",

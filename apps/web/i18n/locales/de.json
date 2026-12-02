@@ -573,6 +573,10 @@
       "paidByLabel": "Bezahlt von",
       "copyWallet": "Wallet kopieren"
     },
+    "expired": {
+      "title": "Dieser Zahlungslink ist abgelaufen",
+      "description": "Er war {hours} Stunden lang bezahlbar. Bitte den Verkäufer um einen neuen Link."
+    },
     "hold": {
       "label": "Zum Zahlen {amount} halten",
       "holding": "Weiter halten…",
@@ -632,7 +636,8 @@
   },
   "status": {
     "paid": "Bezahlt",
-    "awaitingPayment": "Zahlung ausstehend"
+    "awaitingPayment": "Zahlung ausstehend",
+    "expired": "Abgelaufen"
   },
   "network": {
     "localnet": "Lokales Testnetz",
@@ -1061,6 +1066,7 @@
     "newPayment": "Neue Zahlung",
     "showToCustomer": "Dem Kunden zeigen",
     "scanHint": "Jede Handykamera öffnet das — und die Seite nimmt die Zahlung an.",
+    "expiryNote": "Dieser Link funktioniert nach {hours} Stunden nicht mehr.",
     "openPage": "Zahlungsseite öffnen",
     "linkCopied": "Link kopiert",
     "copyLink": "Link kopieren",
@@ -1188,6 +1194,10 @@
     "loadFailure": "Dieser Shop konnte nicht geöffnet werden.",
     "emptyMenu": "Dieser Shop hat noch nichts eingetragen.",
     "pricesIn": "Die Preise sind in {currency}.",
+    "items": "{count} Artikel | {count} Artikel",
+    "searchPlaceholder": "Menü durchsuchen…",
+    "allItems": "Alle",
+    "noResults": "Nichts auf dieser Karte passt zu dieser Suche.",
     "total": "Summe",
     "pay": "Zahlen",
     "clear": "Leeren",

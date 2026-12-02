@@ -7,8 +7,9 @@ use solana_rpc_client::nonblocking::rpc_client::RpcClient;
 use super::{
     cache::pending::{cached_pending, remember_pending},
     config::{default_cluster, payment_rpc, program_id, resolve_endpoint},
+    db::invoices::invoice_created_at,
     error::{parse_pubkey, ApiError, ApiResult},
-    model::PaymentRecord,
+    model::{PaymentRecord, PaymentStatus, INVOICE_EXPIRY_SECONDS},
     onchain::{
         accounts::{decode_receipt_marker, ReceiptMarker},
         records::{pending_record, record_for},
@@ -154,22 +155,43 @@ impl<'a> InvoiceReader<'a> {
 
     /// The best record for one invoice address: the settlement behind its marker
     /// if it was paid, the invoice account itself if it still exists, and
-    /// otherwise the placeholder a watcher reads as "not paid yet".
+    /// otherwise the placeholder a watcher reads as "not paid yet" — dated, and
+    /// expired once its window has passed.
     pub(crate) async fn record(
         &mut self,
         invoice: Pubkey,
         invoice_data: Option<&[u8]>,
         receipt_data: Option<&[u8]>,
     ) -> PaymentRecord {
-        if let Some(marker) = receipt_data.and_then(decode_receipt_marker) {
-            return self.settled(marker).await;
+        let record = if let Some(marker) = receipt_data.and_then(decode_receipt_marker) {
+            self.settled(marker).await
+        } else {
+            match invoice_data.and_then(|data| {
+                record_for(invoice, data, self.cluster.clone(), self.endpoint.clone())
+            }) {
+                Some(record) => record,
+                None => pending_record(invoice, self.cluster.clone(), self.endpoint.clone()),
+            }
+        };
+        self.expire(record).await
+    }
+
+    /// Dates an unpaid invoice from our own row and expires it once its window
+    /// has passed, so a link nobody paid stops reading as "awaiting payment".
+    /// A settled invoice is never touched, and one this API did not record is
+    /// left undated rather than expired on a guess.
+    async fn expire(&self, mut record: PaymentRecord) -> PaymentRecord {
+        if record.status != PaymentStatus::Pending {
+            return record;
         }
-        match invoice_data
-            .and_then(|data| record_for(invoice, data, self.cluster.clone(), self.endpoint.clone()))
-        {
-            Some(record) => record,
-            None => pending_record(invoice, self.cluster.clone(), self.endpoint.clone()),
+        let Some(created_at) = invoice_created_at(self.db, &record.id).await else {
+            return record;
+        };
+        record.created_at_unix = created_at;
+        if crate::auth::unix_now() - created_at >= INVOICE_EXPIRY_SECONDS {
+            record.status = PaymentStatus::Expired;
         }
+        record
     }
 }
 

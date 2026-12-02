@@ -573,6 +573,10 @@
       "paidByLabel": "Payé par",
       "copyWallet": "Copier le portefeuille"
     },
+    "expired": {
+      "title": "Ce lien de paiement a expiré",
+      "description": "Il était payable pendant {hours} heures. Demandez un nouveau lien au vendeur."
+    },
     "hold": {
       "label": "Maintenez pour payer {amount}",
       "holding": "Continuez à maintenir…",
@@ -632,7 +636,8 @@
   },
   "status": {
     "paid": "Payé",
-    "awaitingPayment": "En attente de paiement"
+    "awaitingPayment": "En attente de paiement",
+    "expired": "Expiré"
   },
   "network": {
     "localnet": "Réseau de test local",
@@ -1061,6 +1066,7 @@
     "newPayment": "Nouveau paiement",
     "showToCustomer": "Montrer au client",
     "scanHint": "N'importe quelle caméra de téléphone l'ouvre — et la page encaisse le paiement.",
+    "expiryNote": "Ce lien cesse de fonctionner après {hours} heures.",
     "openPage": "Ouvrir la page de paiement",
     "linkCopied": "Lien copié",
     "copyLink": "Copier le lien",
@@ -1188,6 +1194,10 @@
     "loadFailure": "Impossible d’ouvrir cette boutique.",
     "emptyMenu": "Cette boutique n’a encore rien publié.",
     "pricesIn": "Les prix sont en {currency}.",
+    "items": "{count} article | {count} articles",
+    "searchPlaceholder": "Rechercher dans le menu…",
+    "allItems": "Tout",
+    "noResults": "Rien dans ce menu ne correspond à cette recherche.",
     "total": "Total",
     "pay": "Payer",
     "clear": "Vider",

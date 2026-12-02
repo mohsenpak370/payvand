@@ -231,6 +231,12 @@ function printCode() {
         {{ t('sell.scanHint') }}
       </p>
 
+      <!-- A one-time code is not forever, and the seller is told so where the
+           code is made rather than when it stops working. -->
+      <p class="text-center text-xs text-muted">
+        {{ t('sell.expiryNote', { hours: INVOICE_EXPIRY_HOURS }) }}
+      </p>
+
       <div class="flex flex-wrap items-center justify-center gap-2">
         <!--
           The page opens from a sheet that picks its look first: the design is

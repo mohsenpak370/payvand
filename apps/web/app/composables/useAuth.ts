@@ -33,7 +33,7 @@ export interface MyTransaction {
   /** The receipt lines the invoice was priced from in the seller's shop, when
    *  it has any; empty for a hand-priced invoice. */
   items?: { name: string, quantity: number, amount_lamports: number }[]
-  status: 'pending' | 'settled' | 'missing'
+  status: 'pending' | 'settled' | 'missing' | 'expired'
   created_at_unix: number
   settled_at_unix: number
   /** What the settlement charged the seller, in `amount`'s base units, as the
