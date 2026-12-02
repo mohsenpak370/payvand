@@ -20,7 +20,8 @@
     "anchor:idl": "cd apps/contracts && anchor idl build -o target/idl/payvand.json && npx -y @solana-program/program-metadata --rpc https://api.devnet.solana.com -k ~/.config/solana/id.json write idl 4grKZpw6G2zmxv62iKzr8vCJU2g3oAArpcJEeTFimq3J target/idl/payvand.json && anchor idl fetch 4grKZpw6G2zmxv62iKzr8vCJU2g3oAArpcJEeTFimq3J -o /tmp/payvand-idl-live.json && python3 -c 'import json,sys; live=json.load(open(\"/tmp/payvand-idl-live.json\")); built=json.load(open(\"target/idl/payvand.json\")); sys.exit(0 if live==built else \"the on-chain IDL differs from target/idl/payvand.json\")'",
     "treasury:open": "pnpm -C apps/web treasury:open",
     "prepare": "husky",
-    "test:web": "pnpm -C apps/web test"
+    "test:web": "pnpm -C apps/web test",
+    "smoke:shop": "node apps/web/scripts/smoke-shop.mjs"
   },
   "packageManager": "pnpm@12.18.0",
   "devDependencies": {

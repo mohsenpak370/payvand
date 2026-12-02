@@ -145,6 +145,11 @@ tasks:
   # deletes it. The production API is the `payvand-api` project: its address,
   # `payvand-api.vercel.app`, is the one the web app and the printed QR codes
   # point at, and a `.vercel.app` address belongs to the project of that name.
+  smoke:shop:
+    desc: Smoke-check a deployed shop page renders its menu, not the failure card
+    cmds:
+      - node apps/web/scripts/smoke-shop.mjs {{.CLI_ARGS}}
+
   deploy:web:
     desc: Deploy the web app to Vercel production
     cmds:
@@ -159,6 +164,7 @@ tasks:
           apps/web "$tree/apps/"
         VERCEL_TOKEN="$(tr -d '\n' < .vercel-token)" \
           vercel deploy "$tree" --prod --yes -p payvand
+        node apps/web/scripts/smoke-shop.mjs
 
   deploy:api:
     desc: Deploy the API to Vercel production

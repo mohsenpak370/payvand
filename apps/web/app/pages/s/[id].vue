@@ -18,8 +18,10 @@ const shopId = computed(() => String(route.params.id ?? ''))
 const api = useShopApi()
 const funnel = useFunnel()
 
-const { shop, pending: loading, error: loadError, refresh: refreshMenu } = useShopMenu(shopId)
-const loadFailure = computed(() => (loadError.value ? apiErrorMessage(loadError.value, t('shopMenu.loadFailure')) : ''))
+const { shop, pending: loading, error: loadError, failureReason, refresh: refreshMenu } = useShopMenu(shopId)
+const loadFailure = computed(() =>
+  failureReason.value || (loadError.value ? apiErrorMessage(loadError.value, t('shopMenu.loadFailure')) : '')
+)
 
 // A menu that did not load is stage 1's drop-out: the buyer never saw a price.
 watch(loadError, (value) => {
