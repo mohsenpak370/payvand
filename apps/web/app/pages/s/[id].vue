@@ -10,6 +10,9 @@ import { menuGroups, priceInCurrency, variantLabel } from '~/composables/useShop
 
 definePageMeta({ layout: 'blank' })
 
+// The page marks which state it rendered (`data-shop-state`), so a check can
+// tell a menu from the failure card without knowing this shop's name or copy.
+
 const { t } = useI18n()
 
 const route = useRoute()
@@ -292,6 +295,7 @@ async function sendReceipt() {
       >
         <p
           v-if="loading"
+          data-shop-state="loading"
           class="py-16 text-center text-sm text-muted"
         >
           {{ $t('shopMenu.loading') }}
@@ -299,6 +303,7 @@ async function sendReceipt() {
 
         <div
           v-else-if="loadFailure"
+          data-shop-state="failure"
           class="flex flex-col items-center gap-2 py-16 text-center"
         >
           <UIcon
@@ -314,7 +319,10 @@ async function sendReceipt() {
         </div>
 
         <template v-else-if="shop">
-          <header class="mb-6 flex flex-col gap-1">
+          <header
+            data-shop-state="menu"
+            class="mb-6 flex flex-col gap-1"
+          >
             <h1 class="text-xl font-semibold break-words">
               {{ shop.name }}
             </h1>
