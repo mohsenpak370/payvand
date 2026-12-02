@@ -18,6 +18,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   search: [query: string]
   delete: [row: AdminUser]
+  deleteMany: [rows: AdminUser[]]
   previous: []
   next: []
 }>()
@@ -79,6 +80,7 @@ function submit() {
       :rows="rows"
       :busy="busy"
       @delete="emit('delete', $event)"
+      @delete-many="emit('deleteMany', $event)"
     />
 
     <div

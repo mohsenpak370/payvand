@@ -214,6 +214,11 @@
       "delete": "Delete",
       "deleteFailure": "Could not delete that account.",
       "deleteConfirm": "Delete {email}?\n\nThis removes the account, its sessions, its discount codes and any pending reset links. This cannot be undone.",
+      "selectAll": "Select every account on this page",
+      "selected": "{count} selected",
+      "deleteSelected": "Delete selected",
+      "deleteManyConfirm": "Delete {count} accounts?\n\nThis removes the accounts, their sessions, their discount codes and any pending reset links. This cannot be undone.",
+      "deleteManyFailure": "Could not delete {count} of the accounts.",
       "range": "{from}–{to} of {total} accounts",
       "previous": "Previous",
       "next": "Next"

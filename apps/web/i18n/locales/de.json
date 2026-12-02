@@ -214,6 +214,11 @@
       "delete": "Löschen",
       "deleteFailure": "Dieses Konto konnte nicht gelöscht werden.",
       "deleteConfirm": "{email} löschen?\n\nDas entfernt das Konto, seine Sitzungen, seine Rabattcodes und alle offenen Zurücksetzungslinks. Das lässt sich nicht rückgängig machen.",
+      "selectAll": "Alle Konten auf dieser Seite auswählen",
+      "selected": "{count} ausgewählt",
+      "deleteSelected": "Ausgewählte löschen",
+      "deleteManyConfirm": "{count} Konten löschen?\n\nDas entfernt die Konten, ihre Sitzungen, ihre Rabattcodes und alle offenen Zurücksetzungslinks. Das lässt sich nicht rückgängig machen.",
+      "deleteManyFailure": "{count} der Konten konnten nicht gelöscht werden.",
       "range": "{from}–{to} von {total} Konten",
       "previous": "Zurück",
       "next": "Weiter"

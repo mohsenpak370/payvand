@@ -23,6 +23,7 @@ const {
   pageDown,
   pageUp,
   removeUser,
+  removeUsers,
   feed,
   feedLoading,
   feedFailure,
@@ -165,6 +166,7 @@ async function saveEdit(edit: RecordEdit, body: Record<string, unknown>, done: (
             :busy="busy"
             @search="searchUsers"
             @delete="removeUser"
+            @delete-many="removeUsers"
             @previous="pageDown"
             @next="pageUp"
           />

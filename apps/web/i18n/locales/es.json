@@ -214,6 +214,11 @@
       "delete": "Borrar",
       "deleteFailure": "No se pudo borrar esa cuenta.",
       "deleteConfirm": "¿Borrar {email}?\n\nEsto elimina la cuenta, sus sesiones, sus códigos de descuento y cualquier enlace de restablecimiento pendiente. No se puede deshacer.",
+      "selectAll": "Seleccionar todas las cuentas de esta página",
+      "selected": "{count} seleccionadas",
+      "deleteSelected": "Borrar seleccionadas",
+      "deleteManyConfirm": "¿Borrar {count} cuentas?\n\nEsto elimina las cuentas, sus sesiones, sus códigos de descuento y cualquier enlace de restablecimiento pendiente. No se puede deshacer.",
+      "deleteManyFailure": "No se pudieron borrar {count} de las cuentas.",
       "range": "{from}–{to} de {total} cuentas",
       "previous": "Anterior",
       "next": "Siguiente"

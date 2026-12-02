@@ -214,6 +214,11 @@
       "delete": "Supprimer",
       "deleteFailure": "Impossible de supprimer ce compte.",
       "deleteConfirm": "Supprimer {email} ?\n\nCela supprime le compte, ses sessions, ses codes de remise et tout lien de réinitialisation en attente. Cette action est irréversible.",
+      "selectAll": "Sélectionner tous les comptes de cette page",
+      "selected": "{count} sélectionnés",
+      "deleteSelected": "Supprimer la sélection",
+      "deleteManyConfirm": "Supprimer {count} comptes ?\n\nCela supprime les comptes, leurs sessions, leurs codes de remise et tout lien de réinitialisation en attente. Cette action est irréversible.",
+      "deleteManyFailure": "{count} des comptes n'ont pas pu être supprimés.",
       "range": "{from}–{to} sur {total} comptes",
       "previous": "Précédent",
       "next": "Suivant"

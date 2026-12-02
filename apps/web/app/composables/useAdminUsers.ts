@@ -80,6 +80,42 @@ export function useAdminUsers() {
 
   onMounted(loadUsers)
 
+  /**
+   * Deletes the ticked accounts, one request each so every deletion keeps the
+   * API's own cascade. The confirm names the count once, not once per account,
+   * and a partial failure still deletes the rest and says how many stayed.
+   */
+  async function removeUsers(rowsToDelete: AdminUser[]) {
+    if (!rowsToDelete.length) return
+    const confirmed = window.confirm(
+      t('admin.users.deleteManyConfirm', { count: rowsToDelete.length })
+    )
+    if (!confirmed) return
+
+    usersBusy.value = true
+    let failed = 0
+    try {
+      for (const row of rowsToDelete) {
+        try {
+          await deleteUser(row.id)
+        } catch {
+          failed += 1
+        }
+      }
+      // Stepping back a page keeps the table from going empty after the
+      // whole page it showed was deleted.
+      if (rowsToDelete.length >= rows.value.length && offset.value > 0) {
+        offset.value = Math.max(0, offset.value - ADMIN_PAGE_SIZE)
+      }
+      await loadUsers()
+      if (failed) {
+        usersFailure.value = t('admin.users.deleteManyFailure', { count: failed })
+      }
+    } finally {
+      usersBusy.value = false
+    }
+  }
+
   return {
     stats,
     rows,
@@ -93,6 +129,7 @@ export function useAdminUsers() {
     searchUsers,
     pageDown,
     pageUp,
-    removeUser
+    removeUser,
+    removeUsers
   }
 }
