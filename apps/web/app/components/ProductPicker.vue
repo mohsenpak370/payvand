@@ -54,6 +54,10 @@ function quantityFor(product: Product, variant: ProductVariant): number {
  */
 function setQuantity(product: Product, variant: ProductVariant, quantity: number) {
   const next = Math.max(0, Math.min(99, quantity))
+  // A sold-out product cannot be added, even from a stale menu, but it can
+  // still be taken off a cart that already holds it. The API refuses it too,
+  // so a request from a page that was already open charges nothing.
+  if (product.sold_out && next > quantityFor(product, variant)) return
   const without = lines.value.filter(line => !sameOption(line, product, variant))
   if (next === 0) {
     lines.value = without
@@ -125,10 +129,22 @@ const fiatTotal = computed(() => {
             class="flex min-w-0 items-center justify-between gap-3 py-2"
           >
             <div class="min-w-0">
-              <p class="text-sm break-words">
+              <p
+                class="text-sm break-words"
+                :class="product.sold_out ? 'text-muted line-through' : ''"
+              >
                 {{ variantLabel(product, variant) }}
+                <span
+                  v-if="product.sold_out"
+                  class="ms-1 text-xs font-normal text-error"
+                >
+                  {{ $t('common.soldOut') }}
+                </span>
               </p>
-              <p class="text-xs text-muted tabular-nums">
+              <p
+                class="text-xs text-muted tabular-nums"
+                :class="product.sold_out ? 'line-through' : ''"
+              >
                 {{ priceInCurrency(variant.resolved_price_lamports, shop.currency) }}
               </p>
             </div>
@@ -140,7 +156,7 @@ const fiatTotal = computed(() => {
                 variant="outline"
                 size="xs"
                 square
-                :disabled="quantityFor(product, variant) === 0"
+                :disabled="product.sold_out || quantityFor(product, variant) === 0"
                 :aria-label="$t('productPicker.decreaseAria', { name: variantLabel(product, variant) })"
                 @click="decrease(product, variant)"
               />
@@ -152,7 +168,7 @@ const fiatTotal = computed(() => {
                 size="xs"
                 square
                 :aria-label="$t('productPicker.increaseAria', { name: variantLabel(product, variant) })"
-                :disabled="quantityFor(product, variant) === 0 && atLineLimit"
+                :disabled="product.sold_out || (quantityFor(product, variant) === 0 && atLineLimit)"
                 @click="increase(product, variant)"
               />
             </div>
