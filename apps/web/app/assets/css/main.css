@@ -133,6 +133,22 @@ html[lang='fa-IR'] {
   --animate-pay-rise-2: pay-result-rise 340ms var(--ease-out) 190ms both;
   --animate-pay-rise-3: pay-result-rise 340ms var(--ease-out) 270ms both;
 
+  /*
+   * The hero's code resolving out of its own pixels: each square of the grid
+   * clears a moment after the last, and the finished SVG underneath is what a
+   * camera reads. The delay is set per square inline.
+   */
+  --animate-pixel-clear: pixel-clear 380ms var(--ease-out) both;
+
+  @keyframes pixel-clear {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
   @keyframes pay-result-pop {
     from {
       opacity: 0;

@@ -83,14 +83,64 @@ const watchForCentre = () => {
   markObserver.observe(slot)
 }
 
-// The plate appears once the code is generated, so the slot is watched from then.
+/*
+ * The code resolves out of its own pixels: a grid of paper-coloured squares
+ * lifts off it a moment apart. The squares are an overlay on the finished SVG,
+ * not a pixelated copy of it, so what is left when the animation ends is the
+ * sharp code a camera reads — the effect is the reveal, never the picture.
+ */
+const PIXELS = 14
+const REVEAL_MS = 1_200
+
+const codeBox = ref<HTMLElement | null>(null)
+const revealing = ref(false)
+const revealOver = ref(false)
+let revealTimer: ReturnType<typeof setTimeout> | undefined
+let revealObserver: IntersectionObserver | undefined
+
+/** A fixed scatter of delays: the same square is never late twice. */
+const pixelDelays = computed(() =>
+  Array.from({ length: PIXELS * PIXELS }, (_, index) => 80 + ((index * 2654435761) % 620))
+)
+
+function startReveal() {
+  if (revealing.value || revealOver.value) return
+  revealing.value = true
+  revealTimer = setTimeout(() => {
+    revealOver.value = true
+  }, REVEAL_MS)
+}
+
+/** Plays once, when the code first comes into view — not while it is off screen. */
+function watchForCode() {
+  const box = codeBox.value
+  if (!box) return
+  if (typeof IntersectionObserver === 'undefined') {
+    startReveal()
+    return
+  }
+  revealObserver = new IntersectionObserver((entries) => {
+    if (!entries.some(entry => entry.isIntersecting)) return
+    startReveal()
+    revealObserver?.disconnect()
+  }, { threshold: 0.6 })
+  revealObserver.observe(box)
+}
+
+// The code appears once it is generated, so both animations are watched from
+// then: the centre of the card for the mark, the code's own box for the reveal.
 watch(qrPlate, async (plate) => {
-  if (!plate || markDue.value) return
+  if (!plate) return
   await nextTick()
-  watchForCentre()
+  if (!markDue.value) watchForCentre()
+  watchForCode()
 })
 
-onBeforeUnmount(() => markObserver?.disconnect())
+onBeforeUnmount(() => {
+  markObserver?.disconnect()
+  revealObserver?.disconnect()
+  clearTimeout(revealTimer)
+})
 </script>
 
 <template>
@@ -132,11 +182,30 @@ onBeforeUnmount(() => markObserver?.disconnect())
         v-if="qrPlate"
         class="mx-auto w-fit max-w-full rounded-xl bg-white p-3"
       >
-        <div class="relative aspect-square w-70 max-w-full">
+        <div
+          ref="codeBox"
+          class="relative aspect-square w-70 max-w-full"
+        >
           <div
             class="h-full w-full [&_svg]:h-full [&_svg]:w-full"
             v-html="qrPlate.markup"
           />
+          <!-- Drawn over the code and gone when done, so nothing pixelated is
+               left where a camera has to read modules. A reader who asked for
+               less motion gets the code straight away. -->
+          <div
+            v-if="revealing && !revealOver"
+            class="pointer-events-none absolute inset-0 grid auto-rows-fr motion-reduce:hidden"
+            aria-hidden="true"
+            :style="{ gridTemplateColumns: `repeat(${PIXELS}, 1fr)` }"
+          >
+            <span
+              v-for="(delay, index) in pixelDelays"
+              :key="index"
+              class="animate-pixel-clear bg-white"
+              :style="{ animationDelay: `${delay}ms` }"
+            />
+          </div>
           <div
             ref="markSlot"
             class="pointer-events-none absolute inset-0 flex items-center justify-center"
