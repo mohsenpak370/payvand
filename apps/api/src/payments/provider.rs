@@ -152,6 +152,18 @@ where
 /// Whether the other endpoint can plausibly fix this failure.
 pub(crate) fn is_provider_unavailable(message: &str) -> bool {
     let message = message.to_lowercase();
+    // A transport failure the client then *describes* as a missing account is
+    // still the provider's: an HTTP status in the text means the request never
+    // reached the chain's answer. Without this, a 401 from a key that ran out
+    // reads as `AccountNotFound` and no fallback is ever tried — the failure a
+    // live forced-failure run against a bad key found.
+    if message.contains("http status client error")
+        || message.contains("http status server error")
+        || message.contains("error sending request")
+        || message.contains("error decoding response body")
+    {
+        return true;
+    }
     // A chain answer wins over any provider-looking word inside it: a program's
     // own error text is free to say anything, including "rate limit".
     if CHAIN_MARKERS.iter().any(|marker| message.contains(marker)) {

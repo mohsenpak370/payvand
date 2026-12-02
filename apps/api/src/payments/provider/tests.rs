@@ -258,6 +258,21 @@ async fn a_refused_transaction_is_not_sent_again() {
     assert_eq!(*attempts.lock().unwrap(), 1);
 }
 
+/// A read the client reports as a missing account because the key was refused
+/// is a provider failure, not the chain answering "no such account".
+#[test]
+fn a_refused_read_is_the_providers_failure_even_when_it_says_account_not_found() {
+    let refused = "AccountNotFound: pubkey=8FdnWvwzEKaWHgB3nY7AZwmiKtwKDkHabDKg8x617Msy: \
+                   HTTP status client error (401 Unauthorized) for url \
+                   (https://solana-devnet.g.alchemy.com/v2/key)";
+    assert!(is_provider_unavailable(refused));
+    assert!(is_provider_unavailable(
+        "HTTP status client error (429 Too Many Requests) for url (https://example/v2/key)"
+    ));
+    // The chain's own answer still is not a provider failure.
+    assert!(!is_provider_unavailable("AccountNotFound"));
+}
+
 #[test]
 fn an_already_processed_answer_is_recognised() {
     for answer in [

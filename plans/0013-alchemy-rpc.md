@@ -182,7 +182,26 @@ Shipped in code:
 - The Solana Pay settle's blockhash read is still primary-only, as is the
   single-invoice history read (`settled_from_history`); both degrade the way the
   plan already specifies (a marker-only record), never into an invented status.
-- Phase 4's devnet/mainnet runs.
+- Phase 4.1's forced-failure half is done and it caught a bug: with
+  `SOLANA_RPC_URL_DEVNET` pointed at a refused key, `GET /api/config` answered
+  **500**, because the client described the 401 as
+  `AccountNotFound: … HTTP status client error (401 Unauthorized)` and the
+  chain marker won. A transport failure described as a missing account is now
+  classified as the provider's (an HTTP status in the text means the request
+  never reached the chain's answer), and the same run answered **200** from
+  public devnet with one `rpc provider falling back … cooldown_secs=900` line.
+  This is why the phase asked for a live run: every unit test passed while the
+  app did not fall back at all.
+- Phase 4.2: devnet answers a 35-day-old transaction with full meta (recorded
+  above). Mainnet answers `getSignaturesForAddress` and a full-meta
+  `getTransaction`, but a 1 000-signature page on a busy mint only reaches back
+  hours, so its archive depth is not established by pagination — it would need
+  a known old signature. That is not a blocker: settlement history only looks
+  back over settlements still resolvable, which this window covers many times
+  over.
+- Still owed, and manual: the devnet payment matrix and 4.3's mainnet smoke
+  payment, which need funded wallets and a decision to spend real funds
+  (`REMAINING.md`)
 
 ## Phases
 
