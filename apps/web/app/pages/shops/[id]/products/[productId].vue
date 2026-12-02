@@ -41,6 +41,8 @@ const variantFailure = ref('')
 
 const addOpen = ref(false)
 const newVariantName = ref('')
+// Nuxt UI's number inputs are typed as strings but model a number once the
+// field is typed in, so a price is read through `priceText`, never `.trim()`.
 const newVariantPrice = ref('')
 const adding = ref(false)
 
@@ -54,10 +56,16 @@ function priceInput(amount: number): string {
     : formatTokenAmount(amount, 6)
 }
 
+/** A price field's value as text, whether it holds a typed string or a number. */
+function priceText(value: string | number | null | undefined): string {
+  return value === null || value === undefined ? '' : String(value)
+}
+
 /** A typed price in the currency's base units; zero when empty or invalid. */
-function typedPrice(typed: string): number {
-  const value = Number(typed)
-  if (!typed.trim() || !Number.isFinite(value) || value <= 0) return 0
+function typedPrice(typed: string | number | null): number {
+  const text = priceText(typed)
+  const value = Number(text)
+  if (!text.trim() || !Number.isFinite(value) || value <= 0) return 0
   return currency.value === 'sol' ? solToLamports(value) : Math.round(value * 1_000_000)
 }
 
@@ -154,14 +162,14 @@ function changed(variant: ProductVariant): boolean {
   const draft = drafts[variant.id]
   if (!draft) return false
   const stored = variant.price_lamports === null ? '' : priceInput(variant.price_lamports)
-  return draft.name.trim() !== variant.name || draft.price !== stored
+  return draft.name.trim() !== variant.name || priceText(draft.price) !== stored
 }
 
 function canSaveVariant(variant: ProductVariant): boolean {
   const draft = drafts[variant.id]
   if (!draft || !draft.name.trim()) return false
   // The default is what every empty price follows, so it needs one of its own.
-  if (variant.is_default && !draft.price.trim()) return false
+  if (variant.is_default && !priceText(draft.price).trim()) return false
   return changed(variant)
 }
 
@@ -173,7 +181,7 @@ async function saveVariant(variant: ProductVariant) {
   try {
     const updated = await api.updateVariant(shopId.value, productId.value, variant.id, {
       name: draft.name.trim(),
-      price_lamports: draft.price.trim() ? typedPrice(draft.price) : null
+      price_lamports: priceText(draft.price).trim() ? typedPrice(draft.price) : null
     })
     applyProduct(updated)
   } catch (error) {
@@ -224,7 +232,9 @@ async function addVariant() {
   try {
     const updated = await api.createVariant(shopId.value, productId.value, {
       name: newVariantName.value.trim(),
-      price_lamports: newVariantPrice.value.trim() ? typedPrice(newVariantPrice.value) : null
+      price_lamports: priceText(newVariantPrice.value).trim()
+        ? typedPrice(newVariantPrice.value)
+        : null
     })
     applyProduct(updated)
     addOpen.value = false
@@ -453,13 +463,13 @@ onMounted(() => {
                 </div>
 
                 <p
-                  v-if="variant.is_default && !drafts[variant.id]!.price.trim()"
+                  v-if="variant.is_default && !priceText(drafts[variant.id]!.price).trim()"
                   class="text-xs text-warning"
                 >
                   {{ $t('productPage.defaultNeedsPrice') }}
                 </p>
                 <p
-                  v-else-if="!variant.is_default && !drafts[variant.id]!.price.trim()"
+                  v-else-if="!variant.is_default && !priceText(drafts[variant.id]!.price).trim()"
                   class="text-xs text-muted"
                 >
                   {{ $t('productPage.inherits', { price: defaultPriceLabel }) }}
