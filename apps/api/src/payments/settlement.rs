@@ -6,7 +6,8 @@ use solana_rpc_client::nonblocking::rpc_client::RpcClient;
 use solana_rpc_client::rpc_client::GetConfirmedSignaturesForAddress2Config;
 use solana_rpc_client_api::config::{RpcTransactionConfig, UiTransactionEncoding};
 use solana_signature::Signature;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::sync::Mutex;
 
 use super::{
     cache::settled::{cached_settlement, remember_settlement},
@@ -54,6 +55,12 @@ impl HistoryBudget {
     }
 }
 
+/// In-isolate set of invoices this isolate has already noticed. Skips the
+/// claim query on later reads; the database claim still guards cross-isolate
+/// duplicates.
+static NOTICED: std::sync::LazyLock<Mutex<HashSet<(String, String)>>> =
+    std::sync::LazyLock::new(|| Mutex::new(HashSet::new()));
+
 /// The record for a settled invoice: from this instance's memory, then from the
 /// database that outlives it, then from history when this request still has a
 /// read to spend, and otherwise from the marker alone.
@@ -65,23 +72,47 @@ pub(crate) async fn settled_record(
     endpoint: String,
     budget: &mut HistoryBudget,
 ) -> PaymentRecord {
+    // Cached path: full receipt already in memory.
     if let Some(cached) = cached_settlement(&endpoint, &marker.invoice) {
-        return receipt_record(cached, cluster, endpoint);
+        let record = receipt_record(cached.clone(), cluster.clone(), endpoint.clone());
+        maybe_notify(db, &cached.invoice.to_string(), &endpoint).await;
+        return record;
     }
-    // The database row was written from the settle transaction once, so a
-    // brand-new instance answers without touching history at all.
+    // Stored path: database row exists.
     if let Some(stored) = stored_settlement(db, &endpoint, &marker.invoice).await {
         remember_settlement(&endpoint, marker.invoice, &stored);
-        return receipt_record(stored, cluster, endpoint);
+        let record = receipt_record(stored.clone(), cluster.clone(), endpoint.clone());
+        maybe_notify(db, &stored.invoice.to_string(), &endpoint).await;
+        return record;
     }
+    // History path: read from chain.
     if budget.take() {
         if let Some(settled) = settled_from_history(rpc, marker.invoice).await {
             store_settlement(db, &endpoint, &settled).await;
             remember_settlement(&endpoint, marker.invoice, &settled);
-            return receipt_record(settled, cluster, endpoint);
+            let record = receipt_record(settled.clone(), cluster.clone(), endpoint.clone());
+            maybe_notify(db, &settled.invoice.to_string(), &endpoint).await;
+            return record;
         }
     }
+    // Marker-only fallback: no amount, no notice.
     marker_record(marker, cluster, endpoint)
+}
+
+/// Best-effort payment notice: skipped if this isolate already noticed the
+/// invoice, or if the claim is lost to another isolate. Never fails the read.
+async fn maybe_notify(db: &libsql::Database, invoice: &str, endpoint: &str) {
+    // In-isolate skip.
+    {
+        let guard = NOTICED.lock().unwrap();
+        if guard.contains(&(invoice.to_string(), endpoint.to_string())) {
+            return;
+        }
+    }
+    let notifier = crate::push_payments::RealNotifier;
+    crate::push_payments::notify_payment(db, invoice, endpoint, &notifier).await;
+    let mut guard = NOTICED.lock().unwrap();
+    guard.insert((invoice.to_string(), endpoint.to_string()));
 }
 
 /// The settlement behind a receipt marker, read from the settle transaction's
@@ -106,6 +137,7 @@ pub(crate) async fn settled_record(
 /// A missing entry means history did not answer for that invoice; the caller
 /// falls back to the marker it already has.
 pub(crate) async fn settlements_from_history(
+    cluster: &str,
     endpoint: &str,
     invoices: &[Pubkey],
 ) -> HashMap<Pubkey, OnchainReceipt> {
@@ -129,7 +161,7 @@ pub(crate) async fn settlements_from_history(
         })
         .collect();
     let mut signatures: HashMap<usize, (Pubkey, String)> = HashMap::new();
-    for result in rpc_batch_all(endpoint, calls).await {
+    for result in rpc_batch_all(cluster, endpoint, calls).await {
         let Some(id) = result.get("id").and_then(serde_json::Value::as_u64) else {
             continue;
         };
@@ -169,7 +201,7 @@ pub(crate) async fn settlements_from_history(
             })
         })
         .collect();
-    let results = rpc_batch_all(endpoint, calls).await;
+    let results = rpc_batch_all(cluster, endpoint, calls).await;
 
     for result in results {
         let Some(id) = result.get("id").and_then(serde_json::Value::as_u64) else {

@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest'
+import { SITE_PAGES, sitemapDate, sitemapEntries, sitemapXml } from './sitemap'
+
+const SITE_URL = 'https://payvand-app.vercel.app'
+
+describe('sitemapEntries', () => {
+  it('lists the pages a reader can reach', () => {
+    const entries = sitemapEntries('2026-11-29')
+    const paths = entries.map(entry => entry.path)
+
+    expect(paths).toContain('/')
+    expect(paths).toContain('/about')
+    expect(paths).toContain('/contact')
+    expect(paths).toContain('/privacy')
+    expect(paths).toContain('/terms')
+    expect(new Set(paths).size).toBe(paths.length)
+    expect(entries.every(entry => entry.lastmod === '2026-11-29')).toBe(true)
+  })
+
+  it('adds the build’s guides without an edit to the list', () => {
+    const entries = sitemapEntries('2026-11-29', ['/learn', '/learn/what-is-crypto'])
+
+    expect(entries.map(entry => entry.path)).toContain('/learn/what-is-crypto')
+    expect(entries.find(entry => entry.path === '/learn/what-is-crypto')?.priority).toBe(0.6)
+    // The guides are their own section; the fixed pages are unchanged.
+    expect(entries.length).toBe(SITE_PAGES.length + 2)
+  })
+})
+
+describe('sitemapXml', () => {
+  it('is a sitemap: absolute URLs, a date, and the protocol namespace', () => {
+    const xml = sitemapXml(SITE_URL, sitemapEntries('2026-11-29', ['/learn/what-is-crypto']))
+
+    expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n')).toBe(true)
+    expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')
+    expect(xml).toContain('<loc>https://payvand-app.vercel.app/about</loc>')
+    expect(xml).toContain('<loc>https://payvand-app.vercel.app/learn/what-is-crypto</loc>')
+    // The homepage is the origin with a slash, not the origin with nothing.
+    expect(xml).toContain('<loc>https://payvand-app.vercel.app/</loc>')
+    expect(xml).toContain('<lastmod>2026-11-29</lastmod>')
+    expect(xml).toContain('<priority>1.0</priority>')
+    expect(xml.trimEnd().endsWith('</urlset>')).toBe(true)
+  })
+
+  it('does not care whether the configured origin has a trailing slash', () => {
+    const withSlash = sitemapXml(`${SITE_URL}/`, sitemapEntries('2026-11-29'))
+    const without = sitemapXml(SITE_URL, sitemapEntries('2026-11-29'))
+
+    expect(withSlash).toBe(without)
+    expect(withSlash).not.toContain('vercel.app//')
+  })
+
+  it('escapes what XML reserves', () => {
+    const xml = sitemapXml('https://example.test/?a=1&b=2', [
+      { path: '/x<y', lastmod: '2026-11-29', priority: 0.5 }
+    ])
+
+    expect(xml).toContain('<loc>https://example.test/?a=1&amp;b=2/x&lt;y</loc>')
+  })
+})
+
+describe('sitemapDate', () => {
+  it('writes the day, not a timestamp', () => {
+    expect(sitemapDate(new Date('2026-11-29T23:59:00Z'))).toBe('2026-11-29')
+  })
+})

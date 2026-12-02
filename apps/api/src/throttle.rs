@@ -34,6 +34,10 @@ fn throttle_for(path: &str) -> Option<Throttle> {
         // address, whatever wallet it names.
         "/api/sponsor/prepare" => ("sponsor-prepare", 30, rate_limit::MINUTE),
         "/api/sponsor/settle" => ("sponsor-settle", 30, rate_limit::MINUTE),
+        // An allowance is set up once in a while, not in a loop: this bounds a
+        // script in front of the relayer's daily open caps.
+        "/api/sponsor/budget/prepare" => ("sponsor-budget-prepare", 10, rate_limit::MINUTE),
+        "/api/sponsor/budget/settle" => ("sponsor-budget-settle", 10, rate_limit::MINUTE),
         // One claim per account is the handler's rule; this is the floor under
         // a script that retries, and it keeps the treasury from being probed.
         "/api/faucet" => ("faucet", 6, rate_limit::HOUR),

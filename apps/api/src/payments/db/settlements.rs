@@ -49,7 +49,7 @@ pub async fn settlements_paid_by_any(
         .collect::<Vec<_>>()
         .join(", ");
     let sql = format!(
-        "SELECT invoice, seller, reference, mint, amount, memo, payer, created_at, settled_at, fee \
+        "SELECT invoice, seller, reference, mint, amount, memo, payer, created_at, settled_at, fee, seller_proceeds \
          FROM settled_payments WHERE endpoint = ?1 AND payer IN ({placeholders}) \
          ORDER BY settled_at DESC LIMIT {}",
         limit.min(MAX_WATCH_PDAS * 4)
@@ -74,6 +74,66 @@ pub async fn settlements_paid_by_any(
             return Vec::new();
         }
     };
+    records_from(&mut rows, cluster, endpoint).await
+}
+
+/// The settlements one of a seller's shops took, newest first, from the rows
+/// alone.
+///
+/// This is the export's read, and it is narrower than a feed's on purpose: a
+/// row here is a settlement some read already resolved, so a file of everything
+/// a shop was paid needs no cluster call and no page's worth of history. A
+/// payment nobody's client observed is in this table from the first status read
+/// that resolves it, and not before.
+pub async fn shop_settlements(
+    db: &libsql::Database,
+    endpoint: &str,
+    cluster: &str,
+    user_id: &str,
+    shop_id: &str,
+    limit: usize,
+) -> Vec<PaymentRecord> {
+    let read = async {
+        let connection = db.connect()?;
+        connection
+            .query(
+                &format!(
+                    "SELECT sp.invoice, sp.seller, sp.reference, sp.mint, sp.amount, sp.memo, \
+                            sp.payer, sp.created_at, sp.settled_at, sp.fee, sp.seller_proceeds \
+                     FROM settled_payments sp \
+                     JOIN invoice_meta ON invoice_meta.id = sp.invoice \
+                     WHERE sp.endpoint = ?1 {} \
+                     ORDER BY sp.settled_at DESC LIMIT {}",
+                    super::invoices::in_shop(2),
+                    limit
+                ),
+                (
+                    endpoint.to_string(),
+                    shop_id.to_string(),
+                    user_id.to_string(),
+                ),
+            )
+            .await
+    }
+    .await;
+
+    let mut rows = match read {
+        Ok(rows) => rows,
+        Err(error) => {
+            tracing::info!(%error, "stored settlements were not readable");
+            return Vec::new();
+        }
+    };
+    records_from(&mut rows, cluster, endpoint).await
+}
+
+/// The receipt behind each `settled_payments` row in one result set: the same
+/// columns, read the same way, for every query that lists them.
+async fn records_from(
+    rows: &mut libsql::Rows,
+    cluster: &str,
+    endpoint: &str,
+) -> Vec<PaymentRecord> {
     let mut records = Vec::new();
     while let Ok(Some(row)) = rows.next().await {
         let Ok(invoice) = row.get::<String>(0) else {
@@ -91,6 +151,7 @@ pub async fn settlements_paid_by_any(
         let created_at = row.get::<i64>(7).unwrap_or(0);
         let settled_at = row.get::<i64>(8).unwrap_or(0);
         let fee = stored_fee(&row);
+        let seller_proceeds = stored_seller_proceeds(&row);
         records.push(receipt_record(
             OnchainReceipt {
                 invoice,
@@ -103,6 +164,7 @@ pub async fn settlements_paid_by_any(
                 created_at,
                 settled_at,
                 fee,
+                seller_proceeds,
             },
             cluster.to_string(),
             endpoint.to_string(),
@@ -168,7 +230,7 @@ pub(crate) async fn stored_settlements(
     let read = connection
         .query(
             &format!(
-                "SELECT invoice, seller, reference, mint, amount, memo, payer, created_at, settled_at, fee \
+                "SELECT invoice, seller, reference, mint, amount, memo, payer, created_at, settled_at, fee, seller_proceeds \
                  FROM settled_payments WHERE endpoint = ?1 AND invoice IN ({placeholders})"
             ),
             params,
@@ -205,6 +267,7 @@ fn receipt_from_row(row: &libsql::Row, invoice: Pubkey) -> Option<OnchainReceipt
         created_at: row.get::<i64>(7).ok()?,
         settled_at: row.get::<i64>(8).ok()?,
         fee: stored_fee(row),
+        seller_proceeds: stored_seller_proceeds(row),
     })
 }
 
@@ -214,6 +277,14 @@ fn stored_fee(row: &libsql::Row) -> Option<u64> {
         .ok()
         .flatten()
         .and_then(|fee| u64::try_from(fee).ok())
+}
+
+/// The `seller_proceeds` column: NULL on a row stored before it was kept.
+fn stored_seller_proceeds(row: &libsql::Row) -> Option<u64> {
+    row.get::<Option<i64>>(10)
+        .ok()
+        .flatten()
+        .and_then(|proceeds| u64::try_from(proceeds).ok())
 }
 
 /// Remembers one settlement in the database, so the history read that produced
@@ -245,7 +316,7 @@ pub(crate) async fn store_settlements(
     };
 
     let mut rows = Vec::with_capacity(settled.len());
-    const COLUMNS: usize = 11;
+    const COLUMNS: usize = 12;
     let mut params: Vec<libsql::Value> = Vec::with_capacity(settled.len() * COLUMNS);
     for (index, receipt) in settled.iter().enumerate() {
         let at = index * COLUMNS;
@@ -269,6 +340,10 @@ pub(crate) async fn store_settlements(
                 Some(fee) => libsql::Value::Integer(fee as i64),
                 None => libsql::Value::Null,
             },
+            match receipt.seller_proceeds {
+                Some(proceeds) => libsql::Value::Integer(proceeds as i64),
+                None => libsql::Value::Null,
+            },
         ]);
     }
 
@@ -276,14 +351,15 @@ pub(crate) async fn store_settlements(
         .execute(
             &format!(
                 "INSERT INTO settled_payments \
-                    (invoice, endpoint, seller, reference, mint, amount, memo, payer, created_at, settled_at, fee) \
+                    (invoice, endpoint, seller, reference, mint, amount, memo, payer, created_at, settled_at, fee, seller_proceeds) \
                  VALUES {} \
                  ON CONFLICT(invoice, endpoint) DO UPDATE SET \
                     seller = excluded.seller, reference = excluded.reference, \
                     mint = excluded.mint, amount = excluded.amount, \
                     memo = excluded.memo, payer = excluded.payer, \
                     created_at = excluded.created_at, settled_at = excluded.settled_at, \
-                    fee = COALESCE(excluded.fee, settled_payments.fee)",
+                    fee = COALESCE(excluded.fee, settled_payments.fee), \
+                    seller_proceeds = COALESCE(excluded.seller_proceeds, settled_payments.seller_proceeds)",
                 rows.join(", ")
             ),
             params,

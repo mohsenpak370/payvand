@@ -15,20 +15,36 @@ pub enum ApiError {
     #[error("{0}")]
     NotFound(String),
     #[error("{0}")]
+    Conflict(String),
+    #[error("{0}")]
     TooManyRequests(String),
     #[error("{0}")]
     Internal(String),
+    /// A dependency this request needed — the mail relay — did not deliver, and
+    /// asking again may work.
+    #[error("{0}")]
+    BadGateway(String),
 }
 
 impl axum::response::IntoResponse for ApiError {
     fn into_response(self) -> axum::response::Response {
+        // Only the two 5xx variants are faults worth a report: a 400, a 401 and
+        // a 429 are answers, and the free quota is a budget
+        // (`plans/0012-observability-and-rent-preflight.md`, D7).
+        match &self {
+            Self::Internal(_) => crate::telemetry::report_failure("internal"),
+            Self::BadGateway(_) => crate::telemetry::report_failure("bad_gateway"),
+            _ => {}
+        }
         let status = match &self {
             Self::BadRequest(_) => axum::http::StatusCode::BAD_REQUEST,
             Self::Unauthorized => axum::http::StatusCode::UNAUTHORIZED,
             Self::Forbidden(_) => axum::http::StatusCode::FORBIDDEN,
             Self::NotFound(_) => axum::http::StatusCode::NOT_FOUND,
+            Self::Conflict(_) => axum::http::StatusCode::CONFLICT,
             Self::TooManyRequests(_) => axum::http::StatusCode::TOO_MANY_REQUESTS,
             Self::Internal(_) => axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+            Self::BadGateway(_) => axum::http::StatusCode::BAD_GATEWAY,
         };
         // An internal failure can name a table, a query or a file, so it is
         // logged where the operator can read it and answered with a sentence

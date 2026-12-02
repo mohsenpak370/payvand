@@ -104,13 +104,24 @@ describe('where a discount code may be attached', () => {
     details: '',
     category: '',
     price_lamports: 5_000_000,
+    variants: [
+      {
+        id: 'v1',
+        name: 'Default',
+        price_lamports: 5_000_000,
+        resolved_price_lamports: 5_000_000,
+        is_default: true,
+        created_at_unix: 0
+      }
+    ],
+    default_variant_id: 'v1',
     created_at_unix: 0
   }
 
   it('offers none on a page that is not a shop\'s', () => {
     const form = sellFormIn('sol')
     form.priceMode.value = 'products'
-    form.cart.value = [{ product, quantity: 1 }]
+    form.cart.value = [{ product, variant: product.variants[0]!, quantity: 1 }]
 
     expect(form.shopScoped.value).toBe(false)
     expect(form.discountAllowed.value).toBe(false)
@@ -129,7 +140,7 @@ describe('where a discount code may be attached', () => {
     expect(form.priceMode.value).toBe('products')
     expect(form.discountAllowed.value).toBe(false)
 
-    form.cart.value = [{ product, quantity: 1 }]
+    form.cart.value = [{ product, variant: product.variants[0]!, quantity: 1 }]
     expect(form.discountAllowed.value).toBe(true)
 
     form.priceMode.value = 'amount'
@@ -151,6 +162,17 @@ describe('the invoice that invites the buyer\'s own code', () => {
     details: '',
     category: '',
     price_lamports: 5_000_000,
+    variants: [
+      {
+        id: 'v1',
+        name: 'Default',
+        price_lamports: 5_000_000,
+        resolved_price_lamports: 5_000_000,
+        is_default: true,
+        created_at_unix: 0
+      }
+    ],
+    default_variant_id: 'v1',
     created_at_unix: 0
   }
   const code: DiscountCode = { id: 'd1', code: 'SAVE10', percent_off: 10 }
@@ -191,7 +213,7 @@ describe('the invoice that invites the buyer\'s own code', () => {
     }
     if (options.fromProducts) {
       form.priceMode.value = 'products'
-      form.cart.value = [{ product, quantity: 2 }]
+      form.cart.value = [{ product, variant: product.variants[0]!, quantity: 2 }]
     }
     await form.createPayment()
     return created[0]!

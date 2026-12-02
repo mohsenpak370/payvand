@@ -214,11 +214,19 @@ pub async fn detect_allowance(
         }
     }
 
-    let rpc = payment_rpc(endpoint.to_owned());
-    let accounts = match rpc.get_multiple_accounts(&addresses).await {
+    let accounts = match super::provider::with_fallback(cluster, endpoint, |url| {
+        let addresses = addresses.clone();
+        async move { payment_rpc(url).get_multiple_accounts(&addresses).await }
+    })
+    .await
+    {
         Ok(accounts) => accounts,
         Err(error) => {
-            tracing::info!(%endpoint, %error, "allowance accounts not readable");
+            tracing::info!(
+                endpoint = %super::config::redact_endpoint(endpoint),
+                reason = %super::provider::redact_urls(&error.to_string()),
+                "allowance accounts not readable"
+            );
             return None;
         }
     };

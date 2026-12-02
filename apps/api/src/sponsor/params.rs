@@ -6,7 +6,7 @@ use solana_sdk::pubkey::Pubkey;
 
 use crate::payments::{bad, currency_for_mint, ApiResult};
 
-use super::model::SettleFields;
+use super::model::{BudgetFields, SettleFields};
 
 fn key(address: &str, what: &str) -> ApiResult<Pubkey> {
     Pubkey::from_str(address.trim())
@@ -53,6 +53,59 @@ impl Params {
             reference: key(&request.reference, "reference")?,
             mint,
             amount: request.amount,
+            memo: request.memo.clone(),
+        })
+    }
+}
+
+/// The allowance a budget request names, after validation.
+pub(super) struct BudgetParams {
+    pub(super) buyer: Pubkey,
+    /// `None` is a SOL allowance.
+    pub(super) mint: Option<Pubkey>,
+    pub(super) monthly_limit: u64,
+    pub(super) session_key: Pubkey,
+    /// Retire the allowance before reopening it, so a new limit starts a fresh
+    /// month rather than raising the ceiling over what was already spent.
+    pub(super) restart: bool,
+    pub(super) memo: String,
+}
+
+impl BudgetParams {
+    /// Everything a budget request may name, checked against what the program
+    /// will accept: a real wallet and session key that differ, a positive
+    /// limit, a known stablecoin mint for the cluster, and a memo the wallet
+    /// can show. The transaction the relayer signs is built from these fields
+    /// alone, never from bytes a caller sent.
+    pub(super) fn read(request: &BudgetFields) -> ApiResult<Self> {
+        if request.monthly_limit == 0 {
+            return Err(bad("The allowance must be greater than zero."));
+        }
+        if request.memo.len() > crate::payments::MAX_MEMO_LEN {
+            return Err(bad("The allowance note is too long."));
+        }
+        let buyer = key(&request.buyer, "wallet")?;
+        let session_key = key(&request.session_key, "session key")?;
+        if session_key == buyer || session_key == Pubkey::default() {
+            return Err(bad(
+                "The allowance's session key must be a key of its own, not the wallet.",
+            ));
+        }
+        let mint = if request.mint.trim().is_empty() {
+            None
+        } else {
+            let mint = key(&request.mint, "mint")?;
+            if currency_for_mint(&mint, &request.cluster).is_none() {
+                return Err(bad("Allowances cover USDC, EURC and SOL only."));
+            }
+            Some(mint)
+        };
+        Ok(Self {
+            buyer,
+            mint,
+            monthly_limit: request.monthly_limit,
+            session_key,
+            restart: request.restart,
             memo: request.memo.clone(),
         })
     }

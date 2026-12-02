@@ -27,6 +27,14 @@ const solanaEndpoint
 // crawler does not follow the card links on the index page, so the guides are
 // listed here and prerendered as static HTML — which also keeps the content
 // database out of the deployed server function's request path.
+// Where Sentry says this build is running, so a preview crash is not counted as
+// a production one. Vercel sets VERCEL_ENV on every deployment; a local build
+// says development.
+const releaseEnvironment
+  = process.env.SENTRY_ENVIRONMENT
+    || process.env.VERCEL_ENV
+    || (process.env.NODE_ENV === 'production' ? 'production' : 'development')
+
 // The release number is the workspace root's version, read at build time so the
 // footer cannot drift from it: bumping package.json is the whole of a release.
 const { version } = JSON.parse(
@@ -42,7 +50,42 @@ export default defineNuxtConfig({
   // looks for it during setup to hand its components the locale messages
   // ("Open menu", "Switch to dark mode", …), and a module registered later is
   // not there yet, which leaves those labels in English.
-  modules: ['@nuxt/eslint', '@nuxtjs/i18n', '@nuxt/ui', '@nuxt/content', '@vite-pwa/nuxt', '@vue-solana/nuxt'],
+  // Vercel Web Analytics is the deployment's own page-view counter: no cookie,
+  // no third party, and off in development. The dashboard switch is what starts
+  // it collecting; the module is what puts its script on every page.
+  modules: [
+    '@nuxt/eslint',
+    '@nuxtjs/i18n',
+    '@nuxt/ui',
+    '@nuxt/content',
+    '@vite-pwa/nuxt',
+    '@vue-solana/nuxt',
+    '@vercel/analytics/nuxt',
+    // Exception tracking only: the SDK is initialized by the two root config
+    // files, and does nothing at all when `NUXT_PUBLIC_SENTRY_DSN` is empty.
+    '@sentry/nuxt/module'
+  ],
+
+  // Source maps are generated, uploaded and then deleted from the output only
+  // when a token is present. A build without one neither fails nor ships a
+  // `.map` file, so a deploy that forgets the token leaks no source — it just
+  // keeps having minified browser frames. `hidden` keeps the maps out of the
+  // bundle's comments, and the deletion keeps them out of `public` once Sentry
+  // has them, which is what makes them safe to generate at all.
+  ...(process.env.SENTRY_AUTH_TOKEN
+    ? {
+        sourcemap: { client: 'hidden' as const },
+        sentry: {
+          org: process.env.SENTRY_ORG,
+          project: process.env.SENTRY_PROJECT,
+          authToken: process.env.SENTRY_AUTH_TOKEN,
+          telemetry: false,
+          sourcemaps: {
+            filesToDeleteAfterUpload: ['.output/**/public/**/*.map']
+          }
+        }
+      }
+    : {}),
 
   devtools: {
     enabled: true
@@ -51,27 +94,51 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   runtimeConfig: {
+    // Server-only: where SSR (and the OG image route) reach the Axum API.
+    // The browser keeps using the public apiBase (empty = same origin via
+    // the dev proxy). Defaults to the local API in development; production
+    // must set NUXT_API_INTERNAL_BASE to the deployed API origin.
+    apiInternalBase: process.env.NUXT_API_INTERNAL_BASE || (process.env.NODE_ENV === 'production' ? '' : 'http://127.0.0.1:8787'),
     public: {
       // Empty means same origin. In dev Nitro proxies /api to the Axum
       // server below; in production set NUXT_PUBLIC_API_BASE to the API's
       // origin (it is deployed as its own Vercel project).
       apiBase: '',
       cluster: solanaCluster,
-      version
+      version,
+      // Where the app is served from, for the metadata a crawler cannot resolve
+      // relative to the page (`og:image`). The production origin by default;
+      // NUXT_PUBLIC_SITE_URL points it at another host, such as a custom domain.
+      siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://payvand-app.vercel.app',
+      // Exception tracking and the funnel. Both are off until a key is set, and
+      // either can be switched off again without a deploy of its own.
+      sentry: {
+        dsn: process.env.NUXT_PUBLIC_SENTRY_DSN || '',
+        enabled: process.env.NUXT_PUBLIC_SENTRY_ENABLED || '',
+        environment: releaseEnvironment
+      },
+      posthog: {
+        key: process.env.NUXT_PUBLIC_POSTHOG_KEY || '',
+        host: process.env.NUXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com',
+        enabled: process.env.NUXT_PUBLIC_POSTHOG_ENABLED || ''
+      }
     }
   },
 
   routeRules: {
-    '/': { prerender: true },
+    // `/` is rendered per request rather than prerendered: a page cached as one
+    // static file cannot answer `Accept: text/markdown` with Markdown, and the
+    // server's negotiation has to see the request. The page is still the same
+    // page, rendered the same way, and it is fast to render.
+    //
+    // The sitemap is the opposite: it is a build artifact, and prerendering it
+    // lets it read the guide list off disk while the build runs.
+    '/sitemap.xml': { prerender: true },
     // The guides are markdown compiled at build time, so there is nothing per
     // request to render: ship them as static pages and keep the content
     // database out of the server function entirely.
     '/learn': { prerender: true },
     '/learn/**': { prerender: true },
-    // Legal pages are the same text for everyone and change only when the app
-    // is deployed, so they ship as static HTML too.
-    '/terms': { prerender: true },
-    '/privacy': { prerender: true },
     // Both flows talk to a connected wallet and a camera, so they only make
     // sense in the browser. The Solana plugin is client-only.
     '/payment': { ssr: false },
@@ -98,6 +165,10 @@ export default defineNuxtConfig({
     // server they throw "Vue Solana plugin is not installed" and answer 500.
     '/shops': { ssr: false },
     '/shops/**': { ssr: false }
+    // The customer's shop page is server-rendered so a shared link unfurls
+    // with the shop's name, description and a branded image. The checkout
+    // itself stays client-only: it only mounts once the buyer taps Pay, so no
+    // wallet or Solana code runs during SSR.
   },
 
   // Listen on every interface so a phone on the same network can open the
@@ -118,7 +189,7 @@ export default defineNuxtConfig({
 
   nitro: {
     prerender: {
-      routes: ['/learn', ...learnGuides]
+      routes: ['/learn', ...learnGuides, '/sitemap.xml']
     },
     // `pnpm dev` forwards API calls to the local Axum server. The prefixes
     // are listed explicitly instead of a single `/api` rule: Nuxt Icon also
@@ -272,6 +343,30 @@ export default defineNuxtConfig({
     detectBrowserLanguage: {
       useCookie: true,
       cookieKey: 'payvand.locale'
+    }
+  },
+
+  // Every icon comes from the two Iconify collections installed in
+  // package.json, and this makes them part of the build instead of a request.
+  // Without `clientBundle.scan` the module ships no icons: each one is asked of
+  // `/api/_nuxt_icon` after the page has painted, so an icon on a card arrived
+  // a beat after the text around it — most visibly on the pages that are
+  // client-only (payment, profile, shops), where nothing is inlined from the
+  // server render. The scan reads the source for `i-lucide-*` names, which are
+  // all literals here, and inlines those SVGs into the client chunk; Nuxt UI
+  // adds the ones its own components use through `icon:clientBundleIcons`.
+  // The server bundle stays for any name the scan cannot see, and listing the
+  // collections keeps the module from falling back to api.iconify.design for
+  // a name outside them.
+  icon: {
+    clientBundle: {
+      scan: true,
+      // Comfortably above the whole lucide set this app uses, so the scanner
+      // never silently drops an icon once more are added.
+      sizeLimitKb: 512
+    },
+    serverBundle: {
+      collections: ['lucide', 'simple-icons']
     }
   },
 

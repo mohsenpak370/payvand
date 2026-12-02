@@ -141,7 +141,7 @@ async fn a_batch_history_read_returns_the_settle_event() {
     })
     .await;
 
-    let settled = settlements_from_history(&endpoint, &[invoice]).await;
+    let settled = settlements_from_history("devnet", &endpoint, &[invoice]).await;
     let receipt = settled
         .get(&invoice)
         .expect("the settle event was read back");
@@ -179,7 +179,7 @@ async fn history_batches_are_chunked_and_a_refused_item_does_not_fail_the_page()
     })
     .await;
 
-    let settled = settlements_from_history(&endpoint, &invoices).await;
+    let settled = settlements_from_history("devnet", &endpoint, &invoices).await;
     assert!(settled.is_empty(), "no transaction came back");
     // Two signature chunks, then one transaction request for the one
     // invoice that answered.

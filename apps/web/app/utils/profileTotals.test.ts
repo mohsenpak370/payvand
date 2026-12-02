@@ -88,6 +88,57 @@ describe('summarizeFlow', () => {
     expect(flow.net.coins.sol).toBe(750_000_000)
   })
 
+  it('counts a received payment at what the seller actually kept', () => {
+    const flow = summarizeFlow(
+      [
+        item({
+          direction: 'received',
+          amount: 1_000_000_000,
+          fee: 10_000,
+          seller_proceeds: 995_000_000
+        })
+      ],
+      rates,
+      'usd'
+    )
+
+    // The logged proceeds, not the price: the fee and the receipt's rent are
+    // already off it.
+    expect(flow.received.coins.sol).toBe(995_000_000)
+    expect(flow.fees.sol).toBe(5_000_000)
+    expect(flow.net.coins.sol).toBe(995_000_000)
+  })
+
+  it('falls back to the price less the fee when no proceeds were logged', () => {
+    const flow = summarizeFlow(
+      [
+        item({
+          direction: 'received',
+          amount: 1_000_000_000,
+          fee: 10_000,
+          seller_proceeds: null
+        })
+      ],
+      rates,
+      'usd'
+    )
+
+    expect(flow.received.coins.sol).toBe(999_990_000)
+    expect(flow.fees.sol).toBe(10_000)
+  })
+
+  it('leaves a buyer\'s own payment at the price it paid', () => {
+    const flow = summarizeFlow(
+      [item({ amount: 1_000_000_000, fee: 10_000, seller_proceeds: 990_000_000 })],
+      rates,
+      'usd'
+    )
+
+    // A buyer pays the price and nothing else; the fee is the seller's side.
+    expect(flow.spent.coins.sol).toBe(1_000_000_000)
+    expect(flow.fees.sol).toBe(0)
+  })
+
   it('keeps the coins when a rate is missing but drops the money figure', () => {
     const flow = summarizeFlow(
       [item({ amount: 1_000_000_000, amount_lamports: 1_000_000_000 })],

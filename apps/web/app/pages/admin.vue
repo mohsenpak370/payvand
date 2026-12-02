@@ -137,6 +137,10 @@ async function saveEdit(edit: RecordEdit, body: Record<string, unknown>, done: (
         >
           <AdminStatsCards :stats="stats" />
 
+          <!-- The funnel the rows can prove, beside the stats: a card here is
+               what tells an empty PostHog funnel from a blocked script. -->
+          <AdminFunnelCard />
+
           <AdminWaitlistCard
             :waitlist="waitlist"
             :loading="waitlistLoading"

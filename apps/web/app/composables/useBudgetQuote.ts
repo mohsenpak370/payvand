@@ -6,7 +6,8 @@ import type { BudgetPageState } from './useBudgetPageState'
 
 /** What one signature costs in SOL, row by row, for the quote card. */
 export interface BudgetOpenCost {
-  rows: { key: string, lamports: number }[]
+  /** `covered` marks a row someone else pays (the network fee, when Payvand does). */
+  rows: { key: string, lamports: number, covered?: boolean }[]
   total: number
 }
 
@@ -48,6 +49,20 @@ export function useBudgetQuote(deps: {
     () => limitBaseUnits.value > 0 && !openCostLoading.value && !openCost.value
   )
 
+  /**
+   * Whether Payvand's relayer pays this signature's network fee. The fee row
+   * says so and the total leaves it out, because that is what the wallet will
+   * actually be asked for; a quote that cannot ask prices the fee as its own.
+   */
+  async function sponsoredOpen(buyer: Address): Promise<boolean> {
+    try {
+      const info = await usePaymentApi().getSponsor(buyer)
+      return Boolean(info.available && info.address)
+    } catch {
+      return false
+    }
+  }
+
   async function refreshOpenCost() {
     const buyer = publicKey.value
     const limit = limitBaseUnits.value
@@ -60,15 +75,19 @@ export function useBudgetQuote(deps: {
     try {
       const sessionAddress = deviceKeyAddress.value ? address(deviceKeyAddress.value) : undefined
       const mint = activeMint.value
+      const sponsored = await sponsoredOpen(buyer)
+      const feeRow = sponsored
+        ? { key: 'fee', lamports: 0, covered: true }
+        : undefined
       if (mint) {
         const cost = await budgetApi.openTokenBudgetCost(buyer, mint, sessionAddress)
         openCost.value = {
           rows: [
             { key: 'feeFloat', lamports: cost.feeFloat },
             { key: 'rent', lamports: cost.rent },
-            { key: 'fee', lamports: cost.fee }
+            feeRow ?? { key: 'fee', lamports: cost.fee }
           ],
-          total: cost.total
+          total: sponsored ? cost.total - cost.fee : cost.total
         }
       } else {
         const cost = await budgetApi.openBudgetCost(buyer, limit, sessionAddress)
@@ -77,9 +96,9 @@ export function useBudgetQuote(deps: {
             { key: 'topUp', lamports: cost.topUp },
             { key: 'feeFloat', lamports: cost.feeFloat },
             { key: 'rent', lamports: cost.rent },
-            { key: 'fee', lamports: cost.fee }
+            feeRow ?? { key: 'fee', lamports: cost.fee }
           ],
-          total: cost.total
+          total: sponsored ? cost.total - cost.fee : cost.total
         }
       }
     } catch {

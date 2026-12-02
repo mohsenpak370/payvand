@@ -1,6 +1,17 @@
 # 0004 — Relayer and sponsored fees (gasless payments)
 
-Status: `In Progress` (2026-11-22). Follow-up to `0002`, whose out-of-scope note
+## Status
+
+**Completed — archived 2026-12-01.** The relayer-sponsored payment model shipped
+for both currencies: the token half in this plan, the SOL half in `0007`, which
+is reconciled into this entry. The design and code are complete and the
+authoritative reference is `docs/payment-costs.md` (which supersedes the
+"What exists today" sections below). What remains is verification only — see
+[`plans/REMAINING.md`](../REMAINING.md). Plan `0007` (SOL sponsored fees) is
+archived in the same entry: its program, relayer and checkout code shipped and
+its remaining items are identical.
+
+Follow-up to `0002`, whose out-of-scope note
 reads: "Payer-side gasless/relayer support: the payer still needs SOL for the
 network fee and the temporary invoice rent on token invoices until a sponsor
 exists." This file is where that sponsor is designed.

@@ -3,7 +3,7 @@
  * What one allowance signature costs in SOL, row by row: the pot top-up, the
  * session key's float, the account rent when it has to be made, and the
  * network fee. The rows come from `useBudget`'s `open*BudgetCost`, which reads
- * the float from `Config`.
+ * the float from `Config`; the fee row says when Payvand pays it instead.
  */
 import type { BudgetOpenCost } from '~/composables/useBudgetQuote'
 
@@ -11,7 +11,9 @@ const props = defineProps<{
   cost: BudgetOpenCost | null
 }>()
 
-const rows = computed(() => (props.cost?.rows ?? []).filter(row => row.lamports > 0))
+const rows = computed(
+  () => (props.cost?.rows ?? []).filter(row => row.lamports > 0 || row.covered)
+)
 </script>
 
 <template>
@@ -29,7 +31,12 @@ const rows = computed(() => (props.cost?.rows ?? []).filter(row => row.lamports 
         class="flex justify-between gap-4"
       >
         <dt>{{ $t(`budget.cost.${row.key}`) }}</dt>
-        <dd>{{ lamportsToSol(row.lamports) }} SOL</dd>
+        <dd v-if="row.covered">
+          {{ $t('budget.cost.feeCovered') }}
+        </dd>
+        <dd v-else>
+          {{ lamportsToSol(row.lamports) }} SOL
+        </dd>
       </div>
     </dl>
     <p class="mt-1 flex justify-between gap-4 border-t border-default pt-1 text-xs font-medium text-default tabular-nums">

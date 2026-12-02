@@ -8,7 +8,7 @@ import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
 import { currenciesForCluster, mintForCurrency } from '~/composables/usePaymentProgram'
 import type { InvoiceCosts } from '~/utils/invoiceCost'
 import type { CartLine, ShopWithProducts } from '~/composables/useShop'
-import { cartTotal as totalCart } from '~/composables/useShop'
+import { cartTotal as totalCart, receiptLineName } from '~/composables/useShop'
 
 interface CreatedPaymentPayload {
   payment: PaymentRecord
@@ -331,10 +331,12 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
         memo: memo.value,
         name: name.value.trim(),
         description: description.value.trim(),
+        // Each line is the variant the seller picked, at the price it charges —
+        // named by it too when the product has more than one.
         items: cart.value.map(line => ({
-          name: line.product.name,
+          name: receiptLineName(line.product, line.variant),
           quantity: line.quantity,
-          amount_lamports: line.product.price_lamports
+          amount_lamports: line.variant.resolved_price_lamports
         })),
         // A code the seller picked is stamped into the invoice; otherwise the
         // invoice may invite the buyer to bring one of their own.

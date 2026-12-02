@@ -16,25 +16,54 @@ useSeoMeta({ title: t('scan.metaTitle') })
 const route = useRoute()
 const router = useRouter()
 
+const api = usePaymentApi()
+
 const scanned = ref('')
 const scanError = ref('')
+// The camera keeps running while a code is checked (a code it cannot read must
+// leave the buyer at the viewfinder, not on a dead panel), so a second read can
+// arrive before the first is answered. One check at a time.
+const checking = ref(false)
 const manualPayload = ref('')
 // Typing a code is the fallback, not the way in: the camera is on screen and
 // the paste box only appears for someone whose phone will not focus.
 const pasteOpen = ref(false)
 
 async function load(raw: string) {
+  if (checking.value) return
   scanError.value = ''
   const text = raw.trim()
   if (!text) return
+  checking.value = true
   try {
+    /*
+     * A shop's permanent code carries no amount: its link is the offer, and
+     * opening it mints this visit's invoice. Scanning it therefore has to ask
+     * the API for that invoice instead of reading one out of the text — which
+     * is exactly what the link in a phone's camera app does.
+     */
+    const reusable = reusableCodeId(text)
+    if (reusable) {
+      try {
+        scanned.value = (await api.reusableInvoice(reusable)).qrPayload
+        manualPayload.value = ''
+      } catch (cause) {
+        scanError.value = apiErrorMessage(cause, t('reusable.failureBody'))
+      }
+      return
+    }
+
     // Checked here as well as inside the checkout: a code that fails should
     // leave the buyer at the camera, not move them to a payment screen first.
     await verifyPaymentCode(parseQrPayload(text))
     scanned.value = text
     manualPayload.value = ''
   } catch (error) {
+    // The scanner is still running, so the message says what to do next rather
+    // than only what went wrong.
     scanError.value = error instanceof Error ? error.message : t('scan.couldNotRead')
+  } finally {
+    checking.value = false
   }
 }
 

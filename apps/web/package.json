@@ -16,7 +16,8 @@
     "prepare": "husky",
     "smoke:silent-payment": "node scripts/devnet-silent-payment-check.mjs",
     "config:migrate": "node scripts/migrate-config.mjs",
-    "config:float": "node scripts/set-session-float.mjs"
+    "config:float": "node scripts/set-session-float.mjs",
+    "matrix:devnet": "node scripts/payment-matrix.mjs --cluster devnet"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.160",
@@ -24,11 +25,16 @@
     "@nuxt/content": "^3.17.0",
     "@nuxt/ui": "^4.13.1",
     "@nuxtjs/i18n": "^10.7.0",
+    "@resvg/resvg-wasm": "^2.6.2",
+    "@sentry/nuxt": "^11.21.0",
+    "@vercel/analytics": "^2.0.1",
     "@vue-solana/nuxt": "^4.8.0",
     "better-sqlite3": "^13.2.0",
     "nuxt": "^4.7.0",
+    "posthog-js": "^1.456.3",
     "qrcode": "1.5.4",
     "rxing-wasm": "^0.5.9",
+    "satori": "^0.64.2",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {

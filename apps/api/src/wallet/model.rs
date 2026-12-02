@@ -78,6 +78,11 @@ pub struct MyTransaction {
     /// before this was recorded — has empty strings.
     pub name: String,
     pub description: String,
+    /// Whether this invoice was made in one of the seller's shops: priced from
+    /// its products, or opened by one of its reusable codes. The chain has no
+    /// such notion — it is read back from the row written when the code was
+    /// made — so a payment found only by the scan is false.
+    pub from_shop: bool,
     /// The receipt lines the invoice was priced from in the seller's shop, in
     /// the order they were written. Empty for a hand-priced invoice, and for
     /// one made before the app started keeping them.
@@ -91,6 +96,14 @@ pub struct MyTransaction {
     /// a settlement stored before the fee was kept), in which case the app shows
     /// an estimate.
     pub fee: Option<u64>,
+    /// What the seller actually kept, in the same units, as the program logged
+    /// it: the price less the fee and, on SOL, less the permanent receipt's
+    /// rent. `null` where `fee` is `null`; the app then falls back to the price
+    /// less the fee, which is the best it can know (`docs/payment-costs.md`).
+    ///
+    /// It is on the row rather than in the app's arithmetic because the rent is
+    /// a cluster fact: only the settlement knows it.
+    pub seller_proceeds: Option<u64>,
 }
 
 #[derive(Debug, Serialize)]

@@ -100,6 +100,24 @@ const tab = ref<'payments' | 'shop'>('payments')
           </div>
         </UCard>
 
+        <!-- The shop's own doorway: the code on its counter that opens the
+             customer's menu, and the sheet it is printed from. -->
+        <ShopQrCard
+          :key="`qr-${shopId}`"
+          :shop-id="shopId"
+        />
+
+        <!-- Payment alerts for this shop's owner: the same switch as Settings,
+             placed where the seller is actually working. -->
+        <ShopNotificationsCard />
+
+        <!-- The permanent codes on this shop's counter: what gets printed again
+             without being made again. -->
+        <ShopPermanentCodes
+          :key="shopId"
+          :shop-id="shopId"
+        />
+
         <!-- The links this shop keeps, next to the payments they price. -->
         <ShopCodes
           :key="shopId"

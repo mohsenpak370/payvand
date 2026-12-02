@@ -14,6 +14,7 @@ use super::{
         records::{pending_record, record_for},
     },
     pda::receipt_pda,
+    provider::with_fallback,
     settlement::{settled_record, HistoryBudget},
 };
 
@@ -60,7 +61,14 @@ pub(crate) async fn fetch_payment_at(
     // The invoice and its receipt are two different addresses, and only one of
     // them exists at a time, so ask for both in one round trip.
     let rpc = payment_rpc(endpoint.to_owned());
-    let accounts = match rpc.get_multiple_accounts(&[pubkey, receipt_address]).await {
+    // The fallback answers; the endpoint stays the record's identity, so the
+    // cache key and the `settled_payments` row are still the configured one.
+    let addresses = [pubkey, receipt_address];
+    let accounts = match with_fallback(cluster, endpoint, |url| async move {
+        payment_rpc(url).get_multiple_accounts(&addresses).await
+    })
+    .await
+    {
         Ok(accounts) => accounts,
         Err(error) => {
             tracing::info!(invoice = %pubkey, %error, "payment account not readable");

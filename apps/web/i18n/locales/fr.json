@@ -7,7 +7,8 @@
     "testMode": "Mode test — les paiements utilisent des SOL de test gratuits",
     "liveMode": "En direct — accepte de vrais SOL",
     "clear": "Effacer",
-    "loading": "Chargement…"
+    "loading": "Chargement…",
+    "soldOut": "Sold out"
   },
   "app": {
     "brandHome": "Accueil Payvand",
@@ -49,14 +50,17 @@
   "footer": {
     "groups": {
       "product": "Produit",
-      "legal": "Mentions légales"
+      "legal": "Mentions légales",
+      "company": "Entreprise"
     },
     "links": {
       "createPayment": "Créer un paiement",
       "scanAndPay": "Scanner et payer",
       "learn": "Comprendre la crypto",
       "terms": "Conditions d'utilisation",
-      "privacy": "Politique de confidentialité"
+      "privacy": "Politique de confidentialité",
+      "about": "À propos",
+      "contact": "Contact"
     },
     "tagline": "Un QR code, scanné avec un portefeuille. L'argent va directement du client au vendeur — jamais par nous.",
     "copyright": "© {year} Payvand · Construit sur Solana · {version}",
@@ -140,6 +144,23 @@
     }
   },
   "admin": {
+    "funnelTitle": "Entonnoir de paiement",
+    "funnelHint": "Les étapes que les propres lignes de l API peuvent prouver. Celles que seul le navigateur signale sont listées plus bas.",
+    "funnelDays7": "7 jours",
+    "funnelDays30": "30 jours",
+    "funnelDays90": "90 jours",
+    "funnelInvoices": "Factures créées",
+    "funnelShopInvoices": "{count} depuis des boutiques",
+    "funnelPrepared": "Règlements préparés",
+    "funnelSettled": "Règlements enregistrés",
+    "funnelFailed": "Échoués ou expirés",
+    "funnelExpired": "{count} expirés non envoyés",
+    "funnelRatePrepared": "Préparés par facture",
+    "funnelRateSettled": "Réglés par préparé",
+    "funnelBlindSpots": "Absent de cette vue",
+    "funnelEmpty": "Aucune facture créée sur cette période.",
+    "funnelLoadFailure": "L entonnoir n a pas pu être lu.",
+    "funnelRetry": "Réessayer",
     "metaTitle": "Admin — Payvand",
     "title": "Admin",
     "description": "Supervision de la plateforme : comptes, boutiques et leurs enregistrements, paiements, comptes on-chain du programme et faucet de jetons de départ.",
@@ -482,7 +503,8 @@
       "readFailure": "Impossible de lire votre budget.",
       "noBudgetToClose": "Il n'y a pas encore de budget à fermer.",
       "floatNotRecovered": "Budget fermé, solde non récupéré",
-      "floatUnsweptBody": "{reason} La cagnotte est revenue dans votre portefeuille, mais {amount} SOL restent sur la clé de cet appareil — récupérez-les ci-dessous."
+      "floatUnsweptBody": "{reason} La cagnotte est revenue dans votre portefeuille, mais {amount} SOL restent sur la clé de cet appareil — récupérez-les ci-dessous.",
+      "preparedMismatch": "Payvand a renvoyé une transaction de budget différente de celle construite par cette page ; elle n'a donc pas été envoyée à votre portefeuille. Rechargez la page et réessayez."
     },
     "success": {
       "rotated": "Cet appareil paie désormais silencieusement, et la clé détenue par l'autre appareil a cessé de fonctionner aussitôt. Rien n'a bougé : la limite est maintenant {limit}, ce que la cagnotte contenait déjà, et les dépenses du mois comptent toujours. Rechargez d'ici quand vous voulez une limite plus élevée.",
@@ -502,7 +524,8 @@
       "fee": "Frais de réseau",
       "total": "Total",
       "note": "La marge est ce que le programme dépose sur la clé de session pour payer sans approbation.",
-      "unavailable": "Les coûts n'ont pas pu être lus depuis le cluster."
+      "unavailable": "Les coûts n'ont pas pu être lus depuis le cluster.",
+      "feeCovered": "Payé par Payvand"
     }
   },
   "calculator": {
@@ -587,7 +610,6 @@
       "savedToShop": "Enregistré dans votre boutique",
       "shopAria": "Boutique dans laquelle enregistrer ce code",
       "action": "Enregistrer dans ma boutique",
-      "asPdf": "Enregistrer en PDF",
       "failure": "Impossible d'enregistrer ce paiement.",
       "failureTitle": "Impossible d'enregistrer le paiement"
     },
@@ -619,15 +641,16 @@
   },
   "errors": {
     "unreadableSolanaCode": "C'est un code de paiement Solana que Payvand ne sait pas lire.",
-    "notPaymentCode": "Cela ne ressemble pas à un code de paiement Payvand.",
+    "notPaymentCode": "Vérifiez qu'il s'agit bien d'un code de paiement Payvand, puis réessayez.",
     "notOurCode": "Ce n'est pas un code de paiement Payvand.",
     "noPrice": "Ce code de paiement n'a pas de prix.",
     "detailsMismatch": "Ces informations ne correspondent pas au code. Demandez un nouveau lien au vendeur.",
     "unreadableLink": "Impossible de lire ce lien de paiement.",
     "preparedMismatch": "Le serveur de Payvand a renvoyé un paiement qui ne correspond pas à cette facture : il n’a donc pas été envoyé à votre portefeuille. Rechargez la page puis réessayez.",
     "notSent": "Le paiement n'a pas pu être envoyé.",
-    "paymentNeedsSol": "Ce paiement a besoin d’un peu de SOL pour les frais de réseau Solana, et Payvand n’a pas pu les couvrir cette fois. Ajoutez du SOL à votre portefeuille puis réessayez — sur devnet, https://faucet.solana.com envoie des SOL de test gratuits.",
+    "paymentNeedsSol": "Ce paiement a besoin de {lamports} lamports (environ {sol} SOL) pour les frais de réseau Solana, et Payvand n’a pas pu les couvrir cette fois. Ajoutez du SOL à votre portefeuille puis réessayez — sur devnet, https://faucet.solana.com envoie des SOL de test gratuits.",
     "walletShortOnPrice": "Cette facture coûte {price} et votre portefeuille n’en contient pas autant. Ajoutez des fonds au portefeuille et réessayez.",
+    "walletLeavesUnrentableBalance": "Ce paiement laisserait {shortfall} SOL dans votre portefeuille, et Solana refuse un solde inférieur à {minimum} SOL sauf s’il est vide. Ajoutez du SOL, puis réessayez — sur devnet, https://faucet.solana.com envoie du SOL de test gratuit.",
     "balanceUnreadable": "Le solde de ton portefeuille n'a pas pu être lu pour l'instant, donc rien n'a été envoyé. Réessaie dans un instant.",
     "discountFailed": "Ce code de remise n'a pas pu être appliqué.",
     "notBudgetAccount": "Cette adresse n'est pas un compte de budget.",
@@ -649,7 +672,15 @@
     "keyStoreOpen": "Impossible d'ouvrir le magasin de clés.",
     "keyStoreRequest": "La demande au magasin de clés a échoué.",
     "keyStoreAborted": "La transaction du magasin de clés a été interrompue.",
-    "noSessionKeySupport": "Ce navigateur ne peut pas créer la clé qui paie sans portefeuille. Mettez à jour Chrome, Edge, Safari ou Firefox, puis réessayez."
+    "noSessionKeySupport": "Ce navigateur ne peut pas créer la clé qui paie sans portefeuille. Mettez à jour Chrome, Edge, Safari ou Firefox, puis réessayez.",
+    "pageNotFound": {
+      "title": "Page introuvable",
+      "body": "Rien n'est servi à cette adresse. Elle a peut-être changé de place, ou le lien est incomplet — un lien de facture se termine par /p/… et le code permanent d'une boutique par /r/….",
+      "home": "L'application",
+      "sitemap": "Toutes les pages (sitemap)",
+      "llms": "Ce qu'est Payvand (llms.txt)",
+      "contact": "Contact"
+    }
   },
   "learn": {
     "metaTitle": "Apprendre — Payvand",
@@ -687,6 +718,63 @@
     "guideMetaTitle": "{title} — Payvand",
     "guideNotFound": "Guide introuvable",
     "allGuides": "Tous les guides"
+  },
+  "about": {
+    "metaTitle": "À propos de Payvand — paiements QR sur Solana",
+    "metaDescription": "Ce qu'est Payvand : une page de paiement QR pour Solana, un code du vendeur et le portefeuille du client, l'argent passant directement de l'un à l'autre.",
+    "title": "À propos de Payvand",
+    "description": "Une page de paiement QR pour Solana, et les règles qu'elle respecte.",
+    "what": {
+      "title": "Ce qu'est Payvand",
+      "body": "Payvand transforme un portefeuille en terminal de paiement. Le vendeur saisit un montant, affiche le code QR obtenu, et le client le scanne avec son téléphone et valide le paiement dans son propre portefeuille. L'argent passe du portefeuille du client à celui du vendeur en une seule transaction sur la chaîne ; Payvand ne le détient jamais, et le vendeur est payé que ce site soit ouvert ou non."
+    },
+    "why": {
+      "title": "Pourquoi il existe",
+      "body": "Un paiement par carte demande un lecteur, un compte marchand et un pourcentage sur chaque vente. Un portefeuille n'a besoin de rien de tout cela, mais il n'a pas d'écran pour montrer au client ce qu'il paie. Payvand est cet écran : un montant, un code, un reçu et un lien depuis lequel payer dans n'importe quel navigateur."
+    },
+    "how": {
+      "title": "Comment un paiement est réglé",
+      "body": "Les factures, les reçus, les budgets mensuels et les frais de réseau pris en charge par la plateforme sont des comptes du programme Solana. L'API sert ce que la chaîne sait déjà et paie les frais de réseau d'un règlement à la place de l'acheteur tant qu'elle le peut ; les recettes du vendeur remboursent ces frais. Les règles sont détaillées dans le guide sur ce que coûte un paiement."
+    },
+    "not": {
+      "title": "Ce qu'il n'est pas",
+      "body": "Ni dépositaire, ni plateforme d'échange, ni processeur de cartes. Il n'y a pas de solde à recharger, pas de compte nécessaire pour payer, aucun script de suivi sur la page, et il n'est jamais demandé de phrase de récupération."
+    },
+    "test": {
+      "title": "Ce déploiement",
+      "body": "Cette version tourne sur un réseau de test Solana avec des SOL de test gratuits : aucun argent réel ne peut circuler ici. Un portefeuille sur le mainnet est invité à changer de réseau avant de payer."
+    },
+    "more": {
+      "title": "Pour aller plus loin",
+      "learn": "Comment un paiement circule, en mots simples",
+      "contact": "Écrire aux personnes derrière le projet",
+      "privacy": "Ce que le site conserve"
+    }
+  },
+  "contact": {
+    "metaTitle": "Contacter Payvand",
+    "metaDescription": "Comment joindre les personnes derrière Payvand, ce qu'il faut mettre dans un message et combien de temps prend une réponse.",
+    "title": "Contacter Payvand",
+    "description": "Une adresse, lue par ceux qui construisent ceci.",
+    "intro": "Payvand est construit par une petite équipe, et l'e-mail est la voie d'entrée : pas de ligne téléphonique, pas de portail de tickets, pas de chatbot. Écrivez à l'adresse ci-dessous, une personne la lit.",
+    "emailLabel": "E-mail",
+    "emailNote": "Si votre application de messagerie ne s'ouvre pas, copiez l'adresse ci-dessus.",
+    "help": {
+      "title": "Ce pour quoi nous pouvons aider",
+      "body": "Un paiement qui n'aboutit pas, un code qui ne se scanne pas, une boutique dans la mauvaise devise, un compte auquel vous n'accédez pas, un portefeuille qui ne change pas de réseau, un défaut sur ce site, ou un rapport de sécurité sur le site ou le programme. Les questions sur le fonctionnement d'un paiement sont les bienvenues aussi."
+    },
+    "include": {
+      "title": "Ce qu'il faut inclure",
+      "body": "Le code de paiement ou le lien de facture (l'adresse /p/… ou /r/…), l'adresse du portefeuille avec lequel vous avez payé, l'heure approximative et ce que vous attendiez. Une capture du message du portefeuille évite un aller-retour. N'envoyez jamais de phrase de récupération ni de clé privée : personne chez Payvand ne vous la demandera."
+    },
+    "time": {
+      "title": "Quand attendre une réponse",
+      "body": "En général sous deux jours ouvrés. Les rapports de sécurité sont lus en premier, et une reproduction courte vaut mieux qu'une longue description."
+    },
+    "test": {
+      "title": "Évaluer cette version",
+      "body": "Ce déploiement tourne sur un réseau de test Solana : les SOL de test sont gratuits et aucun argent réel ne peut circuler. Si vous examinez Payvand plutôt que de payer avec, dites-le dans le message et nous vous indiquerons les pages qui répondent aux questions habituelles."
+    }
   },
   "privacy": {
     "metaTitle": "Politique de confidentialité — Payvand",
@@ -839,7 +927,6 @@
     "referenceCodeLabel": "Code de référence",
     "referencePlaceholder": "Le code lu par le client",
     "filters": "Filtres",
-    "clearDates": "Effacer les dates",
     "from": "Du",
     "to": "Au",
     "linkToSeeTx": "Associez votre portefeuille pour voir les transactions",
@@ -856,6 +943,7 @@
     "flowNet": "Flux net",
     "flowEmpty": "Aucun paiement réglé pour l’instant : dès que de l’argent entre ou sort, le total apparaît ici.",
     "flowNoRate": "Pas de taux de change pour le moment, donc seuls les montants en jetons sont affichés.",
+    "flowFeesNote": "Les frais et le loyer du reçu, déjà déduits de ce que vous avez reçu : {amounts}.",
     "detailTitle": "Détails du paiement",
     "detailName": "Nom",
     "detailDescription": "Description",
@@ -863,6 +951,7 @@
     "detailItems": "Articles",
     "detailAmount": "Montant",
     "detailFee": "Frais du protocole",
+    "detailProceeds": "Vous avez reçu",
     "detailFeeNote": "Les frais sont prélevés sur le prix : le vendeur reçoit le montant moins les frais. Payvand paie les frais de réseau et le loyer du reçu, et les récupère sur ces frais : un petit paiement ne supporte que ces coûts, un gros seulement les frais du protocole.",
     "detailDate": "Payé",
     "detailCreated": "Créé",
@@ -870,7 +959,15 @@
     "detailPayee": "Bénéficiaire",
     "detailStatus": "Statut",
     "detailReference": "Référence",
-    "detailClose": "Fermer"
+    "detailClose": "Fermer",
+    "sort": "Trier",
+    "sortNewest": "Plus récents d'abord",
+    "sortAmountDesc": "Montant : décroissant",
+    "sortAmountAsc": "Montant : croissant",
+    "coin": "Devise",
+    "coinAll": "Toutes les devises",
+    "hideShopPayments": "Masquer les paiements des boutiques",
+    "resetFilters": "Réinitialiser les filtres"
   },
   "scan": {
     "metaTitle": "Scanner et payer — Payvand",
@@ -998,7 +1095,10 @@
       "sunset": "Crépuscule",
       "mint": "Menthe",
       "ocean": "Océan"
-    }
+    },
+    "saveQr": "Enregistrer le QR code",
+    "savePdf": "Enregistrer en PDF",
+    "reusableFallbackName": "Code de paiement"
   },
   "productPicker": {
     "fromYourShops": "Depuis vos boutiques",
@@ -1030,6 +1130,74 @@
     "subscriptionNeededDescription": "Les boutiques se vendent au mois. Payez une période ici ; la boutique attend d’être créée à votre retour.",
     "subscriptionResume": "Abonnement actif — terminez la création de votre boutique."
   },
+  "productPage": {
+    "title": "Produit",
+    "description": "Son nom et les options dans lesquelles il est vendu.",
+    "backToShop": "Retour à la boutique",
+    "loadFailureTitle": "Impossible d’ouvrir ce produit",
+    "loadFailure": "Impossible d’ouvrir ce produit.",
+    "loading": "Lecture du produit…",
+    "detailsTitle": "Détails du produit",
+    "detailsSubtitle": "Ce que montre le menu, et où il le range.",
+    "nameLabel": "Nom du produit",
+    "categoryLabel": "Rubrique",
+    "detailsLabel": "Détails",
+    "saveProduct": "Enregistrer les détails",
+    "saveFailureTitle": "Impossible d’enregistrer le produit",
+    "saveFailure": "Impossible d’enregistrer le produit.",
+    "variantsTitle": "Options",
+    "variantsSubtitle": "Tailles, couleurs, suppléments : chaque option est un choix sur la page de paiement.",
+    "pricesIn": "Tous les prix sont en {currency}.",
+    "addVariant": "Ajouter une option",
+    "addVariantTitle": "Nouvelle option",
+    "variantNameLabel": "Option",
+    "variantNamePlaceholder": "Grand, rouge, lait d’avoine…",
+    "variantPriceLabel": "Prix",
+    "defaultBadge": "Par défaut",
+    "defaultHelp": "Le prix de l’option par défaut est celui qu’affiche le menu et celui que suivent les options dont le prix est vide. Aujourd’hui : {price}.",
+    "defaultNeedsPrice": "L’option par défaut doit avoir son propre prix : tous les prix vides la suivent.",
+    "inherits": "Vide signifie le prix de l’option par défaut ({price}).",
+    "charges": "Coûte {price}",
+    "makeDefault": "Par défaut",
+    "makeDefaultHelp": "Le prix de l’option par défaut est celui qu’affiche le menu et que suivent les prix vides.",
+    "removeVariant": "Supprimer",
+    "removeConfirm": "Supprimer l’option « {name} » ?",
+    "saveVariant": "Enregistrer",
+    "variantFailureTitle": "Impossible d’enregistrer l’option",
+    "variantFailure": "Impossible d’enregistrer l’option.",
+    "soldOutHelp": "Stays on the menu, struck through, and cannot be ordered in the meantime."
+  },
+  "shopQr": {
+    "title": "Page client",
+    "subtitle": "Scanner ce code ouvre le menu, où le client choisit et paie.",
+    "scanNote": "Scannez pour voir le menu et payer.",
+    "saveImage": "Enregistrer l’image",
+    "savePdf": "Enregistrer en PDF",
+    "open": "Ouvrir la page",
+    "fallbackName": "Boutique"
+  },
+  "shopMenu": {
+    "metaTitle": "Menu de la boutique",
+    "loading": "Ouverture de la boutique…",
+    "failureTitle": "Impossible d’ouvrir cette boutique",
+    "loadFailure": "Impossible d’ouvrir cette boutique.",
+    "emptyMenu": "Cette boutique n’a encore rien publié.",
+    "pricesIn": "Les prix sont en {currency}.",
+    "total": "Total",
+    "pay": "Payer",
+    "clear": "Vider",
+    "backToMenu": "Retour au menu",
+    "lineLimit": "Un paiement peut lister au plus {max} articles différents.",
+    "payFailureTitle": "Impossible de démarrer le paiement",
+    "payFailure": "Impossible de démarrer le paiement.",
+    "metaDescription": "Menu and prices for {shop}.",
+    "receiptTitle": "Reçu par e-mail",
+    "receiptHelp": "Nous t’envoyons un reçu en texte de ce paiement. Aucun compte nécessaire.",
+    "receiptLabel": "Adresse e-mail",
+    "receiptSend": "Recevoir le reçu par e-mail",
+    "receiptSent": "Reçu envoyé — vérifie ta boîte de réception.",
+    "receiptFailure": "Nous n’avons pas pu envoyer ce reçu. Réessaie."
+  },
   "shopEditor": {
     "loadFailureTitle": "Impossible d'ouvrir cette boutique",
     "loadFailure": "Impossible d'ouvrir cette boutique.",
@@ -1037,6 +1205,7 @@
     "detailsTitle": "Détails de la boutique",
     "detailsSubtitle": "Comment s'appelle cette boutique, et ce qu'elle vend en une ligne.",
     "products": "{count} produit | {count} produits",
+    "variants": "{count} option | {count} options",
     "nameLabel": "Nom de la boutique",
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "Cafés et pain frais",
@@ -1047,7 +1216,6 @@
     "productsSubtitle": "Ce que la page de paiement propose comme reçu.",
     "pricesInCharged": "Facturé en {currency}",
     "addProductTitle": "Nouveau produit",
-    "editProductTitle": "Modifier le produit",
     "ratesNeeded": "Le taux de change n’est pas encore disponible : les prix n’ont pas pu être convertis. Réessayez dans un instant.",
     "currencyChangeFailure": "La monnaie n’a pas été changée : certains prix n’ont pas pu être mis à jour, les anciens ont été rétablis.",
     "pricesInLabel": "Prix en",
@@ -1066,7 +1234,6 @@
     "detailsPlaceholder": "Grand, lait d'avoine",
     "readingRate": "Lecture du taux du jour…",
     "productFailureTitle": "Impossible d'enregistrer le produit",
-    "saveChanges": "Enregistrer les modifications",
     "addProduct": "Ajouter le produit",
     "categoryLabel": "Catégorie",
     "categoryHelp": "Facultatif — le titre sous lequel l’article apparaît, comme « Boissons ».",
@@ -1113,7 +1280,11 @@
     "backToShops": "Retour à vos boutiques",
     "createPaymentTitle": "Créer un paiement",
     "createPaymentDescription": "Tout le formulaire de paiement, tarifé depuis le menu de cette boutique, avec vos codes de remise.",
-    "createPayment": "Créer un paiement"
+    "createPayment": "Créer un paiement",
+    "notificationsTitle": "Alertes de paiement sur cet appareil",
+    "notificationsDescription": "Recevez une notification push lorsqu'un acheteur paie dans cette boutique. L'interrupteur vaut pour tout votre compte, donc chaque appareil abonné est alerté.",
+    "notificationsLabel": "Alertes de paiement",
+    "notificationsSwitch": "M'avertir quand un paiement arrive"
   },
   "settings": {
     "metaTitle": "Paramètres — Payvand",
@@ -1302,12 +1473,28 @@
     "fallbackLabel": "Code de paiement",
     "open": "Ouvrir"
   },
+  "shopPermanentCodes": {
+    "title": "Codes permanents",
+    "subtitle": "Les codes du comptoir de cette boutique, prêts à être imprimés à nouveau.",
+    "loading": "Chargement des codes…",
+    "loadError": "Impossible de charger ces codes",
+    "empty": "Pas encore de code permanent dans cette boutique — créez-en un depuis la page de paiement ; il sera listé ici, prêt à être réimprimé.",
+    "fallbackLabel": "Code permanent",
+    "open": "Ouvrir"
+  },
   "shopTransactions": {
     "title": "Transactions",
     "description": "Les paiements reçus par cette boutique.",
     "empty": "Aucun paiement pour l’instant. Les factures créées dans cette boutique, les paiements de ses codes réutilisables et les codes enregistrés ici apparaissent ici. Les codes à usage unique créés avant que les boutiques gardent leurs paiements, et jamais enregistrés ici, ne figurent que dans l’historique de votre profil.",
-    "received": "Reçu : {amounts}",
-    "loadError": "Impossible de charger les transactions de cette boutique."
+    "flowTitle": "Argent qui entre et qui sort",
+    "flowDescription": "Ce que cette boutique a encaissé, converti en {currency} au taux du jour. Les factures impayées ne comptent pas.",
+    "flowEmpty": "Aucun paiement réglé pour l’instant : dès qu’un client paie, le total apparaît ici.",
+    "loadError": "Impossible de charger les transactions de cette boutique.",
+    "exportCsv": "Exporter en CSV",
+    "exportFrom": "Du",
+    "exportTo": "Au",
+    "exportFailure": "Nous n’avons pas pu créer ce fichier. Réessaie.",
+    "exportTruncated": "Plus de paiements qu’un fichier n’en contient : les {max} plus récents y sont. Réduis la plage pour le reste."
   },
   "invoiceSplit": {
     "netReceive": "Vous recevez {net}",

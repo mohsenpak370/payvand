@@ -2,7 +2,7 @@ import type { FiatCurrency } from './useFiat'
 
 export type PaymentStatus = 'pending' | 'settled' | 'missing'
 
-export type SupportedCurrency = 'sol' | 'usdc' | 'eurc'
+export type { SupportedCurrency } from '#shared/currency'
 
 /** `GET /api/config`: everything a quote needs, from one cached read. */
 export interface ConfigResponse {
@@ -125,6 +125,31 @@ export interface SponsoredPrepared {
 }
 
 export interface SponsoredSettleInput extends SponsoredSettleFields {
+  /** Base64 wire transaction: the prepared one, with the buyer's signature added. */
+  transaction: string
+}
+
+/**
+ * The allowance a sponsored open sets up; the relayer builds the transaction
+ * from these fields. Payvand pays the signature's network fee and nothing else:
+ * the deposit, the account rent and the session key's float stay the buyer's.
+ */
+export interface SponsoredBudgetFields {
+  buyer: string
+  /** The allowance's mint; empty for a SOL allowance. */
+  mint: string
+  /** The monthly ceiling, in the currency's base units. */
+  monthly_limit: number
+  /** This device's session key, which spends the allowance afterwards. */
+  session_key: string
+  /** Retire the allowance first, which is how a new limit starts the month over. */
+  restart: boolean
+  memo: string
+  cluster: string
+  endpoint?: string
+}
+
+export interface SponsoredBudgetInput extends SponsoredBudgetFields {
   /** Base64 wire transaction: the prepared one, with the buyer's signature added. */
   transaction: string
 }
@@ -280,6 +305,33 @@ export function paymentLinkPath(payload: string): string {
 
 export function paymentUrl(payload: string): string {
   return `${window.location.origin}${paymentLinkPath(payload)}`
+}
+
+/**
+ * The id of a shop's permanent code, when the text is one — the code the seller
+ * prints once and leaves on the counter.
+ *
+ * Its link *is* the code: opening it asks the API for this visit's invoice, so
+ * the text holds no amount and no invoice at all. That is why this is separate
+ * from `parseQrPayload` — reading it as an invoice fails every check, which is
+ * what made a printed permanent code look unreadable to the scanner.
+ *
+ * The printed link is `<origin>/r/<id>`; a bare `/r/<id>` works too, so a code
+ * read by another scanner app or pasted by hand lands the same way.
+ */
+export function reusableCodeId(raw: string): string | null {
+  const text = raw.trim()
+  if (!text) return null
+  let path = text
+  if (/^https?:\/\//i.test(text)) {
+    try {
+      path = new URL(text).pathname
+    } catch {
+      return null
+    }
+  }
+  const match = /(?:^|\/)r\/([A-Za-z0-9_-]+)\/?$/.exec(path)
+  return match?.[1] ?? null
 }
 
 /**
@@ -482,6 +534,16 @@ export function usePaymentApi() {
     })
   }
 
+  /**
+   * The account's own reusable codes, narrowed to one shop's when a shop page
+   * asks: the codes standing on its counter, so one can be printed again rather
+   * than made a second time.
+   */
+  async function listReusableLinks(shopId?: string): Promise<ReusableLink[]> {
+    const query = shopId ? `?shop_id=${encodeURIComponent(shopId)}` : ''
+    return await $fetch(`${base}/api/reusable${query}`, { headers: authHeaders() })
+  }
+
   /** This visit's own invoice for a reusable code. The buyer needs no account. */
   async function reusableInvoice(id: string): Promise<CreatePaymentResponse> {
     return await $fetch(`${base}/api/reusable/${encodeURIComponent(id)}/invoice`, {
@@ -615,6 +677,36 @@ export function usePaymentApi() {
   }
 
   /**
+   * Asks the relayer to build this allowance's transaction and sign it as fee
+   * payer. The wallet signs what comes back, and the page sends it back to
+   * `sponsorSettleBudget` unchanged — the deposit is still the buyer's own.
+   */
+  async function sponsorPrepareBudget(
+    body: SponsoredBudgetFields
+  ): Promise<SponsoredPrepared> {
+    return await $fetch(`${base}/api/sponsor/budget/prepare`, {
+      method: 'POST',
+      body,
+      headers: authHeaders()
+    })
+  }
+
+  /**
+   * Hands the prepared allowance back with the buyer's signature on it. The
+   * relayer sends it only if it is byte for byte the one it signed for these
+   * same fields.
+   */
+  async function sponsorSettleBudget(
+    body: SponsoredBudgetInput
+  ): Promise<{ signature: string }> {
+    return await $fetch(`${base}/api/sponsor/budget/settle`, {
+      method: 'POST',
+      body,
+      headers: authHeaders()
+    })
+  }
+
+  /**
    * The fee policy, the mint addresses and the cluster's rent minimums in one
    * cached answer. A quote reads this instead of the config account and six rent
    * reads of its own: the API keeps it for a minute and shares it with every
@@ -629,11 +721,14 @@ export function usePaymentApi() {
     getConfig,
     createPayment,
     createReusableLink,
+    listReusableLinks,
     reusableInvoice,
     getPayment,
     getSponsor,
     sponsorPrepare,
     sponsorSettle,
+    sponsorPrepareBudget,
+    sponsorSettleBudget,
     savePayment,
     listSavedPayments,
     watchPayments,

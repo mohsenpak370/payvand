@@ -77,9 +77,18 @@ pub(super) const SCHEMA: &[&str] = &[
         details        TEXT NOT NULL DEFAULT '',
         category       TEXT NOT NULL DEFAULT '',
         price_lamports INTEGER NOT NULL,
+        default_variant_id TEXT,
+        sold_out       INTEGER NOT NULL DEFAULT 0,
         created_at     INTEGER NOT NULL
     )",
     "CREATE INDEX IF NOT EXISTS products_user_id_idx ON products(user_id)",
+    // A product's options — size, colour — each with its own price. The default
+    // variant's price is what the product costs; one with no price of its own
+    // (`price_lamports NULL`) follows the default. `products.price_lamports`
+    // mirrors the default's so a read never has to join to price a menu.
+    "CREATE TABLE IF NOT EXISTS product_variants (\n        id             TEXT PRIMARY KEY,\n        user_id        TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n        shop_id        TEXT NOT NULL,\n        product_id     TEXT NOT NULL,\n        name           TEXT NOT NULL,\n        price_lamports INTEGER,\n        created_at     INTEGER NOT NULL\n    )",
+    "CREATE INDEX IF NOT EXISTS product_variants_product_id_idx \
+     ON product_variants(user_id, product_id)",
     // The headings a shop has used, kept per shop so the editor can suggest them
     // the next time rather than asking the seller to remember their own menu.
     "CREATE TABLE IF NOT EXISTS shop_categories (
@@ -108,7 +117,7 @@ pub(super) const SCHEMA: &[&str] = &[
     // chain keeps the only authoritative record — the marker — and this is a
     // cache: losing every row costs one history read, never correctness, which
     // is why nothing here is a foreign key or a source of truth.
-    "CREATE TABLE IF NOT EXISTS settled_payments (\n        invoice    TEXT NOT NULL,\n        endpoint   TEXT NOT NULL,\n        seller     TEXT NOT NULL,\n        reference  TEXT NOT NULL,\n        mint       TEXT NOT NULL,\n        amount     INTEGER NOT NULL,\n        memo       TEXT NOT NULL,\n        payer      TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        settled_at INTEGER NOT NULL,\n        fee        INTEGER,\n        PRIMARY KEY (invoice, endpoint)\n    )",
+    "CREATE TABLE IF NOT EXISTS settled_payments (\n        invoice    TEXT NOT NULL,\n        endpoint   TEXT NOT NULL,\n        seller     TEXT NOT NULL,\n        reference  TEXT NOT NULL,\n        mint       TEXT NOT NULL,\n        amount     INTEGER NOT NULL,\n        memo       TEXT NOT NULL,\n        payer      TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        settled_at INTEGER NOT NULL,\n        fee        INTEGER,\n        seller_proceeds INTEGER,\n        PRIMARY KEY (invoice, endpoint)\n    )",
     // A wallet belongs to at most one account.
     "CREATE UNIQUE INDEX IF NOT EXISTS users_wallet_unique_idx \
      ON users(wallet) WHERE wallet IS NOT NULL",
@@ -142,6 +151,12 @@ pub(super) const SCHEMA: &[&str] = &[
     // them too. `user_id` is what we happen to know about them, never a
     // requirement.
     "CREATE TABLE IF NOT EXISTS sponsored_settlements (\n        id           TEXT PRIMARY KEY,\n        wallet       TEXT NOT NULL,\n        user_id      TEXT,\n        cluster      TEXT NOT NULL,\n        amount       INTEGER NOT NULL,\n        created_at   INTEGER NOT NULL,\n        submitted_at INTEGER,\n        outcome      TEXT,\n        caller       TEXT\n    )",
+    // The allowance transactions the relayer paid the fee of, one row per
+    // signed transaction. Kept apart from `sponsored_settlements` because an
+    // open is a real cost nothing refunds, while a settle nets to zero — the
+    // daily open caps count these rows, with one row per rolling day per wallet.
+    "CREATE TABLE IF NOT EXISTS sponsored_opens (\n        id          TEXT PRIMARY KEY,\n        wallet      TEXT NOT NULL,\n        user_id     TEXT,\n        cluster     TEXT NOT NULL,\n        created_at  INTEGER NOT NULL\n    )",
+    "CREATE INDEX IF NOT EXISTS sponsored_opens_wallet_created_idx ON sponsored_opens(wallet, created_at)",
     // Who is paused from relayer-paid payments, and until when. `key` is
     // `user:<id>` for an account or `ip:<hash>` for a caller who is not signed
     // in (the address is hashed, never stored). `strikes` counts an account's
@@ -153,6 +168,15 @@ pub(super) const SCHEMA: &[&str] = &[
     // in, because a notification arrives outside the app where no i18n runs.
     "CREATE TABLE IF NOT EXISTS push_subscriptions (\n        endpoint   TEXT PRIMARY KEY,\n        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n        p256dh     TEXT NOT NULL,\n        auth       TEXT NOT NULL,\n        locale     TEXT NOT NULL DEFAULT 'en',\n        created_at INTEGER NOT NULL\n    )",
     "CREATE INDEX IF NOT EXISTS push_subscriptions_user_id_idx ON push_subscriptions(user_id)",
+    // A durable record that a payment notice was claimed and attempted, so two
+    // isolates reading the same settlement cannot both send. The primary key
+    // is the claim: the first insert wins, and a second returns zero rows.
+    "CREATE TABLE IF NOT EXISTS push_payment_notices (\n        invoice    TEXT NOT NULL,\n        endpoint   TEXT NOT NULL,\n        user_id    TEXT NOT NULL,\n        shop_id    TEXT NOT NULL,\n        amount     INTEGER NOT NULL,\n        currency   TEXT NOT NULL,\n        claimed_at INTEGER NOT NULL,\n        sent_at    INTEGER,\n        devices    INTEGER NOT NULL DEFAULT 0,\n        error      TEXT,\n        PRIMARY KEY (invoice, endpoint)\n    )",
+    // Which invoices were emailed to which address. The pair is the claim: the
+    // first insert wins, so two isolates cannot both send the same receipt, and
+    // a send that fails deletes the row so the buyer can ask again. The address
+    // is a dedupe key and nothing else — no route returns it.
+    "CREATE TABLE IF NOT EXISTS receipt_emails (\n        invoice TEXT NOT NULL,\n        email   TEXT NOT NULL,\n        sent_at INTEGER NOT NULL,\n        PRIMARY KEY (invoice, email)\n    )",
     // One reminder per account per month: the cron runs daily, and this is what
     // stops a month of mornings from becoming a month of notifications.
     // One starter-token claim per account. The row is reserved before the

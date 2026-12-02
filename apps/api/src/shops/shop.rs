@@ -12,7 +12,10 @@ use super::model::{
     Product, SaveShopRequest, Shop, ShopWithProducts, MAX_SHOPS, MAX_SHOP_DESCRIPTION_LEN,
     MAX_SHOP_NAME_LEN,
 };
-use super::store::{products_for_shop, read_product, require_shop};
+use super::store::{
+    attach_variants, products_for_shop, read_product, require_shop, variants_for_user,
+    PRODUCT_COLUMNS,
+};
 use super::validate::{optional_text, required_text, valid_shop_currency};
 
 /// Every shop the signed-in account keeps, each with its catalogue. One read
@@ -45,14 +48,17 @@ pub async fn list(
         });
     }
 
-    // One query for every product, grouped in memory: a seller has a handful
-    // of shops, and this keeps the round trips to two.
+    // One query for every product and one for their variants, grouped in
+    // memory: a seller has a handful of shops, and this keeps the round trips
+    // to three.
     if !shops.is_empty() {
         let mut rows = connection
             .query(
-                "SELECT id, shop_id, name, details, category, price_lamports, created_at FROM products \
-                 WHERE user_id = ?1 ORDER BY created_at ASC, rowid ASC",
-                [user.id],
+                &format!(
+                    "SELECT {PRODUCT_COLUMNS} FROM products \
+                     WHERE user_id = ?1 ORDER BY created_at ASC, rowid ASC"
+                ),
+                [user.id.clone()],
             )
             .await
             .map_err(auth::internal)?;
@@ -64,8 +70,14 @@ pub async fn list(
                 .or_default()
                 .push(product);
         }
+        let mut variants = variants_for_user(&connection, &user.id).await?;
         for shop in &mut shops {
-            shop.products = by_shop.remove(&shop.id).unwrap_or_default();
+            let mut products = by_shop.remove(&shop.id).unwrap_or_default();
+            for product in &mut products {
+                let rows = variants.remove(&product.id).unwrap_or_default();
+                attach_variants(product, rows);
+            }
+            shop.products = products;
         }
     }
 

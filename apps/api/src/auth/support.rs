@@ -50,7 +50,7 @@ pub(crate) fn nullable_text(row: &libsql::Row, index: i32) -> ApiResult<Option<S
 
 /// Where emailed links point. `FRONTEND_BASE_URL` in production (Beacon
 /// names it the same), localhost in development.
-pub(super) fn frontend_base_url() -> String {
+pub(crate) fn frontend_base_url() -> String {
     std::env::var("FRONTEND_BASE_URL")
         .ok()
         .filter(|value| !value.trim().is_empty())

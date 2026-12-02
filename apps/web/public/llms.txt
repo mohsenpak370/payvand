@@ -1,0 +1,71 @@
+# Payvand
+
+> Payvand is a QR payment page for Solana. A seller creates a code for an amount, a customer scans it and pays in SOL, USDC or EURC from their own wallet, and the seller is paid directly — Payvand never holds the money.
+
+This deployment (https://payvand-app.vercel.app) runs on a Solana test network
+with free test SOL, so no real money moves here. The same software runs on
+mainnet.
+
+## What it is
+
+- A payment page, not a wallet, an exchange or a card processor.
+- No account is needed to pay, and no app install: the customer scans and
+  approves the transaction in the wallet they already have.
+- The seller is paid whether or not the site is open. Invoices and receipts are
+  accounts of the Payvand program on Solana, not rows on a server.
+- Currencies: **SOL, USDC and EURC**. The seller picks one per code.
+- Cost: no monthly fee and no cut of a payment. The only charge is the Solana
+  network fee, which the platform's relayer pays for the buyer while it can; the
+  seller's proceeds repay it in the same transaction. See
+  https://payvand-app.vercel.app/learn/what-a-payment-costs
+- A shop can print one permanent code (`/r/<code>`) that opens a fresh invoice
+  for its fixed price each time it is scanned.
+
+## When to use Payvand
+
+Use it when the job is **taking a crypto payment in person, now**, and the seller
+already has a Solana wallet:
+
+- a price at a counter, a stall, a workshop or a one-off sale has to be shown and
+  paid without a card reader or a merchant account;
+- the customer pays from their own wallet and the seller wants the funds in
+  theirs, with nothing held in between;
+- a seller wants a reusable code on a counter, or a link in a chat, for a fixed
+  price in SOL, USDC or EURC;
+- a receipt is needed for a crypto payment that a wallet alone cannot produce.
+
+Do **not** use it for card payments, card subscriptions, holding customer funds,
+fiat on/off-ramping, or platform-run refunds — Payvand runs no refunds; a seller
+returns money from their own wallet.
+
+## How a payment works
+
+1. The seller opens https://payvand-app.vercel.app/payment, enters an amount and
+   a currency, and shows the QR code it produces (or copies the `/p/…` link).
+2. The customer scans the code or opens the link, checks the amount and the
+   seller, and approves the payment in their wallet.
+3. The transaction settles on Solana in seconds; both screens show "Paid", and
+   the seller's wallet holds the amount.
+
+A code is a plain link to the same page, so any agent that can open a URL can
+hand a payment to a person: the wallet approval is the only step a machine
+cannot take.
+
+## Pages
+
+- [Homepage](https://payvand-app.vercel.app/)
+- [About](https://payvand-app.vercel.app/about)
+- [Contact](https://payvand-app.vercel.app/contact)
+- [Privacy](https://payvand-app.vercel.app/privacy)
+- [Terms](https://payvand-app.vercel.app/terms)
+- [Guides](https://payvand-app.vercel.app/learn)
+- [Sitemap](https://payvand-app.vercel.app/sitemap.xml)
+
+## Markdown
+
+Every page above answers `Accept: text/markdown` with a Markdown document and
+`Vary: Accept`; `Accept: text/html` (or no header) gets the HTML page.
+
+## Contact
+
+hello@payvand.app — https://payvand-app.vercel.app/contact

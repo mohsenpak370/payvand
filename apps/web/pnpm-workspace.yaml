@@ -14,3 +14,7 @@ allowBuilds:
   esbuild: false
   unrs-resolver: false
   vue-demi: false
+  # core-js's postinstall only prints a funding notice; it is declared here
+  # because pnpm 12 fails the install with a new package whose script is
+  # neither allowed nor denied, which is how a fresh release broke the deploy.
+  core-js: false

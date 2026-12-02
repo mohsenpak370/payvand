@@ -10,7 +10,9 @@ export default defineConfig({
   plugins: [vue()],
   resolve: {
     alias: {
-      '~': fileURLToPath(new URL('./app', import.meta.url))
+      '~': fileURLToPath(new URL('./app', import.meta.url)),
+      // The facts a page, its JSON-LD and llms.txt all have to agree on.
+      '#shared': fileURLToPath(new URL('./shared', import.meta.url))
     }
   }
 })

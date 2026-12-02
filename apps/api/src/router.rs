@@ -3,6 +3,7 @@
 use axum::http::{header, Method};
 use axum::routing::{delete, get, patch, post};
 use axum::Router;
+use sentry_tower::{NewSentryLayer, SentryHttpLayer};
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
 
@@ -45,8 +46,11 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/sponsor",
     "/api/sponsor/prepare",
     "/api/sponsor/settle",
+    "/api/sponsor/budget/prepare",
+    "/api/sponsor/budget/settle",
     "/api/faucet",
     "/api/admin/stats",
+    "/api/admin/funnel",
     "/api/admin/users",
     "/api/admin/users/{id}",
     "/api/admin/payments",
@@ -75,11 +79,18 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/subscription/invoice",
     "/api/subscription/confirm",
     "/api/shops/{id}",
+    "/api/shops/{id}/menu",
+    "/api/shops/{id}/invoice",
     "/api/shops/{id}/transactions",
+    "/api/shops/{id}/transactions.csv",
+    "/api/shops/{id}/receipt",
     "/api/shops/{id}/products",
     "/api/shops/{id}/categories",
     "/api/shops/{id}/categories/{name}",
     "/api/shops/{id}/products/{product_id}",
+    "/api/shops/{id}/products/{product_id}/variants",
+    "/api/shops/{id}/products/{product_id}/variants/{variant_id}",
+    "/api/shops/{id}/products/{product_id}/variants/{variant_id}/default",
 ];
 
 /// The routes advertised at the API index and in the public OpenAPI document.
@@ -114,9 +125,24 @@ pub fn build_router(state: AppState) -> Router {
                 // PATCH is how a shop and a product are edited, so it has to be
                 // here or the browser refuses the request before it is sent.
                 .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::DELETE])
-                .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION]),
+                .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION])
+                // A cross-origin export needs both to reach the page: the file
+                // name a browser saves under, and whether the range was cut.
+                .expose_headers([
+                    header::CONTENT_DISPOSITION,
+                    header::HeaderName::from_static("x-export-truncated"),
+                ]),
         )
         .layer(TraceLayer::new_for_http())
+        // Attaches this request to the Sentry scope, so a report made while it
+        // runs carries the route instead of nothing. Left at the default: no
+        // performance transaction, and no PII, which the layer reads from the
+        // client's `send_default_pii`. Panics are captured by the SDK's own
+        // panic hook, which the guard in `telemetry::init` keeps installed, and
+        // a 5xx is reported where it is turned into a response
+        // (`ApiError::into_response`).
+        .layer(SentryHttpLayer::new())
+        .layer(NewSentryLayer::new_from_top())
         .with_state(state)
 }
 
@@ -162,7 +188,7 @@ fn reusable_routes() -> Router<AppState> {
         // A code anyone can pay, as often as they like. The seller stores the
         // offer once; every visit mints a fresh one-time invoice from it, so two
         // payers never share an address the chain can only settle once.
-        .route("/api/reusable", post(reusable::create))
+        .route("/api/reusable", get(reusable::list).post(reusable::create))
         .route("/api/reusable/{id}/invoice", post(reusable::invoice))
 }
 
@@ -183,6 +209,8 @@ fn integration_routes() -> Router<AppState> {
         .route("/api/sponsor", get(sponsor::info))
         .route("/api/sponsor/prepare", post(sponsor::prepare))
         .route("/api/sponsor/settle", post(sponsor::settle))
+        .route("/api/sponsor/budget/prepare", post(sponsor::prepare_budget))
+        .route("/api/sponsor/budget/settle", post(sponsor::settle_budget))
         // Devnet starter tokens for a newly linked wallet: the balance check
         // and the one claim per account, from the deployment's own treasury.
         .route("/api/faucet", get(faucet::status).post(faucet::claim))
@@ -191,6 +219,7 @@ fn integration_routes() -> Router<AppState> {
 fn admin_routes() -> Router<AppState> {
     Router::<AppState>::new()
         .route("/api/admin/stats", get(admin::stats))
+        .route("/api/admin/funnel", get(admin::funnel))
         .route("/api/admin/users", get(admin::list_users))
         .route("/api/admin/users/{id}", delete(admin::delete_user))
         .route("/api/admin/payments", get(admin::list_payments))
@@ -262,11 +291,26 @@ fn shop_routes() -> Router<AppState> {
         )
         .route("/api/subscription/confirm", post(subscription::confirm))
         .route("/api/shops/{id}", get(shops::get).patch(shops::update))
-        // The payments this shop took: a share of the wallet's history.
+        // The customer's side: the menu anyone with the shop's code can read,
+        // and the invoice a buyer prices from it for themselves. Neither asks
+        // for an account — a buyer scanning a counter code has none — and
+        // neither trusts the request with a price.
+        .route("/api/shops/{id}/menu", get(shops::menu))
+        .route("/api/shops/{id}/invoice", post(shops::shop_invoice))
+        // The payments this shop took: a share of the wallet's history, and the
+        // same settlements as a file the seller can hand to a bookkeeper.
         .route(
             "/api/shops/{id}/transactions",
             get(wallet::shop_transactions),
         )
+        .route(
+            "/api/shops/{id}/transactions.csv",
+            get(wallet::shop_transactions_csv),
+        )
+        // The buyer's own record of a payment: plain text to an address they
+        // type after paying, built from the invoice's row rather than from the
+        // request. No account, because a buyer scanning a counter code has none.
+        .route("/api/shops/{id}/receipt", post(crate::receipts::receipt))
         .route("/api/shops/{id}/products", post(shops::create_product))
         .route(
             "/api/shops/{id}/categories",
@@ -278,7 +322,23 @@ fn shop_routes() -> Router<AppState> {
         )
         .route(
             "/api/shops/{id}/products/{product_id}",
-            patch(shops::update_product).delete(shops::delete_product),
+            get(shops::get_product)
+                .patch(shops::update_product)
+                .delete(shops::delete_product),
+        )
+        // A product's options: each variant is a row in the menu and a choice
+        // on the payment page, priced by the default when it has no price.
+        .route(
+            "/api/shops/{id}/products/{product_id}/variants",
+            post(shops::create_variant),
+        )
+        .route(
+            "/api/shops/{id}/products/{product_id}/variants/{variant_id}",
+            patch(shops::update_variant).delete(shops::delete_variant),
+        )
+        .route(
+            "/api/shops/{id}/products/{product_id}/variants/{variant_id}/default",
+            post(shops::set_default_variant),
         )
 }
 

@@ -88,6 +88,13 @@ const qrWithLogo = computed(() => {
 
   return clearMiddle(svg, plate).replace('</svg>', `${logo}</svg>`)
 })
+
+/*
+ * The finished, self-contained SVG, for the pages that offer to save or print a
+ * permanent code. It carries the mark as a data URI, so it is the whole picture
+ * with nothing to fetch.
+ */
+defineExpose({ svg: qrWithLogo, text: qrText })
 </script>
 
 <template>

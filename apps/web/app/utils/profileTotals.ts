@@ -29,8 +29,14 @@ export interface FlowSide {
 export interface FlowSummary {
   spent: FlowSide
   received: FlowSide
+  /** What the received payments' fees — and, on SOL, their receipts' rent — came
+   *  to: the gap between the price and what the seller actually kept. */
+  fees: CoinTotals
   net: FlowSide
 }
+
+/** The three figures a flow card can show, in the order it shows them. */
+export type FlowFigure = 'spent' | 'received' | 'net'
 
 export const FLOW_CURRENCIES: FlowCurrency[] = ['sol', 'usdc', 'eurc']
 
@@ -64,6 +70,25 @@ export function fiatOf(
   return total
 }
 
+/**
+ * What a received payment actually left the seller, in its own base units.
+ *
+ * The settlement logs it (`seller_proceeds`), and that is the only exact
+ * figure: the fee comes off the price and, on a SOL invoice, so does the
+ * permanent receipt's rent, which this app cannot derive. A settlement stored
+ * before that figure was kept falls back to the price less the fee it does
+ * know; with no fee either, the price is all there is to show.
+ */
+export function sellerProceedsOf(item: MyTransaction): number {
+  if (item.seller_proceeds !== null && item.seller_proceeds !== undefined) {
+    return item.seller_proceeds
+  }
+  if (item.fee !== null && item.fee !== undefined) {
+    return Math.max(0, item.amount - item.fee)
+  }
+  return item.amount
+}
+
 export function summarizeFlow(
   items: MyTransaction[],
   rates: SolRates | null | undefined,
@@ -71,11 +96,20 @@ export function summarizeFlow(
 ): FlowSummary {
   const spent = emptyCoins()
   const received = emptyCoins()
+  const fees = emptyCoins()
 
   for (const item of items) {
     if (item.status !== 'settled') continue
-    const target = item.direction === 'received' ? received : spent
-    target[flowCurrencyOf(item)] += item.amount
+    const currency = flowCurrencyOf(item)
+    if (item.direction === 'received') {
+      // What landed, not what the invoice asked for: the seller carries the
+      // fee, so the price alone would overstate the money in.
+      const proceeds = sellerProceedsOf(item)
+      received[currency] += proceeds
+      fees[currency] += Math.max(0, item.amount - proceeds)
+    } else {
+      spent[currency] += item.amount
+    }
   }
 
   const net = emptyCoins()
@@ -89,6 +123,7 @@ export function summarizeFlow(
   return {
     spent: { coins: spent, fiat: spentFiat },
     received: { coins: received, fiat: receivedFiat },
+    fees,
     net: {
       coins: net,
       fiat: spentFiat === null || receivedFiat === null ? null : receivedFiat - spentFiat

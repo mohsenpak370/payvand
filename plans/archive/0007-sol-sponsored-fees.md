@@ -1,6 +1,11 @@
 # 0007 — SOL sponsored fees: the seller pays the network fee there too
 
-Status: `In Progress` as of the 2026-11-26 audit. The **code and devnet runs are
+## Status
+
+**Completed — archived 2026-12-01, reconciled into `0004`.** The program,
+relayer and checkout code shipped; the remaining items (devnet smoke through
+the deployed endpoint, provisioning, copy, verification) are tracked in
+`plans/REMAINING.md` and in the archived `0004` entry. The **code and devnet runs are
 done**; what remains is deployment proof, copy, one client quote mismatch and
 bookkeeping. The program is upgraded to v4 (`settle_payment` has a required
 `sponsor`, `Config` carries the three `network_fee_*` figures), the relayer's SOL

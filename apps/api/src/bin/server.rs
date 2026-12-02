@@ -20,6 +20,9 @@ async fn main() {
 
     load_repo_env();
 
+    // Held for the process's lifetime: dropping the guard flushes the transport.
+    let _sentry = payvand_server::telemetry::init();
+
     let addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:8787".to_string());
     let listener = tokio::net::TcpListener::bind(&addr)
         .await

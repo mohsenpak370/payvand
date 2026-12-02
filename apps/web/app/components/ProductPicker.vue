@@ -1,17 +1,26 @@
 <script setup lang="ts">
-import type { CartLine, Product, ShopWithProducts } from '~/composables/useShop'
-import { menuGroups, priceInCurrency } from '~/composables/useShop'
+import type { CartLine, Product, ProductVariant, ShopWithProducts } from '~/composables/useShop'
+import { menuGroups, priceInCurrency, variantLabel } from '~/composables/useShop'
 
 // Tapping products is the whole point: a seller behind a counter should price a
 // payment by quantity, not by adding up numbers in their head. The total here
 // is what the invoice charges, and each line becomes the buyer's receipt.
+//
+// A product sold in sizes or colours is one choice per variant, each at the
+// price it charges: the seller picks what the customer actually asked for.
 const props = defineProps<{ shops: ShopWithProducts[] }>()
 const lines = defineModel<CartLine[]>({ required: true })
 
 /** Shops with something to sell, in the order the profile lists them. */
 const shelves = computed(() => props.shops.filter(shop => shop.products.length > 0))
-/** Every product on every shelf, for keeping the cart in menu order. */
-const allProducts = computed(() => shelves.value.flatMap(shop => shop.products))
+/** Every variant of every product, for keeping the cart in menu order. */
+const allOptions = computed(() =>
+  shelves.value.flatMap(shop =>
+    shop.products.flatMap(product =>
+      product.variants.map(variant => ({ product, variant }))
+    )
+  )
+)
 
 // Mirrors `MAX_ITEMS` in the API: every line ends up inside the QR code, so a
 // receipt that added one more would stop being scannable.
@@ -22,45 +31,48 @@ const { currency } = useCurrencyPreference()
 const rates = useSolRates()
 
 const total = computed(() =>
-  lines.value.reduce((sum, line) => sum + line.product.price_lamports * line.quantity, 0)
+  lines.value.reduce(
+    (sum, line) => sum + line.variant.resolved_price_lamports * line.quantity,
+    0
+  )
 )
 
 /** A shop's menu is written in one currency, and the invoice charges in it. */
 const shelfCurrency = computed(() => shelves.value[0]?.currency ?? 'sol')
 
-function lineFor(product: Product): CartLine | undefined {
-  return lines.value.find(line => line.product.id === product.id)
+function sameOption(line: CartLine, product: Product, variant: ProductVariant): boolean {
+  return line.product.id === product.id && line.variant.id === variant.id
 }
 
-function quantityFor(product: Product): number {
-  return lineFor(product)?.quantity ?? 0
+function quantityFor(product: Product, variant: ProductVariant): number {
+  return lines.value.find(line => sameOption(line, product, variant))?.quantity ?? 0
 }
 
 /**
- * Sets a product's quantity, keeping the cart in list order so the receipt
+ * Sets a variant's quantity, keeping the cart in list order so the receipt
  * reads like the menu. Zero removes the line rather than keeping a ghost.
  */
-function setQuantity(product: Product, quantity: number) {
+function setQuantity(product: Product, variant: ProductVariant, quantity: number) {
   const next = Math.max(0, Math.min(99, quantity))
-  const without = lines.value.filter(line => line.product.id !== product.id)
+  const without = lines.value.filter(line => !sameOption(line, product, variant))
   if (next === 0) {
     lines.value = without
     return
   }
-  const ordered = allProducts.value
-    .map(item => (item.id === product.id
-      ? { product, quantity: next }
-      : without.find(line => line.product.id === item.id)))
+  const ordered = allOptions.value
+    .map(item => (item.product.id === product.id && item.variant.id === variant.id
+      ? { product, variant, quantity: next }
+      : without.find(line => line.product.id === item.product.id && line.variant.id === item.variant.id)))
     .filter((line): line is CartLine => Boolean(line))
   lines.value = ordered
 }
 
-function increase(product: Product) {
-  setQuantity(product, quantityFor(product) + 1)
+function increase(product: Product, variant: ProductVariant) {
+  setQuantity(product, variant, quantityFor(product, variant) + 1)
 }
 
-function decrease(product: Product) {
-  setQuantity(product, quantityFor(product) - 1)
+function decrease(product: Product, variant: ProductVariant) {
+  setQuantity(product, variant, quantityFor(product, variant) - 1)
 }
 
 function clear() {
@@ -101,44 +113,51 @@ const fiatTotal = computed(() => {
         <li class="pt-2 pb-1 text-xs font-medium text-muted">
           {{ group.category || shop.name }}
         </li>
-        <li
+        <template
           v-for="product in group.products"
           :key="product.id"
-          class="flex min-w-0 items-center justify-between gap-3 py-2"
         >
-          <div class="min-w-0">
-            <p class="text-sm break-words">
-              {{ product.name }}
-            </p>
-            <p class="text-xs text-muted tabular-nums">
-              {{ priceInCurrency(product.price_lamports, shop.currency) }}
-            </p>
-          </div>
+          <!-- One row per variant: a size or a colour is a choice the seller
+               makes for the customer, at that variant's own price. -->
+          <li
+            v-for="variant in product.variants"
+            :key="`${product.id}:${variant.id}`"
+            class="flex min-w-0 items-center justify-between gap-3 py-2"
+          >
+            <div class="min-w-0">
+              <p class="text-sm break-words">
+                {{ variantLabel(product, variant) }}
+              </p>
+              <p class="text-xs text-muted tabular-nums">
+                {{ priceInCurrency(variant.resolved_price_lamports, shop.currency) }}
+              </p>
+            </div>
 
-          <div class="flex shrink-0 items-center gap-1">
-            <UButton
-              icon="i-lucide-minus"
-              color="neutral"
-              variant="outline"
-              size="xs"
-              square
-              :disabled="quantityFor(product) === 0"
-              :aria-label="$t('productPicker.decreaseAria', { name: product.name })"
-              @click="decrease(product)"
-            />
-            <span class="w-6 text-center text-sm tabular-nums">{{ quantityFor(product) }}</span>
-            <UButton
-              icon="i-lucide-plus"
-              color="neutral"
-              variant="outline"
-              size="xs"
-              square
-              :aria-label="$t('productPicker.increaseAria', { name: product.name })"
-              :disabled="quantityFor(product) === 0 && atLineLimit"
-              @click="increase(product)"
-            />
-          </div>
-        </li>
+            <div class="flex shrink-0 items-center gap-1">
+              <UButton
+                icon="i-lucide-minus"
+                color="neutral"
+                variant="outline"
+                size="xs"
+                square
+                :disabled="quantityFor(product, variant) === 0"
+                :aria-label="$t('productPicker.decreaseAria', { name: variantLabel(product, variant) })"
+                @click="decrease(product, variant)"
+              />
+              <span class="w-6 text-center text-sm tabular-nums">{{ quantityFor(product, variant) }}</span>
+              <UButton
+                icon="i-lucide-plus"
+                color="neutral"
+                variant="outline"
+                size="xs"
+                square
+                :aria-label="$t('productPicker.increaseAria', { name: variantLabel(product, variant) })"
+                :disabled="quantityFor(product, variant) === 0 && atLineLimit"
+                @click="increase(product, variant)"
+              />
+            </div>
+          </li>
+        </template>
       </template>
     </ul>
 

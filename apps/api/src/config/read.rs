@@ -20,8 +20,14 @@ pub async fn read_config(endpoint: &str, cluster: &str) -> ApiResult<ConfigRespo
         .map_err(|error| ApiError::Internal(format!("bad program id: {error}")))?;
     let address = Pubkey::find_program_address(&[CONFIG_SEED], &program).0;
 
-    let rpc = payments::payment_rpc(endpoint.to_owned());
-    let account = match rpc.get_account(&address).await {
+    let account = match payments::with_fallback(cluster, endpoint, |url| async move {
+        payments::payment_rpc(url)
+            .get_account(&address)
+            .await
+            .map_err(|error| error.to_string())
+    })
+    .await
+    {
         Ok(account) => account,
         Err(error) => {
             tracing::info!(%error, %address, "the fee policy is not readable");
@@ -35,28 +41,38 @@ pub async fn read_config(endpoint: &str, cluster: &str) -> ApiResult<ConfigRespo
         ApiError::Internal("The fee policy account is not one this program wrote.".into())
     })?;
 
-    let (payment, token_payment, payment_receipt, token_account, budget, token_budget) = tokio::join!(
-        rpc.get_minimum_balance_for_rent_exemption(PAYMENT_SPACE as usize),
-        rpc.get_minimum_balance_for_rent_exemption(TOKEN_PAYMENT_SPACE as usize),
-        rpc.get_minimum_balance_for_rent_exemption(PAYMENT_RECEIPT_SPACE as usize),
-        rpc.get_minimum_balance_for_rent_exemption(TOKEN_ACCOUNT_SPACE as usize),
-        rpc.get_minimum_balance_for_rent_exemption(BUDGET_SPACE as usize),
-        rpc.get_minimum_balance_for_rent_exemption(TOKEN_BUDGET_SPACE as usize),
-    );
-    let rent = |value: Result<u64, _>| {
-        value.map_err(|error| {
-            tracing::info!(%error, "a rent minimum is not readable");
-            ApiError::Internal("The cluster's rents are not readable. Try again.".into())
-        })
-    };
+    // All six in one round trip, and all six again on the fallback if the
+    // first endpoint refuses: a quote missing one rent cannot be built.
+    let minimums = payments::with_fallback(cluster, endpoint, |url| async move {
+        let rpc = payments::payment_rpc(url);
+        let joined = tokio::join!(
+            rpc.get_minimum_balance_for_rent_exemption(PAYMENT_SPACE as usize),
+            rpc.get_minimum_balance_for_rent_exemption(TOKEN_PAYMENT_SPACE as usize),
+            rpc.get_minimum_balance_for_rent_exemption(PAYMENT_RECEIPT_SPACE as usize),
+            rpc.get_minimum_balance_for_rent_exemption(TOKEN_ACCOUNT_SPACE as usize),
+            rpc.get_minimum_balance_for_rent_exemption(BUDGET_SPACE as usize),
+            rpc.get_minimum_balance_for_rent_exemption(TOKEN_BUDGET_SPACE as usize),
+        );
+        let results = [joined.0, joined.1, joined.2, joined.3, joined.4, joined.5];
+        let mut minimums = [0u64; 6];
+        for (slot, result) in minimums.iter_mut().zip(results) {
+            *slot = result.map_err(|error| error.to_string())?;
+        }
+        Ok::<[u64; 6], String>(minimums)
+    })
+    .await
+    .map_err(|error| {
+        tracing::info!(%error, "a rent minimum is not readable");
+        ApiError::Internal("The cluster's rents are not readable. Try again.".into())
+    })?;
 
     let rents = Rent {
-        payment: rent(payment)?,
-        token_payment: rent(token_payment)?,
-        payment_receipt: rent(payment_receipt)?,
-        token_account: rent(token_account)?,
-        budget: rent(budget)?,
-        token_budget: rent(token_budget)?,
+        payment: minimums[0],
+        token_payment: minimums[1],
+        payment_receipt: minimums[2],
+        token_account: minimums[3],
+        budget: minimums[4],
+        token_budget: minimums[5],
     };
     // A cluster that answers zero for a rent is not answering: no account of any
     // size is free, and a quote built on zero would understate what the payer

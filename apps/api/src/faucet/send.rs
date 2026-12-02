@@ -24,14 +24,21 @@ pub(super) async fn send(
     treasury: &Keypair,
     instructions: Vec<Instruction>,
 ) -> ApiResult<String> {
-    let rpc = RpcClient::new_with_commitment(
-        payments::resolve_endpoint(None, cluster)?,
-        CommitmentConfig::confirmed(),
-    );
-    let blockhash = rpc
-        .get_latest_blockhash()
-        .await
-        .map_err(|error| ApiError::Internal(format!("The cluster did not answer: {error}")))?;
+    let endpoint = payments::resolve_endpoint(None, cluster)?;
+    let blockhash = payments::with_fallback(cluster, &endpoint, |url| async move {
+        RpcClient::new_with_commitment(url, CommitmentConfig::confirmed())
+            .get_latest_blockhash()
+            .await
+            .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|reason| {
+        tracing::warn!(
+            reason = %payments::redact_urls(&reason),
+            "no blockhash for the starter token transfer"
+        );
+        ApiError::Internal("The cluster did not answer. Try again.".into())
+    })?;
     let transaction = Transaction::new_signed_with_payer(
         &instructions,
         Some(&treasury.pubkey()),
@@ -44,15 +51,30 @@ pub(super) async fn send(
         ));
     };
 
-    let sent = rpc.send_transaction(&transaction).await;
-    if let Err(error) = &sent {
+    // The same signed bytes on the fallback: a provider refusal is not a
+    // verdict, and resending cannot pay twice because the signature is fixed.
+    let send = |url: String| {
+        let transaction = transaction.clone();
+        async move {
+            RpcClient::new_with_commitment(url, CommitmentConfig::confirmed())
+                .send_transaction(&transaction)
+                .await
+                .map_err(|error| error.to_string())
+        }
+    };
+    let sent = payments::send_with_fallback(cluster, &endpoint, signature, send).await;
+    if let Err(reason) = &sent {
         // Preflight rejections are the common case here (an empty treasury, a
         // frozen token account). Give the cluster a moment to prove otherwise.
-        tracing::warn!(%error, "starter token transfer was not accepted");
+        tracing::warn!(
+            reason = %payments::redact_urls(reason),
+            "starter token transfer was not accepted"
+        );
     }
     // A send that went through is worth half a minute of waiting; one that
     // errored gets three tries to prove it landed anyway, then counts as failed.
     let waits = if sent.is_ok() { 15 } else { 3 };
+    let rpc = RpcClient::new_with_commitment(endpoint, CommitmentConfig::confirmed());
     if let Some(verdict) = settle(&rpc, &signature, waits).await {
         return verdict;
     }

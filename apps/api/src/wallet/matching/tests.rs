@@ -35,6 +35,7 @@ fn payment_fixture(
         created_at_unix: created,
         settled_at_unix: settled,
         fee: None,
+        seller_proceeds: None,
     }
 }
 

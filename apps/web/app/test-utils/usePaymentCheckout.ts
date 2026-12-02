@@ -1,6 +1,7 @@
 import { address } from '@vue-solana/nuxt/kit'
 import { vi } from 'vitest'
 import { invoiceCosts, type InvoiceCosts } from '~/utils/invoiceCost'
+import { clearRentCache } from '~/composables/rents'
 import { usePaymentCheckout } from '~/composables/usePaymentCheckout'
 import type { SponsoredSettleFields, SponsoredSettleInput } from '~/composables/usePaymentApi'
 
@@ -74,12 +75,19 @@ export const sponsorSettle = vi.fn(async (_body: SponsoredSettleInput) => ({
 export const compileWireTransactionMock = vi.fn(
   async (_params: { instruction: unknown, payer: string }) => new Uint8Array()
 )
+/** Every event the checkout sent to the funnel, in order. */
+export const funnelCapture = vi.fn((_event: string, _props: Record<string, unknown>) => {})
 /** What the wallet holds, in lamports: a funded wallet by default. */
 export const walletLamports = { value: 5_000_000 }
 /** What the wallet holds in the invoice's token, in base units. */
 export const walletTokens = { value: 5_000_000 }
 /** Whether the buyer's token account exists, and whether the cluster answers. */
 export const walletTokenAccount = { exists: true, unreachable: false }
+/**
+ * The cluster's rent-exempt minimum for a zero-data account (devnet's figure),
+ * and whether it answers at all. A cluster that cannot answer skips the check.
+ */
+export const rentExempt = { value: 890_880, unreachable: false }
 export const sendSilentTokenPayment = vi.fn(async () => 'SILENT_SIGNATURE')
 /** The transfers a spent float needs; most payments here need none. */
 export const tokenFloatTopUpInstructions = vi.fn(async () => [] as unknown[])
@@ -246,7 +254,13 @@ export function setupCheckout() {
   walletTokens.value = 5_000_000
   walletTokenAccount.exists = true
   walletTokenAccount.unreachable = false
+  rentExempt.value = 890_880
+  rentExempt.unreachable = false
+  // The rent answers are held for a minute at module level, so one test's
+  // minimum would otherwise answer the next test's question.
+  clearRentCache()
   wallet.canSign = true
+  funnelCapture.mockClear()
 
   vi.stubGlobal('ref', ref)
   vi.stubGlobal('computed', computed)
@@ -279,6 +293,12 @@ export function setupCheckout() {
         }),
         getTokenAccountBalance: () => ({
           send: async () => ({ value: { amount: String(walletTokens.value) } })
+        }),
+        getMinimumBalanceForRentExemption: () => ({
+          send: async () => {
+            if (rentExempt.unreachable) throw new Error('fetch failed')
+            return BigInt(rentExempt.value)
+          }
         })
       }
     }
@@ -294,6 +314,9 @@ export function setupCheckout() {
   vi.stubGlobal('useSolanaSignTransactions', () => ({ execute: signTransactions }))
   vi.stubGlobal('useBudget', () => ({ sendSilentTokenPayment, tokenFloatTopUpInstructions }))
   vi.stubGlobal('useInvoiceCosts', () => ({ estimateInvoiceCosts: async () => null }))
+  // The funnel is a vendor call that must never affect a payment: here it is a
+  // recorder, so a test can assert what a refusal reported.
+  vi.stubGlobal('useFunnel', () => ({ capture: funnelCapture }))
 }
 
 export function teardownCheckout() {

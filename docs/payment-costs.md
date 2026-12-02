@@ -79,6 +79,10 @@ passes through the seller and back, so it costs them nothing. It does make a SOL
 invoice's minimum `invoice rent + receipt rent + fee`, because the price has to
 carry it for the length of the instruction.
 
+The buyer ends at `balance − amount`, which has to be zero or rent-exempt:
+`0 < balance − amount < rent minimum` is a state the cluster refuses, so the
+checkout refuses it before the wallet is asked to sign (invariant 11).
+
 ### Token invoice, wallet payment (`settle_token_payment`)
 
 | Who | Moves | Net |
@@ -119,6 +123,16 @@ treasury on tokens). The seller is charged the same costs at one signature. The
 pot pays exactly the price. Opening an allowance is the buyer's own deposit (the
 budget account's rent, the token vault's rent and the session key's float), and
 it is returned when the allowance closes. It is not a payment cost.
+
+Setting the allowance up is one wallet signature, and it is the one signature
+Payvand pays the fee of: the deposit and the float still come out of the buyer's
+wallet and stay theirs, but the network fee of that signature is the platform's
+(`POST /api/sponsor/budget/prepare` builds it with the relayer as fee payer, the
+wallet signs, `.../budget/settle` sends it). Nothing refunds that fee — it is a
+customer-acquisition cost, not a payment cost, which is why it has its own small
+daily caps rather than sharing the settle limits. Closing an allowance stays the
+buyer's own signature and their own fee: it returns their own funds, so there is
+nothing for the platform to buy.
 
 ### Solana Pay (a code scanned by an external wallet)
 
@@ -237,8 +251,18 @@ pay their own way through the fallback, which the program refunds the same
 way. Alert on its log line (`the relayer's daily loss limit is reached`), and
 raise it or investigate when it fires.
 
+**Sponsored allowance opens** are counted on their own, because their fee is a
+real spend: `SPONSOR_OPEN_DAILY_PER_WALLET` (default 3) and
+`SPONSOR_OPEN_DAILY_TOTAL` (default 200) count `sponsored_opens` rows in the
+last rolling day, one row per signed open, whether or not the buyer sent it. A
+wallet over its cap pays its own fee — the page falls back to the wallet-paid
+path, so the allowance is never blocked by a cap. Every open is dry-run before
+the relayer signs it, so an allowance the buyer cannot fund is refused with the
+program's reason and nothing is signed.
+
 `POST /api/sponsor/prepare` and `/settle` are also throttled per caller address
-(`throttle.rs`), and `settle` per wallet (6 a minute).
+(`throttle.rs`), `settle` per wallet (6 a minute), and the allowance endpoints
+per caller (10 a minute, plus 6 a minute for `budget/settle` per wallet).
 
 ## Invariants and the tests that pin them
 
@@ -256,6 +280,7 @@ raise it or investigate when it fires.
 | 8 | The seller is charged the permanent receipt's rent and the network fee (or the rate, if larger), never the invoice account's rent | `fee_for_signatures`, the two splits | `tests/settle.rs`; `invoiceCost.test.ts` |
 | 9 | Quotes assume the relayer's 2 signatures unless the path is known to carry 1 | `estimateInvoiceCosts` (default `2`), `useCheckoutCosts` | `useInvoiceCosts.test.ts` |
 | 10 | `network_fee_lamports` is at least one signature's base fee (5 000), so a refund covers what the fee payer paid | the policy on chain (`pnpm fee:anchor`) | `DEV.md` devnet runs |
+| 11 | The buyer's wallet ends either empty or rent-exempt: a payment whose final balance would be dust is refused before the wallet prompt | `unrentableShortfall`, `useCheckoutPayment.ts` | `a wallet that would end unrentable` in `usePaymentCheckout.test.ts`; `walletBalance.test.ts` |
 
 ## Before you change this flow
 
@@ -273,14 +298,41 @@ raise it or investigate when it fires.
 
 ## Not yet verified or still open
 
-- **Wallet preview on devnet.** This flow rests on wallets previewing a
-  transaction the relayer has already signed, and leaving it unchanged. That
-  is the expected wallet behaviour, but it has not yet been run against
-  Phantom with the deployed API. Do it before relying on it, and record the
-  result in `DEV.md`.
-- A SOL payment leaves the buyer's wallet with `balance − amount`. If that is
-  above zero but below the rent-exempt minimum (about 0.00089 SOL), the cluster
-  refuses the transaction. The checkout does not check for this yet.
+- **A provider refusal during a settle, closed.** Since plan 0013 every read
+  behind a settle (`getMinimumBalanceForRentExemption`, the invoice account, the
+  fee policy, the blockhash, the dry run) goes through the cluster's configured
+  RPC provider, and a provider-level refusal — a 429, a 403, a spent month of
+  compute units, a connection that never opened — is answered by that cluster's
+  public endpoint instead. The identity stays the configured endpoint, so a
+  cache key and a `settled_payments` row do not fork. The sponsored send
+  resends the identical signed bytes on the fallback, and `already processed`
+  counts as accepted, so a refusal there can neither double-pay nor fail the
+  payment. Verified on 2026-12-02 against a local API whose devnet endpoint was
+  a refused key: a relayer-paid SOL invoice was built, dry-run and settled
+  through the public endpoint while its record kept the refused URL, and the
+  buyer spent exactly the price (plan 0013, task 4.1).
+
+- **Wallet preview, closed.** This flow rests on wallets previewing a
+  transaction the relayer has already signed, and leaving it unchanged.
+  Phantom on Android does: it previewed a relayer-signed SOL settle and the
+  transaction landed paying exactly the price. Its *estimate* on that screen
+  was wrong (`−0.0055 SOL` on a 1 SOL invoice: a fee-payer-shaped preview with
+  the rents and a priority price in it) while the chain moved exactly `−1 SOL`;
+  the estimate is display-only. The balance the app reads and the transaction
+  it builds were simulated on devnet in all three shapes (self-sponsored,
+  relayer-sponsored, unsigned fee payer) and each pays exactly the price. The
+  details are in `DEV.md`.
+- **Rent-exempt final balance, closed.** A wallet payment leaves the buyer's
+  wallet with `balance − amount`. Solana refuses an account holding more than
+  zero and less than the rent-exempt minimum (about 0.00089 SOL), and says
+  nothing a buyer could act on, so the checkout asks first and refuses before
+  any signature (`unrentableShortfall` in `apps/web/app/utils/walletBalance.ts`).
+  The rule is per path and about the **final** balance: relayer SOL `held −
+  amount`, self-paid `held − amount − one signature's fee` (or `held − fee` for
+  a token), and no check on a relayer-paid token payment, which spends none of
+  the wallet's SOL. Zero is allowed — an empty account is purged, not rejected.
+  The minimum is read from the invoice's cluster, never hard-coded, and an
+  unanswerable cluster skips the check: unknown is not unsafe.
 - `withdraw_treasury`'s reserve is sized for a one-signature refund. A
   relayer-paid token refund is one signature larger. The difference is 5 000
   lamports per settlement, inside the reserve's margin.
@@ -289,3 +341,13 @@ raise it or investigate when it fires.
   before that column existed has no logged fee, and is shown as an estimate at
   2 signatures, marked "≈". That estimate is one signature too high if the
   payment went through the fallback or an allowance.
+- The money-in totals on the profile and on a shop count a received payment at
+  `PaymentSettled.seller_proceeds` (kept in `settled_payments.seller_proceeds`),
+  not at the price: the seller carries the fee and, on SOL, the receipt rent, so
+  the price alone overstates what arrived. `amount − fee` is not a substitute —
+  it is short by the receipt rent on SOL, and the app cannot derive that rent.
+  A settlement stored before the column existed falls back to `amount − fee`,
+  and then to the price, so an old SOL row can read a receipt's rent high. The
+  card writes the deduction out under the tiles (`profile.flowFeesNote`), and a
+  payment's own sheet shows it as "You received" (`profile.detailProceeds`). A
+  buyer's payments are still counted at the price: the buyer pays nothing else.

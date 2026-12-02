@@ -167,6 +167,40 @@ pub async fn unsubscribe(
     Ok(Json(json!({ "ok": true })))
 }
 
+/// Outcome of notifying an account's devices.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct NoticeOutcome {
+    pub sent: usize,
+    pub expired: usize,
+    pub failed: usize,
+}
+
+/// Sends one payload to every device subscribed by this account, removing
+/// expired subscriptions. Used by the Settings test button, the daily nudge,
+/// and the payment notice.
+pub async fn notify_account(db: &libsql::Database, user_id: &str, payload: &str) -> NoticeOutcome {
+    let devices = match subscriptions_for_db(db, Some(user_id)).await {
+        Ok(devices) => devices,
+        Err(_) => return NoticeOutcome::default(),
+    };
+    if devices.is_empty() {
+        return NoticeOutcome::default();
+    }
+
+    let mut outcome = NoticeOutcome::default();
+    for device in &devices {
+        match deliver(device, payload).await {
+            Ok(Delivery::Sent) => outcome.sent += 1,
+            Ok(Delivery::Expired) => {
+                outcome.expired += 1;
+                let _ = remove_subscription_db(db, &device.endpoint).await;
+            }
+            Err(_) => outcome.failed += 1,
+        }
+    }
+    outcome
+}
+
 /// One notification to this account's own devices — the Settings button that
 /// proves the pipeline works.
 pub async fn test(
@@ -218,7 +252,7 @@ pub async fn nudge(
     // budget account simply has nothing to remind about.
     let program = program_id()?;
     let cluster = cluster_name();
-    let rpc = RpcClient::new_with_commitment(rpc_url(), CommitmentConfig::confirmed());
+    let endpoint = rpc_url();
     let mints: Vec<Pubkey> = ["usdc", "eurc"]
         .iter()
         .filter_map(|currency| mint_for(currency, &cluster))
@@ -259,11 +293,25 @@ pub async fn nudge(
     addresses.extend(token_budgets.iter().map(|(_, _, vault)| *vault));
     let mut accounts = Vec::with_capacity(addresses.len());
     for chunk in addresses.chunks(MAX_ACCOUNT_READS) {
-        accounts.extend(
-            rpc.get_multiple_accounts(chunk)
-                .await
-                .map_err(|error| ApiError::Internal(format!("budget read failed: {error}")))?,
-        );
+        let chunk = chunk.to_vec();
+        let read = crate::payments::with_fallback(&cluster, &endpoint, |url| {
+            let chunk = chunk.clone();
+            async move {
+                RpcClient::new_with_commitment(url, CommitmentConfig::confirmed())
+                    .get_multiple_accounts(&chunk)
+                    .await
+                    .map_err(|error| error.to_string())
+            }
+        })
+        .await
+        .map_err(|reason| {
+            tracing::warn!(
+                reason = %crate::payments::redact_urls(&reason),
+                "budget read failed"
+            );
+            ApiError::Internal("The cluster did not answer. Try again.".into())
+        })?;
+        accounts.extend(read);
     }
 
     let sol_accounts = &accounts[..sol_budgets.len()];
@@ -376,16 +424,12 @@ fn program_id() -> Result<Pubkey, ApiError> {
         .map_err(|_| ApiError::Internal("PAYVAND_PROGRAM_ID is not an address".to_string()))
 }
 
+/// The same resolution every other module uses: per-cluster, then legacy, then
+/// the cluster default. A push read that pointed somewhere else than the rest
+/// of the API would be reading a different cluster's accounts.
 fn rpc_url() -> String {
-    if let Some(url) = env_value("SOLANA_RPC_URL") {
-        return url;
-    }
-    match cluster_name().as_str() {
-        "mainnet" | "mainnet-beta" => "https://api.mainnet-beta.solana.com".to_string(),
-        "testnet" => "https://api.testnet.solana.com".to_string(),
-        "localnet" => "http://127.0.0.1:8899".to_string(),
-        _ => "https://api.devnet.solana.com".to_string(),
-    }
+    crate::payments::rpc_url_for(&cluster_name())
+        .unwrap_or_else(|_| "https://api.devnet.solana.com".to_string())
 }
 
 /// The cluster the API settles on, read the way every other module reads it.
@@ -469,7 +513,14 @@ async fn subscriptions_for(
     state: &crate::AppState,
     user_id: Option<&str>,
 ) -> ApiResult<Vec<StoredSubscription>> {
-    let connection = state.db.connect().map_err(auth::internal)?;
+    subscriptions_for_db(&state.db, user_id).await
+}
+
+async fn subscriptions_for_db(
+    db: &libsql::Database,
+    user_id: Option<&str>,
+) -> ApiResult<Vec<StoredSubscription>> {
+    let connection = db.connect().map_err(auth::internal)?;
     let (sql, params): (&str, Option<&str>) = match user_id {
         Some(id) => (
             "SELECT p.endpoint, p.p256dh, p.auth, p.locale, p.user_id, u.wallet \
@@ -506,7 +557,11 @@ async fn subscriptions_for(
 }
 
 async fn remove_subscription(state: &crate::AppState, endpoint: &str) -> ApiResult<()> {
-    let connection = state.db.connect().map_err(auth::internal)?;
+    remove_subscription_db(&state.db, endpoint).await
+}
+
+async fn remove_subscription_db(db: &libsql::Database, endpoint: &str) -> ApiResult<()> {
+    let connection = db.connect().map_err(auth::internal)?;
     connection
         .execute(
             "DELETE FROM push_subscriptions WHERE endpoint = ?1",

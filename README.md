@@ -203,6 +203,8 @@ POST /api/discounts/validate -> prices an invoice with a code
 DELETE /api/discounts/{id}   -> removes a code
 GET  /api/faucet             -> whether the signed-in account can claim starter tokens
 POST /api/faucet             -> sends them to the account's linked wallet (once per account)
+POST /api/shops/{id}/receipt -> emails the buyer a plain-text receipt (public)
+GET  /api/shops/{id}/transactions.csv -> the shop's recorded settlements, as CSV
 ```
 
 Admin operations are kept out of this public list; see **Admin** below.
@@ -338,6 +340,11 @@ changes the percentage fee on ordinary invoices.
 A lapsed subscription does not hide existing shops or break printed codes: it
 refuses creating or editing shops and products (403), which is what the card on
 `/shops` is there to settle.
+
+A product can be marked sold out from its own page. It stays on the public menu,
+struck through and unorderable, and the invoice endpoint refuses any line whose
+product is sold out ("One of the items just sold out."). The flag is product-level,
+defaults to false, and is additive.
 
 ### Discount codes
 
@@ -524,6 +531,146 @@ follow-up with no current implementation plan:
 Until it lands, no Token-2022 invoice can be paid: the app offers no such mint,
 and the program would refuse one.
 
+### Payment notifications
+
+When an invoice created from a shop's public menu is paid, the account that owns
+the shop gets a Web Push notification on every device it subscribed — within
+seconds, without keeping the shop page open. The notification names the shop and
+the amount; tapping it opens that shop's payments tab.
+
+**What triggers one.** The notification fires when any request resolves that
+invoice's settlement in full — the buyer's checkout polls `GET /api/payments/{pda}`
+every five seconds, so a normal payment notifies within about five seconds.
+Every read path (`settled_record`) goes through the same hook, so the buyer's
+poll is enough; there is no scheduler.
+
+**Freshness.** A settlement older than five minutes (300 s) never notifies, even
+if it is resolved from history. This keeps a shop from being alerted about a
+payment made days ago.
+
+**Best effort, not guaranteed.** The notification is best effort on observation.
+A buyer who closes the page immediately after signing usually still notifies
+(the checkout keeps polling through confirmation), but a wallet that scans the
+invoice's own Solana Pay QR and pays outside the app produces no notice, because
+no client ever asks the API for that invoice's status. The shop's payment history
+still shows the payment; only the alert is missing. Buyer-facing notifications
+are out of scope — buyers have no account and no subscription.
+
+**Exactly once.** A durable claim row (`push_payment_notices`, keyed by
+`(invoice, endpoint)`) makes "this invoice was already noticed" a fact shared by
+every serverless isolate, so two isolates reading the same settlement cannot both
+send. An in-isolate cache skips the claim query for an invoice this isolate
+already noticed. Each notice uses its own tag (`payvand-payment-{invoice}`), so a
+payment alert does not replace an allowance nudge and two payments do not replace
+each other.
+
+**Configuration.** The same VAPID keys the Settings test button uses drive it:
+`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`. With VAPID unset,
+reads still succeed and no claim is written. `PUSH_PAYMENT_NOTICES=off` turns
+all notices off without a code deploy. The switch on the shop page and in
+Settings is account-level: one subscription covers every device the account has
+subscribed, not one shop.
+
+### Shareable shop previews
+
+A `/s/{shopId}` link pasted into WhatsApp, Instagram, Slack or iMessage unfurls as
+the shop: its name as the title, its description as the summary, and a branded
+1200×630 image. The page is server-rendered, so a crawler that runs no
+JavaScript still sees those tags; the menu and the checkout stay client-driven.
+Shop pages are `noindex, follow` — previews are distribution, not search
+results. The server fetches the menu through `NUXT_API_INTERNAL_BASE`, which must
+be set to the deployed API origin in production (it defaults to
+`http://127.0.0.1:8787` in development).
+
+### Receipts and exports
+
+A buyer who pays from a shop's menu can have a plain-text receipt emailed to
+them. The offer appears on the success screen, only after `PaymentCheckout`
+reports the invoice settled — asking before payment would collect an address
+for an invoice that may never be paid. `POST /api/shops/{id}/receipt` takes
+`{invoice, email}`, checks the invoice is that shop's own row and that the
+cluster says it settled (409 until it has), then mails the buyer.
+
+The email is built from `invoice_meta`, never from the request: the shop's name,
+one line per item, the total in the shop's currency, the settle date, the invoice
+address, the `/s/{shopId}` link and an explorer link. It carries **no fee, no
+seller proceeds and no buyer wallet address** — those are the seller's, or
+theirs alone — and it is not a tax document. It needs no account and the same
+`EMAIL_HOST` settings the password reset uses (unset prints the message to the
+API console instead of sending). One address gets one email per invoice: a claim
+row makes that true across serverless isolates, and a send that fails deletes
+the claim so asking again works.
+
+A seller downloads their shop's payments from the payments tab as
+`GET /api/shops/{id}/transactions.csv?from=YYYY-MM-DD&to=YYYY-MM-DD`. It needs the
+same session and linked wallet as the page it mirrors, and the same ownership
+rule; the UI defaults the range to the current month, `from` is midnight UTC and
+`to` runs through the end of its day, a range over 366 days is refused, and
+omitting both dates exports everything recorded. Columns are
+`invoice,settled_at,status,currency,memo,name,buyer,amount_base_units,decimals,amount,fee_base_units,seller_proceeds_base_units,items,cluster`
+— base units *and* the decimal amount, so a spreadsheet never has to guess SOL's
+nine decimals against USDC's six. Fields containing a comma, a quote or a newline
+are quoted RFC 4180 style, and a value a spreadsheet would otherwise read as a
+formula is prefixed with a single quote.
+
+The file holds the settlements this API **recorded** — one row per settlement
+some status read resolved — so an export never scans the chain and never holds a
+request open on history. A payment nobody's client observed appears from the
+first read that resolves it; opening the shop's page resolves the recent ones. A
+file is capped at 5000 rows and says so in an `x-export-truncated` response
+header, which the page turns into a warning, so a range that is too wide still
+opens as a valid CSV of the newest rows.
+
+### Error tracking and the payment funnel
+
+Both are off until a key is set, and either can be switched off again without a
+code change: `NUXT_PUBLIC_SENTRY_ENABLED=false`, `SENTRY_ENABLED=false`,
+`NUXT_PUBLIC_POSTHOG_ENABLED=false`, or unsetting the key. A development run has
+neither, makes no request to either vendor and logs nothing about them.
+
+**Exceptions** go to Sentry from the browser and from Nitro (`@sentry/nuxt`,
+initialized by `sentry.client.config.ts` and `sentry.server.config.ts`) and from
+the API (the `sentry` crate, rustls only, no system TLS). One project serves
+both, tagged by release and environment; `POSTHOG_*` and `SENTRY_*` share nothing
+else. Errors only: tracing and replay sample at 0, and the API reports panics and
+5xx answers but never a buyer's 400, 401 or 429 — the free Developer plan is
+5,000 exceptions a month and drops what it cannot take rather than billing.
+`beforeSend` strips the request body, the `authorization`/`cookie` headers and
+every wallet- or invoice-shaped query value, because a crash report must not
+become an address log. Source maps upload only when `SENTRY_AUTH_TOKEN` is set.
+
+**The funnel** goes to PostHog's EU host, in one project, as
+`shop_menu_viewed`, `checkout_opened`, `shop_invoice_created`,
+`checkout_prepared`, `checkout_wallet_signed`, `checkout_self_paid`,
+`checkout_allowance_paid`, `checkout_settled` and `checkout_failed`. It is
+anonymous and quiet: `useFunnel()` is the only caller and `app/utils/funnel.ts`
+is the allowlist, so an event that is not on the list and a prop it does not
+name are dropped, and a string that is not one of the enumerated values (a
+wallet address, an email) is dropped too. Only counts, enums and elapsed seconds
+are sent — no address, invoice id, amount, memo, item name or error text.
+Autocapture, pageviews and session recording are off and `persistence: 'memory'`
+keeps the id in the page, so there is no cookie and no cross-session identity.
+Blocked by an ad-blocker or a vendor outage, the checkout still pays.
+
+An ad-blocked buyer is invisible to PostHog, so `/admin` carries a funnel card
+backed by `GET /api/admin/funnel`: the stages the database can prove — invoices
+created, settles prepared, settlements recorded, failed and expired — per UTC
+day for up to 90 days, with every rate as a numerator and denominator and the
+stages it cannot see named in the response.
+
+**The rent-exempt refusal** closes the gap `docs/payment-costs.md` used to list
+as unverified: a SOL payment that would leave the wallet holding more than zero
+and less than the rent-exempt minimum is refused before the wallet prompt, with
+the shortfall named in SOL. The minimum is read from the cluster, never
+hard-coded, the rule looks at the balance the wallet *ends* with (the fallback's
+refunded rents are not counted), and an unanswerable cluster skips the check.
+
+`NUXT_PUBLIC_SENTRY_DSN`, `NUXT_PUBLIC_SENTRY_ENABLED`,
+`NUXT_PUBLIC_POSTHOG_KEY`, `NUXT_PUBLIC_POSTHOG_HOST`,
+`NUXT_PUBLIC_POSTHOG_ENABLED`, `SENTRY_DSN`, `SENTRY_ENABLED`,
+`SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN` are documented in
+`apps/web/.env.example`.
+
 ### Checks
 
 ```bash
@@ -544,8 +691,11 @@ on startup.
 | `SOLANA_CLUSTER`                | web + api    | `devnet`        | Cluster the app targets (localnet/devnet/testnet/mainnet) |
 | `NUXT_PUBLIC_API_BASE`          | web          | `""` (same origin) | Origin of the Axum API in production   |
 | `NUXT_PUBLIC_SOLANA_ENDPOINT`   | web          | cluster default | Custom RPC endpoint                       |
+| `NUXT_API_INTERNAL_BASE`        | web (server) | `http://127.0.0.1:8787` (dev) | Origin the SSR shop page and OG image route read the API from; set to the deployed API origin in production |
 | `BIND_ADDR`                     | api          | `127.0.0.1:8787`| Local listen address                      |
-| `SOLANA_RPC_URL`                | api          | cluster default | RPC endpoint the API uses for status reads |
+| `SOLANA_RPC_URL_<CLUSTER>`      | api          | cluster default | RPC endpoint for one cluster (`MAINNET`, `DEVNET`, `TESTNET`, `LOCALNET`); wins over the legacy variable, so a mainnet key never reaches devnet reads |
+| `SOLANA_RPC_FALLBACK_URL_<CLUSTER>` | api      | cluster's public endpoint | Where a read or send goes when that provider refuses it; must be an allowlisted origin |
+| `SOLANA_RPC_URL`                | api          | cluster default | Legacy: one endpoint for every cluster, used only where no per-cluster variable is set |
 | `DATABASE_URL`                  | api          | `data/payvand.db` | libSQL server URL; unset means embedded SQLite |
 | `LIBSQL_AUTH_TOKEN`             | api          | —               | Required when `DATABASE_URL` is remote   |
 | `FRONTEND_BASE_URL`             | api          | `http://localhost:3000` | Origin that password-reset links point at |
@@ -562,6 +712,12 @@ on startup.
 | `SPONSOR_IN_FLIGHT_PER_WALLET`  | api          | `3`             | Relayer-signed settles one wallet may have waiting to land |
 | `SPONSOR_IN_FLIGHT_TOTAL`       | api          | `500`           | Relayer-signed settles the deployment may have waiting to land |
 | `SPONSOR_DAILY_LOSS_LAMPORTS`   | api          | `50000000`      | Emergency stop: lamports the relayer may lose to failed settles per rolling 24 h before it pays for nobody (logged as an error) |
+| `SPONSOR_OPEN_DAILY_PER_WALLET` | api          | `3`             | Relayer-sponsored allowance opens one wallet may have per rolling day |
+| `SPONSOR_OPEN_DAILY_TOTAL`      | api          | `200`           | Relayer-sponsored allowance opens the deployment may have per rolling day |
+| `VAPID_PUBLIC_KEY`              | api          | —               | Web Push public key (base64url); unset disables push entirely (Settings test and payment alerts) |
+| `VAPID_PRIVATE_KEY`             | api          | —               | Web Push private key matching `VAPID_PUBLIC_KEY` |
+| `VAPID_SUBJECT`                 | api          | —               | VAPID subject, e.g. `mailto:you@example.com` |
+| `PUSH_PAYMENT_NOTICES`          | api          | `on` (unset)    | Set to `off` to disable shop payment push notifications without a code deploy |
 | `FAUCET_SOL_LAMPORTS`           | api          | `1000000000`    | Lamports of SOL a claim sends (1 SOL)      |
 | `FAUCET_TOKEN_BASE_UNITS`       | api          | `10000000`      | Base units of USDC and EURC a claim sends (10 tokens) |
 
@@ -622,7 +778,15 @@ serverless cold start.
   The shareable link (`<origin>/pay?p=<payload>`) is unchanged and remains the
   way any phone camera opens the printable payment page.
 - Cluster defaults in the API are the public `api.*.solana.com` endpoints. For
-  anything beyond testing, set `SOLANA_RPC_URL` to a dedicated provider.
+  anything beyond testing, set the per-cluster `SOLANA_RPC_URL_<CLUSTER>` to a
+  dedicated provider (Alchemy on the free tier today), and set the web
+  project's `NUXT_PUBLIC_SOLANA_ENDPOINT` to the same cluster's URL so the
+  browser and the server resolve one endpoint. That URL's identity is baked
+  into payment codes, `invoice_meta.endpoint` and `settled_payments`, so
+  changing it later forks those keys: keep the old key valid long enough for
+  every printed code to be scanned. A provider's key is public by construction;
+  `docs/payment-costs.md` records what that means for `GET /api/health` (origin
+  only) and for the API's logs.
 - `settle_payment` creates the invoice account (funded by the payer), moves
   `amount − fee` to the seller and `fee` to the treasury, writes a permanent
   receipt at `["payment-receipt", invoice]` and closes the invoice account in

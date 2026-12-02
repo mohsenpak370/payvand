@@ -7,20 +7,14 @@
  * instead of typing.
  */
 
+import type { Product, ProductVariant, Shop, ShopWithProducts } from '#shared/shop'
 import type { TransactionsResponse } from '~/composables/useAuth'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
 import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
 
-export interface Shop {
-  id: string
-  name: string
-  description: string
-  /**
-   * What the menu is priced — and charged — in. The shop's own payment page
-   * prices its invoice in it, so a shop in EURC is paid in EURC.
-   */
-  currency: SupportedCurrency
-}
+// The shapes the catalogue is read in are shared with the server's own reads,
+// so they are defined in `shared/shop.ts` and named from here.
+export type { Product, ProductVariant, Shop, ShopWithProducts } from '#shared/shop'
 
 /**
  * One price, written in the unit its shop charges in. Every stored price is in
@@ -33,34 +27,26 @@ export function priceInCurrency(amount: number, currency: SupportedCurrency): st
     : `${formatTokenAmount(amount, 6)} ${currencySymbol(currency)}`
 }
 
-export interface Product {
-  id: string
-  /** The shop this product is sold from. */
-  shop_id: string
-  name: string
-  /** What is in it, the size, the allergens — never sent with a payment. */
-  details: string
-  /** The heading the menu lists it under, empty for no category. */
-  category: string
-  /**
-   * The canonical price, in the shop's currency's base units — every receipt
-   * line and cart total is built from it. The name predates the currency
-   * choice; the unit is always the shop's, never assumed to be SOL.
-   */
-  price_lamports: number
-  created_at_unix: number
-}
-
-/** A shop with its catalogue — what the shop page and the payment page read. */
-export interface ShopWithProducts extends Shop {
-  products: Product[]
-}
-
 export interface ProductInput {
   name: string
   details: string
   category: string
-  price_lamports: number
+  /** The default variant's price. Left out by an edit that only changes text. */
+  price_lamports?: number
+  /** Omitted keeps the current value. */
+  sold_out?: boolean
+}
+
+export interface VariantInput {
+  name: string
+  /** `null` follows the default variant's price. */
+  price_lamports: number | null
+}
+
+/** One choice a buyer made on a shop's public page. The API prices it. */
+export interface ShopInvoiceLine {
+  variant_id: string
+  quantity: number
 }
 
 /** One heading's worth of a menu, in the order the products keep. */
@@ -85,15 +71,37 @@ export function menuGroups(products: Product[]): MenuGroup[] {
   return groups
 }
 
-/** One product and how many of it the seller is charging for. */
+/** One variant of one product, and how many of it the seller is charging for. */
 export interface CartLine {
   product: Product
+  variant: ProductVariant
   quantity: number
 }
 
 /** Totals the cart, in the unit the receipt is built from. */
 export function cartTotal(lines: CartLine[]): number {
-  return lines.reduce((total, line) => total + line.product.price_lamports * line.quantity, 0)
+  return lines.reduce(
+    (total, line) => total + line.variant.resolved_price_lamports * line.quantity,
+    0
+  )
+}
+
+/**
+ * What a line is called on a receipt. A product with one option needs no
+ * variant label; one sold in several is named by the option that was picked.
+ */
+export function variantLabel(product: Product, variant: ProductVariant): string {
+  return product.variants.length > 1 ? `${product.name} · ${variant.name}` : product.name
+}
+
+/**
+ * The same label, kept to the receipt's own limit (`MAX_ITEM_NAME_LEN`): every
+ * line rides in the QR code, so a long product-and-variant pair is cut rather
+ * than making the code unscannable.
+ */
+export function receiptLineName(product: Product, variant: ProductVariant): string {
+  const label = variantLabel(product, variant)
+  return label.length <= 32 ? label : `${label.slice(0, 31)}…`
 }
 
 /** Thin wrapper around the API, in the same shape as `usePaymentApi`. */
@@ -158,12 +166,141 @@ export function useShopApi() {
     })
   }
 
+  /** One product with its variants — what the product page opens. */
+  async function product(shopId: string, productId: string): Promise<Product> {
+    return await $fetch(
+      `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}`,
+      { headers: authHeaders() }
+    )
+  }
+
+  /** Adds a variant; every route answers the product, variants included. */
+  async function createVariant(
+    shopId: string,
+    productId: string,
+    body: VariantInput
+  ): Promise<Product> {
+    return await $fetch(
+      `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}/variants`,
+      { method: 'POST', body, headers: authHeaders() }
+    )
+  }
+
+  async function updateVariant(
+    shopId: string,
+    productId: string,
+    variantId: string,
+    body: VariantInput
+  ): Promise<Product> {
+    return await $fetch(
+      `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`,
+      { method: 'PATCH', body, headers: authHeaders() }
+    )
+  }
+
+  async function deleteVariant(
+    shopId: string,
+    productId: string,
+    variantId: string
+  ): Promise<Product> {
+    return await $fetch(
+      `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`,
+      { method: 'DELETE', headers: authHeaders() }
+    )
+  }
+
+  /** Makes one variant the default: the price the others follow. */
+  async function setDefaultVariant(
+    shopId: string,
+    productId: string,
+    variantId: string
+  ): Promise<Product> {
+    return await $fetch(
+      `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}/default`,
+      { method: 'POST', headers: authHeaders() }
+    )
+  }
+
   /** The headings this shop has used, for the editor's suggestions. */
   async function categories(shopId: string): Promise<string[]> {
     const answer: { categories: string[] } = await $fetch(`${base}/api/shops/${shopId}/categories`, {
       headers: authHeaders()
     })
     return answer.categories
+  }
+
+  /**
+   * The shop's menu as its customers see it: name, description, currency and
+   * every product with its variants. No account, because the buyer reading a
+   * counter code has none.
+   */
+  async function publicMenu(shopId: string): Promise<ShopWithProducts> {
+    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/menu`)
+  }
+
+  /**
+   * Asks the API for an invoice priced from the shop's own rows. Only the
+   * choices travel — what each costs is looked up server-side, so a request can
+   * never name its own price.
+   */
+  async function shopInvoice(
+    shopId: string,
+    items: ShopInvoiceLine[]
+  ): Promise<{ payment: { id: string }, qrPayload: string }> {
+    const config = useRuntimeConfig()
+    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/invoice`, {
+      method: 'POST',
+      body: {
+        items,
+        cluster: config.public.cluster,
+        endpoint: config.public.endpoint || undefined
+      }
+    })
+  }
+
+  /**
+   * Emails the buyer their receipt for an invoice they paid. No account: a
+   * buyer scanning a counter code has none, and the address is only what the
+   * message is sent to.
+   */
+  async function emailReceipt(
+    shopId: string,
+    body: { invoice: string, email: string }
+  ): Promise<{ ok: boolean }> {
+    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/receipt`, {
+      method: 'POST',
+      body
+    })
+  }
+
+  /**
+   * The shop's settlements as a file. `fetch` rather than `$fetch` because the
+   * answer is a file: its name and whether the range was cut are in headers,
+   * not in a body this app would parse.
+   */
+  async function exportTransactions(
+    shopId: string,
+    range: { from?: string, to?: string }
+  ): Promise<{ blob: Blob, filename: string, truncated: boolean }> {
+    const query = new URLSearchParams()
+    if (range.from) query.set('from', range.from)
+    if (range.to) query.set('to', range.to)
+    const response = await fetch(
+      `${base}/api/shops/${encodeURIComponent(shopId)}/transactions.csv?${query.toString()}`,
+      { headers: authHeaders() }
+    )
+    if (!response.ok) {
+      // The API's own sentence names what was wrong with the range.
+      const answer: { error?: string } | null = await response.json().catch(() => null)
+      throw new Error(answer?.error || `Export failed (${response.status})`)
+    }
+    const disposition = response.headers.get('content-disposition') ?? ''
+    const named = /filename="([^"]+)"/.exec(disposition)?.[1]
+    return {
+      blob: await response.blob(),
+      filename: named || `shop-${shopId}-payments.csv`,
+      truncated: response.headers.get('x-export-truncated') === 'true'
+    }
   }
 
   /** Remembers a heading the seller typed, whether or not a product used it. */
@@ -205,6 +342,15 @@ export function useShopApi() {
     createProduct,
     updateProduct,
     deleteProduct,
+    product,
+    createVariant,
+    updateVariant,
+    deleteVariant,
+    setDefaultVariant,
+    publicMenu,
+    shopInvoice,
+    emailReceipt,
+    exportTransactions,
     categories,
     addCategory,
     deleteCategory,

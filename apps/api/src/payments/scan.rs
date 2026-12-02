@@ -16,6 +16,7 @@ use super::{
         classify::{classify_program_account, ScannedAccount},
         records::{marker_record, receipt_record},
     },
+    provider::with_fallback,
     settlement::{settlements_from_history, HistoryBudget},
 };
 
@@ -74,8 +75,11 @@ pub(crate) async fn program_scan_at(
             // wallet has already seen confirmed, so a finalized scan left a
             // payment that had just gone through out of the history for another
             // dozen seconds.
-            let rpc = payment_rpc(endpoint.to_owned());
-            let read = match rpc.get_program_accounts(&program_id).await {
+            let read = match with_fallback(cluster, endpoint, |url| async move {
+                payment_rpc(url).get_program_accounts(&program_id).await
+            })
+            .await
+            {
                 Ok(accounts) => accounts,
                 Err(error) => {
                     tracing::info!(%error, "program accounts not readable");
@@ -144,7 +148,7 @@ pub(crate) async fn program_scan_at(
     }
 
     let invoices: Vec<Pubkey> = unresolved.iter().map(|marker| marker.invoice).collect();
-    let resolved = settlements_from_history(endpoint, &invoices).await;
+    let resolved = settlements_from_history(cluster, endpoint, &invoices).await;
     let mut fresh = Vec::new();
     for marker in unresolved {
         match resolved.get(&marker.invoice) {

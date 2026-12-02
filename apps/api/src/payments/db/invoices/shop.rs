@@ -14,14 +14,22 @@ use super::read::{invoice_rows, AWAITING, LISTED};
 /// reference is the same invoice in another currency. A one-time invoice from
 /// before the column that was never saved names no shop, and is listed in the
 /// profile history only.
-const IN_SHOP: &str = "AND (invoice_meta.shop_id = ?3 OR (invoice_meta.shop_id IS NULL AND ( \
-     invoice_meta.reusable_id IN \
-         (SELECT id FROM reusable_links WHERE shop_id = ?3 AND seller_user = ?4) \
-     OR invoice_meta.id IN \
-         (SELECT payment_id FROM saved_payments WHERE shop_id = ?3 AND user_id = ?4) \
-     OR (invoice_meta.reference <> '' AND invoice_meta.reference IN \
-         (SELECT m.reference FROM saved_payments s JOIN invoice_meta m ON m.id = s.payment_id \
-          WHERE s.shop_id = ?3 AND s.user_id = ?4)))))";
+/// The same condition with the shop bound at `?{start}` and the account at
+/// `?{start + 1}`, for a statement that numbers its own parameters differently.
+pub(crate) fn in_shop(start: usize) -> String {
+    let shop = start;
+    let user = start + 1;
+    format!(
+        "AND (invoice_meta.shop_id = ?{shop} OR (invoice_meta.shop_id IS NULL AND ( \
+         invoice_meta.reusable_id IN \
+             (SELECT id FROM reusable_links WHERE shop_id = ?{shop} AND seller_user = ?{user}) \
+         OR invoice_meta.id IN \
+             (SELECT payment_id FROM saved_payments WHERE shop_id = ?{shop} AND user_id = ?{user}) \
+         OR (invoice_meta.reference <> '' AND invoice_meta.reference IN \
+             (SELECT m.reference FROM saved_payments s JOIN invoice_meta m ON m.id = s.payment_id \
+              WHERE s.shop_id = ?{shop} AND s.user_id = ?{user})))))"
+    )
+}
 
 /// [`recorded_invoices`](super::recorded_invoices), narrowed to one of the seller's shops. The shop must
 /// already be known to be `user_id`'s: this only reads rows.
@@ -37,7 +45,7 @@ pub async fn shop_invoices(
         db,
         wallet,
         cluster,
-        &format!("{LISTED} {IN_SHOP}"),
+        &format!("{LISTED} {}", in_shop(3)),
         shop_params(user_id, shop_id),
         limit,
     )
@@ -57,7 +65,7 @@ pub async fn shop_reusable_awaiting(
         db,
         wallet,
         cluster,
-        &format!("{AWAITING} {IN_SHOP}"),
+        &format!("{AWAITING} {}", in_shop(3)),
         shop_params(user_id, shop_id),
         limit,
     )

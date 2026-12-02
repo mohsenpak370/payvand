@@ -135,6 +135,14 @@ pub struct PaymentRecord {
     /// own transaction list is where it is shown, as `MyTransaction::fee`.
     #[serde(skip)]
     pub fee: Option<u64>,
+    /// What the settlement left the seller, in the paid option's base units, as
+    /// the program logged it. `None` where `fee` is `None`.
+    ///
+    /// Never serialized, for the same reason as `fee`: a public payment record
+    /// reports no split. The wallet's own transaction list is where it is
+    /// shown, as `MyTransaction::seller_proceeds`.
+    #[serde(skip)]
+    pub seller_proceeds: Option<u64>,
 }
 
 /// How many addresses one watch request may carry — the seller's screen only

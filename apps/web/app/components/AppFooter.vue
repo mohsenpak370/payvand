@@ -12,6 +12,13 @@ const columns = computed(() => [
     ]
   },
   {
+    label: t('footer.groups.company'),
+    children: [
+      { label: t('footer.links.about'), to: '/about' },
+      { label: t('footer.links.contact'), to: '/contact' }
+    ]
+  },
+  {
     label: t('footer.groups.legal'),
     children: [
       { label: t('footer.links.terms'), to: '/terms' },

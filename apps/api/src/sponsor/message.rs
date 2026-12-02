@@ -21,7 +21,7 @@ fn pda(seeds: &[&[u8]], program: &Pubkey) -> Pubkey {
 
 /// Anchor's instruction selector: the first eight bytes of
 /// `sha256("global:<name>")`.
-fn discriminator(name: &str) -> [u8; 8] {
+pub(super) fn discriminator(name: &str) -> [u8; 8] {
     let digest = Sha256::digest(format!("global:{name}").as_bytes());
     let mut out = [0u8; 8];
     out.copy_from_slice(&digest[..8]);

@@ -4,11 +4,51 @@ Active and deferred plans keep their own checkboxes; this file is the short
 cross-plan index. An **archived** plan is not reopened to see what it still owes:
 its design and code have shipped, and what remains is checking, not building.
 
-Re-audited 2026-11-26 against the working tree at `92010cb`. After a fresh
-`cargo build-sbf`, `cargo test --test settle` passes **74/74** and `cargo fmt
---check` is clean. `cargo clippy -p payvand --all-targets -- -D warnings` still
-fails on six test lints; `task verify` is not recorded end to end, and CI does not
-run web vitest or API tests.
+Re-audited 2026-12-01. `0004` and `0007` archived this pass; their remaining
+items are folded into the section below. After a fresh `cargo build-sbf`,
+`cargo test --test settle` passes **74/74** and `cargo fmt --check` is clean.
+`cargo clippy -p payvand --all-targets -- -D warnings` still fails on six test
+lints; `task verify` is not recorded end to end, and CI does not run web vitest
+or API tests.
+
+## Archived `0012` — Error tracking, a payment funnel, and the rent-exempt gap
+
+Archived 2026-12-01 ([archive/0012-observability-and-rent-preflight.md](archive/0012-observability-and-rent-preflight.md)).
+The three code paths shipped — Sentry in both services, the typed funnel, the
+rent-exempt refusal — and `task verify` (`215` API tests, `70` contract tests)
+plus `pnpm -C apps/web build` pass. What is left needs accounts and a devnet
+wallet:
+
+- [ ] Create the free Sentry and PostHog projects and set
+      `NUXT_PUBLIC_SENTRY_DSN`, `NUXT_PUBLIC_POSTHOG_KEY` (plus `SENTRY_DSN` on
+      the API), with `SENTRY_ORG`/`SENTRY_PROJECT`/`SENTRY_AUTH_TOKEN` in CI.
+- [ ] One forced browser error and one forced API 500 appear once each, with the
+      right release and no address, token or body in the event.
+- [ ] One devnet shop payment produces the five stages in order in PostHog, and
+      cancelling the wallet prompt produces `checkout_failed`/`wallet_rejected`.
+- [ ] With the PostHog host blocked, the payment still completes and the admin
+      funnel card still counts it.
+- [ ] The devnet wallet matrix: exactly the price (pays, ends at 0), price + 100
+      lamports (refused with the shortfall named), price + rent minimum (pays),
+      and the self-paid fallback with dust (refused, not a cluster error).
+- [ ] Compare one day of the admin card with a direct SQL read.
+
+## Archived `0011` — Emailed buyer receipt and seller CSV export
+
+Archived 2026-12-01 ([archive/0011-receipts-and-csv-export.md](archive/0011-receipts-and-csv-export.md)).
+The receipt endpoint and its claim table, the success-screen form, the CSV route
+and the export control shipped, and `task verify` passes on the tree that
+shipped them. What is left is checking, not building:
+
+- [ ] One devnet payment with `EMAIL_HOST` unset: the console shows the receipt
+      with the right lines, total and links, and a second request for the same
+      address prints nothing.
+- [ ] The same receipt delivered to a real mailbox with SMTP configured.
+- [ ] A downloaded CSV opened in Excel, Numbers and Google Sheets, with a memo
+      containing a comma and a quote intact.
+- [ ] An export whose range holds no payments: a header row only.
+- [ ] The success-screen form on a phone: it appears only after settlement, and
+      the request carries no session token.
 
 ## Archived `0002` — Fee Model, Treasury, and Budget Accounting
 
@@ -54,24 +94,38 @@ shipped, and `0003`–`0006` came out of it. What is left is verification:
   also prerequisites. The 48-byte marker remains the cheaper choice below that
   traffic level.
 
-## Still Active
+## Archived `0004`/`0007` — Relayer and sponsored fees (gasless payments)
 
-These were re-audited on 2026-11-26 and are **not** archived — each has building
-or proof left, not only checking:
+Archived 2026-12-01 ([archive/0004-relayer-sponsored-fees.md](archive/0004-relayer-sponsored-fees.md),
+[archive/0007-sol-sponsored-fees.md](archive/0007-sol-sponsored-fees.md)). The
+relayer-sponsored payment model shipped for both currencies: the token half in
+`0004`, the SOL half in `0007`. The design and code are complete and the
+authoritative reference is `docs/payment-costs.md`. What remains is checking:
 
-- `0004` — In Progress. The program's `sponsor` account, harness tests,
-  `POST /api/sponsor/settle`, caps and checkout's sponsored send shipped; `0007`
-  extended them to SOL and made sponsorship anonymous. Left: a settle through the
-  deployed API endpoint, provisioning/documenting `SPONSOR_KEYPAIR` and caps,
-  a refusal naming the actual `needs_lamports`, the SOL cost panel showing two
-  signatures, stale "payer needs SOL" copy, and a per-seller cap decision. The
-  balance gate and drained session-float borrow are decided away.
-- `0007` — In Progress after the 2026-11-26 audit. Program upgrades, the v4
-  network-fee fields, the relayer's SOL rebuild and all three devnet paths are
-  done. Left: deployed API key and endpoint smoke, the SOL cost panel/quote,
-  stale copy in README/DEV/learn/i18n, the legacy one-signer Solana Pay builder,
-  full verification, and the archive step. Its open question about reporting the
-  fee payer on an externally built settle is unresolved.
+- [ ] A settle through the deployed `POST /api/sponsor/settle` endpoint, with
+      the sponsor's balance change recorded. Devnet evidence to date uses local
+      scripts and `.secrets/sponsor.json`, not the deployed endpoint.
+- [ ] Provision and document `SPONSOR_KEYPAIR` and the caps on the deployed API.
+      `SPONSOR_KEYPAIR`, `SPONSOR_IN_FLIGHT_*` and `SPONSOR_DAILY_LOSS_LAMPORTS`
+      are in the README env table; `SPONSOR_OPEN_DAILY_PER_WALLET` and
+      `SPONSOR_OPEN_DAILY_TOTAL` were added to the README in this pass.
+- [ ] The legacy one-signer Solana Pay builder in `apps/api/src/solana_pay.rs`
+      still builds a pre-v4 `settle_payment` while the program now requires a
+      `sponsor`.
+- [ ] The open question about reporting the fee payer on an externally built
+      settle (no `fee_payer` field on `PaymentRecord`/`PaymentSettled`).
+- [ ] Stale "payer needs SOL" copy in `DEV.md` and the i18n FAQ (README and the
+      learn article `what-payvand-adds-to-a-wallet.md` are already updated).
+- [ ] Per-seller cap decision: **not needed.** Plan `0005` (per-shop fees) was
+      cancelled, so the fee is uniform and the per-caller pauses suffice.
+- [ ] `cargo clippy -p payvand --all-targets -- -D warnings` (six test lints in
+      `settle.rs` — see the `0002` section above).
+- [ ] `task verify` recorded end to end and CI running web vitest + API tests.
+
+The client refusal now names the actual lamports the wallet must front
+(`errors.paymentNeedsSol` carries `{lamports}`/`{sol}`), and the SOL cost panel
+already quotes two signatures. The balance gate and drained session-float borrow
+are decided away.
 
 ## Cancelled
 

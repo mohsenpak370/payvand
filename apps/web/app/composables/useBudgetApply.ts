@@ -1,12 +1,16 @@
-import type { Address } from '@vue-solana/nuxt/kit'
+import { address, type Address } from '@vue-solana/nuxt/kit'
 import type { ComputedRef, Ref } from 'vue'
 import { deriveBudgetPda, deriveTokenBudgetPda, type TokenBudgetState } from './budgetMath'
 import {
+  base64WireTransaction,
   buildInstruction,
   buildMemoInstruction,
   compileWireTransaction,
+  computeUnitLimitInstruction,
   deriveAssociatedTokenAddress,
-  deriveConfigPda
+  deriveConfigPda,
+  preparedInstructionsMatch,
+  wireFromBase64
 } from './usePaymentProgram'
 import { ensureSessionSigner } from './useSessionKey'
 import type { BudgetAllowanceView } from './useBudgetAllowances'
@@ -43,6 +47,74 @@ export function useBudgetApply(deps: {
   const { busy, failure, failureTitle, success, activeCurrency, limitAmount, budget } = state
   const { recordFailure, resetMessages } = messages
   const { t } = useI18n()
+  const { execute: signTransactions } = useSolanaSignTransactions()
+
+  /** One instruction in the allowance transaction, as the IDL and Kit build it. */
+  type AllowanceInstruction = ReturnType<typeof computeUnitLimitInstruction>
+
+  /**
+   * The relayer's address when it will pay this signature's network fee, or null
+   * when it will not — no relayer, a paused one, or this wallet's daily opens
+   * used up. A wallet that gets no sponsorship simply pays its own fee, which is
+   * what every allowance did before sponsorship existed.
+   */
+  async function sponsorAddress(buyer: Address): Promise<Address | null> {
+    try {
+      const info = await usePaymentApi().getSponsor(buyer)
+      return info.available && info.address ? address(info.address) : null
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * Asks the relayer for this allowance, signed as fee payer, and checks that
+   * what came back is exactly the allowance this page meant. Returns null when
+   * the relayer declines, so the caller can pay the fee itself.
+   *
+   * The prepared bytes are compared against the instructions built here before
+   * the wallet is asked to sign them: the deposit they move is the buyer's own
+   * money, so a server that returned something else would be asking for more
+   * than a fee.
+   */
+  async function preparedAllowance(input: {
+    buyer: Address
+    relayer: Address
+    mint: Address | null
+    instructions: AllowanceInstruction[]
+    monthlyLimit: number
+    sessionKey: string
+    restart: boolean
+    memo: string
+  }): Promise<{ wire: ReturnType<typeof wireFromBase64>, settle: (transaction: string) => Promise<void> } | null> {
+    const api = usePaymentApi()
+    const fields = {
+      buyer: input.buyer,
+      mint: input.mint ?? '',
+      monthly_limit: input.monthlyLimit,
+      session_key: input.sessionKey,
+      restart: input.restart,
+      memo: input.memo,
+      cluster: useRuntimeConfig().public.cluster as string
+    }
+    let prepared
+    try {
+      prepared = await api.sponsorPrepareBudget(fields)
+    } catch {
+      // Declined, capped or unreachable: the wallet pays the fee instead.
+      return null
+    }
+    const wire = wireFromBase64(prepared.transaction)
+    if (!preparedInstructionsMatch(wire, input.relayer, input.instructions)) {
+      throw new Error(t('budget.errors.preparedMismatch'))
+    }
+    return {
+      wire,
+      settle: async (transaction: string) => {
+        await api.sponsorSettleBudget({ ...fields, transaction })
+      }
+    }
+  }
 
   async function saveLimit() {
     const units = Number(limitAmount.value)
@@ -108,6 +180,11 @@ export function useBudgetApply(deps: {
       const session = await ensureSessionSigner(buyer)
       const mint = activeMint.value
       const existing = activeCurrency.value === 'sol' ? budget.value : tokenBudget.value
+      // Payvand pays this signature's network fee when its relayer is free to.
+      // The deposit, the rent and the float stay the buyer's, so only the fee
+      // leaves the balance check when it is sponsored.
+      const sponsored = await sponsorAddress(buyer)
+      const fee = (total: number, fee: number) => (sponsored ? total - fee : total)
 
       // 1. Would this wallet be able to fund the signature at all? A wallet that
       //    cannot cover it reports a useless "cannot simulate" warning and a bare
@@ -117,7 +194,7 @@ export function useBudgetApply(deps: {
         const balance = Number(
           (await client.rpc.getBalance(buyer, { commitment: 'confirmed' }).send()).value
         )
-        if (balance < cost.total) {
+        if (balance < fee(cost.total, cost.fee)) {
           failureTitle.value = t('budget.errors.notEnoughSol')
           failure.value = t('budget.errors.notEnoughSolBody', {
             balance: lamportsToSol(balance),
@@ -137,7 +214,7 @@ export function useBudgetApply(deps: {
         const balance = Number(
           (await client.rpc.getBalance(buyer, { commitment: 'confirmed' }).send()).value
         )
-        if (balance < cost.total) {
+        if (balance < fee(cost.total, cost.fee)) {
           failureTitle.value = t('budget.errors.notEnoughSolFees')
           failure.value = t('budget.errors.feeBody', {
             total: lamportsToSol(cost.total),
@@ -247,17 +324,43 @@ export function useBudgetApply(deps: {
           + `${freshMonth} (still your funds)`
       }
       const memo = buildMemoInstruction(memoText, buyer)
-      const wire = await compileWireTransaction({
-        instruction: retire ? [retire, reopen, memo] : [reopen, memo],
-        payer: buyer,
-        rpc: client.rpc
-      })
-      await budgetApi.preflight(wire)
+      // The compute-unit limit comes first on both paths. Without one a wallet
+      // adds its own priority price (Solflare's is 20,000 lamports); on the
+      // sponsored path that price would be a fee Payvand pays and nothing
+      // refunds, and on the wallet path it is a charge nobody asked for.
+      const payload: AllowanceInstruction[] = []
+      if (retire) payload.push(retire)
+      payload.push(reopen, memo)
+      const instructions = [computeUnitLimitInstruction(), ...payload]
 
-      await execute(wire, {
-        confirm: true,
-        confirmation: { commitment: 'confirmed', timeoutMs: 120_000 }
-      })
+      const prepared = sponsored
+        ? await preparedAllowance({
+            buyer,
+            relayer: sponsored,
+            mint,
+            instructions: payload,
+            monthlyLimit: limit,
+            sessionKey: session.address,
+            restart: Boolean(retire),
+            memo: memoText
+          })
+        : null
+      if (prepared) {
+        const [signed] = await signTransactions([prepared.wire])
+        await prepared.settle(base64WireTransaction(signed!))
+      } else {
+        const wire = await compileWireTransaction({
+          instruction: instructions,
+          payer: buyer,
+          rpc: client.rpc
+        })
+        await budgetApi.preflight(wire)
+
+        await execute(wire, {
+          confirm: true,
+          confirmation: { commitment: 'confirmed', timeoutMs: 120_000 }
+        })
+      }
       if (intent === 'rotate') {
         success.value = t('budget.success.rotated', { limit: amountLabel(limit) })
       } else if (intent === 'refill') {

@@ -5,8 +5,10 @@ import {
   COMPUTE_BUDGET_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
   buildInstruction,
+  buildMemoInstruction,
   compileWireTransaction,
   computeUnitLimitInstruction,
+  preparedInstructionsMatch,
   preparedSettleMatches
 } from './usePaymentProgram'
 
@@ -161,5 +163,59 @@ describe('preparedSettleMatches', () => {
     expect(preparedSettleMatches(extra, relayer, settle())).toBe(false)
 
     expect(preparedSettleMatches(new Uint8Array([1, 2, 3]), relayer, settle())).toBe(false)
+  })
+})
+
+/**
+ * An allowance is more than one instruction — the limit, the open and the
+ * buyer's memo — and it moves the buyer's own deposit, so the same check runs
+ * over the whole list before any wallet prompt opens: a server that returned a
+ * different allowance is refused rather than signed.
+ */
+describe('preparedInstructionsMatch', () => {
+  const relayer = address('9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM')
+  const rpc = {
+    getLatestBlockhash: () => ({
+      send: async () => ({
+        value: {
+          blockhash: '11111111111111111111111111111111' as never,
+          lastValidBlockHeight: 1000n
+        }
+      })
+    })
+  }
+  const open = (limit = 2_000_000_000) => buildInstruction(
+    'open_budget',
+    { monthly_limit: limit },
+    { buyer: payer, budget: elsewhere, session_key: seller, config: elsewhere }
+  )
+  const memo = () => buildMemoInstruction('Payvand: keep 2 SOL as your monthly budget', payer)
+  // The limit is implicit: `preparedInstructionsMatch` checks it separately.
+  const allowance = () => [open(), memo()]
+  const prepared = async (
+    instruction: ReturnType<typeof buildInstruction>[],
+    feePayer: Address = relayer
+  ) => compileWireTransaction({ instruction, payer: feePayer, rpc: rpc as never })
+
+  it('accepts the sponsored allowance this page built', async () => {
+    const instructions = allowance()
+    const wire = await prepared([computeUnitLimitInstruction(), ...instructions])
+    expect(preparedInstructionsMatch(wire, relayer, instructions)).toBe(true)
+  })
+
+  it('refuses another limit, another fee payer, or a different number of instructions', async () => {
+    const instructions = allowance()
+    const wire = await prepared([computeUnitLimitInstruction(), ...instructions])
+    expect(
+      preparedInstructionsMatch(wire, relayer, [open(1), memo()])
+    ).toBe(false)
+    expect(preparedInstructionsMatch(wire, elsewhere, instructions)).toBe(false)
+    expect(
+      preparedInstructionsMatch(wire, relayer, [...instructions, memo()])
+    ).toBe(false)
+    expect(preparedInstructionsMatch(wire, relayer, [instructions[0]!])).toBe(false)
+    // A message whose first instruction is not the limit is refused too.
+    const noLimit = await prepared(instructions)
+    expect(preparedInstructionsMatch(noLimit, relayer, [instructions[1]!])).toBe(false)
   })
 })

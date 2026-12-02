@@ -79,9 +79,13 @@ self.addEventListener('fetch', (event) => {
 
 /** The payload the API sends: `{ title, body, url }`, already in the person's language. */
 function readPush(event) {
-  if (!event.data) return { title: 'Payvand', body: '', url: '/' }
+  if (!event.data) return { title: 'Payvand', body: '', url: '/', tag: 'payvand-allowance' }
   try {
     const parsed = event.data.json()
+    // Sanitise the tag: only allow a safe subset so a payload cannot spoof
+    // an arbitrary notification tag. Falls back to the allowance topic.
+    const rawTag = typeof parsed.tag === 'string' ? parsed.tag : ''
+    const tag = /^[a-zA-Z0-9._-]{1,64}$/.test(rawTag) ? rawTag : 'payvand-allowance'
     return {
       title: typeof parsed.title === 'string' && parsed.title ? parsed.title : 'Payvand',
       body: typeof parsed.body === 'string' ? parsed.body : '',
@@ -89,15 +93,16 @@ function readPush(event) {
       // whatever URL a payload names.
       url: typeof parsed.url === 'string' && parsed.url.startsWith('/') && !parsed.url.startsWith('//')
         ? parsed.url
-        : '/'
+        : '/',
+      tag
     }
   } catch {
-    return { title: 'Payvand', body: event.data.text(), url: '/' }
+    return { title: 'Payvand', body: event.data.text(), url: '/', tag: 'payvand-allowance' }
   }
 }
 
 self.addEventListener('push', (event) => {
-  const { title, body, url } = readPush(event)
+  const { title, body, url, tag } = readPush(event)
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
@@ -111,8 +116,10 @@ self.addEventListener('push', (event) => {
       // uses the installed app's own icon, which the manifest already sets.
       badge: '/badge-96x96.png',
       // One tag per topic, so a second reminder replaces the first instead of
-      // stacking up in the notification shade.
-      tag: 'payvand-allowance',
+      // stacking up in the notification shade. The tag comes from the payload
+      // (sanitised in readPush) so different topics (e.g. a payment alert vs.
+      // an allowance reminder) do not clobber each other.
+      tag,
       renotify: false,
       data: { url }
     })
