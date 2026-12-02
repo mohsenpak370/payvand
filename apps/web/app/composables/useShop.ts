@@ -253,7 +253,7 @@ export function useShopApi() {
       body: {
         items,
         cluster: config.public.cluster,
-        endpoint: config.public.endpoint || undefined
+        endpoint: config.public.solana?.endpoint || undefined
       }
     })
   }

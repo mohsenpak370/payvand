@@ -691,6 +691,7 @@ on startup.
 | `SOLANA_CLUSTER`                | web + api    | `devnet`        | Cluster the app targets (localnet/devnet/testnet/mainnet) |
 | `NUXT_PUBLIC_API_BASE`          | web          | `""` (same origin) | Origin of the Axum API in production   |
 | `NUXT_PUBLIC_SOLANA_ENDPOINT`   | web          | cluster default | Custom RPC endpoint                       |
+| `NUXT_PUBLIC_SOLANA_FALLBACK_ENDPOINT` | web | cluster's public endpoint | Where the browser retries an RPC request the custom endpoint did not answer |
 | `NUXT_API_INTERNAL_BASE`        | web (server) | `http://127.0.0.1:8787` (dev) | Origin the SSR shop page and OG image route read the API from; set to the deployed API origin in production |
 | `BIND_ADDR`                     | api          | `127.0.0.1:8787`| Local listen address                      |
 | `SOLANA_RPC_URL_<CLUSTER>`      | api          | cluster default | RPC endpoint for one cluster (`MAINNET`, `DEVNET`, `TESTNET`, `LOCALNET`); wins over the legacy variable, so a mainnet key never reaches devnet reads |
@@ -781,7 +782,10 @@ serverless cold start.
   anything beyond testing, set the per-cluster `SOLANA_RPC_URL_<CLUSTER>` to a
   dedicated provider (Alchemy on the free tier today), and set the web
   project's `NUXT_PUBLIC_SOLANA_ENDPOINT` to the same cluster's URL so the
-  browser and the server resolve one endpoint. That URL's identity is baked
+  browser and the server resolve one endpoint. When the provider does not
+  answer, both halves repeat the request on the cluster's public endpoint (the
+  API in `payments::provider`, the browser in `plugins/rpc-fallback.client.ts`).
+  That URL's identity is baked
   into payment codes, `invoice_meta.endpoint` and `settled_payments`, so
   changing it later forks those keys: keep the old key valid long enough for
   every printed code to be scanned. A provider's key is public by construction;

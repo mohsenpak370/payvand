@@ -105,6 +105,10 @@ export default defineNuxtConfig({
       // origin (it is deployed as its own Vercel project).
       apiBase: '',
       cluster: solanaCluster,
+      // Where the browser repeats an RPC request the provider in
+      // NUXT_PUBLIC_SOLANA_ENDPOINT did not answer. Empty means the cluster's
+      // public endpoint (plugins/rpc-fallback.client.ts, plan 0013).
+      solanaFallbackEndpoint: '',
       version,
       // Where the app is served from, for the metadata a crawler cannot resolve
       // relative to the page (`og:image`). The production origin by default;

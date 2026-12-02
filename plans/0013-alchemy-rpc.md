@@ -179,6 +179,18 @@ Shipped in code:
   server-side (Phase 3.4) — the same degradation the plan already accepts for a
   history read. Revisit when the module exposes a transport hook, or when
   `@vue-solana` 4.10's adoption work (plan 0014) replaces the client.
+  **Superseded 2026-12-02:** a browser user reported a failed fetch to
+  `solana-devnet.g.alchemy.com` during a payment. The seam turned out to be
+  `fetch` itself: Kit's HTTP transport calls the global `fetch` on every request,
+  so `plugins/rpc-fallback.client.ts` wraps it for the provider's URL only
+  (`utils/rpcFallback.ts`). It follows the API's rules: it falls back on no
+  answer, an 8 s timeout, or HTTP 401/403/429/5xx, and never on a JSON-RPC error
+  inside a 200. It resends the same body, so a send is still one transaction. Its
+  breaker waits 60 s, or 15 min after 401/403. It is inert without
+  `NUXT_PUBLIC_SOLANA_ENDPOINT` and on localnet, and
+  `NUXT_PUBLIC_SOLANA_FALLBACK_ENDPOINT` overrides the target. Tests are in
+  `utils/rpcFallback.test.ts`. Wallet extensions do their own RPC and are not
+  covered.
 - The Solana Pay settle's blockhash read is still primary-only, as is the
   single-invoice history read (`settled_from_history`); both degrade the way the
   plan already specifies (a marker-only record), never into an invented status.
