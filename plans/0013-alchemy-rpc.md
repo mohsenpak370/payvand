@@ -199,9 +199,45 @@ Shipped in code:
   a known old signature. That is not a blocker: settlement history only looks
   back over settlements still resolvable, which this window covers many times
   over.
-- Still owed, and manual: the devnet payment matrix and 4.3's mainnet smoke
-  payment, which need funded wallets and a decision to spend real funds
-  (`REMAINING.md`)
+- Still owed: 4.3's mainnet smoke payment, which needs a funded mainnet wallet
+  and a decision to spend real funds; the devnet matrix itself ran on 2026-12-02
+  (below), less its Solana Pay, allowance and CU-dashboard cells.
+
+## Progress — 2026-12-02
+
+The devnet payment matrix (4.1) ran against the deployed devnet API, which
+resolves `SOLANA_RPC_URL_DEVNET` to the Alchemy key: the deploy wallet
+(`Evmo7znLU9…`, 69.4 SOL) as buyer, a throwaway seller per invoice, and one
+throwaway account per run. Every invoice the API created named
+`solana-devnet.g.alchemy.com` as its endpoint, so the primary stayed the
+recorded identity throughout.
+
+| Path | Signature | Result |
+| --- | --- | --- |
+| Relayer-sponsored SOL settle (0.01 SOL) | `4zMoaVqJtQ…WhCr5f` | settled; read back settled, paid by the buyer's wallet |
+| Self-paid SOL settle (0.01 SOL, buyer as sponsor) | `4AXMFQuPsv…NipNJ` | settled; read back settled |
+| Relayer-sponsored USDC settle (1 USDC) | `4t2pcPzndj…rCCJps` | settled; read back settled |
+| `POST /api/payments/watch`, all three invoices | — | three settled records in one round trip |
+| `GET /api/me/transactions` (wallet linked) | — | 20 rows, both SOL payments listed |
+| `GET /api/cron/allowance-nudge` | — | 200 `{"checked":1,"month":24324,"sent":0,"skipped":1}` |
+
+The buyer's own balances were measured across the run, which is the invariant
+that matters: 0.020759475 SOL out — exactly the two 0.01 SOL prices plus the
+754,475-lamport rent and 5,000-lamport signature it paid to open the seller's
+USDC account — and exactly 1.0000 USDC out. A relayer-paid settle therefore
+cost the buyer the price and nothing else, and the self-paid settle was refunded
+its own fee inside the instruction.
+
+Not covered by this pass: the Solana Pay scan, an allowance opened and paid
+from, the Alchemy dashboard's CU total for the run, and a check of the Vercel
+logs for 429/403 — the last needs the deployment's logs, which this shell cannot
+read. The self-paid path was exercised by building the settle with the buyer as
+sponsor; the relayer was up, so the "relayer unavailable" branch was not forced.
+
+The 4.1 forced-failure half was done on 2026-12-01 (above). Repeating the matrix
+needs a pause: `SPONSOR_IN_FLIGHT_PER_WALLET` (3) counts a prepared settle for
+180 s, so a few runs in quick succession answer 429 "other payments waiting to
+be signed" until that window passes.
 
 ## Phases
 
@@ -665,8 +701,9 @@ CU usage in the dashboard after the run.
 
 Acceptance criteria:
 
-- [ ] Relayer-sponsored SOL and token payments settle and the buyer ends at
-      exactly `-amount`.
+- [x] Relayer-sponsored SOL and token payments settle and the buyer ends at
+      exactly `-amount`. (2026-12-02: 0.020759475 SOL = two 0.01 prices + the
+      token account's rent and signature; 1.0000 USDC. See Progress.)
 - [ ] A self-paid fallback payment settles when the relayer is unavailable.
 - [ ] A settled invoice resolves from history on a cold instance (no cache).
 - [ ] Program scan returns the expected accounts.
