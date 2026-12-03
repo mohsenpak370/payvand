@@ -128,6 +128,7 @@ function backToMenu() {
         </button>
         <PaymentCheckout
           :source="payload"
+          :footer="false"
           @settled="receiptReady = true"
         />
         <ShopMenuReceipt

@@ -17,8 +17,13 @@ const props = withDefaults(
      * subscription card, now showing the paid period.
      */
     announceResult?: boolean
+    /**
+     * Whether the sheet draws its own "Powered by" line. Off when the page
+     * around it already has one, as a shop's menu does at its foot.
+     */
+    footer?: boolean
   }>(),
-  { embedded: false, announceResult: true }
+  { embedded: false, announceResult: true, footer: true }
 )
 
 const emit = defineEmits<{ settled: [] }>()
@@ -1110,7 +1115,7 @@ if (!props.embedded) {
     </UModal>
 
     <footer
-      v-if="!embedded"
+      v-if="!embedded && footer"
       class="border-t border-default px-5 py-5 text-center text-xs text-muted print:fixed print:inset-x-0 print:bottom-0 print:bg-default print:py-[8mm]"
     >
       {{ $t('checkout.poweredBy') }}
