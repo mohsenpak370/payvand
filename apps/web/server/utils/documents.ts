@@ -44,8 +44,8 @@ are accounts of the Payvand program on Solana, not rows on a server.
 ## What it deliberately is not
 
 Not a custodian, an exchange, or a card processor. There is no balance to top
-up, no account needed to pay, no tracking script on the page, and no seed phrase
-is ever requested.
+up, no account needed to pay, no advertising or cross-site tracking script on the
+page, and no seed phrase is ever requested.
 
 ## Pages
 
@@ -124,8 +124,8 @@ are written out in [what a payment costs](/learn/what-a-payment-costs).
 ## What it is not
 
 Not a custodian, not an exchange and not a card processor. There is no balance to
-top up, no account needed to pay, no tracking script on the page, and no seed
-phrase is ever asked for.
+top up, no account needed to pay, no advertising or cross-site tracking script
+on the page, and no seed phrase is ever asked for.
 
 ## This deployment
 

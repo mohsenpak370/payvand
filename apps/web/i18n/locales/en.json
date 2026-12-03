@@ -740,7 +740,7 @@
     },
     "not": {
       "title": "What it is not",
-      "body": "Not a custodian, not an exchange and not a card processor. There is no balance to top up, no account needed to pay, no tracking script on the page, and no seed phrase is ever asked for."
+      "body": "Not a custodian, not an exchange and not a card processor. There is no balance to top up, no account needed to pay, no advertising or cross-site tracking script on the page, and no seed phrase is ever asked for."
     },
     "test": {
       "title": "This deployment",
@@ -780,15 +780,15 @@
   },
   "privacy": {
     "metaTitle": "Privacy policy — Payvand",
-    "metaDescription": "What Payvand stores, why it stores it, and what stays in your browser: an email and a hashed password, the shops and codes you create, and no tracking, no ads and no wallet keys.",
-    "updated": "8 November 2026",
+    "metaDescription": "What Payvand stores, why it stores it, and what stays in your browser: an email and a hashed password, the shops and codes you create, and no ads, no cross-site tracking and no wallet keys.",
+    "updated": "4 December 2026",
     "title": "Privacy policy",
     "description": "What Payvand stores, why it stores it, and what never leaves your browser.",
     "short": {
       "title": "The short version",
       "email": "An account is an email address and a password. We keep the email and a one-way hash of the password — never the password itself.",
       "keep": "We keep what you create: shops, products, payment codes and discount codes.",
-      "noAds": "No advertising, no analytics, no tracking pixels, and no selling or sharing your data for marketing. There is none of it in the app to switch off.",
+      "noAds": "No advertising, no tracking pixels, and no selling or sharing your data for marketing. Page visits are counted without cookies, and the count never sees what is in a payment link.",
       "keys": "Your wallet's keys never reach us, so we cannot move your money or read your balance without asking the network, as anyone can.",
       "chain": "Payments are recorded on a public blockchain: visible to anyone, permanently, and not deletable by us or by you."
     },
@@ -839,7 +839,8 @@
       "db": "A hosted SQL database (libSQL) stores the accounts, shops and codes.",
       "solana": "The Solana network, reached through an RPC provider, is read for balances and payment status. Payments themselves are sent by your wallet, not by us.",
       "email": "An email provider delivers the few messages the app sends: sign-in notices, password resets, and a note if someone tries to sign up with your address.",
-      "body": "These providers handle the data only to run the service for us. We do not sell it, we do not share it for advertising, and there is no analytics network watching these pages."
+      "analytics": "Vercel Web Analytics counts page visits: which page was opened (with payment links, codes and tokens taken out of the address), the site that linked to it, the country, and the kind of device, browser and operating system. It sets no cookies.",
+      "body": "These providers handle the data only to run the service for us. We do not sell it, we do not share it for advertising, and no advertising or cross-site tracking network watches these pages."
     },
     "retention": {
       "title": "How long we keep it",

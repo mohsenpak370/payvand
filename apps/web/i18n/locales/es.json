@@ -740,7 +740,7 @@
     },
     "not": {
       "title": "Qué no es",
-      "body": "No es un custodio, ni un exchange, ni un procesador de tarjetas. No hay saldo que recargar, no hace falta cuenta para pagar, no hay scripts de seguimiento en la página y nunca se pide una frase semilla."
+      "body": "No es un custodio, ni un exchange, ni un procesador de tarjetas. No hay saldo que recargar, no hace falta cuenta para pagar, no hay scripts de publicidad ni de rastreo entre sitios en la página y nunca se pide una frase semilla."
     },
     "test": {
       "title": "Este despliegue",
@@ -780,15 +780,15 @@
   },
   "privacy": {
     "metaTitle": "Privacidad — Payvand",
-    "metaDescription": "Qué guarda Payvand, por qué lo guarda y qué se queda en tu navegador: un correo y una contraseña con hash, los comercios y códigos que creas, y ni rastreo, ni anuncios, ni claves de cartera.",
-    "updated": "8 de noviembre de 2026",
+    "metaDescription": "Qué guarda Payvand, por qué lo guarda y qué se queda en tu navegador: un correo y una contraseña con hash, los comercios y códigos que creas, y ni anuncios, ni rastreo entre sitios, ni claves de cartera.",
+    "updated": "4 de diciembre de 2026",
     "title": "Privacidad",
     "description": "Qué guarda Payvand, por qué lo guarda y qué no sale nunca de tu navegador.",
     "short": {
       "title": "La versión corta",
       "email": "Una cuenta es un correo y una contraseña. Guardamos el correo y un hash de un solo sentido de la contraseña — nunca la contraseña.",
       "keep": "Guardamos lo que creas: comercios, productos, códigos de pago y códigos de descuento.",
-      "noAds": "Sin publicidad, sin analítica, sin píxeles de seguimiento y sin vender ni compartir tus datos con fines de marketing. No hay nada de eso en la app que puedas desactivar.",
+      "noAds": "Sin publicidad, sin píxeles de seguimiento y sin vender ni compartir tus datos con fines de marketing. Las visitas se cuentan sin cookies, y el recuento nunca ve lo que hay en un enlace de pago.",
       "keys": "Las claves de tu cartera nunca llegan a nosotros, así que no podemos mover tu dinero ni leer tu saldo sin preguntar a la red, como cualquiera.",
       "chain": "Los pagos quedan registrados en una cadena de bloques pública: visibles para cualquiera, para siempre, y no los podemos borrar ni nosotros ni tú."
     },
@@ -839,7 +839,8 @@
       "db": "Una base de datos SQL alojada (libSQL) guarda las cuentas, los comercios y los códigos.",
       "solana": "La red de Solana, a la que se llega a través de un proveedor RPC, se lee para consultar saldos y estados de pago. Los pagos los envía tu cartera, no nosotros.",
       "email": "Un proveedor de correo entrega los pocos mensajes que envía la app: avisos de inicio de sesión, restablecimientos de contraseña y una nota si alguien intenta registrarse con tu dirección.",
-      "body": "Estos proveedores tratan los datos solo para prestarnos el servicio. No los vendemos, no los compartimos para publicidad y ninguna red de analítica mira estas páginas."
+      "analytics": "Vercel Web Analytics cuenta las visitas: qué página se abrió (quitando de la dirección los enlaces de pago, los códigos y los tokens), el sitio que enlazó a ella, el país y el tipo de dispositivo, navegador y sistema operativo. No usa cookies.",
+      "body": "Estos proveedores tratan los datos solo para prestarnos el servicio. No los vendemos, no los compartimos para publicidad y ninguna red de publicidad ni de rastreo entre sitios mira estas páginas."
     },
     "retention": {
       "title": "Cuánto tiempo lo guardamos",

@@ -154,6 +154,9 @@ const updated = t('privacy.updated')
               <li>
                 {{ $t('privacy.others.email') }}
               </li>
+              <li>
+                {{ $t('privacy.others.analytics') }}
+              </li>
             </ul>
             <p class="text-muted leading-relaxed">
               {{ $t('privacy.others.body') }}

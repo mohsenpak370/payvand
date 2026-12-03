@@ -740,7 +740,7 @@
     },
     "not": {
       "title": "Was es nicht ist",
-      "body": "Kein Verwahrer, keine Börse und kein Kartenabwickler. Es gibt kein Guthaben zum Aufladen, kein Konto, um zu zahlen, kein Tracking-Skript auf der Seite — und niemals eine Frage nach einer Seed-Phrase."
+      "body": "Kein Verwahrer, keine Börse und kein Kartenabwickler. Es gibt kein Guthaben zum Aufladen, kein Konto, um zu zahlen, kein Werbe- oder seitenübergreifendes Tracking-Skript auf der Seite — und niemals eine Frage nach einer Seed-Phrase."
     },
     "test": {
       "title": "Diese Installation",
@@ -780,15 +780,15 @@
   },
   "privacy": {
     "metaTitle": "Datenschutz — Payvand",
-    "metaDescription": "Was Payvand speichert, warum es das speichert und was in deinem Browser bleibt: eine E-Mail und ein gehashtes Passwort, die Shops und Codes, die du erstellst, und kein Tracking, keine Werbung und keine Wallet-Schlüssel.",
-    "updated": "8. November 2026",
+    "metaDescription": "Was Payvand speichert, warum es das speichert und was in deinem Browser bleibt: eine E-Mail und ein gehashtes Passwort, die Shops und Codes, die du erstellst, und keine Werbung, kein seitenübergreifendes Tracking und keine Wallet-Schlüssel.",
+    "updated": "4. Dezember 2026",
     "title": "Datenschutz",
     "description": "Was Payvand speichert, warum es das speichert und was deinen Browser nie verlässt.",
     "short": {
       "title": "Die Kurzfassung",
       "email": "Ein Konto besteht aus einer E-Mail-Adresse und einem Passwort. Wir speichern die E-Mail und einen Einweg-Hash des Passworts — nie das Passwort selbst.",
       "keep": "Wir speichern, was du erstellst: Shops, Produkte, Zahlungscodes und Rabattcodes.",
-      "noAds": "Keine Werbung, keine Analyse, keine Tracking-Pixel und kein Verkauf oder Weitergeben deiner Daten für Marketing. Es gibt nichts davon in der App, das man abschalten müsste.",
+      "noAds": "Keine Werbung, keine Tracking-Pixel und kein Verkauf oder Weitergeben deiner Daten für Marketing. Seitenaufrufe werden ohne Cookies gezählt, und die Zählung sieht nie, was in einem Zahlungslink steht.",
       "keys": "Die Schlüssel deines Wallets erreichen uns nie, deshalb können wir dein Geld nicht bewegen und deinen Kontostand nicht lesen, ohne das Netzwerk zu fragen — wie jeder andere auch.",
       "chain": "Zahlungen werden auf einer öffentlichen Blockchain festgehalten: für jeden sichtbar, dauerhaft, und weder von uns noch von dir löschbar."
     },
@@ -839,7 +839,8 @@
       "db": "Eine gehostete SQL-Datenbank (libSQL) speichert Konten, Shops und Codes.",
       "solana": "Das Solana-Netzwerk, erreicht über einen RPC-Anbieter, wird für Kontostände und Zahlungsstatus gelesen. Die Zahlungen selbst sendet dein Wallet, nicht wir.",
       "email": "Ein E-Mail-Anbieter stellt die wenigen Nachrichten zu, die die App verschickt: Anmeldehinweise, Passwort-Zurücksetzungen und eine Notiz, wenn jemand versucht, sich mit deiner Adresse zu registrieren.",
-      "body": "Diese Anbieter verarbeiten die Daten nur, um den Dienst für uns zu betreiben. Wir verkaufen sie nicht, wir geben sie nicht für Werbung weiter, und kein Analysenetzwerk beobachtet diese Seiten."
+      "analytics": "Vercel Web Analytics zählt Seitenaufrufe: welche Seite geöffnet wurde (Zahlungslinks, Codes und Tokens werden aus der Adresse entfernt), die verweisende Website, das Land sowie die Art von Gerät, Browser und Betriebssystem. Es setzt keine Cookies.",
+      "body": "Diese Anbieter verarbeiten die Daten nur, um den Dienst für uns zu betreiben. Wir verkaufen sie nicht, wir geben sie nicht für Werbung weiter, und kein Werbe- oder seitenübergreifendes Tracking-Netzwerk beobachtet diese Seiten."
     },
     "retention": {
       "title": "Wie lange wir sie behalten",

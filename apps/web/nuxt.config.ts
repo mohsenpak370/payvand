@@ -50,9 +50,10 @@ export default defineNuxtConfig({
   // looks for it during setup to hand its components the locale messages
   // ("Open menu", "Switch to dark mode", …), and a module registered later is
   // not there yet, which leaves those labels in English.
-  // No analytics module: the privacy policy promises no analytics on the site,
-  // and Vercel Web Analytics left on with its dashboard switch off made every
-  // page view request a script that 404'd through the server renderer.
+  // Vercel Web Analytics is not a module here: `app/plugins/vercel-analytics.
+  // client.ts` starts it, because the module's own plugin cannot be given the
+  // `beforeSend` that keeps invoices and tokens out of the URLs it reports.
+  // The dashboard switch must be on, or its script 404s through the renderer.
   modules: [
     '@nuxt/eslint',
     '@nuxtjs/i18n',

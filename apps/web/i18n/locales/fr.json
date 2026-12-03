@@ -740,7 +740,7 @@
     },
     "not": {
       "title": "Ce qu'il n'est pas",
-      "body": "Ni dépositaire, ni plateforme d'échange, ni processeur de cartes. Il n'y a pas de solde à recharger, pas de compte nécessaire pour payer, aucun script de suivi sur la page, et il n'est jamais demandé de phrase de récupération."
+      "body": "Ni dépositaire, ni plateforme d'échange, ni processeur de cartes. Il n'y a pas de solde à recharger, pas de compte nécessaire pour payer, aucun script publicitaire ou de suivi intersite sur la page, et il n'est jamais demandé de phrase de récupération."
     },
     "test": {
       "title": "Ce déploiement",
@@ -780,15 +780,15 @@
   },
   "privacy": {
     "metaTitle": "Politique de confidentialité — Payvand",
-    "metaDescription": "Ce que Payvand stocke, pourquoi, et ce qui reste dans votre navigateur : un e-mail et un mot de passe haché, les boutiques et les codes que vous créez, sans suivi, sans publicité et sans clés de portefeuille.",
-    "updated": "8 novembre 2026",
+    "metaDescription": "Ce que Payvand stocke, pourquoi, et ce qui reste dans votre navigateur : un e-mail et un mot de passe haché, les boutiques et les codes que vous créez, sans publicité, sans suivi intersite et sans clés de portefeuille.",
+    "updated": "4 décembre 2026",
     "title": "Politique de confidentialité",
     "description": "Ce que Payvand stocke, pourquoi, et ce qui ne quitte jamais votre navigateur.",
     "short": {
       "title": "La version courte",
       "email": "Un compte, c'est une adresse e-mail et un mot de passe. Nous gardons l'e-mail et un hachage à sens unique du mot de passe — jamais le mot de passe lui-même.",
       "keep": "Nous gardons ce que vous créez : boutiques, produits, codes de paiement et codes de remise.",
-      "noAds": "Pas de publicité, pas d'analytique, pas de pixels de suivi, et nous ne vendons ni ne partageons vos données à des fins marketing. Il n'y a rien de tout cela dans l'app qu'on pourrait désactiver.",
+      "noAds": "Pas de publicité, pas de pixels de suivi, et nous ne vendons ni ne partageons vos données à des fins marketing. Les visites sont comptées sans cookies, et ce comptage ne voit jamais le contenu d'un lien de paiement.",
       "keys": "Les clés de votre portefeuille ne nous parviennent jamais : nous ne pouvons pas déplacer votre argent ni lire votre solde sans interroger le réseau, comme n'importe qui.",
       "chain": "Les paiements sont inscrits sur une blockchain publique : visibles par tous, de façon permanente, et non supprimables par nous ou par vous."
     },
@@ -839,7 +839,8 @@
       "db": "Une base SQL hébergée (libSQL) stocke les comptes, les boutiques et les codes.",
       "solana": "Le réseau Solana, joint via un fournisseur RPC, est interrogé pour les soldes et le statut des paiements. Les paiements eux-mêmes sont envoyés par votre portefeuille, pas par nous.",
       "email": "Un fournisseur d'e-mail livre les quelques messages que l'app envoie : avis de connexion, réinitialisations de mot de passe, et un mot si quelqu'un tente de s'inscrire avec votre adresse.",
-      "body": "Ces prestataires traitent les données uniquement pour faire tourner le service pour nous. Nous ne les vendons pas, nous ne les partageons pas à des fins publicitaires, et aucun réseau d'analytique ne surveille ces pages."
+      "analytics": "Vercel Web Analytics compte les visites : la page ouverte (les liens de paiement, les codes et les jetons étant retirés de l'adresse), le site qui y renvoyait, le pays, et le type d'appareil, de navigateur et de système d'exploitation. Il ne dépose aucun cookie.",
+      "body": "Ces prestataires traitent les données uniquement pour faire tourner le service pour nous. Nous ne les vendons pas, nous ne les partageons pas à des fins publicitaires, et aucun réseau publicitaire ou de suivi intersite ne surveille ces pages."
     },
     "retention": {
       "title": "Combien de temps nous les gardons",
