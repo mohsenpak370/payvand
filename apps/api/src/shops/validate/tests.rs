@@ -45,8 +45,9 @@ fn keeps_image_links_to_https() {
             "{refused} should be refused"
         );
     }
-    assert!(
-        valid_image_url(&format!("https://img.example/{}", "a".repeat(500)), "The image link")
-            .is_err()
-    );
+    assert!(valid_image_url(
+        &format!("https://img.example/{}", "a".repeat(500)),
+        "The image link"
+    )
+    .is_err());
 }

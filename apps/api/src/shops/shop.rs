@@ -93,8 +93,7 @@ pub async fn get(
 ) -> ApiResult<Json<ShopWithProducts>> {
     let user = auth::require_user(&state.db, &headers).await?;
     let connection = state.db.connect().map_err(auth::internal)?;
-    let (name, description, currency, image_url) =
-        require_shop(&connection, &user.id, &id).await?;
+    let (name, description, currency, image_url) = require_shop(&connection, &user.id, &id).await?;
     let products = products_for_shop(&connection, &user.id, &id).await?;
     Ok(Json(ShopWithProducts {
         id,

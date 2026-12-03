@@ -71,9 +71,7 @@ pub(super) fn valid_image_url(raw: &str, field: &str) -> ApiResult<String> {
     // Credentials would be sent to a stranger's host and shown in the address
     // bar: a picture is the whole of what is wanted here.
     if authority.contains('@') {
-        return Err(bad(format!(
-            "{field} cannot carry a username or password."
-        )));
+        return Err(bad(format!("{field} cannot carry a username or password.")));
     }
     Ok(value.to_string())
 }

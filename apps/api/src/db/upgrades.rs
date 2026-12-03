@@ -120,9 +120,7 @@ pub(super) async fn migrate_shop_currency(connection: &libsql::Connection) -> Re
 /// once the feature is out — so the table is dropped rather than left as an
 /// orphan. Guarded, so it is a no-op on every start after the first and on a
 /// fresh database.
-pub(super) async fn retire_saved_payments(
-    connection: &libsql::Connection,
-) -> Result<(), DbError> {
+pub(super) async fn retire_saved_payments(connection: &libsql::Connection) -> Result<(), DbError> {
     // The cursor is finished and dropped before any DDL runs: an open read on
     // sqlite_master keeps the schema locked on this connection.
     let exists: Option<String> = {
