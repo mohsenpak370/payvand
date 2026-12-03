@@ -1423,7 +1423,7 @@
   "waitlist": {
     "title": "Esta es una versión de prueba",
     "body": "Payvand es una prueba de concepto. Los códigos, el escaneo y los recibos funcionan, pero cada pago va por una red de prueba de Solana con SOL de prueba gratis — no se mueve dinero real.",
-    "invite": "¿Quieres cobrar pagos reales? Déjanos tu correo y te avisaremos cuando Payvand esté lista para una cartera real.",
+    "invite": "¿Quieres cobrar pagos reales? Déjanos tu correo y te avisaremos cuando Payvand esté lista para dinero real.",
     "alertTitle": "Lista de espera",
     "joinFailure": "No se pudo añadirte a la lista. Inténtalo dentro de un momento.",
     "placeholder": "tu{'@'}ejemplo.com",

@@ -1423,7 +1423,7 @@
   "waitlist": {
     "title": "This is a test build",
     "body": "Payvand is a proof of concept. Codes, scanning and receipts all work, but every payment runs on a Solana test network with free test SOL — no real money moves.",
-    "invite": "Want to take real payments? Leave your email and we'll tell you when Payvand is ready for a live wallet.",
+    "invite": "Want to take real payments? Leave your email and we'll tell you when Payvand is ready for real money.",
     "alertTitle": "Waiting list",
     "joinFailure": "Could not add you to the list. Try again in a moment.",
     "placeholder": "you{'@'}example.com",
