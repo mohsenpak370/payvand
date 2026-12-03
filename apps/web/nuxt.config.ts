@@ -50,9 +50,9 @@ export default defineNuxtConfig({
   // looks for it during setup to hand its components the locale messages
   // ("Open menu", "Switch to dark mode", …), and a module registered later is
   // not there yet, which leaves those labels in English.
-  // Vercel Web Analytics is the deployment's own page-view counter: no cookie,
-  // no third party, and off in development. The dashboard switch is what starts
-  // it collecting; the module is what puts its script on every page.
+  // No analytics module: the privacy policy promises no analytics on the site,
+  // and Vercel Web Analytics left on with its dashboard switch off made every
+  // page view request a script that 404'd through the server renderer.
   modules: [
     '@nuxt/eslint',
     '@nuxtjs/i18n',
@@ -60,7 +60,6 @@ export default defineNuxtConfig({
     '@nuxt/content',
     '@vite-pwa/nuxt',
     '@vue-solana/nuxt',
-    '@vercel/analytics/nuxt',
     // Exception tracking only: the SDK is initialized by the two root config
     // files, and does nothing at all when `NUXT_PUBLIC_SENTRY_DSN` is empty.
     '@sentry/nuxt/module'
