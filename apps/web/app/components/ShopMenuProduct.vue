@@ -95,7 +95,8 @@ function quantityOf(variantId: string): number {
               class="text-sm break-words"
               :class="product.sold_out ? 'text-muted line-through' : ''"
             >
-              {{ variantLabel(product, variant) }}
+              <!-- The product's name heads the card, so a row names only its option. -->
+              {{ product.variants.length > 1 ? variant.name : product.name }}
             </p>
             <p
               class="text-xs text-muted tabular-nums"
