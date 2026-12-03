@@ -1302,7 +1302,7 @@
     "createPaymentDescription": "The whole payment form, priced from this shop’s menu, with your discount codes.",
     "createPayment": "Create payment",
     "notificationsTitle": "Payment alerts on this device",
-    "notificationsDescription": "Get a push notification when a buyer pays this shop. The switch is for your whole account, so every device you have subscribed gets alerted.",
+    "notificationsDescription": "Get a push notification when a buyer pays you, on this shop or on any other payment you created. The switch is for your whole account, so every device you have subscribed gets alerted.",
     "notificationsLabel": "Payment alerts",
     "notificationsSwitch": "Notify me when a payment arrives"
   },
@@ -1331,7 +1331,7 @@
     "soundsLabel": "Payment sounds",
     "soundsSwitch": "Play a sound when a payment finishes",
     "notificationsTitle": "Notifications",
-    "notificationsDescription": "A short reminder when your monthly allowance resets without being topped up. Nothing else is sent.",
+    "notificationsDescription": "A notification when a buyer pays you, and a short reminder when your monthly allowance resets without being topped up. Nothing else is sent.",
     "notificationsLabel": "Push notifications",
     "notificationsSwitch": "Notify me on this device",
     "notificationsUnsupported": "This browser cannot receive notifications.",

@@ -1,4 +1,8 @@
-//! Web Push when a shop invoice settles.
+//! Web Push when one of a seller's invoices settles, on a shop or not.
+//!
+//! The notice rides the status read that first sees the settlement: whoever is
+//! watching the invoice (usually the buyer's checkout) is what makes the API
+//! notice it, so the seller hears about it with their own app closed.
 
 use std::time::Duration;
 
@@ -35,90 +39,106 @@ fn env_value(name: &str) -> Option<String> {
         .filter(|v| !v.is_empty())
 }
 
-/// The facts a notice needs, or `None` when this settlement is not a fresh shop
-/// payment that should alert.
+/// The facts a notice needs, or `None` when this settlement should not alert.
 #[derive(Debug, Clone)]
 pub struct NoticeFacts {
     pub invoice: String,
     pub endpoint: String,
     pub user_id: String,
+    /// The shop the payment was made on, when it was; empty otherwise.
     pub shop_id: String,
-    pub shop_name: String,
+    /// What the notice names the payment by: the shop's name, else the
+    /// invoice's own, else nothing.
+    pub label: String,
     pub amount: u64,
     pub currency: String,
     pub settled_at: i64,
 }
 
 /// Reads `invoice_meta` for one invoice and returns the notice facts, or `None`.
+///
+/// `settled_at` is the settlement's own time, from the receipt the caller just
+/// resolved: `invoice_meta` records the offer, not the payment. A reusable
+/// code's invoice keeps its seller account and shop on the code's row, so both
+/// are read from there when the invoice's own are missing.
 pub async fn payment_notice_facts(
     db: &libsql::Database,
     invoice: &str,
     endpoint: &str,
+    settled_at: i64,
 ) -> Option<NoticeFacts> {
-    if !notices_enabled() {
+    if !notices_enabled() || !vapid_configured() {
         return None;
     }
-    if !vapid_configured() {
+    notice_facts(db, invoice, endpoint, settled_at).await
+}
+
+async fn notice_facts(
+    db: &libsql::Database,
+    invoice: &str,
+    endpoint: &str,
+    settled_at: i64,
+) -> Option<NoticeFacts> {
+    if settled_at <= 0 || (auth::unix_now() - settled_at).abs() > FRESHNESS_SECS {
         return None;
     }
 
     let connection = db.connect().ok()?;
     let mut rows = connection
         .query(
-            "SELECT shop_id, seller_user, name, currency, amount, settled_at \
-             FROM invoice_meta WHERE id = ?1 AND endpoint = ?2",
+            "SELECT COALESCE(m.seller_user, r.seller_user), \
+                    COALESCE(m.shop_id, r.shop_id), s.name, \
+                    CASE WHEN m.name <> '' THEN m.name ELSE COALESCE(r.name, '') END, \
+                    m.currency, m.amount \
+             FROM invoice_meta m \
+             LEFT JOIN reusable_links r ON m.reusable_id <> '' AND r.id = m.reusable_id \
+             LEFT JOIN shops s ON s.id = COALESCE(m.shop_id, r.shop_id) \
+             WHERE m.id = ?1 AND m.endpoint = ?2",
             (invoice.to_string(), endpoint.to_string()),
         )
         .await
         .ok()?;
     let row = rows.next().await.ok()??;
 
-    let shop_id: Option<String> = row.get(0).ok();
-    let seller_user: Option<String> = row.get(1).ok();
-    let name: String = row.get(2).unwrap_or_default();
-    let currency: String = row.get(3).unwrap_or_default();
-    let amount: i64 = row.get(4).unwrap_or(0);
-    let settled_at: i64 = row.get(5).unwrap_or(0);
-
-    let shop_id = shop_id.unwrap_or_default();
-    let seller_user = seller_user.unwrap_or_default();
-    if shop_id.trim().is_empty() || seller_user.trim().is_empty() {
+    let user_id: String = row.get::<Option<String>>(0).ok().flatten()?;
+    if user_id.trim().is_empty() {
         return None;
     }
-    if settled_at == 0 {
-        return None;
-    }
-    let now = auth::unix_now();
-    if (now - settled_at).abs() > FRESHNESS_SECS {
-        return None;
-    }
+    let shop_id: String = row
+        .get::<Option<String>>(1)
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+    let shop_name: String = row
+        .get::<Option<String>>(2)
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+    let invoice_name: String = row.get(3).unwrap_or_default();
+    let currency: String = row.get(4).unwrap_or_default();
+    let amount: i64 = row.get(5).unwrap_or(0);
 
     // Recipient must have at least one subscription.
-    let count = async {
-        let connection = db.connect().ok()?;
-        let mut rows = connection
-            .query(
-                "SELECT COUNT(*) FROM push_subscriptions WHERE user_id = ?1",
-                [seller_user.clone()],
-            )
-            .await
-            .ok()?;
-        let row = rows.next().await.ok()??;
-        let count: i64 = row.get(0).ok()?;
-        Some(count)
-    }
-    .await
-    .unwrap_or(0);
-    if count == 0 {
-        return None;
-    }
+    let mut rows = connection
+        .query(
+            "SELECT 1 FROM push_subscriptions WHERE user_id = ?1 LIMIT 1",
+            [user_id.clone()],
+        )
+        .await
+        .ok()?;
+    rows.next().await.ok()??;
 
+    let label = if shop_name.trim().is_empty() {
+        invoice_name.trim().to_string()
+    } else {
+        shop_name.trim().to_string()
+    };
     Some(NoticeFacts {
         invoice: invoice.to_string(),
         endpoint: endpoint.to_string(),
-        user_id: seller_user,
+        user_id,
         shop_id,
-        shop_name: name,
+        label,
         amount: amount.max(0) as u64,
         currency,
         settled_at,
@@ -141,7 +161,7 @@ pub fn format_amount(amount: u64, currency: &str) -> String {
 }
 
 /// Copy for the notice, all five locales.
-pub fn payment_copy(locale: &str, shop_name: &str, amount_str: &str) -> (String, String) {
+pub fn payment_copy(locale: &str, label: &str, amount_str: &str) -> (String, String) {
     let title = match locale {
         "de" => "Zahlung erhalten".to_string(),
         "es" => "Pago recibido".to_string(),
@@ -149,16 +169,27 @@ pub fn payment_copy(locale: &str, shop_name: &str, amount_str: &str) -> (String,
         "fr" => "Paiement reçu".to_string(),
         _ => "Payment received".to_string(),
     };
-    let body = format!("{shop_name} · {amount_str}");
+    let body = if label.is_empty() {
+        amount_str.to_string()
+    } else {
+        format!("{label} · {amount_str}")
+    };
     (title, body)
 }
 
-/// Builds the JSON payload string for a payment notice.
+/// Builds the JSON payload string for a payment notice. A shop's payment opens
+/// that shop's page; any other opens the profile, where the seller's payment
+/// history is.
 pub fn payment_payload(title: &str, body: &str, shop_id: &str, invoice: &str) -> String {
+    let url = if shop_id.is_empty() {
+        "/profile".to_string()
+    } else {
+        format!("/shops/{shop_id}")
+    };
     json!({
         "title": title,
         "body": body,
-        "url": format!("/shops/{shop_id}"),
+        "url": url,
         "tag": format!("payvand-payment-{invoice}"),
     })
     .to_string()
@@ -188,22 +219,21 @@ impl Notifier for RealNotifier {
     }
 }
 
-/// Claims and sends a payment notice. Returns whether a send happened.
+/// Claims and sends a payment notice, at most once per invoice.
 pub async fn notify_payment(
     db: &libsql::Database,
     receipt_invoice: &str,
     endpoint: &str,
+    settled_at: i64,
     notifier: &dyn Notifier,
 ) {
-    if !notices_enabled() || !vapid_configured() {
+    let Some(facts) = payment_notice_facts(db, receipt_invoice, endpoint, settled_at).await else {
         return;
-    }
-
-    let facts = match payment_notice_facts(db, receipt_invoice, endpoint).await {
-        Some(f) => f,
-        None => return,
     };
+    send_notice(db, facts, notifier).await;
+}
 
+async fn send_notice(db: &libsql::Database, facts: NoticeFacts, notifier: &dyn Notifier) {
     // Claim the row.
     let now = auth::unix_now();
     let connection = match db.connect() {
@@ -234,7 +264,7 @@ pub async fn notify_payment(
 
     let amount_str = format_amount(facts.amount, &facts.currency);
     let locale = locale_for_user(db, &facts.user_id).await;
-    let (title, body) = payment_copy(&locale, &facts.shop_name, &amount_str);
+    let (title, body) = payment_copy(&locale, &facts.label, &amount_str);
     let payload = payment_payload(&title, &body, &facts.shop_id, &facts.invoice);
 
     // Send with timeout.
@@ -282,3 +312,6 @@ async fn locale_for_user(db: &libsql::Database, user_id: &str) -> String {
     }
     "en".to_string()
 }
+
+#[cfg(test)]
+mod tests;

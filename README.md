@@ -553,10 +553,13 @@ and the program would refuse one.
 
 ### Payment notifications
 
-When an invoice created from a shop's public menu is paid, the account that owns
-the shop gets a Web Push notification on every device it subscribed — within
-seconds, without keeping the shop page open. The notification names the shop and
-the amount; tapping it opens that shop's payments tab.
+When an invoice a seller created is paid — from a shop's menu, a reusable code,
+or a one-off payment with no shop — the seller's account gets a Web Push
+notification on every device it subscribed, within seconds and without keeping
+the app open. The notification names the shop (or, without one, the payment's
+own name) and the amount; tapping it opens that shop's payments, or the profile's
+payment history for a payment made outside a shop. A reusable code's invoice
+finds its seller and shop on the code's row.
 
 **What triggers one.** The notification fires when any request resolves that
 invoice's settlement in full — the buyer's checkout polls `GET /api/payments/{pda}`
@@ -565,14 +568,15 @@ Every read path (`settled_record`) goes through the same hook, so the buyer's
 poll is enough; there is no scheduler.
 
 **Freshness.** A settlement older than five minutes (300 s) never notifies, even
-if it is resolved from history. This keeps a shop from being alerted about a
-payment made days ago.
+if it is resolved from history. This keeps a seller from being alerted about a
+payment made days ago. The age is the settlement's own on-chain time, from the
+receipt the read just resolved.
 
 **Best effort, not guaranteed.** The notification is best effort on observation.
 A buyer who closes the page immediately after signing usually still notifies
 (the checkout keeps polling through confirmation), but a wallet that scans the
 invoice's own Solana Pay QR and pays outside the app produces no notice, because
-no client ever asks the API for that invoice's status. The shop's payment history
+no client ever asks the API for that invoice's status. The seller's payment history
 still shows the payment; only the alert is missing. Buyer-facing notifications
 are out of scope — buyers have no account and no subscription.
 
@@ -589,7 +593,7 @@ each other.
 reads still succeed and no claim is written. `PUSH_PAYMENT_NOTICES=off` turns
 all notices off without a code deploy. The switch on the shop page and in
 Settings is account-level: one subscription covers every device the account has
-subscribed, not one shop.
+subscribed and every payment it receives, not one shop.
 
 ### Shareable shop previews
 
@@ -738,7 +742,7 @@ on startup.
 | `VAPID_PUBLIC_KEY`              | api          | —               | Web Push public key (base64url); unset disables push entirely (Settings test and payment alerts) |
 | `VAPID_PRIVATE_KEY`             | api          | —               | Web Push private key matching `VAPID_PUBLIC_KEY` |
 | `VAPID_SUBJECT`                 | api          | —               | VAPID subject, e.g. `mailto:you@example.com` |
-| `PUSH_PAYMENT_NOTICES`          | api          | `on` (unset)    | Set to `off` to disable shop payment push notifications without a code deploy |
+| `PUSH_PAYMENT_NOTICES`          | api          | `on` (unset)    | Set to `off` to disable payment push notifications without a code deploy |
 | `FAUCET_SOL_LAMPORTS`           | api          | `1000000000`    | Lamports of SOL a claim sends (1 SOL)      |
 | `FAUCET_TOKEN_BASE_UNITS`       | api          | `10000000`      | Base units of USDC and EURC a claim sends (10 tokens) |
 

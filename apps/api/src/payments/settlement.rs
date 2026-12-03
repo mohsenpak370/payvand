@@ -75,14 +75,26 @@ pub(crate) async fn settled_record(
     // Cached path: full receipt already in memory.
     if let Some(cached) = cached_settlement(&endpoint, &marker.invoice) {
         let record = receipt_record(cached.clone(), cluster.clone(), endpoint.clone());
-        maybe_notify(db, &cached.invoice.to_string(), &endpoint).await;
+        maybe_notify(
+            db,
+            &cached.invoice.to_string(),
+            &endpoint,
+            cached.settled_at,
+        )
+        .await;
         return record;
     }
     // Stored path: database row exists.
     if let Some(stored) = stored_settlement(db, &endpoint, &marker.invoice).await {
         remember_settlement(&endpoint, marker.invoice, &stored);
         let record = receipt_record(stored.clone(), cluster.clone(), endpoint.clone());
-        maybe_notify(db, &stored.invoice.to_string(), &endpoint).await;
+        maybe_notify(
+            db,
+            &stored.invoice.to_string(),
+            &endpoint,
+            stored.settled_at,
+        )
+        .await;
         return record;
     }
     // History path: read from chain.
@@ -91,7 +103,13 @@ pub(crate) async fn settled_record(
             store_settlement(db, &endpoint, &settled).await;
             remember_settlement(&endpoint, marker.invoice, &settled);
             let record = receipt_record(settled.clone(), cluster.clone(), endpoint.clone());
-            maybe_notify(db, &settled.invoice.to_string(), &endpoint).await;
+            maybe_notify(
+                db,
+                &settled.invoice.to_string(),
+                &endpoint,
+                settled.settled_at,
+            )
+            .await;
             return record;
         }
     }
@@ -101,7 +119,7 @@ pub(crate) async fn settled_record(
 
 /// Best-effort payment notice: skipped if this isolate already noticed the
 /// invoice, or if the claim is lost to another isolate. Never fails the read.
-async fn maybe_notify(db: &libsql::Database, invoice: &str, endpoint: &str) {
+async fn maybe_notify(db: &libsql::Database, invoice: &str, endpoint: &str, settled_at: i64) {
     // In-isolate skip.
     {
         let guard = NOTICED.lock().unwrap();
@@ -110,7 +128,7 @@ async fn maybe_notify(db: &libsql::Database, invoice: &str, endpoint: &str) {
         }
     }
     let notifier = crate::push_payments::RealNotifier;
-    crate::push_payments::notify_payment(db, invoice, endpoint, &notifier).await;
+    crate::push_payments::notify_payment(db, invoice, endpoint, settled_at, &notifier).await;
     let mut guard = NOTICED.lock().unwrap();
     guard.insert((invoice.to_string(), endpoint.to_string()));
 }

@@ -1302,7 +1302,7 @@
     "createPaymentDescription": "Todo el formulario de pago, con precios de la carta de este comercio y tus códigos de descuento.",
     "createPayment": "Crear pago",
     "notificationsTitle": "Avisos de pago en este dispositivo",
-    "notificationsDescription": "Recibe una notificación push cuando un comprador pague en esta tienda. El interruptor es para toda tu cuenta, así que cada dispositivo suscrito recibirá el aviso.",
+    "notificationsDescription": "Recibe una notificación push cuando un comprador te pague, en esta tienda o en cualquier otro pago que hayas creado. El interruptor es para toda tu cuenta, así que cada dispositivo suscrito recibirá el aviso.",
     "notificationsLabel": "Avisos de pago",
     "notificationsSwitch": "Avisarme cuando llegue un pago"
   },
@@ -1331,7 +1331,7 @@
     "soundsLabel": "Sonidos de pago",
     "soundsSwitch": "Reproducir un sonido al terminar un pago",
     "notificationsTitle": "Notificaciones",
-    "notificationsDescription": "Un recordatorio breve cuando tu presupuesto mensual se reinicia sin rellenarse. No se envía nada más.",
+    "notificationsDescription": "Una notificación cuando un comprador te paga y un recordatorio breve cuando tu presupuesto mensual se reinicia sin rellenarse. No se envía nada más.",
     "notificationsLabel": "Notificaciones push",
     "notificationsSwitch": "Avísame en este dispositivo",
     "notificationsUnsupported": "Este navegador no puede recibir notificaciones.",

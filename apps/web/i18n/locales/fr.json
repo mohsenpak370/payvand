@@ -1302,7 +1302,7 @@
     "createPaymentDescription": "Tout le formulaire de paiement, tarifé depuis le menu de cette boutique, avec vos codes de remise.",
     "createPayment": "Créer un paiement",
     "notificationsTitle": "Alertes de paiement sur cet appareil",
-    "notificationsDescription": "Recevez une notification push lorsqu'un acheteur paie dans cette boutique. L'interrupteur vaut pour tout votre compte, donc chaque appareil abonné est alerté.",
+    "notificationsDescription": "Recevez une notification push lorsqu'un acheteur vous paie, dans cette boutique ou pour tout autre paiement que vous avez créé. L'interrupteur vaut pour tout votre compte, donc chaque appareil abonné est alerté.",
     "notificationsLabel": "Alertes de paiement",
     "notificationsSwitch": "M'avertir quand un paiement arrive"
   },
@@ -1331,7 +1331,7 @@
     "soundsLabel": "Sons de paiement",
     "soundsSwitch": "Jouer un son à la fin d'un paiement",
     "notificationsTitle": "Notifications",
-    "notificationsDescription": "Un bref rappel lorsque votre autorisation mensuelle repart à zéro sans être rechargée. Rien d’autre n’est envoyé.",
+    "notificationsDescription": "Une notification lorsqu’un acheteur vous paie, et un bref rappel lorsque votre autorisation mensuelle repart à zéro sans être rechargée. Rien d’autre n’est envoyé.",
     "notificationsLabel": "Notifications push",
     "notificationsSwitch": "Me prévenir sur cet appareil",
     "notificationsUnsupported": "Ce navigateur ne peut pas recevoir de notifications.",

@@ -1302,7 +1302,7 @@
     "createPaymentDescription": "Das ganze Zahlungsformular, bepreist aus der Karte dieses Shops, mit deinen Rabattcodes.",
     "createPayment": "Zahlung erstellen",
     "notificationsTitle": "Zahlungshinweise auf diesem Gerät",
-    "notificationsDescription": "Erhalte eine Push-Benachrichtigung, wenn ein Käufer in diesem Shop zahlt. Der Schalter gilt für dein ganzes Konto, sodass jedes abonnierte Gerät benachrichtigt wird.",
+    "notificationsDescription": "Erhalte eine Push-Benachrichtigung, wenn ein Käufer dich bezahlt, in diesem Shop oder bei jeder anderen Zahlung, die du erstellt hast. Der Schalter gilt für dein ganzes Konto, sodass jedes abonnierte Gerät benachrichtigt wird.",
     "notificationsLabel": "Zahlungshinweise",
     "notificationsSwitch": "Mich benachrichtigen, wenn eine Zahlung eingeht"
   },
@@ -1331,7 +1331,7 @@
     "soundsLabel": "Zahlungstöne",
     "soundsSwitch": "Einen Ton spielen, wenn eine Zahlung endet",
     "notificationsTitle": "Benachrichtigungen",
-    "notificationsDescription": "Eine kurze Erinnerung, wenn dein Monatsbudget ohne Auffüllen zurückgesetzt wird. Mehr wird nicht gesendet.",
+    "notificationsDescription": "Eine Benachrichtigung, wenn ein Käufer dich bezahlt, und eine kurze Erinnerung, wenn dein Monatsbudget ohne Auffüllen zurückgesetzt wird. Mehr wird nicht gesendet.",
     "notificationsLabel": "Push-Benachrichtigungen",
     "notificationsSwitch": "Auf diesem Gerät benachrichtigen",
     "notificationsUnsupported": "Dieser Browser kann keine Benachrichtigungen empfangen.",
