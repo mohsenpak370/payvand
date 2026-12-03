@@ -35,9 +35,8 @@ const emit = defineEmits<{ refresh: [] }>()
 
 const { t } = useI18n()
 
-// Both lists run long. The saved codes start folded, so someone who came for
-// the wallet or the allowance is not scrolled past them — but the payments are
-// the record of what happened and who it happened with, so they start open.
+// The list runs long, but these rows are the record of what happened and who
+// it happened with, so they start open and fold away by choice.
 const txOpen = ref(true)
 
 const txQuery = ref('')

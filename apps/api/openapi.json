@@ -16,7 +16,6 @@
     { "name": "subscription", "description": "The shops plan" },
     { "name": "discounts", "description": "Seller discount codes" },
     { "name": "wallet", "description": "The signed-in account's transaction feed" },
-    { "name": "saved", "description": "Payment links a buyer kept" },
     { "name": "solana-pay", "description": "Solana Pay transaction requests" },
     { "name": "sponsor", "description": "The relayer that pays every wallet payment's network fee and rents" },
     { "name": "admin", "description": "Platform oversight — `ADMIN_EMAILS` only" },
@@ -826,21 +825,6 @@
         "security": [{ "session": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "responses": { "200": { "description": "Removed" }, "404": { "$ref": "#/components/responses/NotFound" } }
-      }
-    },
-    "/api/saved-payments": {
-      "get": {
-        "tags": ["saved"],
-        "summary": "Payment links the account kept",
-        "security": [{ "session": [] }],
-        "responses": { "200": { "description": "The saved links" } }
-      },
-      "post": {
-        "tags": ["saved"],
-        "summary": "Keep a payment link",
-        "security": [{ "session": [] }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["payload"], "properties": { "payload": { "type": "string" }, "shop_id": { "type": "string" } } } } } },
-        "responses": { "200": { "description": "Saved" } }
       }
     },
     "/api/waitlist": {

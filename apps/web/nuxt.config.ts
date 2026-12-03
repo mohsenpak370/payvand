@@ -227,10 +227,6 @@ export default defineNuxtConfig({
         target: 'http://127.0.0.1:8787/api/solana-pay',
         changeOrigin: true
       },
-      '/api/saved-payments': {
-        target: 'http://127.0.0.1:8787/api/saved-payments',
-        changeOrigin: true
-      },
       '/api/discounts': {
         target: 'http://127.0.0.1:8787/api/discounts',
         changeOrigin: true
