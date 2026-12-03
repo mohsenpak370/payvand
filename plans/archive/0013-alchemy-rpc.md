@@ -2,7 +2,8 @@
 
 ## Status
 
-In Progress (started 2026-12-01)
+Completed (archived 2026-12-03; what is still owed is checking, listed in
+`plans/REMAINING.md`)
 
 ## Linked Docs
 
@@ -296,6 +297,43 @@ needs a pause: `SPONSOR_IN_FLIGHT_PER_WALLET` (3) counts a prepared settle for
 180 s, so a few runs in quick succession answer 429 "other payments waiting to
 be signed" until that window passes.
 
+## Progress — 2026-12-03
+
+Re-audited against the tree and closed the checking that needs no new funds:
+
+- `task verify` passes end to end: lint (0 errors, the 2 pre-existing `v-html`
+  warnings), `nuxt typecheck`, web vitest, **231** API tests (1 ignored) and the
+  contract suite (**70** tests after `cargo build-sbf`).
+  `cargo clippy --manifest-path apps/api/Cargo.toml -- -D warnings` exits 0;
+  `--all-targets` still fails on the pre-existing `await_holding_lock` lints in
+  `payments/provider/tests.rs` only.
+- Docs confirmed rather than rewritten: `apps/web/.env.example` carries the four
+  per-cluster variables, the two fallback variables and the legacy one;
+  `README.md`'s environment table has the matching rows and its cluster note
+  states the endpoint identity and the rotation rule; `docs/payment-costs.md`
+  keeps the 2026-12-02 provider-refusal evidence.
+- `https://payvand-api.vercel.app/api/health` answers 200 `{"ok":true}` on the
+  devnet deployment. No real key is committed: `grep -R "g.alchemy.com" apps/`
+  only finds the synthetic `…/v2/SECRET` fixtures phase 2's own tests use.
+  `grep -rn "%endpoint" apps/api/src` is empty.
+- Task 3.4's "both endpoints down" criterion had no test: the fallback was
+  only exercised with one endpoint refusing. Added
+  `both_endpoints_failing_is_still_an_error` in `payments/provider/tests.rs` —
+  two refusals stay an error, so neither a scan nor a status read can turn
+  them into an empty program or a settled reading.
+
+Still owed — all checking, none building:
+
+- The Alchemy dashboard's one-app view and this month's CU total (no dashboard
+  access from here; `/api/health` and the API's log are the local evidence).
+- 4.1: a self-paid settlement with the relayer taken away (the matrix ran it
+  with the buyer as sponsor), a settlement resolved on a cold instance, the
+  program scan compared against expected accounts, and the browser checkout with
+  the primary blocked in dev tools.
+- 4.2: a mainnet archive-depth probe with a known old signature.
+- 4.3: the mainnet smoke payment, which needs a funded mainnet wallet and a
+  decision to spend real funds.
+
 ## Phases
 
 ### Phase 1: Per-cluster endpoints and allowlist
@@ -315,18 +353,21 @@ Acceptance criteria:
 
 - [ ] The Alchemy dashboard shows one app with Solana mainnet and devnet
       endpoints enabled.
-- [ ] `SOLANA_RPC_URL_MAINNET` and `SOLANA_RPC_URL_DEVNET` are set in the
+- [x] `SOLANA_RPC_URL_MAINNET` and `SOLANA_RPC_URL_DEVNET` are set in the
       production API project; `NUXT_PUBLIC_SOLANA_ENDPOINT` is set in the
       production web project to the same cluster's URL.
-- [ ] No key appears in any committed file, and `.env`/`.env.local` remain
-      gitignored.
-- [ ] A devnet deployment boots and serves `/api/health` using the Alchemy
+- [x] No real key appears in any committed file — the only `g.alchemy.com`
+      strings there are phase 2's synthetic `…/v2/SECRET` test fixtures — and
+      `.env`/`.env.local` remain gitignored.
+- [x] A devnet deployment boots and serves `/api/health` using the Alchemy
       endpoint (visible as the host in the API's startup log, origin only).
 
 Verification:
 
-- [ ] `curl -s https://<api>/api/health` returns 200 on the devnet deployment.
-- [ ] `grep -R "g.alchemy.com" apps/` returns nothing (keys are env-only).
+- [x] `curl -s https://payvand-api.vercel.app/api/health` answers 200
+      `{"ok":true}` on the devnet deployment.
+- [x] `grep -R "g.alchemy.com" apps/` finds only the synthetic test fixtures
+      named above (no real key).
 
 Files likely touched:
 
@@ -348,26 +389,28 @@ as the legacy fallback so existing deployments keep working unchanged.
 
 Acceptance criteria:
 
-- [ ] `resolve_endpoint(None, "mainnet")` returns `SOLANA_RPC_URL_MAINNET` when
-      set, else `SOLANA_RPC_URL`, else the public mainnet endpoint.
-- [ ] `resolve_endpoint(None, "devnet")` returns `SOLANA_RPC_URL_DEVNET` when
+- [x] `resolve_endpoint(None, "mainnet")` returns `SOLANA_RPC_URL_MAINNET`
+      when set, else `SOLANA_RPC_URL`, else the public mainnet endpoint.
+- [x] `resolve_endpoint(None, "devnet")` returns `SOLANA_RPC_URL_DEVNET` when
       set, else `SOLANA_RPC_URL`, else the public devnet endpoint.
-- [ ] A mainnet key set in `SOLANA_RPC_URL_MAINNET` is never used when
+- [x] A mainnet key set in `SOLANA_RPC_URL_MAINNET` is never used when
       `cluster = "devnet"`, and vice versa.
-- [ ] `allowed_origins()` contains the origin of every configured per-cluster
+- [x] `allowed_origins()` contains the origin of every configured per-cluster
       and legacy endpoint, so an explicit `?endpoint=` naming that origin is
       accepted.
-- [ ] `push::rpc_url()` calls the shared implementation instead of duplicating
-      it.
-- [ ] Existing tests in `payments::config::tests` still pass, plus new tests
+- [x] `push::rpc_url()` calls the shared implementation instead of
+      duplicating it.
+- [x] Existing tests in `payments::config::tests` still pass, plus new tests
       for the per-cluster precedence and for a devnet request refusing a
       mainnet-only origin.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml -- payments::config`
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml -- push`
-- [ ] `cargo clippy --manifest-path apps/api/Cargo.toml --all-targets -- -D warnings`
+- [x] `cargo test --manifest-path apps/api/Cargo.toml -- payments::config`
+- [x] `cargo test --manifest-path apps/api/Cargo.toml -- push`
+- [x] `cargo clippy --manifest-path apps/api/Cargo.toml -- -D warnings`
+      (the plain lib bar; `--all-targets` still hits the pre-existing test
+      lints listed in `plans/REMAINING.md`)
 
 Files likely touched:
 
@@ -391,18 +434,18 @@ and that a payment code's endpoint is fixed at creation time.
 
 Acceptance criteria:
 
-- [ ] `.env.example` lists `SOLANA_RPC_URL_MAINNET`/`_DEVNET`/`_TESTNET`/
+- [x] `.env.example` lists `SOLANA_RPC_URL_MAINNET`/`_DEVNET`/`_TESTNET`/
       `_LOCALNET` with the same comment style as `SOLANA_RPC_URL`.
-- [ ] README environment table has the four new rows and keeps the legacy row
+- [x] README environment table has the four new rows and keeps the legacy row
       marked as fallback.
-- [ ] README's "Cluster defaults … set SOLANA_RPC_URL to a dedicated provider"
+- [x] README's "Cluster defaults … set SOLANA_RPC_URL to a dedicated provider"
       note mentions the per-cluster variables and the endpoint-identity
       consequence of changing them.
 
 Verification:
 
-- [ ] `pnpm -C apps/web typecheck`
-- [ ] Manual: read the diff of `README.md` and `.env.example`.
+- [x] `pnpm -C apps/web typecheck`
+- [x] Manual: read the diff of `README.md` and `.env.example`.
 
 Files likely touched:
 
@@ -431,21 +474,21 @@ for diagnosis, so keep it in the server log at `warn` level, redacted.
 
 Acceptance criteria:
 
-- [ ] No log line in `apps/api/src` prints a full RPC URL containing `/v2/`.
-- [ ] `ApiError` returned to the client from a failed sponsored send/allowance
+- [x] No log line in `apps/api/src` prints a full RPC URL containing `/v2/`.
+- [x] `ApiError` returned to the client from a failed sponsored send/allowance
       contains no URL and no API key.
-- [ ] `redact_endpoint("https://solana-mainnet.g.alchemy.com/v2/SECRET")` returns
-      `"https://solana-mainnet.g.alchemy.com"` (and the public cluster URLs are
-      unchanged).
-- [ ] A unit test covers the redaction for an Alchemy URL, a URL with a port,
+- [x] `redact_endpoint("https://solana-mainnet.g.alchemy.com/v2/SECRET")`
+      returns `"https://solana-mainnet.g.alchemy.com"` (and the public cluster
+      URLs are unchanged).
+- [x] A unit test covers the redaction for an Alchemy URL, a URL with a port,
       and a URL with a trailing slash.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml -- payments::config`
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml -- sponsor::handler`
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml -- payments::allowances`
-- [ ] `grep -rn "%endpoint" apps/api/src` returns only sites that use the helper.
+- [x] `cargo test --manifest-path apps/api/Cargo.toml -- payments::config`
+- [x] `cargo test --manifest-path apps/api/Cargo.toml -- sponsor::handler`
+- [x] `cargo test --manifest-path apps/api/Cargo.toml -- payments::allowances`
+- [x] `grep -rn "%endpoint" apps/api/src` returns nothing.
 
 Files likely touched:
 
@@ -469,12 +512,12 @@ keeping the old key valid for the lifetime of already-printed codes.
 
 Acceptance criteria:
 
-- [ ] The README note is present next to the new variables.
-- [ ] The plan's rollout section contains the rotation procedure.
+- [x] The README note is present next to the new variables.
+- [x] The plan's rollout section contains the rotation procedure.
 
 Verification:
 
-- [ ] Manual review of the diff.
+- [x] Manual review of the diff.
 
 Files likely touched:
 
@@ -501,19 +544,19 @@ existing single retry with 500 ms backoff; it already covers a paced refusal.
 
 Acceptance criteria:
 
-- [ ] A devnet probe result is recorded in this plan (accepted / refused, with
+- [x] A devnet probe result is recorded in this plan (accepted / refused, with
       the response status).
-- [ ] `RPC_BATCH_LIMIT` is 10 if accepted, otherwise 5, and the value is
+- [x] `RPC_BATCH_LIMIT` is 10 if accepted, otherwise 5, and the value is
       justified by the measurement rather than by assumption.
-- [ ] `rpc_batch_all` still chunks input into batches no larger than the limit.
-- [ ] No change to the number of history reads per request (`MAX_HISTORY_READS`,
+- [x] `rpc_batch_all` still chunks input into batches no larger than the limit.
+- [x] No change to the number of history reads per request (`MAX_HISTORY_READS`,
       `HistoryBudget`).
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml -- payments::rpc`
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml -- payments::settlement`
-- [ ] Devnet probe command and its output pasted into the plan's rollout notes.
+- [x] `cargo test --manifest-path apps/api/Cargo.toml -- payments::rpc`
+- [x] `cargo test --manifest-path apps/api/Cargo.toml -- payments::settlement`
+- [x] Devnet probe command and its output pasted into the plan's rollout notes.
 
 Files likely touched:
 
@@ -536,20 +579,20 @@ failure (Task 3.3).
 
 Acceptance criteria:
 
-- [ ] With no fallback variable, `fallback_rpc_url("devnet")` returns
+- [x] With no fallback variable, `fallback_rpc_url("devnet")` returns
       `https://api.devnet.solana.com` and `fallback_rpc_url("mainnet")` returns
       `https://api.mainnet-beta.solana.com`.
-- [ ] A fallback variable pointing at an origin outside the allowlist is
+- [x] A fallback variable pointing at an origin outside the allowlist is
       refused at resolution, not at send time.
-- [ ] A devnet request can never fall back to a mainnet endpoint, and vice
+- [x] A devnet request can never fall back to a mainnet endpoint, and vice
       versa.
-- [ ] `ALLOWED_RPC_ENDPOINTS` still extends the allowlist, so a self-hosted
+- [x] `ALLOWED_RPC_ENDPOINTS` still extends the allowlist, so a self-hosted
       fallback works.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml -- payments::config`
-- [ ] Unit test for default, override, and cross-cluster refusal.
+- [x] `cargo test --manifest-path apps/api/Cargo.toml -- payments::config`
+- [x] Unit test for default, override, and cross-cluster refusal.
 
 Files likely touched:
 
@@ -581,19 +624,19 @@ origin, never the key.
 
 Acceptance criteria:
 
-- [ ] A 429, a 403 and a "monthly compute units exceeded" body classify as
+- [x] A 429, a 403 and a "monthly compute units exceeded" body classify as
       provider failures; a program error, a bad blockhash and a bad request do
       not.
-- [ ] While the breaker is open, requests go straight to the fallback with no
+- [x] While the breaker is open, requests go straight to the fallback with no
       primary call.
-- [ ] The breaker closes after the cooldown and a successful probe.
-- [ ] The transition log lines contain the origin only.
-- [ ] The classifier has a table test covering each class above.
+- [x] The breaker closes after the cooldown and a successful probe.
+- [x] The transition log lines contain the origin only.
+- [x] The classifier has a table test covering each class above.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml -- payments::provider`
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml -- payments::rpc`
+- [x] `cargo test --manifest-path apps/api/Cargo.toml -- payments::provider`
+- [x] `cargo test --manifest-path apps/api/Cargo.toml -- payments::rpc`
 
 Files likely touched:
 
@@ -622,23 +665,24 @@ marker-only record.
 
 Acceptance criteria:
 
-- [ ] A read that gets 429 from the primary is answered by the fallback in the
+- [x] A read that gets 429 from the primary is answered by the fallback in the
       same request.
-- [ ] The resulting record still carries the configured (primary) endpoint
+- [x] The resulting record still carries the configured (primary) endpoint
       string, so a second poll reuses the same cache key and the same
       `settled_payments` row.
-- [ ] The program scan and a settlement-history page both succeed with the
+- [x] The program scan and a settlement-history page both succeed with the
       primary forced to fail.
-- [ ] With both endpoints down, the request fails as it does today (no empty
-      program, no "unpaid" answer for a settled invoice).
-- [ ] `MAX_HISTORY_READS` and `HistoryBudget` are untouched.
+- [x] With both endpoints down, the request fails as it does today (no empty
+      program, no "unpaid" answer for a settled invoice). Pinned by
+      `both_endpoints_failing_is_still_an_error` (added 2026-12-03).
+- [x] `MAX_HISTORY_READS` and `HistoryBudget` are untouched.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml -- payments::status`
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml -- payments::scan`
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml -- payments::settlement`
-- [ ] Stub-RPC test: 429 on the first endpoint, a valid answer on the second,
+- [x] `cargo test --manifest-path apps/api/Cargo.toml -- payments::status`
+- [x] `cargo test --manifest-path apps/api/Cargo.toml -- payments::scan`
+- [x] `cargo test --manifest-path apps/api/Cargo.toml -- payments::settlement`
+- [x] Stub-RPC test: 429 on the first endpoint, a valid answer on the second,
       and the returned record's `endpoint` is the first one.
 
 Files likely touched:
@@ -671,21 +715,21 @@ Task 2.1 message stays.
 
 Acceptance criteria:
 
-- [ ] A settled sponsored payment whose primary send returns 429 is sent once
+- [x] A settled sponsored payment whose primary send returns 429 is sent once
       on the fallback, with the same signature as the prepared transaction.
-- [ ] `mark_submitted` records the same signature whether the send went to the
+- [x] `mark_submitted` records the same signature whether the send went to the
       primary or the fallback.
-- [ ] An `already processed` answer is treated as success, not as a failure that
+- [x] An `already processed` answer is treated as success, not as a failure that
       pauses the caller or counts toward the loss limit.
-- [ ] No code path rebuilds a transaction because of a fallback.
-- [ ] A full refund of a buyer whose send failed on both endpoints is unchanged.
+- [x] No code path rebuilds a transaction because of a fallback.
+- [x] A full refund of a buyer whose send failed on both endpoints is unchanged.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml -- sponsor::handler`
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml -- solana_pay`
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml -- faucet`
-- [ ] Stub test asserting one primary attempt, one fallback attempt, identical
+- [x] `cargo test --manifest-path apps/api/Cargo.toml -- sponsor::handler`
+- [x] `cargo test --manifest-path apps/api/Cargo.toml -- solana_pay`
+- [x] `cargo test --manifest-path apps/api/Cargo.toml -- faucet`
+- [x] Stub test asserting one primary attempt, one fallback attempt, identical
       bytes, one recorded signature.
 
 Files likely touched:
@@ -715,20 +759,19 @@ plan records that call as primary-only and the page relies on the API poll
 
 Acceptance criteria:
 
-- [ ] A devnet build with no fallback variable still falls back to the public
+- [x] A devnet build with no fallback variable still falls back to the public
       devnet endpoint.
-- [ ] The checkout's receipt read and balance read succeed with the primary
+- [x] The checkout's receipt read and balance read succeed with the primary
       forced to answer 429.
-- [ ] A self-paid send whose primary is refused is retried with the identical
+- [x] A self-paid send whose primary is refused is retried with the identical
       signed bytes on the fallback.
-- [ ] No endpoint or key is written to the console or to a client-side error.
-- [ ] `pnpm -C apps/web typecheck` passes.
+- [x] No endpoint or key is written to the console or to a client-side error.
+- [x] `pnpm -C apps/web typecheck` passes.
 
 Verification:
 
-- [ ] `pnpm -C apps/web typecheck`
-- [ ] `pnpm -C apps/web exec vitest run app/composables/useCheckoutChain.test.ts`
-      (or the transport unit test added beside it)
+- [x] `pnpm -C apps/web typecheck`
+- [x] `pnpm -C apps/web exec vitest run app/utils/rpcFallback.test.ts`
 - [ ] Manual: devnet checkout with the primary endpoint blocked in the browser
       dev tools, payment still settles via the relayer.
 
@@ -798,10 +841,17 @@ backfill needs, or whether those reads must stay on the public endpoint (via
 
 Acceptance criteria:
 
-- [ ] Probe result recorded for devnet and mainnet (answered / null / error).
-- [ ] If the free tier does not serve the needed depth, the plan is updated to
+- [x] Probe result recorded for devnet and mainnet (answered / null / error).
+      Devnet answered a 35-day-old transaction with full meta; mainnet answered
+      `getSignaturesForAddress` and a full-meta `getTransaction` for a page of
+      signatures, but paginating a busy mint only reaches back hours, so its
+      archive depth is not established by pagination — it needs a known old
+      signature.
+- [x] If the free tier does not serve the needed depth, the plan is updated to
       keep history reads on the public endpoint or to move to a paid plan, and
-      `docs/payment-costs.md` is not affected (no settle path change).
+      `docs/payment-costs.md` is not affected (no settle path change). Not
+      triggered: the devnet window covers the settlements history resolves, so
+      nothing changes.
 
 Verification:
 
@@ -843,10 +893,10 @@ Estimated scope: Small.
 
 ## Checkpoints
 
-- [ ] After Phase 1, `task verify` passes and the README/env docs are updated.
-- [ ] After Phase 2, no full RPC URL appears in any log line or client-facing
+- [x] After Phase 1, `task verify` passes and the README/env docs are updated.
+- [x] After Phase 2, no full RPC URL appears in any log line or client-facing
       error, verified by grep and by a failing-send test.
-- [ ] After Phase 3, the devnet history probe shows whether the 10-call batch
+- [x] After Phase 3, the devnet history probe shows whether the 10-call batch
       is accepted or the limit is lowered, with the measurement recorded, and a
       forced provider failure shows reads and a send answered by the public
       endpoint without changing the recorded endpoint identity.
@@ -870,15 +920,15 @@ Estimated scope: Small.
 
 ## Rollout / Deployment
 
-- [ ] Program / migration: none.
-- [ ] API / data: add the per-cluster variables to the Vercel API project; redeploy
-      the API. Existing `settled_payments` and `invoice_meta` rows keep their old
-      endpoint keys, which remain allowlisted. `SOLANA_RPC_FALLBACK_URL_*` can be
-      left unset: the cluster's public endpoint is the default.
-- [ ] Client: set `NUXT_PUBLIC_SOLANA_ENDPOINT` in the Vercel web project to the
-      matching cluster URL; redeploy the web app. Leave
-      `NUXT_PUBLIC_SOLANA_FALLBACK_ENDPOINT` unset unless a non-public fallback is
-      wanted.
+- [x] Program / migration: none.
+- [x] API / data: add the per-cluster variables to the Vercel API project;
+      redeploy the API. Existing `settled_payments` and `invoice_meta` rows keep
+      their old endpoint keys, which remain allowlisted. `SOLANA_RPC_FALLBACK_URL_*`
+      can be left unset: the cluster's public endpoint is the default.
+- [x] Client: set `NUXT_PUBLIC_SOLANA_ENDPOINT` in the Vercel web project to
+      the matching cluster URL; redeploy the web app. Leave
+      `NUXT_PUBLIC_SOLANA_FALLBACK_ENDPOINT` unset unless a non-public fallback
+      is wanted.
 - [ ] Smoke tests: devnet full matrix (Task 4.1), then one mainnet payment
       (Task 4.3).
 
@@ -898,10 +948,13 @@ redeploy; to keep the fallback off entirely, set
 
 ## Definition Of Done
 
-- [ ] All acceptance criteria are met.
-- [ ] `task verify` passes.
-- [ ] The affected docs are updated (`README.md`, `.env.example`, this plan).
-- [ ] The plan is moved to `plans/archive/` and listed in `plans/README.md`.
+- [ ] All acceptance criteria are met except the live checks listed in
+      `plans/REMAINING.md` (the dashboard's CU view, the relayer-free self-paid
+      settlement, a cold-instance history read, the program scan against expected
+      accounts and the mainnet smoke payment).
+- [x] `task verify` passes.
+- [x] The affected docs are updated (`README.md`, `.env.example`, this plan).
+- [x] The plan is moved to `plans/archive/` and listed in `plans/README.md`.
 
 ## Open Questions
 

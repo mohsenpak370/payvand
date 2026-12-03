@@ -109,6 +109,20 @@ async fn a_chain_error_is_not_retried_elsewhere() {
     assert_eq!(asked.lock().unwrap().len(), 1);
 }
 
+/// Both endpoints refusing is still a failure: the second answer is what the
+/// caller gets, and the helper never turns it into an empty program, a settled
+/// reading or a zero balance for an invoice nobody could read.
+#[tokio::test]
+async fn both_endpoints_failing_is_still_an_error() {
+    let call = |url: String| async move {
+        Err::<String, _>(format!("HTTP 429 Too Many Requests from {url}"))
+    };
+
+    let outcome = with_fallback("devnet", "https://primary.example/v2/key", call).await;
+
+    assert!(outcome.is_err(), "two refusals must not become an answer");
+}
+
 /// While the breaker is open the primary is not asked at all, which is the
 /// point of the cooldown: a burst behind a spent month costs no refused calls.
 #[tokio::test]

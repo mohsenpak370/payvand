@@ -70,7 +70,7 @@ sequential filename. Templates live in `plans/templates/`.
 
 | ID | Plan | Status |
 | ---- | ---- | -------- |
-| 0013 | [Alchemy as the RPC provider](0013-alchemy-rpc.md) | Draft |
+| — | No active plans | — |
 
 The 2026-11-09 contract review originally lived in one plan. It was split on
 2026-11-12: `0001` ships the theft, replay, and status fixes, and `0002` builds
@@ -177,6 +177,7 @@ to be reopened for it.
 | 0010 | [Sold-out products](archive/0010-sold-out-products.md) | Completed |
 | 0011 | [Emailed buyer receipt and seller CSV export](archive/0011-receipts-and-csv-export.md) | Completed |
 | 0012 | [Error tracking, payment funnel and rent-exempt preflight](archive/0012-observability-and-rent-preflight.md) | Completed |
+| 0013 | [Alchemy as the RPC provider](archive/0013-alchemy-rpc.md) | Completed |
 | 0015 | [Expiring one-time invoice links](archive/0015-expiring-invoice-links.md) | Completed |
 | 0016 | [A shop menu that reads as the shop and is quick to search](archive/0016-shop-menu-browse.md) | Completed |
 | 0017 | [A picture for a shop and for its products](archive/0017-shop-and-product-images.md) | Completed |

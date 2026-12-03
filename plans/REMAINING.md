@@ -11,6 +11,32 @@ items are folded into the section below. After a fresh `cargo build-sbf`,
 lints; `task verify` is not recorded end to end, and CI does not run web vitest
 or API tests.
 
+`0013` archived on 2026-12-03 as well; its remaining items are the first section
+below.
+
+## Archived `0013` — Alchemy as the RPC provider
+
+Archived 2026-12-03 ([archive/0013-alchemy-rpc.md](archive/0013-alchemy-rpc.md)).
+Per-cluster endpoints, the key redaction, the fallback reads and sends and the
+browser's fetch fallback shipped, and `task verify` passes on this tree (231 API
+tests, 70 contract tests, web vitest, lint and typecheck). What is left needs an
+account, a refused endpoint and real funds:
+
+- [ ] The Alchemy dashboard shows one app with both Solana endpoints, and the
+      month's CU total for a devnet run stays inside the free tier.
+- [ ] A self-paid settlement with the relayer taken away (no `SPONSOR_KEYPAIR`
+      on the deployment) settles, and the buyer ends at exactly `−amount`.
+- [ ] A settlement resolves from history on a cold instance (no cache), and the
+      record still names the configured endpoint.
+- [ ] The program scan returns the expected accounts, asserted against them
+      rather than "it answered".
+- [ ] A devnet checkout with the primary endpoint blocked in the browser's dev
+      tools still settles through the relayer.
+- [ ] A mainnet archive-depth probe with a known old signature (pagination on a
+      busy mint only reaches back hours).
+- [ ] One real mainnet payment settles end to end, and its `settled_payments`
+      row names the Alchemy endpoint.
+
 ## Archived `0012` — Error tracking, a payment funnel, and the rent-exempt gap
 
 Archived 2026-12-01 ([archive/0012-observability-and-rent-preflight.md](archive/0012-observability-and-rent-preflight.md)).
