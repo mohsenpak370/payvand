@@ -2,7 +2,7 @@
 
 use crate::payments::{bad, ApiResult};
 
-use super::model::{default_currency, MAX_PRICE_LAMPORTS, SHOP_CURRENCIES};
+use super::model::{default_currency, MAX_IMAGE_URL_LEN, MAX_PRICE_LAMPORTS, SHOP_CURRENCIES};
 
 /// Trimmed, required text with a length the storage and the QR can afford.
 pub(super) fn required_text(raw: &str, max: usize, field: &str) -> ApiResult<String> {
@@ -35,6 +35,47 @@ pub(super) fn valid_shop_currency(raw: Option<&str>) -> ApiResult<String> {
         return Err(bad("A shop can charge in SOL, USDC or EURC."));
     }
     Ok(currency)
+}
+
+/// A picture's address, stored and never opened: the server has no business
+/// fetching a link a seller typed, so each buyer's browser is what loads it.
+/// Only `https` is allowed — `http`, `data:` or `javascript:` would put
+/// something other than a picture on a page that takes money — and an empty
+/// link takes the picture away.
+pub(super) fn valid_image_url(raw: &str, field: &str) -> ApiResult<String> {
+    let value = raw.trim();
+    if value.is_empty() {
+        return Ok(String::new());
+    }
+    if value.chars().count() > MAX_IMAGE_URL_LEN {
+        return Err(bad(format!(
+            "{field} must be at most {MAX_IMAGE_URL_LEN} characters."
+        )));
+    }
+    let scheme = value.get(..8).unwrap_or_default();
+    if !scheme.eq_ignore_ascii_case("https://") {
+        return Err(bad(format!("{field} must start with https://.")));
+    }
+    // One address has no spaces or control characters in it, and a link with
+    // them is not one a browser would follow as written.
+    if value
+        .chars()
+        .any(|character| character.is_whitespace() || character.is_control())
+    {
+        return Err(bad(format!("{field} cannot contain spaces.")));
+    }
+    let authority = value[8..].split(['/', '?', '#']).next().unwrap_or_default();
+    if authority.is_empty() {
+        return Err(bad(format!("{field} must name a host.")));
+    }
+    // Credentials would be sent to a stranger's host and shown in the address
+    // bar: a picture is the whole of what is wanted here.
+    if authority.contains('@') {
+        return Err(bad(format!(
+            "{field} cannot carry a username or password."
+        )));
+    }
+    Ok(value.to_string())
 }
 
 /// A price of zero would create an invoice nobody can derive an address for,

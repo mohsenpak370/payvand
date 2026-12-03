@@ -19,3 +19,34 @@ fn keeps_names_short_and_prices_positive() {
     assert_eq!(valid_shop_currency(Some(" EURC ")).unwrap(), "eurc");
     assert!(valid_shop_currency(Some("gbp")).is_err());
 }
+
+#[test]
+fn keeps_image_links_to_https() {
+    assert_eq!(
+        valid_image_url(" https://img.example/latte.jpg?v=2 ", "The image link").unwrap(),
+        "https://img.example/latte.jpg?v=2"
+    );
+    // No link is no picture, not an error.
+    assert_eq!(valid_image_url("   ", "The image link").unwrap(), "");
+
+    // Anything a browser would treat as more than a picture is refused here
+    // rather than stored and drawn on a page that takes money.
+    for refused in [
+        "http://img.example/latte.jpg",
+        "javascript:alert(1)",
+        "data:image/png;base64,AAAA",
+        "https://",
+        "https:///latte.jpg",
+        "https://img.example/my latte.jpg",
+        "https://user:pass@img.example/latte.jpg",
+    ] {
+        assert!(
+            valid_image_url(refused, "The image link").is_err(),
+            "{refused} should be refused"
+        );
+    }
+    assert!(
+        valid_image_url(&format!("https://img.example/{}", "a".repeat(500)), "The image link")
+            .is_err()
+    );
+}

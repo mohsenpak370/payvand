@@ -354,6 +354,18 @@ struck through and unorderable, and the invoice endpoint refuses any line whose
 product is sold out ("One of the items just sold out."). The flag is product-level,
 defaults to false, and is additive.
 
+A shop and a product may each name a picture: `image_url`, a **direct `https`
+link** to an image the seller hosts themselves — a free image host, their own
+site, any CDN. The API stores the link and **never opens it**, so this app is
+never the one requesting an address a seller typed; each buyer's browser draws
+it, with `referrerpolicy="no-referrer"` and `loading="lazy"`. Only `https://`
+is accepted (`http`, `data:`, `javascript:` and links with credentials or spaces
+are refused), the link is at most 512 characters, and an empty string removes
+it — a rename that leaves the field out keeps it. A link that no longer loads,
+and a shop that has none, leaves the shop's **monogram plate** in its place: its
+initials on a tint read from its id, so the menu never shows a broken image.
+Both columns are additive; an older row has none.
+
 ### Discount codes
 
 Codes are per account, not per invoice: a seller creates percentage-off codes

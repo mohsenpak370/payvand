@@ -179,3 +179,5 @@ to be reopened for it.
 | 0012 | [Error tracking, payment funnel and rent-exempt preflight](archive/0012-observability-and-rent-preflight.md) | Completed |
 | 0015 | [Expiring one-time invoice links](archive/0015-expiring-invoice-links.md) | Completed |
 | 0016 | [A shop menu that reads as the shop and is quick to search](archive/0016-shop-menu-browse.md) | Completed |
+| 0017 | [A picture for a shop and for its products](archive/0017-shop-and-product-images.md) | Completed |
+| 0018 | [Pictures, shelves and order on the shop menu](archive/0018-menu-pictures-shelves-and-sort.md) | Completed |

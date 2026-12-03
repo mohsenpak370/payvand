@@ -103,6 +103,7 @@ describe('where a discount code may be attached', () => {
     name: 'Flat white',
     details: '',
     category: '',
+    image_url: '',
     price_lamports: 5_000_000,
     variants: [
       {
@@ -161,6 +162,7 @@ describe('the invoice that invites the buyer\'s own code', () => {
     name: 'Flat white',
     details: '',
     category: '',
+    image_url: '',
     price_lamports: 5_000_000,
     variants: [
       {

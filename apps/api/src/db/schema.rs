@@ -62,6 +62,7 @@ pub(super) const SCHEMA: &[&str] = &[
         name        TEXT NOT NULL,
         description TEXT NOT NULL DEFAULT '',
         currency    TEXT NOT NULL DEFAULT 'sol',
+        image_url   TEXT NOT NULL DEFAULT '',
         created_at  INTEGER NOT NULL
     )",
     "CREATE INDEX IF NOT EXISTS shops_user_id_idx ON shops(user_id)",
@@ -76,6 +77,7 @@ pub(super) const SCHEMA: &[&str] = &[
         name           TEXT NOT NULL,
         details        TEXT NOT NULL DEFAULT '',
         category       TEXT NOT NULL DEFAULT '',
+        image_url      TEXT NOT NULL DEFAULT '',
         price_lamports INTEGER NOT NULL,
         default_variant_id TEXT,
         sold_out       INTEGER NOT NULL DEFAULT 0,

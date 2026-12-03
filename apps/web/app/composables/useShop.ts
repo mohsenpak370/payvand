@@ -35,6 +35,8 @@ export interface ProductInput {
   price_lamports?: number
   /** Omitted keeps the current value. */
   sold_out?: boolean
+  /** A direct https link to a picture. Omitted keeps it; empty clears it. */
+  image_url?: string
 }
 
 export interface VariantInput {
@@ -74,6 +76,33 @@ export function filterProducts(products: Product[], query: string, category = ''
     ]
     return haystack.some(text => text.toLowerCase().includes(needle))
   })
+}
+
+/** How a buyer may order the menu they are reading. */
+export type ProductSort = 'menu' | 'price-asc' | 'price-desc' | 'name'
+
+/**
+ * The products in the order the buyer asked for, as a new list — the one they
+ * are reading is never rearranged in place. `menu` keeps the order the seller
+ * arranged; the others sort on the price the menu shows, which is the default
+ * variant's, or on the name. A stable sort keeps the seller's order between
+ * products that are equal.
+ */
+export function sortProducts(products: Product[], sort: ProductSort): Product[] {
+  const sorted = [...products]
+  if (sort === 'price-asc') sorted.sort((a, b) => a.price_lamports - b.price_lamports)
+  else if (sort === 'price-desc') sorted.sort((a, b) => b.price_lamports - a.price_lamports)
+  else if (sort === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name))
+  return sorted
+}
+
+/**
+ * Whether a menu shows pictures at all. One product with a link is enough for
+ * every other to get a plate: a picture among plain rows would read as a
+ * missing image rather than as a design, so the whole menu shows one or none.
+ */
+export function hasProductImages(products: Product[]): boolean {
+  return products.some(product => !!product.image_url)
 }
 
 /**
@@ -139,7 +168,7 @@ export function useShopApi() {
   }
 
   async function createShop(
-    body: { name: string, description: string, currency?: SupportedCurrency }
+    body: { name: string, description: string, currency?: SupportedCurrency, image_url?: string }
   ): Promise<Shop> {
     return await $fetch(`${base}/api/shops`, {
       method: 'POST',
@@ -150,7 +179,7 @@ export function useShopApi() {
 
   async function updateShop(
     id: string,
-    body: { name: string, description: string, currency?: SupportedCurrency }
+    body: { name: string, description: string, currency?: SupportedCurrency, image_url?: string }
   ): Promise<Shop> {
     return await $fetch(`${base}/api/shops/${id}`, {
       method: 'PATCH',

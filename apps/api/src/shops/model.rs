@@ -8,6 +8,9 @@ pub const MAX_PRODUCTS: usize = 60;
 pub const MAX_SHOPS: usize = 20;
 pub const MAX_SHOP_NAME_LEN: usize = 48;
 pub const MAX_SHOP_DESCRIPTION_LEN: usize = 160;
+/// Long enough for a CDN's own path and query string; short enough to stay a
+/// link rather than a page of one.
+pub const MAX_IMAGE_URL_LEN: usize = 512;
 /// Product names ride in the receipt inside the code, so they are kept short:
 /// a cart's worth of them still has to fit a scannable QR.
 pub const MAX_PRODUCT_NAME_LEN: usize = 32;
@@ -41,6 +44,11 @@ pub struct Shop {
     /// What its menu is priced — and charged — in.
     #[serde(default = "default_currency")]
     pub currency: String,
+    /// A link to a picture of the shop, loaded by each buyer's browser from
+    /// wherever the seller keeps it. Empty when there is none, and the page
+    /// draws the shop's monogram instead.
+    #[serde(default)]
+    pub image_url: String,
 }
 
 /// One way a product is sold: a size, a colour, or the product itself when it
@@ -70,6 +78,10 @@ pub struct Product {
     pub details: String,
     /// Optional heading the product is listed under, empty for no category.
     pub category: String,
+    /// A link to a picture of the product, drawn by the buyer's browser the
+    /// same way as the shop's. Empty when the seller has none.
+    #[serde(default)]
+    pub image_url: String,
     /// The default variant's price in the shop's currency's own base units —
     /// lamports for SOL, the token's atoms for USDC or EURC. The name is older
     /// than the choice of currency; what it holds is always the unit the
@@ -98,6 +110,9 @@ pub struct ShopWithProducts {
     pub description: String,
     /// The currency every price below is in.
     pub currency: String,
+    /// The shop's picture, drawn by the buyer's browser; empty for none.
+    #[serde(default)]
+    pub image_url: String,
     pub products: Vec<Product>,
 }
 
@@ -110,6 +125,9 @@ pub struct SaveShopRequest {
     /// already charges in is kept.
     #[serde(default)]
     pub currency: Option<String>,
+    /// Left out keeps the picture the shop has; an empty string takes it away.
+    #[serde(default)]
+    pub image_url: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -127,6 +145,10 @@ pub struct SaveProductRequest {
     /// Omitted means "leave it as it is".
     #[serde(default)]
     pub sold_out: Option<bool>,
+    /// Left out keeps the picture the product has; an empty string takes it
+    /// away.
+    #[serde(default)]
+    pub image_url: Option<String>,
 }
 
 /// Adds a variant, or edits one. `price_lamports: null` — or no field at all —

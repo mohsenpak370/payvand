@@ -23,7 +23,7 @@ use super::model::{
 use super::store::{
     product_in_shop, require_shop, sync_default_price, variants_for_product, VariantRow,
 };
-use super::validate::{optional_text, required_text, valid_price};
+use super::validate::{optional_text, required_text, valid_image_url, valid_price};
 
 /// Adds a product to one shop, up to the catalogue limit. Its first variant is
 /// created with it: the price the seller typed, under the name everything else
@@ -50,6 +50,11 @@ pub async fn create_product(
         return Err(bad("A product needs a price."));
     };
     let price_lamports = valid_price(price)?;
+    // No link is no picture: the menu draws the product's initials instead.
+    let image_url = match request.image_url.as_deref() {
+        Some(raw) => valid_image_url(raw, "The image link")?,
+        None => String::new(),
+    };
     let connection = state.db.connect().map_err(auth::internal)?;
     require_shop(&connection, &user.id, &shop_id).await?;
     crate::subscription::require_active(&state, &user.id).await?;
@@ -78,8 +83,9 @@ pub async fn create_product(
     connection
         .execute(
             "INSERT INTO products \
-                (id, user_id, shop_id, name, details, category, price_lamports, sold_out, created_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                (id, user_id, shop_id, name, details, category, price_lamports, \
+                 sold_out, created_at, image_url) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             (
                 id.clone(),
                 user.id.clone(),
@@ -90,6 +96,7 @@ pub async fn create_product(
                 i64::try_from(price_lamports).map_err(|_| bad("That price is too large."))?,
                 if sold_out { 1i64 } else { 0i64 },
                 created_at,
+                image_url,
             ),
         )
         .await
@@ -165,6 +172,12 @@ pub async fn update_product(
         "The product category",
     )?;
     let price_lamports = request.price_lamports.map(valid_price).transpose()?;
+    // Left out keeps the picture the product has; an empty link takes it away.
+    let image_url = request
+        .image_url
+        .as_deref()
+        .map(|raw| valid_image_url(raw, "The image link"))
+        .transpose()?;
     let connection = state.db.connect().map_err(auth::internal)?;
     require_shop(&connection, &user.id, &shop_id).await?;
     crate::subscription::require_active(&state, &user.id).await?;
@@ -176,7 +189,7 @@ pub async fn update_product(
     let updated = connection
         .execute(
             "UPDATE products SET name = ?1, details = ?2, category = ?3, \
-             sold_out = COALESCE(?7, sold_out) \
+             sold_out = COALESCE(?7, sold_out), image_url = COALESCE(?8, image_url) \
              WHERE id = ?4 AND shop_id = ?5 AND user_id = ?6",
             (
                 name,
@@ -186,6 +199,7 @@ pub async fn update_product(
                 shop_id.clone(),
                 user.id.clone(),
                 sold_out_value,
+                image_url,
             ),
         )
         .await

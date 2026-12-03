@@ -16,6 +16,12 @@ export interface Shop {
    * prices its invoice in it, so a shop in EURC is paid in EURC.
    */
   currency: SupportedCurrency
+  /**
+   * A link to a picture of the shop, drawn by each buyer's browser from
+   * wherever the seller keeps it. Empty when there is none, and the page draws
+   * the shop's monogram instead.
+   */
+  image_url: string
 }
 
 /**
@@ -47,6 +53,11 @@ export interface Product {
   details: string
   /** The heading the menu lists it under, empty for no category. */
   category: string
+  /**
+   * A link to a picture of the product, drawn by the buyer's browser the same
+   * way as the shop's. Empty when the seller has none.
+   */
+  image_url: string
   /**
    * The default variant's price, in the shop's currency's base units — every
    * receipt line and cart total is built from it, or from a variant's own. The

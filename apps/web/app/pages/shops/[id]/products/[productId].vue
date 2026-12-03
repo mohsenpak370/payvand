@@ -28,6 +28,8 @@ const loadFailure = ref('')
 const name = ref('')
 const details = ref('')
 const category = ref('')
+/** A direct https link to a picture, drawn by each buyer's browser. */
+const image = ref('')
 const savingProduct = ref(false)
 const productFailure = ref('')
 
@@ -107,6 +109,7 @@ async function load() {
     name.value = opened.name
     details.value = opened.details
     category.value = opened.category
+    image.value = opened.image_url
     applyProduct(opened)
   } catch (error) {
     loadFailure.value = apiErrorMessage(error, t('productPage.loadFailure'))
@@ -120,7 +123,8 @@ function textFields() {
   return {
     name: name.value.trim(),
     details: details.value.trim(),
-    category: category.value.trim()
+    category: category.value.trim(),
+    image_url: image.value.trim()
   }
 }
 
@@ -318,6 +322,30 @@ onMounted(() => {
                 class="w-full"
                 :maxlength="160"
               />
+            </UFormField>
+
+            <!-- The product's picture: a link to a host of the seller's own,
+                 drawn by each buyer's browser and never opened by this app. -->
+            <UFormField
+              :label="$t('productPage.imageLabel')"
+              :help="$t('productPage.imageHelp')"
+            >
+              <div class="flex items-center gap-3">
+                <RemoteImage
+                  :src="image"
+                  :name="name"
+                  :seed="productId"
+                  :alt="name"
+                  class="size-12 shrink-0 rounded-xl"
+                />
+                <UInput
+                  v-model="image"
+                  type="url"
+                  class="min-w-0 flex-1"
+                  :placeholder="$t('productPage.imagePlaceholder')"
+                  :maxlength="512"
+                />
+              </div>
             </UFormField>
 
             <UAlert

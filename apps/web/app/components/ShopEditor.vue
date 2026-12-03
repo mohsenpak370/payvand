@@ -45,6 +45,8 @@ function pickCategory(name: string): void {
 
 const shopName = ref('')
 const shopDescription = ref('')
+/** A direct https link to a picture, drawn by each customer's browser. */
+const shopImage = ref('')
 const products = ref<Product[]>([])
 
 const loading = ref(true)
@@ -85,6 +87,7 @@ const formOpen = ref(false)
 const productName = ref('')
 const productDetails = ref('')
 const productCategory = ref('')
+const productImage = ref('')
 const productPrice = ref('')
 const productBusy = ref(false)
 const productFailure = ref('')
@@ -132,6 +135,7 @@ async function load() {
     await loadCategories()
     shopName.value = shop.name
     shopDescription.value = shop.description
+    shopImage.value = shop.image_url
     shopCurrency.value = shop.currency
     savedCurrency.value = shop.currency
     products.value = shop.products
@@ -194,10 +198,12 @@ async function saveShop() {
     const shop = await api.updateShop(props.shopId, {
       name: shopName.value.trim(),
       description: shopDescription.value.trim(),
+      image_url: shopImage.value.trim(),
       currency: next
     })
     shopName.value = shop.name
     shopDescription.value = shop.description
+    shopImage.value = shop.image_url
     shopCurrency.value = shop.currency
     savedCurrency.value = shop.currency
   } catch (error) {
@@ -226,6 +232,7 @@ function resetForm() {
   productName.value = ''
   productDetails.value = ''
   productCategory.value = ''
+  productImage.value = ''
   productPrice.value = ''
   productFailure.value = ''
 }
@@ -257,6 +264,7 @@ async function submitProduct() {
       name: productName.value.trim(),
       details: productDetails.value.trim(),
       category: productCategory.value.trim(),
+      image_url: productImage.value.trim(),
       price_lamports: priceBaseUnits.value
     }
     // A heading the seller typed is remembered for this shop, so the next
@@ -365,6 +373,30 @@ onMounted(() => {
               />
             </UFormField>
 
+            <!-- The shop's picture: a link to a host of the seller's own,
+                 which each customer's browser draws and this app never opens. -->
+            <UFormField
+              :label="$t('shopEditor.imageLabel')"
+              :help="$t('shopEditor.imageHelp')"
+            >
+              <div class="flex items-center gap-3">
+                <RemoteImage
+                  :src="shopImage"
+                  :name="shopName"
+                  :seed="props.shopId"
+                  :alt="shopName"
+                  class="size-12 shrink-0 rounded-xl"
+                />
+                <UInput
+                  v-model="shopImage"
+                  type="url"
+                  class="min-w-0 flex-1"
+                  :placeholder="$t('shopEditor.imagePlaceholder')"
+                  :maxlength="512"
+                />
+              </div>
+            </UFormField>
+
             <!-- One currency for the whole menu, saved with the shop: this is
                  the money every payment from it is charged in. -->
             <UFormField
@@ -436,7 +468,15 @@ onMounted(() => {
               :key="product.id"
               class="flex min-w-0 items-start justify-between gap-3 py-2"
             >
-              <div class="min-w-0">
+              <RemoteImage
+                :src="product.image_url"
+                :name="product.name"
+                :seed="product.id"
+                :alt="product.name"
+                class="size-10 shrink-0 rounded-lg"
+              />
+
+              <div class="min-w-0 flex-1">
                 <p
                   class="flex flex-wrap items-center gap-1.5 text-sm font-medium break-words"
                   :class="product.sold_out ? 'text-muted line-through' : ''"
@@ -618,6 +658,28 @@ onMounted(() => {
                 :placeholder="$t('shopEditor.detailsPlaceholder')"
                 :maxlength="160"
               />
+            </UFormField>
+            <UFormField
+              :label="$t('shopEditor.imageLabel')"
+              :help="$t('shopEditor.imageHelp')"
+              class="sm:col-span-2"
+            >
+              <div class="flex items-center gap-3">
+                <RemoteImage
+                  :src="productImage"
+                  :name="productName"
+                  :seed="props.shopId"
+                  :alt="productName"
+                  class="size-10 shrink-0 rounded-lg"
+                />
+                <UInput
+                  v-model="productImage"
+                  type="url"
+                  class="min-w-0 flex-1"
+                  :placeholder="$t('shopEditor.imagePlaceholder')"
+                  :maxlength="512"
+                />
+              </div>
             </UFormField>
           </div>
 

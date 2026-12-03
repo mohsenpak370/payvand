@@ -9,8 +9,8 @@ use super::model::{Product, ProductVariant};
 
 /// The product columns every read selects, in the order [`read_product`] reads
 /// them. `default_variant_id` sits beside the price it mirrors.
-pub(super) const PRODUCT_COLUMNS: &str =
-    "id, shop_id, name, details, category, price_lamports, default_variant_id, created_at, sold_out";
+pub(super) const PRODUCT_COLUMNS: &str = "id, shop_id, name, details, category, \
+     price_lamports, default_variant_id, created_at, sold_out, image_url";
 
 /// One variant row, before its price is resolved against the default.
 #[derive(Clone)]
@@ -36,6 +36,7 @@ pub(super) fn read_product(row: &libsql::Row) -> ApiResult<Product> {
         default_variant_id: row.get(6).map_err(auth::internal)?,
         created_at_unix: row.get(7).map_err(auth::internal)?,
         sold_out: row.get::<i64>(8).map_err(auth::internal)? != 0,
+        image_url: row.get(9).map_err(auth::internal)?,
     })
 }
 
@@ -145,10 +146,11 @@ pub(super) async fn require_shop(
     connection: &libsql::Connection,
     user_id: &str,
     shop_id: &str,
-) -> ApiResult<(String, String, String)> {
+) -> ApiResult<(String, String, String, String)> {
     let mut rows = connection
         .query(
-            "SELECT name, description, currency FROM shops WHERE id = ?1 AND user_id = ?2",
+            "SELECT name, description, currency, image_url FROM shops \
+             WHERE id = ?1 AND user_id = ?2",
             (shop_id, user_id),
         )
         .await
@@ -158,6 +160,7 @@ pub(super) async fn require_shop(
             row.get(0).map_err(auth::internal)?,
             row.get(1).map_err(auth::internal)?,
             row.get(2).map_err(auth::internal)?,
+            row.get(3).map_err(auth::internal)?,
         )),
         None => Err(bad("That shop no longer exists.")),
     }

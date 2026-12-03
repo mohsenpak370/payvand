@@ -145,6 +145,29 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
             .await?;
         eprintln!("[db] migrate: added sponsored_settlements.caller");
     }
+    // A picture for a shop and for a product: a link to one the seller keeps
+    // somewhere else, which each buyer's browser loads. Additive: an older row
+    // has none, and its page draws the shop's monogram instead. The link is
+    // stored and never opened here, so this API never reaches a host a seller
+    // typed.
+    if !has_column(connection, "shops", "image_url").await? {
+        connection
+            .execute(
+                "ALTER TABLE shops ADD COLUMN image_url TEXT NOT NULL DEFAULT ''",
+                (),
+            )
+            .await?;
+        eprintln!("[db] migrate: added shops.image_url");
+    }
+    if !has_column(connection, "products", "image_url").await? {
+        connection
+            .execute(
+                "ALTER TABLE products ADD COLUMN image_url TEXT NOT NULL DEFAULT ''",
+                (),
+            )
+            .await?;
+        eprintln!("[db] migrate: added products.image_url");
+    }
     eprintln!("[db] migrate done");
     Ok(())
 }

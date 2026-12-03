@@ -40,6 +40,7 @@ pub async fn menu(
         name: shop.name,
         description: shop.description,
         currency: shop.currency,
+        image_url: shop.image_url,
         products,
     }))
 }
@@ -210,12 +211,14 @@ struct ShopRow {
     name: String,
     description: String,
     currency: String,
+    /// The shop's picture, drawn by the buyer's browser; empty for none.
+    image_url: String,
 }
 
 async fn read_shop(connection: &libsql::Connection, shop_id: &str) -> ApiResult<ShopRow> {
     let mut rows = connection
         .query(
-            "SELECT s.user_id, u.wallet, s.name, s.description, s.currency \
+            "SELECT s.user_id, u.wallet, s.name, s.description, s.currency, s.image_url \
              FROM shops s LEFT JOIN users u ON u.id = s.user_id WHERE s.id = ?1",
             [shop_id.to_string()],
         )
@@ -231,5 +234,6 @@ async fn read_shop(connection: &libsql::Connection, shop_id: &str) -> ApiResult<
         name: row.get(2).map_err(auth::internal)?,
         description: row.get(3).map_err(auth::internal)?,
         currency: row.get(4).map_err(auth::internal)?,
+        image_url: row.get(5).map_err(auth::internal)?,
     })
 }

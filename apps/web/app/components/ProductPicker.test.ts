@@ -40,6 +40,7 @@ function product(id: string, name: string, soldOut = false): Product {
     name,
     details: '',
     category: '',
+    image_url: '',
     price_lamports: 1_000_000,
     variants: [variant(`${id}-v`)],
     default_variant_id: `${id}-v`,
@@ -50,7 +51,7 @@ function product(id: string, name: string, soldOut = false): Product {
 
 const hoody = product('p1', 'Hoody', true)
 const shops: ShopWithProducts[] = [
-  { id: 'shop', name: 'Mason', description: '', currency: 'sol', products: [hoody] }
+  { id: 'shop', name: 'Mason', description: '', currency: 'sol', image_url: '', products: [hoody] }
 ]
 
 function translate(key: string, params?: { name?: string }) {

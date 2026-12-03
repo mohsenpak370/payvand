@@ -6,7 +6,16 @@
 // Nothing here decides a price. The page sends the variant ids and quantities,
 // and the API answers with an invoice priced from the shop's own rows, which is
 // then handed to the same checkout every other code uses.
-import { filterProducts, menuGroups, priceInCurrency, variantLabel } from '~/composables/useShop'
+import type { ProductSort } from '~/composables/useShop'
+import {
+  filterProducts,
+  hasProductImages,
+  menuGroups,
+  priceInCurrency,
+  sortProducts,
+  variantLabel
+} from '~/composables/useShop'
+import { shopTint } from '~/utils/shopBrand'
 
 definePageMeta({ layout: 'blank' })
 
@@ -54,44 +63,57 @@ const currency = computed(() => shop.value?.currency ?? 'sol')
 const query = ref('')
 const category = ref('')
 
-/** The shelves this shop actually uses, in menu order, for the filter row. */
-const categories = computed(() =>
-  [...new Set((shop.value?.products ?? []).map(product => product.category).filter(Boolean))]
-)
+/** How the buyer has ordered the menu; `menu` is the seller's own order. */
+const sort = ref<ProductSort>('menu')
+
+const sortOptions = computed<{ label: string, value: ProductSort }[]>(() => [
+  { label: t('shopMenu.sortMenu'), value: 'menu' },
+  { label: t('shopMenu.sortPriceAsc'), value: 'price-asc' },
+  { label: t('shopMenu.sortPriceDesc'), value: 'price-desc' },
+  { label: t('shopMenu.sortName'), value: 'name' }
+])
+
+/** The shelves this shop uses, with how many products each holds. */
+const categories = computed(() => {
+  const counts = new Map<string, number>()
+  for (const product of shop.value?.products ?? []) {
+    if (product.category) counts.set(product.category, (counts.get(product.category) ?? 0) + 1)
+  }
+  return [...counts].map(([name, count]) => ({ name, count }))
+})
 
 /** The menu the search and the shelf leave — what the buyer reads. */
 const visibleProducts = computed(() =>
   filterProducts(shop.value?.products ?? [], query.value, category.value)
 )
 
+/**
+ * The same menu in the buyer's order, shelf by shelf: a sort rearranges the
+ * products inside each heading, never the headings themselves, so the menu
+ * keeps its shape however it is ordered.
+ */
+const groups = computed(() =>
+  menuGroups(visibleProducts.value).map(group => ({
+    ...group,
+    products: sortProducts(group.products, sort.value)
+  }))
+)
+
+/**
+ * Pictures appear for every product only once one of them has one; otherwise
+ * the menu is text, and a plate among plain rows would read as a missing image
+ * rather than as a design. Read from the whole menu, so the rows keep their
+ * shape as the buyer narrows it.
+ */
+const showProductImages = computed(() => hasProductImages(shop.value?.products ?? []))
+
 function showAll() {
   query.value = ''
   category.value = ''
 }
 
-/**
- * The shop's own colour, read off its id so it stays the same on every visit
- * and needs no field to store. A monogram and a tint are enough to make a menu
- * feel like the shop rather than like a checkout.
- */
-const BRAND_TINTS = [
-  'from-violet-500 to-fuchsia-500',
-  'from-sky-500 to-cyan-400',
-  'from-amber-500 to-orange-500',
-  'from-emerald-500 to-teal-500',
-  'from-rose-500 to-pink-500'
-]
-
-const brandTint = computed(() => {
-  let hash = 0
-  for (const char of shopId.value) hash = (hash * 31 + char.charCodeAt(0)) % 9973
-  return BRAND_TINTS[hash % BRAND_TINTS.length]!
-})
-
-const brandInitials = computed(() => {
-  const words = (shop.value?.name ?? '').trim().split(/\s+/).filter(Boolean)
-  return (words.slice(0, 2).map(word => word[0]).join('') || '·').toUpperCase()
-})
+/** The shop's tint, from its id: the same on every visit, and no field. */
+const tint = computed(() => shopTint(shopId.value))
 
 // The funnel's first stage: the menu resolved, so somebody opened the shop.
 // Counts and a currency only — never the shop's name, its items or a buyer.
@@ -370,18 +392,20 @@ async function sendReceipt() {
                  brand without needing a logo the shop never uploaded. -->
             <div
               class="pointer-events-none absolute -end-10 -top-12 size-40 rounded-full bg-gradient-to-br opacity-20 blur-2xl"
-              :class="brandTint"
+              :class="tint"
               aria-hidden="true"
             />
 
             <div class="relative flex items-start gap-4">
-              <div
-                class="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-lg font-semibold tracking-wide text-white shadow-sm"
-                :class="brandTint"
-                aria-hidden="true"
-              >
-                {{ brandInitials }}
-              </div>
+              <!-- The shop's picture, or its monogram where that link has
+                   nothing behind it: a menu with a broken image is worse. -->
+              <RemoteImage
+                :src="shop.image_url"
+                :name="shop.name"
+                :seed="shop.id"
+                :alt="shop.name"
+                class="size-14 shrink-0 rounded-2xl shadow-sm"
+              />
 
               <div class="min-w-0 flex-1">
                 <h1 class="text-2xl leading-tight font-semibold tracking-tight break-words">
@@ -415,7 +439,8 @@ async function sendReceipt() {
           </header>
 
           <!-- Finding one item on a long menu is the buyer's first task, so the
-               search stays above the list and narrows it as they type. -->
+               search, the shelves and the order stay above the list, and narrow
+               or rearrange it as they are used. -->
           <div
             v-if="shop.products.length > 1"
             class="sticky top-2 z-10 mb-4 flex flex-col gap-2 rounded-2xl bg-default/90 p-2 backdrop-blur"
@@ -427,28 +452,47 @@ async function sendReceipt() {
               class="w-full"
               :placeholder="$t('shopMenu.searchPlaceholder')"
             />
-            <div
-              v-if="categories.length > 1"
-              class="flex gap-2 overflow-x-auto pb-0.5"
-            >
-              <UButton
-                :label="$t('shopMenu.allItems')"
-                size="xs"
-                class="shrink-0 rounded-full"
-                :color="category ? 'neutral' : 'primary'"
-                :variant="category ? 'outline' : 'solid'"
-                @click="category = ''"
+
+            <div class="flex items-center gap-2">
+              <!-- A shelf is a choice, and each carries how many products it
+                   holds, so the buyer can tell a full shelf from a thin one
+                   before tapping it. -->
+              <USelect
+                v-model="sort"
+                :items="sortOptions"
+                icon="i-lucide-arrow-up-down"
+                size="sm"
+                class="w-40 shrink-0"
+                :aria-label="$t('shopMenu.sortLabel')"
               />
-              <UButton
-                v-for="shelf in categories"
-                :key="shelf"
-                :label="shelf"
-                size="xs"
-                class="shrink-0 rounded-full"
-                :color="category === shelf ? 'primary' : 'neutral'"
-                :variant="category === shelf ? 'solid' : 'outline'"
-                @click="category = shelf"
-              />
+
+              <div
+                v-if="categories.length"
+                class="flex min-w-0 gap-2 overflow-x-auto pb-0.5"
+              >
+                <UButton
+                  size="xs"
+                  class="shrink-0 rounded-full"
+                  :color="category ? 'neutral' : 'primary'"
+                  :variant="category ? 'outline' : 'solid'"
+                  @click="category = ''"
+                >
+                  {{ $t('shopMenu.allItems') }}
+                  <span class="tabular-nums opacity-60">{{ shop.products.length }}</span>
+                </UButton>
+                <UButton
+                  v-for="shelf in categories"
+                  :key="shelf.name"
+                  size="xs"
+                  class="shrink-0 rounded-full"
+                  :color="category === shelf.name ? 'primary' : 'neutral'"
+                  :variant="category === shelf.name ? 'solid' : 'outline'"
+                  @click="category = shelf.name"
+                >
+                  {{ shelf.name }}
+                  <span class="tabular-nums opacity-60">{{ shelf.count }}</span>
+                </UButton>
+              </div>
             </div>
           </div>
 
@@ -479,7 +523,7 @@ async function sendReceipt() {
             class="flex flex-col gap-6"
           >
             <section
-              v-for="group in menuGroups(visibleProducts)"
+              v-for="group in groups"
               :key="group.category"
               class="flex flex-col gap-2"
             >
@@ -494,79 +538,91 @@ async function sendReceipt() {
                 <div
                   v-for="product in group.products"
                   :key="product.id"
-                  class="border-b border-default p-4 transition-colors last:border-b-0 hover:bg-elevated/40"
+                  class="flex items-start gap-3 border-b border-default p-4 transition-colors last:border-b-0 hover:bg-elevated/40"
                 >
-                  <div class="mb-1">
-                    <p
-                      class="text-sm font-medium break-words"
-                      :class="product.sold_out ? 'text-muted line-through' : ''"
-                    >
-                      {{ product.name }}
-                      <span
-                        v-if="product.sold_out"
-                        class="ms-1 text-xs font-normal text-error"
+                  <RemoteImage
+                    v-if="showProductImages"
+                    :src="product.image_url"
+                    :name="product.name"
+                    :seed="product.id"
+                    :alt="product.name"
+                    fallback="blank"
+                    class="size-12 shrink-0 rounded-xl"
+                  />
+
+                  <div class="min-w-0 flex-1">
+                    <div class="mb-1">
+                      <p
+                        class="text-sm font-medium break-words"
+                        :class="product.sold_out ? 'text-muted line-through' : ''"
                       >
-                        {{ $t('common.soldOut') }}
-                      </span>
-                    </p>
-                    <p
-                      v-if="product.details"
-                      class="text-xs text-muted break-words"
-                      :class="product.sold_out ? 'line-through' : ''"
-                    >
-                      {{ product.details }}
-                    </p>
-                  </div>
-
-                  <ul class="flex flex-col divide-y divide-default">
-                    <li
-                      v-for="variant in product.variants"
-                      :key="variant.id"
-                      class="flex min-w-0 items-center justify-between gap-3 py-2"
-                    >
-                      <div class="min-w-0">
-                        <p
-                          class="text-sm break-words"
-                          :class="product.sold_out ? 'text-muted line-through' : ''"
-                        >
-                          {{ variantLabel(product, variant) }}
-                        </p>
-                        <p
-                          class="text-xs text-muted tabular-nums"
-                          :class="product.sold_out ? 'line-through' : ''"
-                        >
-                          {{ priceInCurrency(variant.resolved_price_lamports, currency) }}
-                        </p>
-                      </div>
-
-                      <div class="flex shrink-0 items-center gap-1">
-                        <UButton
-                          icon="i-lucide-minus"
-                          color="neutral"
-                          variant="outline"
-                          size="xs"
-                          square
-                          :disabled="product.sold_out || quantityOf(variant.id) === 0"
-                          :aria-label="$t('productPicker.decreaseAria', { name: variantLabel(product, variant) })"
-                          @click="change(variant.id, -1)"
-                        />
+                        {{ product.name }}
                         <span
-                          class="w-6 text-center text-sm tabular-nums"
-                          :class="product.sold_out ? 'text-muted' : ''"
-                        >{{ quantityOf(variant.id) }}</span>
-                        <UButton
-                          icon="i-lucide-plus"
-                          color="neutral"
-                          variant="outline"
-                          size="xs"
-                          square
-                          :aria-label="$t('productPicker.increaseAria', { name: variantLabel(product, variant) })"
-                          :disabled="product.sold_out || (quantityOf(variant.id) === 0 && lines.length >= MAX_LINES)"
-                          @click="change(variant.id, 1)"
-                        />
-                      </div>
-                    </li>
-                  </ul>
+                          v-if="product.sold_out"
+                          class="ms-1 text-xs font-normal text-error"
+                        >
+                          {{ $t('common.soldOut') }}
+                        </span>
+                      </p>
+                      <p
+                        v-if="product.details"
+                        class="text-xs text-muted break-words"
+                        :class="product.sold_out ? 'line-through' : ''"
+                      >
+                        {{ product.details }}
+                      </p>
+                    </div>
+
+                    <ul class="flex flex-col divide-y divide-default">
+                      <li
+                        v-for="variant in product.variants"
+                        :key="variant.id"
+                        class="flex min-w-0 items-center justify-between gap-3 py-2"
+                      >
+                        <div class="min-w-0">
+                          <p
+                            class="text-sm break-words"
+                            :class="product.sold_out ? 'text-muted line-through' : ''"
+                          >
+                            {{ variantLabel(product, variant) }}
+                          </p>
+                          <p
+                            class="text-xs text-muted tabular-nums"
+                            :class="product.sold_out ? 'line-through' : ''"
+                          >
+                            {{ priceInCurrency(variant.resolved_price_lamports, currency) }}
+                          </p>
+                        </div>
+
+                        <div class="flex shrink-0 items-center gap-1">
+                          <UButton
+                            icon="i-lucide-minus"
+                            color="neutral"
+                            variant="outline"
+                            size="xs"
+                            square
+                            :disabled="product.sold_out || quantityOf(variant.id) === 0"
+                            :aria-label="$t('productPicker.decreaseAria', { name: variantLabel(product, variant) })"
+                            @click="change(variant.id, -1)"
+                          />
+                          <span
+                            class="w-6 text-center text-sm tabular-nums"
+                            :class="product.sold_out ? 'text-muted' : ''"
+                          >{{ quantityOf(variant.id) }}</span>
+                          <UButton
+                            icon="i-lucide-plus"
+                            color="neutral"
+                            variant="outline"
+                            size="xs"
+                            square
+                            :aria-label="$t('productPicker.increaseAria', { name: variantLabel(product, variant) })"
+                            :disabled="product.sold_out || (quantityOf(variant.id) === 0 && lines.length >= MAX_LINES)"
+                            @click="change(variant.id, 1)"
+                          />
+                        </div>
+                      </li>
+                    </ul>
+                  </div>
                 </div>
               </div>
             </section>

@@ -69,6 +69,7 @@ fn product(name: &str, price_lamports: u64) -> SaveProductRequest {
         category: String::new(),
         price_lamports: Some(price_lamports),
         sold_out: None,
+        image_url: None,
     }
 }
 
@@ -102,6 +103,7 @@ async fn keeps_several_shops_per_account_apart() {
             name: "Corner Shop".into(),
             description: String::new(),
             currency: None,
+            image_url: None,
         }),
     )
     .await;
@@ -118,6 +120,7 @@ async fn keeps_several_shops_per_account_apart() {
             name: "Corner Shop".into(),
             description: "Flat whites".into(),
             currency: None,
+            image_url: None,
         }),
     )
     .await
@@ -133,6 +136,7 @@ async fn keeps_several_shops_per_account_apart() {
             name: "Corner Bakery".into(),
             description: String::new(),
             currency: Some("eurc".into()),
+            image_url: None,
         }),
     )
     .await
@@ -198,6 +202,7 @@ async fn keeps_several_shops_per_account_apart() {
             name: "Corner Shop & Café".into(),
             description: String::new(),
             currency: None,
+            image_url: None,
         }),
     )
     .await
@@ -297,6 +302,7 @@ async fn only_the_owner_can_file_payments_under_a_shop_or_read_them() {
             name: "Corner Shop".into(),
             description: String::new(),
             currency: None,
+            image_url: None,
         }),
     )
     .await
@@ -364,6 +370,7 @@ async fn variants_follow_the_default_and_the_default_can_move() {
             name: "Corner Shop".into(),
             description: String::new(),
             currency: None,
+            image_url: None,
         }),
     )
     .await
@@ -446,6 +453,7 @@ async fn variants_follow_the_default_and_the_default_can_move() {
             category: String::new(),
             price_lamports: Some(15_000_000),
             sold_out: None,
+            image_url: None,
         }),
     )
     .await
@@ -570,6 +578,7 @@ async fn another_account_cannot_touch_a_products_variants() {
             name: "Corner Shop".into(),
             description: String::new(),
             currency: None,
+            image_url: None,
         }),
     )
     .await
@@ -666,6 +675,7 @@ async fn a_buyer_prices_an_invoice_from_the_public_menu() {
             name: "Corner Shop".into(),
             description: "Coffee and pastry".into(),
             currency: Some("sol".into()),
+            image_url: None,
         }),
     )
     .await
@@ -806,6 +816,7 @@ async fn a_buyer_prices_an_invoice_from_the_public_menu() {
             name: "No Wallet".into(),
             description: String::new(),
             currency: None,
+            image_url: None,
         }),
     )
     .await
@@ -868,6 +879,7 @@ async fn a_sold_out_product_stays_on_the_menu_but_cannot_be_paid_for() {
             name: "Bakery".into(),
             description: String::new(),
             currency: Some("sol".into()),
+            image_url: None,
         }),
     )
     .await
@@ -900,6 +912,7 @@ async fn a_sold_out_product_stays_on_the_menu_but_cannot_be_paid_for() {
                     category: String::new(),
                     price_lamports: None,
                     sold_out,
+                    image_url: None,
                 }),
             )
             .await
@@ -958,6 +971,122 @@ async fn a_sold_out_product_stays_on_the_menu_but_cannot_be_paid_for() {
     )
     .await
     .expect("invoice");
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
+async fn keeps_an_image_link_and_never_fetches_it() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "pictures@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let mine = bearer(&token);
+
+    let shop = create(
+        StateExtractor(state.clone()),
+        mine.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: None,
+            image_url: Some("https://img.example/counter.jpg".into()),
+        }),
+    )
+    .await
+    .expect("created")
+    .0;
+    assert_eq!(shop.image_url, "https://img.example/counter.jpg");
+
+    // A rename says nothing about the picture, so it is kept; an empty link is
+    // the way to take it away.
+    let renamed = update(
+        StateExtractor(state.clone()),
+        mine.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop & Café".into(),
+            description: String::new(),
+            currency: None,
+            image_url: None,
+        }),
+    )
+    .await
+    .expect("renamed")
+    .0;
+    assert_eq!(renamed.image_url, "https://img.example/counter.jpg");
+
+    // The buyer's menu carries the same picture, drawn from that host by the
+    // buyer's browser: this API only ever read the link.
+    let opened = menu(StateExtractor(state.clone()), Path(shop.id.clone()))
+        .await
+        .expect("menu")
+        .0;
+    assert_eq!(opened.image_url, "https://img.example/counter.jpg");
+
+    let latte = create_product(
+        StateExtractor(state.clone()),
+        mine.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(SaveProductRequest {
+            image_url: Some("https://img.example/latte.jpg".into()),
+            ..product("Flat white", 12_000_000)
+        }),
+    )
+    .await
+    .expect("product")
+    .0;
+    assert_eq!(latte.image_url, "https://img.example/latte.jpg");
+
+    // The product page edits the text alone, and the picture stays.
+    let edited = update_product(
+        StateExtractor(state.clone()),
+        mine.clone(),
+        Path((shop.id.clone(), latte.id.clone())),
+        JsonExtractor(SaveProductRequest {
+            details: "Large, oat milk".into(),
+            ..product("Flat white", 12_000_000)
+        }),
+    )
+    .await
+    .expect("edited")
+    .0;
+    assert_eq!(edited.image_url, "https://img.example/latte.jpg");
+
+    // `http` is mixed content on an https page, and a `data:` link is markup
+    // of its own: neither is a picture, and both are refused before writing.
+    for refused in [
+        "http://img.example/latte.jpg",
+        "javascript:alert(1)",
+        "data:image/png;base64,AAAA",
+    ] {
+        let answer = update(
+            StateExtractor(state.clone()),
+            mine.clone(),
+            Path(shop.id.clone()),
+            JsonExtractor(SaveShopRequest {
+                name: "Corner Shop & Café".into(),
+                description: String::new(),
+                currency: None,
+                image_url: Some(refused.into()),
+            }),
+        )
+        .await;
+        assert!(
+            matches!(answer, Err(crate::payments::ApiError::BadRequest(_))),
+            "{refused} should be refused"
+        );
+    }
+
+    // The shop still shows the picture it had.
+    let after = get(
+        StateExtractor(state.clone()),
+        mine.clone(),
+        Path(shop.id.clone()),
+    )
+    .await
+    .expect("open")
+    .0;
+    assert_eq!(after.image_url, "https://img.example/counter.jpg");
 
     let _ = std::fs::remove_file(path);
 }

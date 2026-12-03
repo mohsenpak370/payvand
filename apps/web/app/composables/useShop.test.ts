@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Product, ProductVariant } from '#shared/shop'
-import { filterProducts } from './useShop'
+import { filterProducts, hasProductImages, sortProducts } from './useShop'
 
 /**
  * The shop page narrows its menu as the buyer types, so what counts as a match
@@ -26,6 +26,7 @@ function product(id: string, name: string, category: string, details = '', optio
     name,
     details,
     category,
+    image_url: '',
     price_lamports: 1_000_000,
     variants: options.map(variant),
     default_variant_id: `${options[0]}-v`,
@@ -60,5 +61,38 @@ describe('filterProducts', () => {
 
   it('reports no match rather than the whole menu', () => {
     expect(filterProducts(menu, 'nonexistent')).toEqual([])
+  })
+})
+
+describe('sortProducts', () => {
+  const priced = [
+    { ...product('1', 'Hoody', 'Tops'), price_lamports: 3_000_000 },
+    { ...product('2', 'Cap', 'Accessories'), price_lamports: 1_000_000 },
+    { ...product('3', 'Mug', ''), price_lamports: 2_000_000 }
+  ]
+
+  it('keeps the seller\'s order, and never rearranges the list it was given', () => {
+    expect(names(sortProducts(priced, 'menu'))).toEqual(['Hoody', 'Cap', 'Mug'])
+    expect(names(priced)).toEqual(['Hoody', 'Cap', 'Mug'])
+  })
+
+  it('orders by the price the menu shows, both ways', () => {
+    expect(names(sortProducts(priced, 'price-asc'))).toEqual(['Cap', 'Mug', 'Hoody'])
+    expect(names(sortProducts(priced, 'price-desc'))).toEqual(['Hoody', 'Mug', 'Cap'])
+  })
+
+  it('orders by name', () => {
+    expect(names(sortProducts(priced, 'name'))).toEqual(['Cap', 'Hoody', 'Mug'])
+  })
+})
+
+describe('hasProductImages', () => {
+  it('shows pictures for the whole menu once one product has one', () => {
+    expect(hasProductImages(menu)).toBe(false)
+    const pictured = [
+      ...menu,
+      { ...hoody, image_url: 'https://img.example/hoody.jpg' }
+    ]
+    expect(hasProductImages(pictured)).toBe(true)
   })
 })
