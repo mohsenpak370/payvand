@@ -40,15 +40,17 @@ async function join() {
 <template>
   <!-- This card is the one thing on the page that says the money is not
        real, and it should not read as another section: the beam rides its
-       border until the seller has joined, on the default surface, with more
-       room inside than the cards around it. Its outline is a border, not the
-       card's usual outer ring, which the beam's clipping would cut off. -->
+       border until the seller has joined, on a surface one shade darker than
+       the page in either theme (Nuxt UI's muted surface is lighter in dark
+       mode, so the shades are named), with more room inside than the cards
+       around it. Its outline is a border, not the card's usual outer ring,
+       which the beam's clipping would cut off. -->
   <BorderBeam
     class="rounded-lg"
     :active="!joined"
   >
     <UCard
-      class="border-default border ring-0"
+      class="border-default border bg-neutral-50 ring-0 dark:bg-neutral-950"
       :ui="{ body: 'p-6 sm:p-10' }"
     >
       <div class="flex items-center gap-3">
