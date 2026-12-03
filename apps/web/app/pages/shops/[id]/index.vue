@@ -118,12 +118,6 @@ const tab = ref<'payments' | 'shop'>('payments')
           :shop-id="shopId"
         />
 
-        <!-- The links this shop keeps, next to the payments they price. -->
-        <ShopCodes
-          :key="shopId"
-          :shop-id="shopId"
-        />
-
         <!-- What those codes and this shop's invoices brought in: the record of
              the shop, under the links that take its money. -->
         <ShopTransactions

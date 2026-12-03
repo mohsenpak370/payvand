@@ -8,26 +8,20 @@ use super::read::{invoice_rows, AWAITING, LISTED};
 ///
 /// An invoice made on a shop's page since invoices kept their shop says so in
 /// its own row, and that answer is final. A row without one — older than the
-/// column, or minted by a reusable code — belongs to a shop when something the
-/// seller filed there names it: the reusable code that minted it, or a saved
-/// copy of its code. A saved code names one address, so every row sharing its
-/// reference is the same invoice in another currency. A one-time invoice from
-/// before the column that was never saved names no shop, and is listed in the
-/// profile history only.
+/// column, or minted by a reusable code — belongs to a shop when the reusable
+/// code that minted it is filed there. A one-time invoice from before the
+/// column names no shop, and is listed in the profile history only: saving a
+/// copy of its code under a shop was tried and retired, because a paid one is
+/// a dead link.
 /// The same condition with the shop bound at `?{start}` and the account at
 /// `?{start + 1}`, for a statement that numbers its own parameters differently.
 pub(crate) fn in_shop(start: usize) -> String {
     let shop = start;
     let user = start + 1;
     format!(
-        "AND (invoice_meta.shop_id = ?{shop} OR (invoice_meta.shop_id IS NULL AND ( \
+        "AND (invoice_meta.shop_id = ?{shop} OR (invoice_meta.shop_id IS NULL AND \
          invoice_meta.reusable_id IN \
-             (SELECT id FROM reusable_links WHERE shop_id = ?{shop} AND seller_user = ?{user}) \
-         OR invoice_meta.id IN \
-             (SELECT payment_id FROM saved_payments WHERE shop_id = ?{shop} AND user_id = ?{user}) \
-         OR (invoice_meta.reference <> '' AND invoice_meta.reference IN \
-             (SELECT m.reference FROM saved_payments s JOIN invoice_meta m ON m.id = s.payment_id \
-              WHERE s.shop_id = ?{shop} AND s.user_id = ?{user})))))"
+             (SELECT id FROM reusable_links WHERE shop_id = ?{shop} AND seller_user = ?{user})))"
     )
 }
 

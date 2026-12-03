@@ -1,16 +1,9 @@
 <script setup lang="ts">
-import type { Shop } from '~/composables/useShop'
 import { cardDesignClass } from '~/utils/cardDesigns'
 
 const props = withDefaults(
   defineProps<{
     source?: string
-    /**
-     * A shared or printed link outlives the visit, so it is worth keeping and
-     * printing. A code read at the counter is paid on the spot and has nothing
-     * to save, so the scan flow turns this off.
-     */
-    permanent?: boolean
     /**
      * Drawn inside a dialog instead of owning the page: no page height, no
      * footer, and the result goes to whoever opened the dialog rather than
@@ -25,7 +18,7 @@ const props = withDefaults(
      */
     announceResult?: boolean
   }>(),
-  { permanent: true, embedded: false, announceResult: true }
+  { embedded: false, announceResult: true }
 )
 
 const emit = defineEmits<{ settled: [] }>()
@@ -41,7 +34,7 @@ const emit = defineEmits<{ settled: [] }>()
 
 const { t } = useI18n()
 const api = usePaymentApi()
-const { user, ensureSession } = useAuth()
+const { ensureSession } = useAuth()
 const route = useRoute()
 const { wallets, selectedWallet, selectWallet } = useSolanaWallets()
 const { connect, connecting, canConnect, connected, publicKey } = useSolanaWallet()
@@ -314,22 +307,6 @@ const receiptLines = computed(() => {
   }))
 })
 
-// Keeping the code files it under one of the account's shops, so the shop page
-// can list the links it hands out. Shops are an account's own catalogue and most
-// accounts never turn them on, so the whole offer stays out of sight for them —
-// a buyer who happens to be signed in should not be sold a shop while paying.
-const { shopsEnabled } = useShopPreference()
-const shopApi = useShopApi()
-const shops = ref<Shop[]>([])
-const shopId = ref('')
-const saved = ref(false)
-const savedShopId = ref('')
-const saving = ref(false)
-const saveError = ref('')
-
-const shopChoices = computed(() => shops.value.map(shop => ({ label: shop.name, value: shop.id })))
-const savedShop = computed(() => shops.value.find(shop => shop.id === savedShopId.value))
-
 /**
  * The code a Solana wallet understands, offered as a link for someone whose
  * wallet registers the `solana:` scheme (Phantom and Solflare both do). The
@@ -370,56 +347,11 @@ function openDiscount() {
   discountOpen.value = true
 }
 
-async function refreshSaved() {
-  saved.value = false
-  savedShopId.value = ''
-  const current = payload.value
-  if (!user.value || !current || !shopsEnabled.value) return
-  try {
-    const [kept, menus] = await Promise.all([api.listSavedPayments(), shopApi.list()])
-    shops.value = menus
-    shopId.value = menus[0]?.id ?? ''
-    const entry = kept.find(item => item.payment_id === current.id)
-    if (entry) {
-      saved.value = true
-      savedShopId.value = entry.shop_id ?? ''
-    }
-  } catch {
-    // Not worth an error of its own: the save action reports its own failures.
-  }
-}
-
-async function saveToShop() {
-  const current = payload.value
-  if (!current || !shopId.value) return
-  saving.value = true
-  saveError.value = ''
-  try {
-    const entry = await api.savePayment(JSON.stringify(current), shopId.value)
-    saved.value = true
-    savedShopId.value = entry.shop_id ?? shopId.value
-  } catch (cause) {
-    saveError.value = apiErrorMessage(cause, t('checkout.save.failure'))
-  } finally {
-    saving.value = false
-  }
-}
-
-/*
- * There is no "save" action here on purpose. An invoice is one payment: the code
- * is paid once and then it is a receipt, so a file of it would be stale the
- * moment it settled. A shop's permanent code is the opposite — `SellPaymentResult`
- * offers to save that one as an image or a printable sheet, which is where a
- * code meant to stand on a counter belongs.
- */
-
 onMounted(async () => {
   handheld.value = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
   if (props.source) await load(props.source)
 
-  // Anyone can pay; only a signed-in visitor can keep a copy.
   await ensureSession()
-  await refreshSaved()
 })
 
 // The same page can be handed a different invoice by a link inside it.
@@ -1044,50 +976,6 @@ if (!props.embedded) {
         >
           <slot name="actions" />
         </div>
-
-        <div
-          v-if="permanent && stage !== 'loading' && stage !== 'invalid'"
-          class="mt-3 flex flex-wrap items-center justify-center gap-2 print:hidden"
-        >
-          <UButton
-            v-if="saved"
-            :to="savedShopId ? `/shops/${savedShopId}` : '/profile'"
-            :label="savedShop ? $t('checkout.save.savedTo', { shop: savedShop.name }) : $t('checkout.save.savedToShop')"
-            icon="i-lucide-bookmark-check"
-            color="neutral"
-            variant="ghost"
-            size="sm"
-          />
-          <template v-else-if="user && shopsEnabled && shops.length">
-            <USelect
-              v-if="shops.length > 1"
-              v-model="shopId"
-              :items="shopChoices"
-              class="w-40"
-              size="sm"
-              :aria-label="$t('checkout.save.shopAria')"
-            />
-            <UButton
-              :label="$t('checkout.save.action')"
-              icon="i-lucide-bookmark-plus"
-              color="neutral"
-              variant="ghost"
-              size="sm"
-              :loading="saving"
-              @click="saveToShop"
-            />
-          </template>
-        </div>
-
-        <UAlert
-          v-if="saveError"
-          color="error"
-          variant="subtle"
-          icon="i-lucide-circle-alert"
-          :title="$t('checkout.save.failureTitle')"
-          :description="saveError"
-          class="mt-2"
-        />
       </div>
     </main>
 

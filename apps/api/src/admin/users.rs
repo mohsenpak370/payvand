@@ -169,13 +169,12 @@ pub async fn delete_user(
     let connection = state.db.connect().map_err(auth::internal)?;
     // Children first — SQLite foreign keys are not guaranteed to be on, and a
     // row left behind would be an orphan pointing at an account that no longer
-    // exists: a shop nobody can open, a saved code nobody can read.
+    // exists: a shop nobody can open.
     for sql in [
         "DELETE FROM sessions WHERE user_id = ?1",
         "DELETE FROM discount_codes WHERE user_id = ?1",
         "DELETE FROM discount_redemptions WHERE user_id = ?1",
         "DELETE FROM password_resets WHERE user_id = ?1",
-        "DELETE FROM saved_payments WHERE user_id = ?1",
         "DELETE FROM shop_categories WHERE user_id = ?1",
         "DELETE FROM subscriptions WHERE user_id = ?1",
         "DELETE FROM subscription_invoices WHERE user_id = ?1",

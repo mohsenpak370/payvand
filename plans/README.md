@@ -181,3 +181,4 @@ to be reopened for it.
 | 0016 | [A shop menu that reads as the shop and is quick to search](archive/0016-shop-menu-browse.md) | Completed |
 | 0017 | [A picture for a shop and for its products](archive/0017-shop-and-product-images.md) | Completed |
 | 0018 | [Pictures, shelves and order on the shop menu](archive/0018-menu-pictures-shelves-and-sort.md) | Completed |
+| 0019 | [Retire saving invoice codes to a shop](archive/0019-retire-saved-invoice-codes.md) | Completed |

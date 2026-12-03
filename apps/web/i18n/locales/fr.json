@@ -614,14 +614,6 @@
       "remove": "Retirer",
       "placeholder": "SAVE10"
     },
-    "save": {
-      "savedTo": "Enregistré dans {shop}",
-      "savedToShop": "Enregistré dans votre boutique",
-      "shopAria": "Boutique dans laquelle enregistrer ce code",
-      "action": "Enregistrer dans ma boutique",
-      "failure": "Impossible d'enregistrer ce paiement.",
-      "failureTitle": "Impossible d'enregistrer le paiement"
-    },
     "result": {
       "sent": "Paiement envoyé",
       "sentLine": "{amount} à {seller}",
@@ -807,7 +799,7 @@
       "sessionsLead": "Sessions.",
       "sessionsBody": "Un jeton aléatoire, conservé sous forme de hachage, avec son heure de création et son heure d'expiration. Une session dure 30 jours ; la déconnexion la supprime.",
       "createdLead": "Ce que vous créez.",
-      "createdBody": "Noms et descriptions de boutiques, noms de produits, détails et prix, codes de paiement enregistrés, et codes de remise avec leur pourcentage.",
+      "createdBody": "Noms et descriptions de boutiques, noms de produits, détails et prix, et codes de remise avec leur pourcentage.",
       "resetsLead": "Réinitialisations de mot de passe.",
       "resetsBody": "Un jeton haché qui fonctionne une fois et expire au bout d'une heure.",
       "waitlistLead": "La liste d'attente.",
@@ -860,7 +852,7 @@
     },
     "deletion": {
       "title": "Supprimer vos données",
-      "body": "Demandez-le-nous et nous supprimerons le compte : son e-mail, son hachage de mot de passe, le portefeuille associé, ses boutiques, produits, codes de paiement enregistrés, codes de remise, sessions et tout lien de réinitialisation en attente. Supprimer le compte ne supprime pas, et ne peut pas supprimer, les paiements déjà inscrits sur la blockchain — cette histoire appartient au réseau, pas à nous. Il n'y a pas encore de bouton de suppression en libre-service : une personne s'en charge."
+      "body": "Demandez-le-nous et nous supprimerons le compte : son e-mail, son hachage de mot de passe, le portefeuille associé, ses boutiques, produits, codes de remise, sessions et tout lien de réinitialisation en attente. Supprimer le compte ne supprime pas, et ne peut pas supprimer, les paiements déjà inscrits sur la blockchain — cette histoire appartient au réseau, pas à nous. Il n’y a pas encore de bouton de suppression en libre-service : une personne s’en charge."
     },
     "children": {
       "title": "Enfants",
@@ -1300,7 +1292,7 @@
     "backToProfile": "Retour à votre profil",
     "shopMetaTitle": "Boutique — Payvand",
     "shopTitle": "Boutique",
-    "shopDescription": "Vos produits, les prix facturés par la page de paiement, et les codes que vous avez enregistrés ici.",
+    "shopDescription": "Vos produits et les prix facturés par la page de paiement.",
     "tabPayments": "Paiements",
     "tabShop": "Boutique",
     "backToShops": "Retour à vos boutiques",
@@ -1490,15 +1482,6 @@
       "scams": "Repérer les arnaques crypto"
     }
   },
-  "shopCodes": {
-    "title": "Codes de paiement",
-    "subtitle": "Les liens que vous avez enregistrés dans cette boutique.",
-    "loading": "Chargement des codes enregistrés…",
-    "loadError": "Impossible de charger ces codes",
-    "empty": "Rien de classé ici pour l'instant — ouvrez un lien de paiement et appuyez sur « Enregistrer dans ma boutique ».",
-    "fallbackLabel": "Code de paiement",
-    "open": "Ouvrir"
-  },
   "shopPermanentCodes": {
     "title": "Codes permanents",
     "subtitle": "Les codes du comptoir de cette boutique, prêts à être imprimés à nouveau.",
@@ -1511,7 +1494,7 @@
   "shopTransactions": {
     "title": "Transactions",
     "description": "Les paiements reçus par cette boutique.",
-    "empty": "Aucun paiement pour l’instant. Les factures créées dans cette boutique, les paiements de ses codes réutilisables et les codes enregistrés ici apparaissent ici. Les codes à usage unique créés avant que les boutiques gardent leurs paiements, et jamais enregistrés ici, ne figurent que dans l’historique de votre profil.",
+    "empty": "Aucun paiement pour l’instant. Les factures créées dans cette boutique et les paiements de ses codes réutilisables apparaissent ici. Les factures à usage unique créées avant que les boutiques gardent leurs paiements ne figurent que dans l’historique de votre profil.",
     "flowTitle": "Argent qui entre et qui sort",
     "flowDescription": "Ce que cette boutique a encaissé, converti en {currency} au taux du jour. Les factures impayées ne comptent pas.",
     "flowEmpty": "Aucun paiement réglé pour l’instant : dès qu’un client paie, le total apparaît ici.",

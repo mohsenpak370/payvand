@@ -49,7 +49,6 @@ onBeforeUnmount(() => {
         v-if="purchase.checkout.value"
         :source="purchase.checkout.value.source"
         embedded
-        :permanent="false"
         :announce-result="false"
         @settled="purchase.complete()"
       />

@@ -9,7 +9,7 @@ use tower_http::trace::TraceLayer;
 
 use crate::AppState;
 use crate::{
-    admin, auth, config, discounts, faucet, handlers, push, reusable, saved, shops, solana_pay,
+    admin, auth, config, discounts, faucet, handlers, push, reusable, shops, solana_pay,
     sponsor, subscription, waitlist, wallet,
 };
 
@@ -42,7 +42,6 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/reusable/{id}/invoice",
     "/api/solana-pay/icon.svg",
     "/api/solana-pay/{token}",
-    "/api/saved-payments",
     "/api/sponsor",
     "/api/sponsor/prepare",
     "/api/sponsor/settle",
@@ -201,7 +200,7 @@ fn integration_routes() -> Router<AppState> {
             "/api/solana-pay/{token}",
             get(solana_pay::info).post(solana_pay::transaction),
         )
-        .route("/api/saved-payments", get(saved::list).post(saved::save))
+
         // The relayer that pays a token invoice's network fee and record rents
         // for a buyer who holds only the token. `info` is what the checkout
         // asks before it builds anything; `settle` signs only a message it has

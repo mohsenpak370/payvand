@@ -225,17 +225,6 @@ export interface CreateReusableLinkInput {
   endpoint?: string
 }
 
-/** A payment code kept on the account, filed under a shop, so it opens again. */
-export interface SavedPayment {
-  id: string
-  payment_id: string
-  /** The code itself — the invoice lives here, not in the API. */
-  payload: string
-  /** The shop that keeps it. Codes saved before shops kept them have none. */
-  shop_id: string | null
-  created_at_unix: number
-}
-
 /** Contents of the JSON blob the seller encodes into the QR code. */
 export interface PaymentQrPayload {
   v: number
@@ -566,22 +555,6 @@ export function usePaymentApi() {
     return await $fetch(`${base}/api/payments/${id}`, { params })
   }
 
-  /**
-   * Files a payment code under one of the account's shops; saving the same
-   * payment twice is a no-op that answers with the entry already kept.
-   */
-  async function savePayment(payload: string, shopId?: string): Promise<SavedPayment> {
-    return await $fetch(`${base}/api/saved-payments`, {
-      method: 'POST',
-      body: { payload, shop_id: shopId ?? null },
-      headers: authHeaders()
-    })
-  }
-
-  async function listSavedPayments(): Promise<SavedPayment[]> {
-    return await $fetch(`${base}/api/saved-payments`, { headers: authHeaders() })
-  }
-
   /** Many payment addresses in one round trip — used by the seller screen. */
   async function watchPayments(
     pdas: string[],
@@ -737,8 +710,6 @@ export function usePaymentApi() {
     sponsorSettle,
     sponsorPrepareBudget,
     sponsorSettleBudget,
-    savePayment,
-    listSavedPayments,
     watchPayments,
     listDiscounts,
     createDiscount,

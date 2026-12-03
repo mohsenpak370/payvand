@@ -6,8 +6,8 @@ use libsql::Database;
 use super::error::DbError;
 use super::schema::SCHEMA;
 use super::upgrades::{
-    has_column, migrate_invoice_columns, migrate_saved_codes_to_shops,
-    migrate_settlements_to_wallets, migrate_shop_currency, migrate_shops_to_a_list,
+    has_column, migrate_invoice_columns, migrate_settlements_to_wallets, migrate_shop_currency,
+    migrate_shops_to_a_list, retire_saved_payments,
 };
 
 /// Idempotent, so every serverless cold start is safe.
@@ -24,7 +24,9 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
     }
     migrate_shops_to_a_list(connection).await?;
     migrate_shop_currency(connection).await?;
-    migrate_saved_codes_to_shops(connection).await?;
+    // Saving an invoice code under a shop is retired: its rows are copies of
+    // links the seller still holds, and a paid one is dead. Its table goes.
+    retire_saved_payments(connection).await?;
     migrate_settlements_to_wallets(connection).await?;
     migrate_invoice_columns(connection).await?;
     // The receipt lines an invoice was priced from. Additive: an invoice made
@@ -41,9 +43,8 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
     }
     // The shop an invoice was made on, when it was made on one. Additive: an
     // older invoice keeps NULL, and the shop feed still finds the ones a
-    // reusable code or a saved code ties to a shop (`shop_invoices`). A
-    // one-time invoice from before this that was never saved stays in the
-    // profile history only.
+    // reusable code ties to a shop (`shop_invoices`). A one-time invoice from
+    // before this column stays in the profile history only.
     if !has_column(connection, "invoice_meta", "shop_id").await? {
         connection
             .execute("ALTER TABLE invoice_meta ADD COLUMN shop_id TEXT", ())

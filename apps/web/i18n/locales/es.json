@@ -614,14 +614,6 @@
       "remove": "Quitar",
       "placeholder": "SAVE10"
     },
-    "save": {
-      "savedTo": "Guardado en {shop}",
-      "savedToShop": "Guardado en tu comercio",
-      "shopAria": "Comercio donde guardar este código",
-      "action": "Guardar en mi comercio",
-      "failure": "No se pudo guardar este pago.",
-      "failureTitle": "No se pudo guardar el pago"
-    },
     "result": {
       "sent": "Pago enviado",
       "sentLine": "{amount} a {seller}",
@@ -807,7 +799,7 @@
       "sessionsLead": "Sesiones.",
       "sessionsBody": "Un token aleatorio, guardado con hash, con la hora en que se creó y la hora en que caduca. Una sesión dura 30 días; cerrar sesión la borra.",
       "createdLead": "Lo que creas.",
-      "createdBody": "Nombres y descripciones de comercios, nombres, detalles y precios de productos, códigos de pago guardados y códigos de descuento con sus porcentajes.",
+      "createdBody": "Nombres y descripciones de comercios, nombres, detalles y precios de productos y códigos de descuento con sus porcentajes.",
       "resetsLead": "Restablecimientos de contraseña.",
       "resetsBody": "Un token con hash que funciona una vez y caduca al cabo de una hora.",
       "waitlistLead": "La lista de espera.",
@@ -860,7 +852,7 @@
     },
     "deletion": {
       "title": "Borrar tus datos",
-      "body": "Pídenoslo y eliminaremos la cuenta: su correo, el hash de la contraseña, la cartera vinculada, comercios, productos, códigos de pago guardados, códigos de descuento, sesiones y cualquier enlace de restablecimiento pendiente. Borrar la cuenta no elimina, y no puede eliminar, los pagos que ya están registrados en la cadena de bloques — esa historia pertenece a la red, no a nosotros. Todavía no hay un botón de borrado autoservicio, así que lo hace una persona."
+      "body": "Pídenoslo y eliminaremos la cuenta: su correo, el hash de la contraseña, la cartera vinculada, comercios, productos, códigos de descuento, sesiones y cualquier enlace de restablecimiento pendiente. Borrar la cuenta no elimina, y no puede eliminar, los pagos que ya están registrados en la cadena de bloques — esa historia pertenece a la red, no a nosotros. Todavía no hay un botón de borrado autoservicio, así que lo hace una persona."
     },
     "children": {
       "title": "Menores",
@@ -1300,7 +1292,7 @@
     "backToProfile": "Volver a tu perfil",
     "shopMetaTitle": "Comercio — Payvand",
     "shopTitle": "Comercio",
-    "shopDescription": "Tus productos, los precios que cobra la página de pago y los códigos que has guardado aquí.",
+    "shopDescription": "Tus productos y los precios que cobra la página de pago.",
     "tabPayments": "Pagos",
     "tabShop": "Tienda",
     "backToShops": "Volver a tus comercios",
@@ -1490,15 +1482,6 @@
       "scams": "Detectar estafas cripto"
     }
   },
-  "shopCodes": {
-    "title": "Códigos de pago",
-    "subtitle": "Enlaces que has guardado en este comercio.",
-    "loading": "Cargando códigos guardados…",
-    "loadError": "No se pudieron cargar estos códigos",
-    "empty": "Aquí todavía no hay nada archivado — abre un enlace de pago y pulsa «Guardar en mi comercio».",
-    "fallbackLabel": "Código de pago",
-    "open": "Abrir"
-  },
   "shopPermanentCodes": {
     "title": "Códigos permanentes",
     "subtitle": "Los códigos del mostrador de este comercio, listos para imprimir otra vez.",
@@ -1511,7 +1494,7 @@
   "shopTransactions": {
     "title": "Transacciones",
     "description": "Los pagos que ha recibido esta tienda.",
-    "empty": "Todavía no hay pagos. Aquí aparecen las facturas creadas en esta tienda, los pagos a sus códigos reutilizables y los códigos guardados aquí. Los códigos de un solo uso creados antes de que las tiendas guardaran sus pagos, y nunca guardados aquí, solo están en el historial de tu perfil.",
+    "empty": "Todavía no hay pagos. Aquí aparecen las facturas creadas en esta tienda y los pagos a sus códigos reutilizables. Las facturas de un solo uso creadas antes de que las tiendas guardaran sus pagos solo están en el historial de tu perfil.",
     "flowTitle": "Dinero que entra y sale",
     "flowDescription": "Lo que ha cobrado esta tienda, convertido a {currency} al tipo de hoy. Las facturas sin pagar no cuentan.",
     "flowEmpty": "Aún no hay pagos liquidados: en cuanto un cliente pague, el total se sumará aquí.",

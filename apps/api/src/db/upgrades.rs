@@ -112,29 +112,38 @@ pub(super) async fn migrate_shop_currency(connection: &libsql::Connection) -> Re
     Ok(())
 }
 
-/// Saved codes began on the account alone. They now belong to a shop, which is
-/// what the seller files them under, so the shop page can list what it keeps.
-/// The column is additive: codes saved before this keep their place on the
-/// account and simply belong to no shop yet.
-pub(super) async fn migrate_saved_codes_to_shops(
+/// Saving an invoice code under a shop is gone: a one-time code's link is dead
+/// the moment it is paid, so a filed copy of it is an archive of dead links,
+/// while the shop's permanent codes and its payment history already cover what
+/// is worth keeping. Every row is a copy of a link its seller already had
+/// outside this app, deleting the copy revokes nothing, and no read is left
+/// once the feature is out — so the table is dropped rather than left as an
+/// orphan. Guarded, so it is a no-op on every start after the first and on a
+/// fresh database.
+pub(super) async fn retire_saved_payments(
     connection: &libsql::Connection,
 ) -> Result<(), DbError> {
-    if !has_column(connection, "saved_payments", "shop_id").await? {
-        connection
-            .execute("ALTER TABLE saved_payments ADD COLUMN shop_id TEXT", ())
+    // The cursor is finished and dropped before any DDL runs: an open read on
+    // sqlite_master keeps the schema locked on this connection.
+    let exists: Option<String> = {
+        let mut rows = connection
+            .query(
+                "SELECT name FROM sqlite_master \
+                 WHERE type = 'table' AND name = 'saved_payments'",
+                (),
+            )
             .await?;
-        eprintln!("[db] migrate: added saved_payments.shop_id");
+        match rows.next().await? {
+            Some(row) => row.get(0).ok(),
+            None => None,
+        }
+    };
+    if exists.is_some() {
+        connection
+            .execute("DROP TABLE IF EXISTS saved_payments", ())
+            .await?;
+        eprintln!("[db] migrate: dropped saved_payments");
     }
-
-    // Created here rather than in `SCHEMA`, because an older database only gets
-    // the column above, and an index on a missing column cannot be built.
-    connection
-        .execute(
-            "CREATE INDEX IF NOT EXISTS saved_payments_shop_id_idx ON saved_payments(shop_id)",
-            (),
-        )
-        .await?;
-
     Ok(())
 }
 

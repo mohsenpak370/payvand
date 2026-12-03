@@ -1,6 +1,6 @@
 use super::*;
 use crate::payments::db::invoices::{mark_reusable_paid, recorded_invoices, remember_invoice};
-use crate::payments::model::{SOL_CURRENCY, SOL_DECIMALS, STABLE_DECIMALS};
+use crate::payments::model::{SOL_CURRENCY, SOL_DECIMALS};
 use crate::payments::onchain::records::pending_record;
 use crate::payments::test_support::temp_db;
 use crate::payments::PaymentOption;
@@ -28,9 +28,9 @@ fn ids(records: &[PaymentRecord]) -> Vec<String> {
     ids
 }
 
-/// A shop's page lists what was made on it, what its reusable codes took and
-/// what was saved under it, and nothing else: not another shop's, and not an
-/// older one-time invoice that never said where it was made.
+/// A shop's page lists what was made on it and what its reusable codes took,
+/// and nothing else: not another shop's, and not an older one-time invoice
+/// that never said where it was made.
 #[tokio::test]
 async fn a_shop_lists_the_invoices_that_name_it() {
     let (db, path) = temp_db().await;
@@ -61,21 +61,7 @@ async fn a_shop_lists_the_invoices_that_name_it() {
     )
     .await;
 
-    // Older than the column, priced in SOL and USDC, and saved under shop-1
-    // by its SOL address: both currencies are the same invoice.
-    let saved_sol = Pubkey::from([0x74u8; 32]);
-    let saved_usdc = Pubkey::from([0x75u8; 32]);
-    let mut saved = sol_invoice(saved_sol, seller, Pubkey::from([0x84u8; 32]), 2_000);
-    saved.options.push(PaymentOption {
-        currency: "usdc".to_string(),
-        mint: Pubkey::from([0x99u8; 32]).to_string(),
-        decimals: STABLE_DECIMALS,
-        amount: 500,
-        payment_pda: saved_usdc.to_string(),
-    });
-    remember_invoice(&db, &saved, Some("user-1"), None, None).await;
-
-    // Older than the column and never saved: no shop can claim it.
+    // Older than the column: no shop can claim it.
     let unattributed = Pubkey::from([0x76u8; 32]);
     remember_invoice(
         &db,
@@ -118,24 +104,8 @@ async fn a_shop_lists_the_invoices_that_name_it() {
         )
         .await
         .expect("account");
-    for (id, payment) in [("saved-1", saved_sol), ("saved-2", made_elsewhere)] {
-        connection
-            .execute(
-                "INSERT INTO saved_payments (id, user_id, payment_id, payload, shop_id, created_at) \
-                 VALUES (?1, 'user-1', ?2, '{}', 'shop-1', 0)",
-                libsql::params![id, payment.to_string()],
-            )
-            .await
-            .expect("saved code");
-    }
-
     let shop_1 = shop_invoices(&db, &wallet, "devnet", "user-1", "shop-1", 50).await;
-    let mut expected = vec![
-        made_here.to_string(),
-        saved_sol.to_string(),
-        saved_usdc.to_string(),
-        code_paid.to_string(),
-    ];
+    let mut expected = vec![made_here.to_string(), code_paid.to_string()];
     expected.sort();
     assert_eq!(ids(&shop_1), expected);
 
@@ -147,11 +117,11 @@ async fn a_shop_lists_the_invoices_that_name_it() {
 
     // The whole wallet still has every one of them, the unattributed one too.
     let all = recorded_invoices(&db, &wallet, "devnet", 50).await;
-    assert_eq!(all.len(), 6);
+    assert_eq!(all.len(), 4);
     assert!(ids(&all).contains(&unattributed.to_string()));
 
-    // What another account filed under a shop id is not this account's: a
-    // code or a saved copy only counts for the account that keeps it.
+    // What another account's reusable code took is not this account's: a code
+    // only counts for the account that keeps it.
     assert!(
         shop_invoices(&db, &wallet, "devnet", "user-2", "shop-1", 50)
             .await

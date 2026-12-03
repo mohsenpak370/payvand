@@ -614,14 +614,6 @@
       "remove": "Remove",
       "placeholder": "SAVE10"
     },
-    "save": {
-      "savedTo": "Saved to {shop}",
-      "savedToShop": "Saved to your shop",
-      "shopAria": "Shop to save this code in",
-      "action": "Save to my shop",
-      "failure": "Could not save this payment.",
-      "failureTitle": "Could not save the payment"
-    },
     "result": {
       "sent": "Payment sent",
       "sentLine": "{amount} to {seller}",
@@ -807,7 +799,7 @@
       "sessionsLead": "Sessions.",
       "sessionsBody": "A random token, kept hashed, with the time it was created and the time it expires. A session lasts 30 days; signing out deletes it.",
       "createdLead": "What you create.",
-      "createdBody": "Shop names and descriptions, product names, details and prices, saved payment codes, and discount codes with their percentages.",
+      "createdBody": "Shop names and descriptions, product names, details and prices, and discount codes with their percentages.",
       "resetsLead": "Password resets.",
       "resetsBody": "A hashed token that works once and expires after an hour.",
       "waitlistLead": "The waiting list.",
@@ -860,7 +852,7 @@
     },
     "deletion": {
       "title": "Deleting your data",
-      "body": "Ask us and we will remove the account: its email, password hash, linked wallet, shops, products, saved payment codes, discount codes, sessions and any pending reset link. Deleting the account does not, and cannot, remove payments already recorded on the blockchain — that history belongs to the network, not to us. There is no self-service delete button yet, so a person does it."
+      "body": "Ask us and we will remove the account: its email, password hash, linked wallet, shops, products, discount codes, sessions and any pending reset link. Deleting the account does not, and cannot, remove payments already recorded on the blockchain — that history belongs to the network, not to us. There is no self-service delete button yet, so a person does it."
     },
     "children": {
       "title": "Children",
@@ -1300,7 +1292,7 @@
     "backToProfile": "Back to your profile",
     "shopMetaTitle": "Shop — Payvand",
     "shopTitle": "Shop",
-    "shopDescription": "Your products, the prices the payment page charges, and the codes you saved here.",
+    "shopDescription": "Your products and the prices the payment page charges.",
     "tabPayments": "Payments",
     "tabShop": "Shop",
     "backToShops": "Back to your shops",
@@ -1490,15 +1482,6 @@
       "scams": "Spotting crypto scams"
     }
   },
-  "shopCodes": {
-    "title": "Payment codes",
-    "subtitle": "Links you saved to this shop.",
-    "loading": "Loading saved codes…",
-    "loadError": "Could not load these codes",
-    "empty": "Nothing filed here yet — open a payment link and press “Save to my shop”.",
-    "fallbackLabel": "Payment code",
-    "open": "Open"
-  },
   "shopPermanentCodes": {
     "title": "Permanent codes",
     "subtitle": "The codes on this shop's counter, ready to print again.",
@@ -1511,7 +1494,7 @@
   "shopTransactions": {
     "title": "Transactions",
     "description": "Payments this shop has taken.",
-    "empty": "No payments here yet. Invoices made on this shop, payments to its reusable codes and codes saved to it appear here. One-time codes made before shops kept their payments, and never saved here, are only in your profile history.",
+    "empty": "No payments here yet. Invoices made on this shop and payments to its reusable codes appear here. One-time invoices made before shops kept their payments are only in your profile history.",
     "flowTitle": "Money in and out",
     "flowDescription": "What this shop has taken, converted to {currency} at today's rate. Unpaid invoices are left out.",
     "flowEmpty": "No settled payments yet — once a customer pays, this adds up here.",

@@ -406,7 +406,6 @@ async fn admin_gate_stats_search_and_delete() {
         "sessions",
         "discount_codes",
         "password_resets",
-        "saved_payments",
         "products",
         "shops",
         "shop_categories",

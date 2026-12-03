@@ -40,19 +40,6 @@ pub(super) const SCHEMA: &[&str] = &[
         UNIQUE (user_id, code, buyer)
     )",
     "CREATE INDEX IF NOT EXISTS discount_redemptions_user_id_idx ON discount_redemptions(user_id)",
-    // A saved payment keeps a copy of the code that already *is* the invoice:
-    // the API does not know invoices, only what the account wants to see again.
-    // `shop_id` is the shop the seller filed it under, when they picked one.
-    "CREATE TABLE IF NOT EXISTS saved_payments (
-        id         TEXT PRIMARY KEY,
-        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        payment_id TEXT NOT NULL,
-        payload    TEXT NOT NULL,
-        shop_id    TEXT,
-        created_at INTEGER NOT NULL,
-        UNIQUE (user_id, payment_id)
-    )",
-    "CREATE INDEX IF NOT EXISTS saved_payments_user_id_idx ON saved_payments(user_id)",
     // A seller may keep several shops — a café and a bakery — so a shop is a
     // row of its own with an id, listed on the profile and opened on its own
     // page.

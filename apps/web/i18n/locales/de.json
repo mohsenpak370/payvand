@@ -614,14 +614,6 @@
       "remove": "Entfernen",
       "placeholder": "SAVE10"
     },
-    "save": {
-      "savedTo": "In {shop} gespeichert",
-      "savedToShop": "In deinem Shop gespeichert",
-      "shopAria": "Shop, in dem dieser Code gespeichert wird",
-      "action": "In meinem Shop speichern",
-      "failure": "Diese Zahlung konnte nicht gespeichert werden.",
-      "failureTitle": "Die Zahlung konnte nicht gespeichert werden"
-    },
     "result": {
       "sent": "Zahlung gesendet",
       "sentLine": "{amount} an {seller}",
@@ -807,7 +799,7 @@
       "sessionsLead": "Sitzungen.",
       "sessionsBody": "Ein zufälliges Token, gehasht gespeichert, mit Zeitpunkt der Erstellung und des Ablaufs. Eine Sitzung dauert 30 Tage; Abmelden löscht sie.",
       "createdLead": "Was du erstellst.",
-      "createdBody": "Shop-Namen und -Beschreibungen, Produktnamen, Details und Preise, gespeicherte Zahlungscodes und Rabattcodes mit ihren Prozentwerten.",
+      "createdBody": "Shop-Namen und -Beschreibungen, Produktnamen, Details und Preise sowie Rabattcodes mit ihren Prozentwerten.",
       "resetsLead": "Passwort-Zurücksetzungen.",
       "resetsBody": "Ein gehashtes Token, das einmal gilt und nach einer Stunde abläuft.",
       "waitlistLead": "Die Warteliste.",
@@ -860,7 +852,7 @@
     },
     "deletion": {
       "title": "Deine Daten löschen",
-      "body": "Sag uns Bescheid und wir entfernen das Konto: seine E-Mail, den Passwort-Hash, das verknüpfte Wallet, Shops, Produkte, gespeicherte Zahlungscodes, Rabattcodes, Sitzungen und offene Zurücksetzungslinks. Das Konto zu löschen entfernt keine Zahlungen, die bereits auf der Blockchain stehen, und kann es nicht — diese Geschichte gehört dem Netzwerk, nicht uns. Einen Löschbutton zum Selbstbedienen gibt es noch nicht, das macht eine Person."
+      "body": "Sag uns Bescheid und wir entfernen das Konto: seine E-Mail, den Passwort-Hash, das verknüpfte Wallet, Shops, Produkte, Rabattcodes, Sitzungen und offene Zurücksetzungslinks. Das Konto zu löschen entfernt keine Zahlungen, die bereits auf der Blockchain stehen, und kann es nicht — diese Geschichte gehört dem Netzwerk, nicht uns. Einen Löschbutton zum Selbstbedienen gibt es noch nicht, das macht eine Person."
     },
     "children": {
       "title": "Kinder",
@@ -1300,7 +1292,7 @@
     "backToProfile": "Zurück zu deinem Profil",
     "shopMetaTitle": "Shop — Payvand",
     "shopTitle": "Shop",
-    "shopDescription": "Deine Produkte, die Preise, die die Zahlungsseite berechnet, und die Codes, die du hier gespeichert hast.",
+    "shopDescription": "Deine Produkte und die Preise, die die Zahlungsseite berechnet.",
     "tabPayments": "Zahlungen",
     "tabShop": "Shop",
     "backToShops": "Zurück zu deinen Shops",
@@ -1490,15 +1482,6 @@
       "scams": "Krypto-Betrug erkennen"
     }
   },
-  "shopCodes": {
-    "title": "Zahlungscodes",
-    "subtitle": "Links, die du in diesem Shop gespeichert hast.",
-    "loading": "Gespeicherte Codes werden geladen…",
-    "loadError": "Diese Codes konnten nicht geladen werden",
-    "empty": "Hier ist noch nichts abgelegt — öffne einen Zahlungslink und drücke „In meinem Shop speichern“.",
-    "fallbackLabel": "Zahlungscode",
-    "open": "Öffnen"
-  },
   "shopPermanentCodes": {
     "title": "Dauerhafte Codes",
     "subtitle": "Die Codes auf dem Tresen dieses Shops, bereit zum erneuten Drucken.",
@@ -1511,7 +1494,7 @@
   "shopTransactions": {
     "title": "Transaktionen",
     "description": "Zahlungen, die dieser Shop erhalten hat.",
-    "empty": "Noch keine Zahlungen. Hier erscheinen Rechnungen aus diesem Shop, Zahlungen an seine wiederverwendbaren Codes und hier gespeicherte Codes. Einmal-Codes, die erstellt wurden, bevor Shops ihre Zahlungen speicherten, und nie hier gespeichert wurden, stehen nur in deinem Profilverlauf.",
+    "empty": "Noch keine Zahlungen. Hier erscheinen Rechnungen aus diesem Shop und Zahlungen an seine wiederverwendbaren Codes. Einmal-Rechnungen, die erstellt wurden, bevor Shops ihre Zahlungen speicherten, stehen nur in deinem Profilverlauf.",
     "flowTitle": "Geld rein und raus",
     "flowDescription": "Was dieser Shop eingenommen hat, zum heutigen Kurs in {currency} umgerechnet. Unbezahlte Rechnungen zählen nicht.",
     "flowEmpty": "Noch keine abgewickelten Zahlungen — sobald ein Kunde zahlt, summiert es sich hier.",
