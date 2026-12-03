@@ -287,8 +287,18 @@ html[lang='fa-IR'] {
  * variables, so a design follows light and dark without a second palette, and
  * each pattern keeps its own scale: small enough to read as texture at card
  * size, large enough not to shimmer when a phone moves over it.
+ *
+ * Every design lays `--card-design-veil` over its pattern first: the card's own
+ * background, nearly solid where the text sits and fading out toward the edges,
+ * so the pattern frames the card rather than running through its words.
  */
 .card-design {
+  --card-design-veil: radial-gradient(
+    ellipse 72% 64% at 50% 50%,
+    color-mix(in oklab, var(--ui-bg) 92%, transparent) 0 55%,
+    color-mix(in oklab, var(--ui-bg) 60%, transparent) 78%,
+    transparent 100%
+  );
   background-color: var(--ui-bg);
   background-repeat: repeat;
 }
@@ -296,34 +306,38 @@ html[lang='fa-IR'] {
 .card-design-aurora {
   border-color: color-mix(in oklab, var(--ui-primary) 28%, var(--ui-border));
   background-image:
+    var(--card-design-veil),
     radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--ui-primary) 34%, transparent) 1.2px, transparent 1.7px),
     linear-gradient(140deg, color-mix(in oklab, var(--ui-primary) 15%, transparent), transparent 52%, color-mix(in oklab, var(--ui-primary) 8%, transparent));
-  background-size: 16px 16px, 100% 100%;
+  background-size: 100% 100%, 16px 16px, 100% 100%;
 }
 
 .card-design-sunset {
   border-color: color-mix(in oklab, var(--ui-warning) 34%, var(--ui-border));
   background-image:
+    var(--card-design-veil),
     repeating-linear-gradient(135deg, color-mix(in oklab, var(--ui-warning) 26%, transparent) 0 3px, transparent 3px 16px),
     linear-gradient(135deg, color-mix(in oklab, var(--ui-warning) 16%, transparent), transparent 58%, color-mix(in oklab, var(--ui-error) 12%, transparent));
-  background-size: 100% 100%, 100% 100%;
+  background-size: 100% 100%, 100% 100%, 100% 100%;
 }
 
 .card-design-mint {
   border-color: color-mix(in oklab, var(--ui-success) 34%, var(--ui-border));
   background-image:
+    var(--card-design-veil),
     repeating-linear-gradient(45deg, color-mix(in oklab, var(--ui-success) 22%, transparent) 0 1.5px, transparent 1.5px 12px),
     repeating-linear-gradient(-45deg, color-mix(in oklab, var(--ui-success) 22%, transparent) 0 1.5px, transparent 1.5px 12px),
     linear-gradient(160deg, color-mix(in oklab, var(--ui-success) 13%, transparent), transparent 62%);
-  background-size: 100% 100%, 100% 100%, 100% 100%;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%;
 }
 
 .card-design-ocean {
   border-color: color-mix(in oklab, #38bdf8 34%, var(--ui-border));
   background-image:
+    var(--card-design-veil),
     repeating-radial-gradient(circle at 88% -12%, color-mix(in oklab, #38bdf8 24%, transparent) 0 1.5px, transparent 1.5px 26px),
     linear-gradient(150deg, color-mix(in oklab, #38bdf8 14%, transparent), transparent 55%, color-mix(in oklab, var(--ui-primary) 12%, transparent));
-  background-size: 100% 100%, 100% 100%;
+  background-size: 100% 100%, 100% 100%, 100% 100%;
 }
 
 /*
