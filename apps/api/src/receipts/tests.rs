@@ -37,6 +37,14 @@ fn paid() -> Paid {
     }
 }
 
+fn message() -> crate::email::Email {
+    crate::email::Email {
+        subject: "Your receipt".to_string(),
+        text: "body".to_string(),
+        html: "<p>body</p>".to_string(),
+    }
+}
+
 /// The claim is the fact two isolates share: the first insert wins, the second
 /// is a no-op, and a released one can be claimed again.
 #[tokio::test]
@@ -75,14 +83,9 @@ async fn a_failed_send_gives_the_claim_back() {
     let (db, path) = temp_db().await;
     let invoice = "4grKZpw6G2zmxv62iKzr8vCJU2g3oAArpcJEeTFimq3J";
 
-    let failed = claim_and_send(
-        &db,
-        invoice,
-        "buyer@example.com",
-        "Your receipt".to_string(),
-        "body".to_string(),
-        |_, _, _| Err("SMTP refused".to_string()),
-    )
+    let failed = claim_and_send(&db, invoice, "buyer@example.com", message(), |_, _| {
+        Err("SMTP refused".to_string())
+    })
     .await;
     assert!(matches!(failed, Err(ApiError::BadGateway(_))));
     // The claim is gone, so the buyer's next attempt is a real one.
@@ -101,17 +104,10 @@ async fn a_sent_receipt_is_never_sent_twice() {
 
     for _ in 0..2 {
         let counter = sent.clone();
-        claim_and_send(
-            &db,
-            invoice,
-            "buyer@example.com",
-            "Your receipt".to_string(),
-            "body".to_string(),
-            move |_, _, _| {
-                counter.fetch_add(1, Ordering::SeqCst);
-                Ok(())
-            },
-        )
+        claim_and_send(&db, invoice, "buyer@example.com", message(), move |_, _| {
+            counter.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        })
         .await
         .expect("success");
     }
@@ -183,4 +179,33 @@ fn mainnet_explorer_links_name_no_cluster() {
         explorer_link("abc", "testnet"),
         "https://explorer.solana.com/address/abc?cluster=testnet"
     );
+}
+
+/// The HTML part repeats the same record, escapes what the seller typed, and
+/// leaves the seller's side of the money out just as the text does.
+#[test]
+fn the_html_is_the_same_record_and_escapes_seller_text() {
+    let mut record = paid();
+    record.shop = "Tea & <Cake>".to_string();
+    let markup = html(
+        &record,
+        "4grKZpw6G2zmxv62iKzr8vCJU2g3oAArpcJEeTFimq3J",
+        1_767_225_600,
+    );
+
+    assert!(
+        markup.contains("Your receipt from Tea &amp; &lt;Cake&gt;"),
+        "{markup}"
+    );
+    assert!(!markup.contains("<Cake>"));
+    assert!(markup.contains("2 × Flat white"));
+    assert!(markup.contains("6.00 USDC"));
+    assert!(markup.contains("7.50 USDC"));
+    assert!(markup.contains("1 January 2026, 00:00 UTC"));
+    assert!(markup.contains("4grKZpw6G2zmxv62iKzr8vCJU2g3oAArpcJEeTFimq3J"));
+    assert!(markup.contains("/s/shop-1"));
+    assert!(markup.contains("?cluster=devnet"));
+    assert!(markup.contains("not a tax invoice"));
+    assert!(!markup.contains("fee"), "{markup}");
+    assert!(!markup.contains("proceeds"), "{markup}");
 }

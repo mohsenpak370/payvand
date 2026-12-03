@@ -63,15 +63,28 @@ pub async fn forgot_password(
 
     let token = create_reset_record(&connection, &user.id).await?;
     let link = format!("{}/reset-password?token={token}", frontend_base_url());
-    let body = format!(
+    let text = format!(
         "Use this link to reset your Payvand password:\n\n{link}\n\n\
+         The link works once and expires in an hour.\n\n\
          If you did not request this, you can ignore this email."
     );
-    let subject = "Reset your Payvand password";
+    let html = crate::email::template::Layout::new("Your password reset link, valid for one hour.")
+        .heading("Reset your password")
+        .paragraph("We got a request to reset the password for your Payvand account. Choose a new one with the button below.")
+        .button("Choose a new password", &link)
+        .divider()
+        .note("The link works once and expires in an hour.")
+        .note("If you did not request this, you can ignore this email. Your password stays the same.")
+        .footer("You are getting this because a password reset was requested for this address.")
+        .finish();
+    let message = crate::email::Email {
+        subject: "Reset your Payvand password".to_string(),
+        text,
+        html,
+    };
 
     let recipient = email.clone();
-    match tokio::task::spawn_blocking(move || crate::email::send(&recipient, subject, &body)).await
-    {
+    match tokio::task::spawn_blocking(move || crate::email::send(&recipient, &message)).await {
         Ok(Ok(())) => {}
         Ok(Err(error)) => eprintln!("[email] password reset delivery failed: {error}"),
         Err(error) => eprintln!("[email] password reset task failed: {error}"),

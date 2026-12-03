@@ -52,3 +52,10 @@ fn refuses_text_that_is_not_a_real_day() {
         assert_eq!(day_start(bad), None, "{bad}");
     }
 }
+
+#[test]
+fn a_readable_time_names_the_month_and_the_zone() {
+    assert_eq!(readable_utc(1_767_225_600), "1 January 2026, 00:00 UTC");
+    assert_eq!(readable_utc(1_764_584_849), "1 December 2025, 10:27 UTC");
+    assert_eq!(readable_utc(-5), "1 January 1970, 00:00 UTC");
+}

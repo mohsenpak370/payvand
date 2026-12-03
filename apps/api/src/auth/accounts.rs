@@ -127,17 +127,32 @@ pub async fn me(State(state): State<crate::AppState>, headers: HeaderMap) -> Api
 /// hiccup must not change what the caller is told.
 async fn notice_existing_account(email: &str) {
     let recipient = email.to_string();
-    let body = format!(
+    let signin = format!("{}/signin", frontend_base_url());
+    let text = format!(
         "Someone tried to create a Payvand account with this email address.\n\n\
          If that was you, you already have an account — sign in here:\n\n\
-         {}/signin\n\n\
+         {signin}\n\n\
          If you have forgotten your password, use \"Forgot password?\" on that page.\n\n\
-         If it was not you, nothing has changed and you can ignore this message.",
-        frontend_base_url()
+         If it was not you, nothing has changed and you can ignore this message."
     );
-    let subject = "A signup attempt for your Payvand account";
-    match tokio::task::spawn_blocking(move || crate::email::send(&recipient, subject, &body)).await
-    {
+    let html = crate::email::template::Layout::new(
+        "Someone tried to sign up with this address. You already have an account.",
+    )
+    .heading("You already have an account")
+    .paragraph("Someone tried to create a Payvand account with this email address.")
+    .paragraph("If that was you, there is no need to sign up again. Sign in instead:")
+    .button("Sign in to Payvand", &signin)
+    .divider()
+    .note("Forgotten your password? Use \"Forgot password?\" on the sign-in page.")
+    .note("If it was not you, nothing has changed and you can ignore this message.")
+    .footer("You are getting this because a signup was attempted with this address.")
+    .finish();
+    let message = crate::email::Email {
+        subject: "A signup attempt for your Payvand account".to_string(),
+        text,
+        html,
+    };
+    match tokio::task::spawn_blocking(move || crate::email::send(&recipient, &message)).await {
         Ok(Ok(())) => {}
         Ok(Err(error)) => eprintln!("[email] signup notice delivery failed: {error}"),
         Err(error) => eprintln!("[email] signup notice task failed: {error}"),

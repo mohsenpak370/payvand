@@ -1,5 +1,5 @@
-//! The two formatters a receipt and an export both need: an amount in a
-//! currency's own units, and an ISO-8601 UTC timestamp.
+//! The formatters a receipt and an export both need: an amount in a
+//! currency's own units, and a UTC timestamp, ISO-8601 or readable.
 //!
 //! They are here rather than behind a dependency because each is one function:
 //! a date crate for a timestamp, or a decimal crate for integer arithmetic that
@@ -33,6 +33,34 @@ pub(crate) fn iso_utc(unix: i64) -> String {
         rest / 3600,
         (rest % 3600) / 60,
         rest % 60
+    )
+}
+
+/// `1 January 2026, 10:27 UTC`: the same instant as [`iso_utc`], for a person
+/// to read rather than a program to parse.
+pub(crate) fn readable_utc(unix: i64) -> String {
+    const MONTHS: [&str; 12] = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ];
+    let secs = unix.max(0);
+    let (year, month, day) = civil_from_days(secs / 86_400);
+    let rest = secs % 86_400;
+    format!(
+        "{day} {} {year}, {:02}:{:02} UTC",
+        MONTHS[(month - 1) as usize],
+        rest / 3600,
+        (rest % 3600) / 60
     )
 }
 

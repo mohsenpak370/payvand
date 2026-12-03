@@ -1,4 +1,5 @@
-//! A plain-text receipt a buyer asks for after paying from a shop's menu.
+//! The receipt a buyer asks for after paying from a shop's menu, sent as text
+//! and as the branded HTML layout.
 //!
 //! Nothing here decides money: an invoice has already settled before this is
 //! reachable, and the endpoint only reads rows the API wrote when it made the
@@ -15,7 +16,7 @@ use axum::http::HeaderMap;
 use serde::Deserialize;
 
 use crate::auth;
-use crate::format::{amount_text, iso_utc};
+use crate::format::{amount_text, iso_utc, readable_utc};
 use crate::payments::{
     self, ApiError, ApiResult, PaymentItem, PaymentStatus, SOL_CURRENCY, SOL_DECIMALS,
     STABLE_DECIMALS,
@@ -75,17 +76,15 @@ pub async fn receipt(
     } else {
         paid.paid_at
     };
-    let subject = format!("Your receipt from {}", paid.shop);
-    let body = body(&paid, &invoice, settled_at);
+    let message = crate::email::Email {
+        subject: format!("Your receipt from {}", paid.shop),
+        text: body(&paid, &invoice, settled_at),
+        html: html(&paid, &invoice, settled_at),
+    };
 
-    claim_and_send(
-        &state.db,
-        &invoice,
-        &email,
-        subject,
-        body,
-        |to, subject, body| crate::email::send(&to, &subject, &body),
-    )
+    claim_and_send(&state.db, &invoice, &email, message, |to, message| {
+        crate::email::send(&to, &message)
+    })
     .await?;
 
     Ok(Json(serde_json::json!({ "ok": true })))
@@ -185,6 +184,48 @@ fn body(paid: &Paid, invoice: &str, settled_at: i64) -> String {
     text
 }
 
+/// The same record as [`body`], in the branded layout.
+fn html(paid: &Paid, invoice: &str, settled_at: i64) -> String {
+    use crate::email::template::{Detail, Layout};
+
+    let lines: Vec<(String, String)> = paid
+        .items
+        .iter()
+        .map(|item| {
+            let line = item
+                .amount_lamports
+                .saturating_mul(u64::from(item.quantity));
+            (
+                format!("{} × {}", item.quantity, item.name),
+                money(line, paid.decimals, &paid.currency),
+            )
+        })
+        .collect();
+    let total = money(paid.amount, paid.decimals, &paid.currency);
+    let shop_url = format!("{}/s/{}", auth::frontend_base_url(), paid.shop_id);
+
+    Layout::new(&format!("{total} paid to {}.", paid.shop))
+        .heading(&format!("Your receipt from {}", paid.shop))
+        .paragraph("Thanks for your purchase. Here is what you paid for.")
+        .items(&lines, "Total", &total)
+        .details(&[
+            ("Paid", Detail::Text(readable_utc(settled_at))),
+            ("Invoice", Detail::Code(invoice.to_string())),
+            (
+                "On chain",
+                Detail::Link(
+                    "View on Solana Explorer".to_string(),
+                    explorer_link(invoice, &paid.cluster),
+                ),
+            ),
+            ("Shop", Detail::Link(paid.shop.clone(), shop_url)),
+        ])
+        .divider()
+        .note("This is a payment record, not a tax invoice.")
+        .footer("You are getting this because you asked for a receipt after paying.")
+        .finish()
+}
+
 /// An amount with its currency: `12.345678901 SOL`, `12.00 USDC`.
 fn money(amount: u64, decimals: u8, currency: &str) -> String {
     format!(
@@ -210,12 +251,11 @@ pub(crate) async fn claim_and_send<F>(
     db: &libsql::Database,
     invoice: &str,
     email: &str,
-    subject: String,
-    body: String,
+    message: crate::email::Email,
     send: F,
 ) -> ApiResult<()>
 where
-    F: FnOnce(String, String, String) -> Result<(), String> + Send + 'static,
+    F: FnOnce(String, crate::email::Email) -> Result<(), String> + Send + 'static,
 {
     if !claim(db, invoice, email).await? {
         return Ok(());
@@ -223,7 +263,7 @@ where
     let to = email.to_string();
     // SMTP is blocking, so it runs off the async runtime — the same shape as
     // the password reset, which also reports success to the caller.
-    let delivered = tokio::task::spawn_blocking(move || send(to, subject, body))
+    let delivered = tokio::task::spawn_blocking(move || send(to, message))
         .await
         .unwrap_or_else(|error| Err(format!("email task failed: {error}")));
     match delivered {
