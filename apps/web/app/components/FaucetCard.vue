@@ -12,8 +12,17 @@ const tokens = computed(() => (faucet.status.value?.token_base_units ?? 0) / 1_0
 /** "1 SOL + 10 USDC + 10 EURC", in the numbers the API will actually send. */
 const amounts = computed(() => `${sol.value} SOL + ${tokens.value} USDC + ${tokens.value} EURC`)
 
+// The session is restored from localStorage after the server render, so the
+// card renders signed out until it has mounted: switching to the signed-in
+// markup while hydrating was a mismatch. Watching the account afterwards also
+// loads the claim when the session is restored after this card has mounted.
+const mounted = ref(false)
+const account = computed(() => (mounted.value ? user.value : null))
 onMounted(() => {
-  if (user.value) void faucet.load()
+  mounted.value = true
+})
+watch(() => account.value?.id, (id) => {
+  if (id) void faucet.load()
 })
 </script>
 
@@ -48,7 +57,7 @@ onMounted(() => {
       <!-- Not signed in: the tokens belong to an account, because the claim is
            recorded against it. -->
       <div
-        v-if="!user"
+        v-if="!account"
         class="flex flex-wrap items-center gap-2"
       >
         <UButton

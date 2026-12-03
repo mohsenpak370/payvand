@@ -19,22 +19,9 @@ import { createSolBudgetOps } from './budgetSolOps'
 import { createTokenBudgetOps } from './budgetTokenOps'
 import { rentMinimum as sharedRentMinimum } from './rents'
 
-export {
-  BUDGET_SPACE,
-  TOKEN_BUDGET_SPACE,
-  currentMonthIndex,
-  deriveBudgetPda,
-  deriveTokenBudgetPda,
-  remainingThisMonth,
-  sweepableLamports,
-  tokenFloatNeed,
-  tokenFloatTopUp,
-  tokenOpenCost,
-  tokenRemainingThisMonth,
-  transferLamportsInstruction
-} from './budgetMath'
-export type { BudgetState, TokenBudgetState, TokenOpenCostInput } from './budgetMath'
-export { clearBudgetAccountCache } from './budgetAccounts'
+// Import the pure helpers and types from budgetMath.ts and budgetAccounts.ts,
+// not from here: Nuxt auto-imports every composables export, so re-exporting
+// them would register each name twice ("Duplicated imports").
 
 /** Reads and interprets a buyer's budget straight from the cluster. */
 export function useBudget() {

@@ -18,7 +18,11 @@ export default defineNuxtPlugin(() => {
     const pwa = (nuxtApp as { $pwa?: { needRefresh: boolean, updateServiceWorker: (reload?: boolean) => Promise<void> } }).$pwa
     if (!pwa) return
 
-    const toast = useToast()
+    // A hook runs outside any setup(), so `useToast`'s `inject()` warned on
+    // every page load. Running it in the app's context gives it the app-level
+    // provides instead (the toast limit is provided by <UApp>, so it falls back
+    // to the default either way).
+    const toast = nuxtApp.vueApp.runWithContext(() => useToast())
     let offered = false
 
     watch(() => pwa.needRefresh, (waiting) => {

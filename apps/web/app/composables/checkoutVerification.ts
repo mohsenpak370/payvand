@@ -25,7 +25,7 @@ export const STATUS_POLL_MS = 5_000
  * `silent`  the allowance covers it: one deliberate, held press pays it
  * `expired` the one-time link lapsed unpaid → nothing is offered
  */
-export type CheckoutStage
+export type CheckoutOfferStage
   = | 'loading'
     | 'invalid'
     | 'settled'

@@ -1,6 +1,6 @@
 import type { ComputedRef, Ref } from 'vue'
-import type { BudgetState, TokenBudgetState } from './useBudget'
-import type { CheckoutStage } from './checkoutVerification'
+import type { BudgetState, TokenBudgetState } from './budgetMath'
+import type { CheckoutOfferStage } from './checkoutVerification'
 import type { PaymentCheckoutState } from './useCheckoutState'
 
 /**
@@ -80,7 +80,7 @@ export function useCheckoutEligibility(deps: {
     canSignTransaction.value ? '' : appT('checkout.walletCannotSign')
   )
 
-  const stage = computed<CheckoutStage>(() => {
+  const stage = computed<CheckoutOfferStage>(() => {
     if (loading.value) return 'loading'
     if (error.value || !payload.value) return 'invalid'
     if (settled.value) return 'settled'

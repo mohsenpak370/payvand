@@ -90,6 +90,38 @@ describe('useAdminAccess', () => {
     expect(fetchStats).toHaveBeenCalledTimes(3)
   })
 
+  it('backs off 2s, 5s, 10s while the API is down, then stops asking', async () => {
+    scope.run(() => useAdminAccess())
+    fetchStats.mockRejectedValue({ status: 503 })
+    user.value = account('admin')
+    token.value = 'token'
+    await settle()
+    expect(fetchStats).toHaveBeenCalledTimes(1)
+
+    await settle(2000)
+    expect(fetchStats).toHaveBeenCalledTimes(2)
+    // The second wait is the longer one, not another 2s.
+    await settle(2000)
+    expect(fetchStats).toHaveBeenCalledTimes(2)
+    await settle(3000)
+    expect(fetchStats).toHaveBeenCalledTimes(3)
+    await settle(10_000)
+    expect(fetchStats).toHaveBeenCalledTimes(4)
+
+    // Out of retries: an API that is down is not polled for the rest of the visit.
+    await settle(120_000)
+    expect(fetchStats).toHaveBeenCalledTimes(4)
+  })
+
+  it('asks the stats route once per attempt, without ofetch\'s own retry', async () => {
+    scope.run(() => useAdminAccess())
+    fetchStats.mockResolvedValueOnce({ users: 1 })
+    user.value = account('admin')
+    token.value = 'token'
+    await settle()
+    expect(fetchStats.mock.calls[0]![1]).toMatchObject({ retry: 0 })
+  })
+
   it('caches an explicit 403 and stops asking for that account', async () => {
     const access = scope.run(() => useAdminAccess())!
     fetchStats.mockRejectedValueOnce({ status: 403 })

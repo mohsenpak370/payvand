@@ -59,18 +59,34 @@ function audio(): AudioContext | null {
   return context
 }
 
-/** Decoded once per file; the promise is cached so two payments share one fetch. */
-const decoded = new Map<SoundName, Promise<AudioBuffer | null>>()
+/**
+ * Each file's bytes, fetched once. Kept apart from decoding because decoding
+ * needs an AudioContext, and creating one before the page has been touched is
+ * what Chrome warns about ("The AudioContext was not allowed to start").
+ */
+const fetched = new Map<SoundName, Promise<ArrayBuffer | null>>()
 
-function load(ctx: AudioContext, name: SoundName): Promise<AudioBuffer | null> {
-  const cached = decoded.get(name)
+function fetchBytes(name: SoundName): Promise<ArrayBuffer | null> {
+  const cached = fetched.get(name)
   if (cached) return cached
   const pending = fetch(SOURCES[name])
     .then((response) => {
       if (!response.ok) throw new Error(`sound ${name}: ${response.status}`)
       return response.arrayBuffer()
     })
-    .then(bytes => ctx.decodeAudioData(bytes))
+    .catch(() => null)
+  fetched.set(name, pending)
+  return pending
+}
+
+/** Decoded once per file; the promise is cached so two payments share one decode. */
+const decoded = new Map<SoundName, Promise<AudioBuffer | null>>()
+
+function load(ctx: AudioContext, name: SoundName): Promise<AudioBuffer | null> {
+  const cached = decoded.get(name)
+  if (cached) return cached
+  const pending = fetchBytes(name)
+    .then(bytes => (bytes ? ctx.decodeAudioData(bytes) : null))
     .catch(() => null)
   decoded.set(name, pending)
   return pending
@@ -81,7 +97,7 @@ function load(ctx: AudioContext, name: SoundName): Promise<AudioBuffer | null> {
  * from. Only one is kept: a second settlement replaces the first rather than
  * queueing a coin behind a womp.
  */
-let pendingSound: { buffer: AudioBuffer, until: number } | null = null
+let pendingSound: { name: SoundName, until: number } | null = null
 
 /**
  * Drops a held sound. The page that deferred it calls this when the result it
@@ -101,22 +117,44 @@ function playBuffer(ctx: AudioContext, buffer: AudioBuffer) {
   source.start()
 }
 
-function flushPendingSound(ctx: AudioContext) {
-  if (!pendingSound || ctx.state !== 'running') return
-  const { buffer, until } = pendingSound
+/**
+ * Plays the held sound. It is held by name because one refused before the page
+ * was ever touched has no context to decode it with yet; usually the unlock
+ * gesture has already decoded it and this resolves at once.
+ */
+async function flushPendingSound(ctx: AudioContext) {
+  const held = pendingSound
+  if (!held || ctx.state !== 'running') return
+  if (Date.now() > held.until) {
+    pendingSound = null
+    return
+  }
+  const buffer = await load(ctx, held.name)
+  // Discarded, replaced or turned off while it decoded.
+  if (pendingSound !== held) return
   pendingSound = null
-  if (Date.now() > until) return
-  playBuffer(ctx, buffer)
+  if (buffer && ctx.state === 'running') playBuffer(ctx, buffer)
 }
 
 /**
- * Both files decoded before the first payment needs them. Safe to call without
- * a gesture: decoding works on a suspended context, only playback waits.
+ * Whether the page is known never to have been touched. Creating the context
+ * then is what Chrome warns about, and it could not play anyway. Browsers
+ * without `userActivation` answer false and keep the old path.
+ */
+function untouched(): boolean {
+  if (!import.meta.client) return false
+  const activation = (navigator as { userActivation?: { hasBeenActive: boolean } }).userActivation
+  return activation?.hasBeenActive === false
+}
+
+/**
+ * Both files fetched before the first payment needs them. Only the bytes: the
+ * context is created, and the files decoded, on the page's first gesture (see
+ * unlockTransactionSounds), so loading a page never starts audio.
  */
 export function preloadTransactionSounds() {
-  const ctx = audio()
-  if (!ctx) return
-  for (const name of Object.keys(SOURCES) as SoundName[]) void load(ctx, name)
+  if (!import.meta.client) return
+  for (const name of Object.keys(SOURCES) as SoundName[]) void fetchBytes(name)
 }
 
 /** Whether the one-time unlock listeners are still attached. */
@@ -132,20 +170,25 @@ let unlocking = false
  * The listeners remove themselves once the context runs. Calling this again is
  * a no-op while they wait.
  */
-export function unlockTransactionSounds() {
+export function unlockTransactionSounds(soundsEnabled: () => boolean = () => true) {
   if (!import.meta.client || unlocking) return
   unlocking = true
   const types = ['pointerdown', 'touchstart', 'keydown'] as const
   const unlock = () => {
     const ctx = audio()
     if (!ctx) return
+    // Decode now, inside the gesture that created the context, so the first
+    // payment still does not wait on it. Turned-off sounds stay undecoded.
+    if (soundsEnabled()) {
+      for (const name of Object.keys(SOURCES) as SoundName[]) void load(ctx, name)
+    }
     void ctx.resume().then(() => {
       // Still refused: this gesture was not enough, so the listeners stay for
       // the next one.
       if (ctx.state !== 'running') return
       for (const type of types) window.removeEventListener(type, unlock, true)
       unlocking = false
-      flushPendingSound(ctx)
+      void flushPendingSound(ctx)
     })
   }
   for (const type of types) window.addEventListener(type, unlock, true)
@@ -158,6 +201,12 @@ export function useTransactionSounds() {
     enabled.value = next
     // Turning sounds off drops one already held for the next tap.
     if (!next) pendingSound = null
+    // Turned on after the unlock gesture skipped them: decode now, so the first
+    // payment afterwards does not wait on it. Only into a context that already
+    // exists; without one the unlock gesture still decodes them.
+    if (next && context) {
+      for (const name of Object.keys(SOURCES) as SoundName[]) void load(context, name)
+    }
     try {
       localStorage.setItem(SOUND_STORAGE_KEY, next ? 'on' : 'off')
     } catch {
@@ -174,6 +223,13 @@ export function useTransactionSounds() {
 
   async function play(name: SoundName) {
     if (!enabled.value) return
+    // Nobody has touched the page yet (the buyer paid in their wallet app and
+    // has not tapped since): hold the sound for the unlock gesture rather than
+    // create a context the browser would refuse to start.
+    if (!context && untouched()) {
+      pendingSound = { name, until: Date.now() + PENDING_MS }
+      return
+    }
     const ctx = audio()
     if (!ctx) return
     const buffer = await load(ctx, name)
@@ -190,7 +246,7 @@ export function useTransactionSounds() {
     const state: AudioContextState = ctx.state
     if (state === 'closed') return
     if (state !== 'running') {
-      pendingSound = { buffer, until: Date.now() + PENDING_MS }
+      pendingSound = { name, until: Date.now() + PENDING_MS }
       return
     }
     playBuffer(ctx, buffer)

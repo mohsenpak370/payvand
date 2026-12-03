@@ -17,7 +17,11 @@ useHead({
     // iOS ignores the manifest for the home-screen title and opens the app
     // full screen only when asked to; these are the two things it reads.
     { name: 'apple-mobile-web-app-title', content: 'Payvand' },
-    { name: 'apple-mobile-web-app-capable', content: 'yes' }
+    { name: 'apple-mobile-web-app-capable', content: 'yes' },
+    // The standard name for the same switch. Chrome reads this one and warns
+    // that the Apple-only tag is deprecated when it appears on its own; the
+    // Apple tag stays for the iOS versions that read nothing else.
+    { name: 'mobile-web-app-capable', content: 'yes' }
   ],
   link: [
     { rel: 'icon', type: 'image/png', href: '/logo.png' },

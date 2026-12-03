@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { tokenFloatNeed, tokenFloatTopUp, tokenOpenCost } from './useBudget'
+import { tokenFloatNeed, tokenFloatTopUp, tokenOpenCost } from './budgetMath'
 
 /**
  * The allowance's two floats front one payment: both records, which the pool

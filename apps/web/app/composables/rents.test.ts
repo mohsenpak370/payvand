@@ -1,7 +1,8 @@
 import { address } from '@vue-solana/nuxt/kit'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearRentCache, rentMinimum } from './rents'
-import { clearBudgetAccountCache, useBudget } from './useBudget'
+import { clearBudgetAccountCache } from './budgetAccounts'
+import { useBudget } from './useBudget'
 
 /**
  * A rent is a property of the cluster's rent parameters and the account's size,

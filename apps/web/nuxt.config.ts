@@ -163,6 +163,10 @@ export default defineNuxtConfig({
     // plugin (useSolanaClient throws during SSR) and the session itself
     // lives in localStorage — there is nothing to render on the server.
     '/profile': { ssr: false },
+    // Same auth middleware, which only runs in the browser: rendered on the
+    // server the page was the admin panel, then the client redirected a
+    // signed-out visitor to /signin and hydration reported a mismatch.
+    '/admin': { ssr: false },
     // The shops pages are the same purchase and catalogue as the profile: the
     // subscription card reads a budget through `useSolanaClient`, and the
     // shop's payment page prices an invoice from the chain. Rendered on the

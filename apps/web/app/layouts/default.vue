@@ -3,10 +3,6 @@ const { t } = useI18n()
 const { cluster } = useRuntimeConfig().public
 const { user, signout } = useAuth()
 const { isAdmin } = useAdminAccess()
-// Shops are a seller's own catalogue: shown to a signed-in account that has
-// not switched them off in settings.
-const { shopsEnabled } = useShopPreference()
-const showShops = computed(() => !!user.value && shopsEnabled.value)
 
 // The pages this layout wraps are prerendered in the default language, so a
 // Persian reader loads English markup. Vue repairs the text while hydrating but
@@ -17,6 +13,18 @@ const hydrated = ref(false)
 onMounted(() => {
   hydrated.value = true
 })
+
+// The session lives in localStorage, so the server always renders the signed-out
+// header. The session plugin restores it on `app:mounted`, which can land while
+// the page below is still hydrating: the account menu then appeared mid-hydration,
+// shifted every generated id after it and filled the console with mismatch
+// warnings. The signed-in header waits for the remount above instead.
+const account = computed(() => (hydrated.value ? user.value : null))
+
+// Shops are a seller's own catalogue: shown to a signed-in account that has
+// not switched them off in settings.
+const { shopsEnabled } = useShopPreference()
+const showShops = computed(() => !!account.value && shopsEnabled.value)
 
 async function onSignOut() {
   await signout()
@@ -107,7 +115,7 @@ const accountMenu = computed(() => [
           :aria-label="$t('app.nav.account')"
           class="hidden items-center gap-1 lg:flex"
         >
-          <template v-if="user">
+          <template v-if="account">
             <UDropdownMenu
               :items="accountMenu"
               :ui="{
@@ -119,7 +127,7 @@ const accountMenu = computed(() => [
                 variant="ghost"
                 icon="i-lucide-circle-user-round"
                 trailing-icon="i-lucide-chevrons-up-down"
-                :label="user.email"
+                :label="account.email"
                 class="max-w-44"
               />
             </UDropdownMenu>
@@ -189,7 +197,7 @@ const accountMenu = computed(() => [
 
           <USeparator class="my-3" />
 
-          <template v-if="user">
+          <template v-if="account">
             <span
               class="text-muted inline-flex max-w-full items-center gap-1.5 rounded-full bg-elevated/50 px-2.5 py-2 text-xs"
             >
@@ -197,7 +205,7 @@ const accountMenu = computed(() => [
                 name="i-lucide-user-round"
                 class="size-3.5 shrink-0"
               />
-              <span class="truncate">{{ user.email }}</span>
+              <span class="truncate">{{ account.email }}</span>
             </span>
             <UButton
               to="/profile"

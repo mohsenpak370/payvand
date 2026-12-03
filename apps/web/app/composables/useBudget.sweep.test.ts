@@ -1,6 +1,6 @@
 import { address } from '@vue-solana/nuxt/kit'
 import { describe, expect, it } from 'vitest'
-import { sweepableLamports, transferLamportsInstruction } from './useBudget'
+import { sweepableLamports, transferLamportsInstruction } from './budgetMath'
 
 /**
  * Task 4.1 hands the session key's float back before the key is forgotten. The

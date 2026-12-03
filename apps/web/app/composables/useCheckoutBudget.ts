@@ -1,6 +1,6 @@
 import type { Address } from '@vue-solana/nuxt/kit'
 import type { ComputedRef, Ref } from 'vue'
-import type { BudgetState, TokenBudgetState } from './useBudget'
+import type { BudgetState, TokenBudgetState } from './budgetMath'
 import type { PaymentOption, PaymentQrPayload } from './usePaymentApi'
 import { mintForCurrency } from './usePaymentProgram'
 import { peekSessionSigner } from './useSessionKey'

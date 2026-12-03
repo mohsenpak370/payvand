@@ -17,10 +17,11 @@ export default defineNuxtPlugin(() => {
   } catch {
     // No storage (private mode, embedded webview): keep the default.
   }
-  // Decode both files now, so the first payment is not waiting on a fetch.
+  // Fetch both files now, so the first payment is not waiting on a fetch.
   if (soundsEnabled.value) preloadTransactionSounds()
   // A payment can settle while nobody is touching the page — the buyer paid in
-  // their wallet app and is on the way back — so the context is unlocked on the
-  // first tap, before the settlement needs it.
-  unlockTransactionSounds()
+  // their wallet app and is on the way back — so the context is created and
+  // unlocked on the first tap, before the settlement needs it, and the files
+  // are decoded then.
+  unlockTransactionSounds(() => soundsEnabled.value)
 })

@@ -1,7 +1,8 @@
 import { address, getAddressEncoder } from '@vue-solana/nuxt/kit'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { accountDiscriminator } from './usePaymentProgram'
-import { clearBudgetAccountCache, useBudget } from './useBudget'
+import { clearBudgetAccountCache } from './budgetAccounts'
+import { useBudget } from './useBudget'
 
 /**
  * Reading a budget or its vault from the cluster is pure observation: a currency

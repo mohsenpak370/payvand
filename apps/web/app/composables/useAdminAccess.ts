@@ -6,7 +6,8 @@
  * `GET /api/admin/stats` per account, remembered in state — and never decides
  * for itself. An explicit 403 is the API's "no" and becomes "no link"; a
  * timeout or a cold serverless function is unknown, so the check retries
- * instead of branding an admin as a non-admin for the rest of the visit.
+ * (after 2s, 5s and 10s) instead of branding an admin as a non-admin for the
+ * rest of the visit. After that it stays undecided rather than polling forever.
  */
 
 import { httpStatus } from '~/utils/httpStatus'
@@ -16,7 +17,8 @@ const ADMIN_RETRY_DELAYS_MS = [2_000, 5_000, 10_000]
 
 type Retry = {
   id: string
-  timer: ReturnType<typeof setTimeout>
+  timer: ReturnType<typeof setTimeout> | null
+  /** Retries already scheduled for this account; picks the next delay. */
   attempts: number
 }
 
@@ -42,7 +44,7 @@ export function useAdminAccess() {
 
   function clearRetry(id?: string) {
     if (retry && (id === undefined || retry.id === id)) {
-      clearTimeout(retry.timer)
+      if (retry.timer) clearTimeout(retry.timer)
       retry = null
     }
   }
@@ -50,12 +52,17 @@ export function useAdminAccess() {
   function scheduleRetry(id: string) {
     // `check` never fetches on the server, so anything that reaches here is a
     // browser visit whose API answer was inconclusive.
-    if (retry?.id === id) return
+    if (retry?.id === id && retry.timer) return
+    // The count survives the timer firing: resetting it there kept every retry
+    // on the first delay, which polled a down API twice every 2s for as long
+    // as the tab was open. Once the delays run out the check stays undecided
+    // until the account changes or the page is reloaded.
     const attempts = retry?.id === id ? retry.attempts : 0
-    clearRetry()
-    const delay = ADMIN_RETRY_DELAYS_MS[Math.min(attempts, ADMIN_RETRY_DELAYS_MS.length - 1)]
+    if (retry?.id !== id) clearRetry()
+    if (attempts >= ADMIN_RETRY_DELAYS_MS.length) return
+    const delay = ADMIN_RETRY_DELAYS_MS[attempts]
     const timer = setTimeout(() => {
-      retry = null
+      if (retry?.id === id) retry.timer = null
       if (user.value?.id === id && token.value) void check()
     }, delay)
     retry = { id, timer, attempts: attempts + 1 }
@@ -74,7 +81,10 @@ export function useAdminAccess() {
       try {
         await $fetch(`${base}/api/admin/stats`, {
           headers: { authorization: `Bearer ${session}` },
-          signal: AbortSignal.timeout(ADMIN_CHECK_TIMEOUT_MS)
+          signal: AbortSignal.timeout(ADMIN_CHECK_TIMEOUT_MS),
+          // The backoff above is the retry; ofetch's own would double every
+          // attempt on a 5xx.
+          retry: 0
         })
         verdict.value = { id, admin: true }
         clearRetry(id)
