@@ -5,8 +5,8 @@
  * The code is a real one: it points at this site's home page, so anyone who
  * scans it from the hero lands in the app rather than on a dead square. It is
  * generated in the browser because the address depends on where the page is
- * served from, and the pattern underneath keeps the card's shape until the
- * code is drawn.
+ * served from, so the paper it is printed on is drawn first, at its final size,
+ * and the code arrives in it without the card changing shape.
  */
 const { generate } = useSolanaQrCode()
 
@@ -14,7 +14,9 @@ const { generate } = useSolanaQrCode()
 const QR_SIZE = 280
 
 const qrMarkup = ref<string | null>(null)
+const qrFailed = ref(false)
 
+/** Shown on the same paper only when the code cannot be drawn at all. */
 const qrCells = [
   0, 1, 1, 0, 1, 0, 1,
   1, 0, 1, 1, 0, 1, 0,
@@ -30,14 +32,31 @@ onMounted(async () => {
   try {
     qrMarkup.value = await generate(`${origin}/`, { size: QR_SIZE })
   } catch {
-    // A card that cannot draw the code keeps the pattern below instead.
     qrMarkup.value = null
   }
+  if (!qrPlate.value) qrFailed.value = true
 })
 
+/*
+ * The code resolves out of its own pixels, after Magic UI's Pixel Image: paper
+ * squares lift off it one by one in a random order, and the code, softened at
+ * first, sharpens to full ink a beat later — the black-and-white stand-in for
+ * that component's grayscale-to-colour step.
+ *
+ * The squares are cut on the code's module grid (`revealSquares`), so no dot is
+ * ever half shown, and they lie over the finished SVG rather than being clipped
+ * copies of it: what is left when they are gone is the sharp code a camera reads.
+ */
+const REVEAL_MODULES = 2
+const PIXEL_FADE_MS = 700
+const PIXEL_MAX_DELAY_MS = 1_200
+const INK_DELAY_MS = 1_000
+const INK_FADE_MS = 900
+const REVEAL_MS = Math.max(PIXEL_MAX_DELAY_MS + PIXEL_FADE_MS, INK_DELAY_MS + INK_FADE_MS)
+
 /**
- * The code with its middle cleared for the mark, and how wide the mark is
- * against it.
+ * The code with its middle cleared for the mark, how wide the mark is against
+ * it, and the squares it is revealed through.
  *
  * The plate is a whole number of modules across and centred on the grid, so no
  * dot is left half covered by it: each one is either under the plate or clear
@@ -49,97 +68,70 @@ const qrPlate = computed(() => {
   if (!svg) return null
   const grid = readGrid(svg, QR_SIZE)
   const plate = grid ? coverBox(grid, QR_SIZE) : null
-  if (!plate) return null
+  if (!grid || !plate) return null
   return {
     markup: clearMiddle(svg, plate),
     share: plate.share,
     /** The mark is drawn at the plate's width, so its tile fills the clearing. */
-    markSize: `${(plate.share * 100).toFixed(2)}%`
+    markSize: `${(plate.share * 100).toFixed(2)}%`,
+    // Computed in the browser only, with the code, so random delays cannot mismatch hydration.
+    squares: revealSquares(grid, REVEAL_MODULES).map(path => ({
+      path,
+      delay: Math.round(Math.random() * PIXEL_MAX_DELAY_MS)
+    }))
   }
 })
 
 /**
- * The mark is drawn once, when the card reaches the middle of the screen — not
- * while it sits below the fold, where nobody sees it play. It is mounted at
- * that moment, so its CSS animations start from the beginning, and it stays
- * drawn afterwards: scrolling away and back does not replay it.
+ * The code is revealed as soon as it is drawn, on page load. The mark waits for
+ * two things: the code being whole, and the card reaching the middle of the
+ * screen — not while it sits below the fold, where nobody sees it play. It is
+ * mounted at that moment, so its CSS animations start from the beginning, and
+ * it stays drawn afterwards: scrolling away and back does not replay it.
  */
-const markSlot = ref<HTMLElement | null>(null)
-const markDue = ref(false)
-let markObserver: IntersectionObserver | undefined
-
-const watchForCentre = () => {
-  const slot = markSlot.value
-  if (!slot) return
-  if (typeof IntersectionObserver === 'undefined') {
-    markDue.value = true
-    return
-  }
-  markObserver = new IntersectionObserver((entries) => {
-    if (!entries.some(entry => entry.isIntersecting)) return
-    markDue.value = true
-    markObserver?.disconnect()
-  }, { rootMargin: '-40% 0px -40% 0px' })
-  markObserver.observe(slot)
-}
-
-/*
- * The code resolves out of its own pixels: a grid of paper-coloured squares
- * lifts off it a moment apart. The squares are an overlay on the finished SVG,
- * not a pixelated copy of it, so what is left when the animation ends is the
- * sharp code a camera reads — the effect is the reveal, never the picture.
- */
-const PIXELS = 14
-const REVEAL_MS = 1_200
-
 const codeBox = ref<HTMLElement | null>(null)
-const revealing = ref(false)
-const revealOver = ref(false)
-let revealTimer: ReturnType<typeof setTimeout> | undefined
-let revealObserver: IntersectionObserver | undefined
+const inView = ref(false)
+const lifting = ref(false)
+const inked = ref(false)
+const revealed = ref(false)
+const markDue = computed(() => inView.value && revealed.value)
+let centreObserver: IntersectionObserver | undefined
+const revealTimers: ReturnType<typeof setTimeout>[] = []
 
-/** A fixed scatter of delays: the same square is never late twice. */
-const pixelDelays = computed(() =>
-  Array.from({ length: PIXELS * PIXELS }, (_, index) => 80 + ((index * 2654435761) % 620))
-)
-
-function startReveal() {
-  if (revealing.value || revealOver.value) return
-  revealing.value = true
-  revealTimer = setTimeout(() => {
-    revealOver.value = true
-  }, REVEAL_MS)
-}
-
-/** Plays once, when the code first comes into view — not while it is off screen. */
-function watchForCode() {
+onMounted(() => {
   const box = codeBox.value
-  if (!box) return
-  if (typeof IntersectionObserver === 'undefined') {
-    startReveal()
+  if (!box || typeof IntersectionObserver === 'undefined') {
+    inView.value = true
     return
   }
-  revealObserver = new IntersectionObserver((entries) => {
+  centreObserver = new IntersectionObserver((entries) => {
     if (!entries.some(entry => entry.isIntersecting)) return
-    startReveal()
-    revealObserver?.disconnect()
-  }, { threshold: 0.6 })
-  revealObserver.observe(box)
-}
+    inView.value = true
+    centreObserver?.disconnect()
+  }, { rootMargin: '-40% 0px -40% 0px' })
+  centreObserver.observe(box)
+})
 
-// The code appears once it is generated, so both animations are watched from
-// then: the centre of the card for the mark, the code's own box for the reveal.
 watch(qrPlate, async (plate) => {
-  if (!plate) return
+  if (!plate || lifting.value) return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    lifting.value = inked.value = revealed.value = true
+    return
+  }
+  // The squares are painted covering the code first, so lifting them is a transition, not a jump.
   await nextTick()
-  if (!markDue.value) watchForCentre()
-  watchForCode()
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    lifting.value = true
+    revealTimers.push(
+      setTimeout(() => { inked.value = true }, INK_DELAY_MS),
+      setTimeout(() => { revealed.value = true }, REVEAL_MS)
+    )
+  }))
 })
 
 onBeforeUnmount(() => {
-  markObserver?.disconnect()
-  revealObserver?.disconnect()
-  clearTimeout(revealTimer)
+  centreObserver?.disconnect()
+  revealTimers.forEach(clearTimeout)
 })
 </script>
 
@@ -178,56 +170,63 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div
-        v-if="qrPlate"
-        class="mx-auto w-fit max-w-full rounded-xl bg-white p-3"
-      >
+      <!-- The paper is drawn at its final size from the first paint, so the code
+           arrives inside it rather than resizing the card. -->
+      <div class="border-default mx-auto w-fit max-w-full rounded-xl border bg-white p-3">
         <div
           ref="codeBox"
           class="relative aspect-square w-70 max-w-full"
         >
-          <div
-            class="h-full w-full [&_svg]:h-full [&_svg]:w-full"
-            v-html="qrPlate.markup"
-          />
-          <!-- Drawn over the code and gone when done, so nothing pixelated is
-               left where a camera has to read modules. A reader who asked for
-               less motion gets the code straight away. -->
-          <div
-            v-if="revealing && !revealOver"
-            class="pointer-events-none absolute inset-0 grid auto-rows-fr motion-reduce:hidden"
-            aria-hidden="true"
-            :style="{ gridTemplateColumns: `repeat(${PIXELS}, 1fr)` }"
-          >
-            <span
-              v-for="(delay, index) in pixelDelays"
-              :key="index"
-              class="animate-pixel-clear bg-white"
-              :style="{ animationDelay: `${delay}ms` }"
+          <template v-if="qrPlate">
+            <div
+              class="h-full w-full transition-opacity ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:opacity-100 [&_svg]:h-full [&_svg]:w-full"
+              :class="inked ? 'opacity-100' : 'opacity-40'"
+              :style="{ transitionDuration: `${INK_FADE_MS}ms` }"
+              v-html="qrPlate.markup"
             />
-          </div>
+            <!-- Gone once the code is whole, so nothing is left over the modules a
+                 camera reads. A reader who asked for less motion gets the code
+                 straight away. -->
+            <svg
+              v-if="!revealed"
+              class="pointer-events-none absolute inset-0 h-full w-full motion-reduce:hidden"
+              :viewBox="`0 0 ${QR_SIZE} ${QR_SIZE}`"
+              shape-rendering="crispEdges"
+              aria-hidden="true"
+            >
+              <path
+                v-for="(square, index) in qrPlate.squares"
+                :key="index"
+                :d="square.path"
+                fill="white"
+                class="transition-opacity ease-out"
+                :style="{
+                  opacity: lifting ? 0 : 1,
+                  transitionDelay: `${square.delay}ms`,
+                  transitionDuration: `${PIXEL_FADE_MS}ms`
+                }"
+              />
+            </svg>
+            <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <PayvandLogoDraw
+                v-if="markDue"
+                :size="qrPlate.markSize"
+              />
+            </div>
+          </template>
           <div
-            ref="markSlot"
-            class="pointer-events-none absolute inset-0 flex items-center justify-center"
+            v-else-if="qrFailed"
+            class="grid h-full w-full grid-cols-7 gap-1"
+            aria-hidden="true"
           >
-            <PayvandLogoDraw
-              v-if="markDue"
-              :size="qrPlate.markSize"
+            <div
+              v-for="(filled, index) in qrCells"
+              :key="index"
+              class="aspect-square rounded-[2px]"
+              :class="filled ? 'bg-neutral-900' : 'bg-transparent'"
             />
           </div>
         </div>
-      </div>
-      <div
-        v-else
-        class="border-default grid grid-cols-7 gap-1 rounded-xl border p-2"
-        aria-hidden="true"
-      >
-        <div
-          v-for="(filled, index) in qrCells"
-          :key="index"
-          class="aspect-square rounded-[2px]"
-          :class="filled ? 'bg-default' : 'bg-transparent'"
-        />
       </div>
     </div>
   </UCard>

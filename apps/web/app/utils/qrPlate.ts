@@ -87,3 +87,31 @@ export function clearMiddle(svg: string, plate: QrPlate): string {
   const rect = `<rect x="${plate.x}" y="${plate.y}" width="${plate.side}" height="${plate.side}" rx="${radius}" ry="${radius}" fill="${MARK_BACKGROUND}"/>`
   return svg.replace('</svg>', `${rect}</svg>`)
 }
+
+/**
+ * The squares the hero's code is revealed through, cut on its module grid.
+ *
+ * A reveal square whose edge crossed a dot would show half of it for a moment,
+ * so every square is a block of whole modules: its edges fall in the gaps
+ * between dots, which are paper either side. The whole code is cut the same
+ * way — the finder patterns and the mark's plate too, so they resolve pixel by
+ * pixel with everything else — into `modules`-wide tiles, the last row and
+ * column narrower when the module count does not divide evenly.
+ *
+ * Each square comes back as an SVG path in the code's own units, so it lays
+ * over the markup exactly.
+ */
+export function revealSquares(grid: QrGrid, modules = 2): string[] {
+  const { cell, count, margin } = grid
+  const squares: string[] = []
+  for (let row = 0; row < count; row += modules) {
+    for (let col = 0; col < count; col += modules) {
+      const width = Math.min(modules, count - col) * cell
+      const height = Math.min(modules, count - row) * cell
+      const x = margin + col * cell
+      const y = margin + row * cell
+      squares.push(`M${x} ${y}h${width}v${height}h${-width}Z`)
+    }
+  }
+  return squares
+}

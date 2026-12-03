@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MARK_BACKGROUND } from '~/utils/brand'
-import { QR_MARGIN, clearMiddle, coverBox, readGrid } from '~/utils/qrPlate'
+import { QR_MARGIN, clearMiddle, coverBox, readGrid, revealSquares } from '~/utils/qrPlate'
 
 /**
  * The hero's mark sits in a clearing cut on the code's own grid.
@@ -135,5 +135,46 @@ describe('clearMiddle', () => {
     expect(cleared.indexOf(`fill="${MARK_BACKGROUND}"`)).toBeGreaterThan(cleared.lastIndexOf('fill="black"'))
     // Reading the grid back is unaffected: the plate is a plain rect.
     expect(readGrid(cleared, SIZE)!.count).toBe(COUNT)
+  })
+})
+
+describe('revealSquares', () => {
+  const grid = { cell: CELL, count: COUNT, margin: QR_MARGIN }
+
+  /** The modules a square's path covers, read back from its rect. */
+  function modulesOf(path: string): string[] {
+    const [, x, y, width, height] = path.match(/M([\d.]+) ([\d.]+)h([\d.]+)v([\d.]+)/)!
+    const col = Math.round((Number(x) - QR_MARGIN) / CELL)
+    const row = Math.round((Number(y) - QR_MARGIN) / CELL)
+    const covered: string[] = []
+    for (let down = 0; down < Math.round(Number(height) / CELL); down++) {
+      for (let across = 0; across < Math.round(Number(width) / CELL); across++) {
+        covered.push(`${row + down},${col + across}`)
+      }
+    }
+    return covered
+  }
+
+  it('covers every module exactly once', () => {
+    const covered = revealSquares(grid).flatMap(modulesOf)
+
+    expect(covered).toHaveLength(COUNT * COUNT)
+    expect(new Set(covered).size).toBe(COUNT * COUNT)
+  })
+
+  it('starts and ends every square on the module grid, so no dot is cut', () => {
+    for (const path of revealSquares(grid)) {
+      const [, x, y, width, height] = path.match(/M([\d.]+) ([\d.]+)h([\d.]+)v([\d.]+)/)!
+      for (const edge of [(Number(x) - QR_MARGIN) / CELL, (Number(y) - QR_MARGIN) / CELL, Number(width) / CELL, Number(height) / CELL]) {
+        expect(Math.abs(edge - Math.round(edge))).toBeLessThan(1e-6)
+      }
+    }
+  })
+
+  it('cuts the finder patterns into tiles like the rest of the code', () => {
+    const squares = revealSquares(grid, 2).map(modulesOf)
+
+    expect(Math.max(...squares.map(square => square.length))).toBe(4)
+    expect(squares.filter(square => square.includes('0,0') || square.includes('6,6'))).toHaveLength(2)
   })
 })
