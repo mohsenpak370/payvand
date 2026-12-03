@@ -111,14 +111,6 @@ const ctaLinks = computed<ButtonProps[]>(() => [{
   icon: 'i-lucide-rocket',
   color: 'neutral',
   variant: 'subtle'
-}, {
-  // The card says the money is practice money; this is where a wallet that is
-  // still on mainnet learns how to change that.
-  label: t('home.cta.devnetGuide'),
-  to: '/learn/switch-to-devnet',
-  icon: 'i-lucide-network',
-  color: 'neutral',
-  variant: 'ghost'
 }])
 </script>
 
@@ -230,10 +222,22 @@ const ctaLinks = computed<ButtonProps[]>(() => [{
     <UPageSection>
       <UPageCTA
         :title="ctaTitle"
-        :description="$t('home.cta.description')"
         variant="subtle"
         :links="ctaLinks"
-      />
+      >
+        <!-- The card says the money is practice money; the link at the end of
+             its line is where a wallet still on mainnet learns how to change that. -->
+        <template #description>
+          {{ $t('home.cta.description') }}
+          <ULink
+            to="/learn/switch-to-devnet"
+            raw
+            class="underline-offset-4 hover:underline"
+          >
+            {{ $t('home.cta.devnetGuide') }}
+          </ULink>
+        </template>
+      </UPageCTA>
     </UPageSection>
   </div>
 </template>
