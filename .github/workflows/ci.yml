@@ -37,6 +37,12 @@ jobs:
         run: pnpm run typecheck
         working-directory: apps/web
 
+      # `task verify` runs the web suite too; CI without it would let a
+      # component regression reach a deploy unnoticed.
+      - name: Test
+        run: pnpm run test
+        working-directory: apps/web
+
   contracts:
     runs-on: ubuntu-latest
 
@@ -82,3 +88,24 @@ jobs:
 
       - name: Test the Anchor program
         run: cargo test --manifest-path apps/contracts/Cargo.toml
+
+  api:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/api -> target
+
+      # The other half `task verify` had and CI did not. The suite runs on
+      # stub RPC answers and an embedded SQLite file: no cluster, no database
+      # and no secrets are needed.
+      - name: Test the API
+        run: cargo test --manifest-path apps/api/Cargo.toml

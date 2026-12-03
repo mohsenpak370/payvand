@@ -619,6 +619,21 @@ box stays unticked with the reason written beside it. Nothing in Task 5.1 now
 needs a validator, a browser or a deploy; the only open item is a check whose
 full form costs a devnet upgrade and buys no new evidence.
 
+Revision 23 (2026-12-03) re-runs the verification bar on the current tree and
+closes the clippy item revision 20 could not. `task verify` passes: lint (0
+errors, 2 `v-html` warnings), typecheck, **373** web tests in 48 files,
+**231** API tests (1 ignored) and the 70-test contract suite after
+`cargo build-sbf` — revision 22's 148/69 counts have moved on since.
+`cargo clippy -p payvand --all-targets -- -D warnings` now exits 0, and the
+six test lints in `tests/settle.rs` are gone: `manual_clamp` and the redundant
+`max` in `token_fee` (the test flat is zero, so its `.max()` had no effect),
+the two constant assertions moved to `const _: () = assert!(…)` because a
+constant asserted at runtime proves nothing, `clone_on_copy` drops the
+`.clone()` on a `FeePolicy`, and the redundant `let mut policy = policy`
+re-binding is gone. `cargo fmt --check` is clean. `anchor test`'s full form
+stays unticked, for revision 22's reason (it would upgrade devnet to prove
+what the harness proves against the same artifact).
+
 ## Linked Docs
 
 - `plans/README.md` — plan conventions and lifecycle.

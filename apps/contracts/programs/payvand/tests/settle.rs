@@ -114,6 +114,14 @@ const NOT_ASSOCIATED_TOKEN_ACCOUNT: &str = "Custom(2009)";
 /// The policy every test starts from unless it says otherwise.
 const TEST_FEE_BPS: u16 = 200;
 const TEST_FIXED_FEE: u64 = 0;
+
+// Compile-time facts, not runtime checks: a constant asserted inside a test
+// proves nothing a reader cannot see, so the assertions are const.
+const _: () = assert!(FLATS_REFRESH_SECS >= 60, "the cooldown is a real one");
+const _: () = assert!(
+    PRICE_ANCHOR_BAND_BPS < 5_000,
+    "the band is a bound, not a formality"
+);
 const TEST_SESSION_FLOAT: u64 = 10_000_000;
 /// Enough for many receipt-rent refunds.
 const TREASURY_LAMPORTS: u64 = LAMPORTS_PER_SOL;
@@ -1337,10 +1345,8 @@ fn fee(amount: u64) -> u64 {
 /// flat and the fee is the larger of it and the rate.
 fn token_fee(amount: u64) -> u64 {
     let proportional = (amount as u128 * TEST_FEE_BPS as u128 / 10_000) as u64;
-    proportional
-        .max(TEST_FIXED_FEE)
-        .min(MAX_TOKEN_FEE_BASE_UNITS)
-        .min(amount - 1)
+    // The token flat is zero under the test policy, so the rate is the fee.
+    proportional.min(MAX_TOKEN_FEE_BASE_UNITS).min(amount - 1)
 }
 
 /// A `Config` with the layout `initialize_config` writes and the given rate, for
@@ -3067,11 +3073,6 @@ async fn refresh_fee_price_repegs_the_flats_within_its_bounds() {
         error.contains(FEE_PRICE_TOO_SOON),
         "expected {FEE_PRICE_TOO_SOON}, got {error}"
     );
-    assert!(FLATS_REFRESH_SECS >= 60, "the cooldown is a real one");
-    assert!(
-        PRICE_ANCHOR_BAND_BPS < 5_000,
-        "the band is a bound, not a formality"
-    );
 }
 
 /// The band is measured from the admin's anchor, not from the flat the previous
@@ -4500,7 +4501,7 @@ async fn update_config_refuses_an_implausible_network_fee() {
         &mut context,
         &[update_config_with_policy_instruction(
             admin.pubkey(),
-            policy.clone(),
+            policy,
         )],
         &[&admin],
     )
@@ -4512,7 +4513,6 @@ async fn update_config_refuses_an_implausible_network_fee() {
     );
 
     // The same policy with a real fee is accepted.
-    let mut policy = policy;
     policy.network_fee_lamports = 5_000;
     send(
         &mut context,
