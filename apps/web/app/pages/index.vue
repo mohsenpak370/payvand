@@ -171,7 +171,7 @@ const ctaLinks = computed<ButtonProps[]>(() => [{
     </section>
 
     <UPageSection>
-      <WaitlistCard />
+      <WaitlistCard class="mx-auto w-full max-w-3xl" />
     </UPageSection>
 
     <UPageSection

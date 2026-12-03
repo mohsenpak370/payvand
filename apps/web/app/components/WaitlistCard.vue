@@ -38,26 +38,35 @@ async function join() {
 </script>
 
 <template>
-  <!-- Tinted amber rather than the default surface: this card is the one thing
-       on the page that says the money is not real, and it should not read as
-       another section. `class` is merged after the card's own background and
-       border, so the tint replaces them instead of layering over them. -->
-  <UCard class="border-warning/40 bg-warning/5">
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
-      <div
-        class="bg-warning/10 flex size-10 shrink-0 items-center justify-center rounded-full"
-      >
-        <UIcon
-          name="i-lucide-flask-conical"
-          class="text-warning size-5"
-        />
-      </div>
-
-      <div class="min-w-0 flex-1">
-        <h2 class="text-base font-semibold">
+  <!-- This card is the one thing on the page that says the money is not
+       real, and it should not read as another section: the beam rides its
+       border until the seller has joined, on the default surface, with more
+       room inside than the cards around it. Its outline is a border, not the
+       card's usual outer ring, which the beam's clipping would cut off. -->
+  <BorderBeam
+    class="rounded-lg"
+    :active="!joined"
+  >
+    <UCard
+      class="border-default border ring-0"
+      :ui="{ body: 'p-6 sm:p-10' }"
+    >
+      <div class="flex items-center gap-3">
+        <div
+          class="bg-warning/10 flex size-10 shrink-0 items-center justify-center rounded-full"
+        >
+          <UIcon
+            name="i-lucide-flask-conical"
+            class="text-warning size-5"
+          />
+        </div>
+        <h2 class="text-xl font-bold sm:text-2xl">
           {{ $t('waitlist.title') }}
         </h2>
-        <p class="text-muted mt-1 text-sm leading-relaxed">
+      </div>
+
+      <div class="mt-4">
+        <p class="text-muted text-sm leading-relaxed">
           {{ $t('waitlist.body') }}
         </p>
         <p class="text-muted mt-2 text-sm leading-relaxed">
@@ -76,7 +85,7 @@ async function join() {
 
         <form
           v-if="!joined"
-          class="mt-4 flex flex-col gap-2 sm:flex-row"
+          class="mt-6 flex flex-col gap-3 sm:flex-row"
           @submit.prevent="join"
         >
           <UInput
@@ -85,6 +94,7 @@ async function join() {
             name="email"
             autocomplete="email"
             :placeholder="$t('waitlist.placeholder')"
+            size="xl"
             class="w-full"
             :disabled="busy"
           />
@@ -92,6 +102,7 @@ async function join() {
             type="submit"
             :loading="busy"
             :disabled="!canJoin"
+            size="xl"
             class="justify-center sm:shrink-0"
             :label="$t('waitlist.join')"
           />
@@ -107,6 +118,6 @@ async function join() {
           class="mt-4"
         />
       </div>
-    </div>
-  </UCard>
+    </UCard>
+  </BorderBeam>
 </template>
