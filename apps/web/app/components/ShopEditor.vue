@@ -479,9 +479,13 @@ onMounted(() => {
               <div class="min-w-0 flex-1">
                 <p
                   class="flex flex-wrap items-center gap-1.5 text-sm font-medium break-words"
-                  :class="product.sold_out ? 'text-muted line-through' : ''"
+                  :class="product.sold_out ? 'text-muted' : ''"
                 >
-                  {{ product.name }}
+                  <!--
+                    Struck here rather than on the row: a flex row's line-through
+                    reaches every item in it, the "Sold out" badge included.
+                  -->
+                  <span :class="product.sold_out ? 'line-through' : ''">{{ product.name }}</span>
                   <UBadge
                     v-if="product.sold_out"
                     color="error"
@@ -495,6 +499,7 @@ onMounted(() => {
                     color="neutral"
                     variant="subtle"
                     size="sm"
+                    :class="product.sold_out ? 'line-through' : ''"
                   >
                     {{ product.category }}
                   </UBadge>

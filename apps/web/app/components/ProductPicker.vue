@@ -136,7 +136,7 @@ const fiatTotal = computed(() => {
                 {{ variantLabel(product, variant) }}
                 <span
                   v-if="product.sold_out"
-                  class="ms-1 text-xs font-normal text-error"
+                  class="ms-1 inline-block text-xs font-normal text-error"
                 >
                   {{ $t('common.soldOut') }}
                 </span>
