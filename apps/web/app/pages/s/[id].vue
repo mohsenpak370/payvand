@@ -291,6 +291,7 @@ async function sendReceipt() {
         </button>
         <PaymentCheckout
           :source="payload"
+          :footer="false"
           @settled="receiptReady = true"
         />
 
