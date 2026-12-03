@@ -1202,6 +1202,8 @@
     "pay": "Pay",
     "clear": "Clear",
     "backToMenu": "Back to the menu",
+    "viewImage": "View a larger picture of {name}",
+    "imageFailed": "This picture could not be loaded.",
     "lineLimit": "A payment can list at most {max} different items.",
     "payFailureTitle": "Could not start the payment",
     "payFailure": "Could not start the payment.",

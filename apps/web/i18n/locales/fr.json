@@ -1202,6 +1202,8 @@
     "pay": "Payer",
     "clear": "Vider",
     "backToMenu": "Retour au menu",
+    "viewImage": "Voir une image plus grande de {name}",
+    "imageFailed": "Cette image n’a pas pu être chargée.",
     "lineLimit": "Un paiement peut lister au plus {max} articles différents.",
     "payFailureTitle": "Impossible de démarrer le paiement",
     "payFailure": "Impossible de démarrer le paiement.",

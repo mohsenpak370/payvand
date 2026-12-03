@@ -1202,6 +1202,8 @@
     "pay": "Zahlen",
     "clear": "Leeren",
     "backToMenu": "Zurück zur Karte",
+    "viewImage": "Größeres Bild von {name} ansehen",
+    "imageFailed": "Dieses Bild konnte nicht geladen werden.",
     "lineLimit": "Eine Zahlung kann höchstens {max} verschiedene Artikel listen.",
     "payFailureTitle": "Die Zahlung konnte nicht gestartet werden",
     "payFailure": "Die Zahlung konnte nicht gestartet werden.",
