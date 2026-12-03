@@ -316,6 +316,23 @@ export function paymentUrl(payload: string): string {
  * read by another scanner app or pasted by hand lands the same way.
  */
 export function reusableCodeId(raw: string): string | null {
+  return linkedId(raw, 'r')
+}
+
+/**
+ * The id of a shop, when the text is the code that opens its menu — the one on
+ * the shop's own page, printed for a counter or a window. It names the shop and
+ * nothing else: the buyer picks from the menu, so the scanner opens the menu
+ * rather than looking for an invoice in it.
+ *
+ * The printed link is `<origin>/s/<id>`; a bare `/s/<id>` works too.
+ */
+export function shopMenuId(raw: string): string | null {
+  return linkedId(raw, 's')
+}
+
+/** The id in a `<origin>/<prefix>/<id>` link or a bare `/<prefix>/<id>` path. */
+function linkedId(raw: string, prefix: 'r' | 's'): string | null {
   const text = raw.trim()
   if (!text) return null
   let path = text
@@ -326,7 +343,7 @@ export function reusableCodeId(raw: string): string | null {
       return null
     }
   }
-  const match = /(?:^|\/)r\/([A-Za-z0-9_-]+)\/?$/.exec(path)
+  const match = new RegExp(`(?:^|/)${prefix}/([A-Za-z0-9_-]+)/?$`).exec(path)
   return match?.[1] ?? null
 }
 

@@ -42,6 +42,14 @@ async function load(raw: string) {
      * the API for that invoice instead of reading one out of the text — which
      * is exactly what the link in a phone's camera app does.
      */
+    // A shop's own code opens its menu: the buyer chooses there, so there is
+    // no invoice to read out of it here.
+    const shop = shopMenuId(text)
+    if (shop) {
+      await navigateTo(`/s/${shop}`)
+      return
+    }
+
     const reusable = reusableCodeId(text)
     if (reusable) {
       try {
