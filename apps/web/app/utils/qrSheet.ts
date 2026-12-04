@@ -12,6 +12,7 @@
  * a data URI, so the document is self-contained and prints as vectors.
  */
 
+import { MARK_BACKGROUND } from './brand'
 import { downloadBlob } from './download'
 
 const FALLBACK_NAME = 'payvand-code'
@@ -64,10 +65,60 @@ export interface QrSheet {
   price?: string
   /** One line of guidance under the price. */
   note?: string
+  /**
+   * The paper it is printed on. A priced counter code prints on white by
+   * default; the one poster a shop puts in its window asks for `dark`.
+   */
+  theme?: 'paper' | 'dark'
 }
 
-/** The printable sheet: the code, its price, and nothing of the app around it. */
+interface SheetInk {
+  /** The page, edge to edge. */
+  page: string
+  /** The shop's name, and the price under it. */
+  name: string
+  /** The shop's own words about itself. */
+  detail: string
+  /** The one line of guidance at the foot. */
+  note: string
+}
+
+/**
+ * The two inks the sheet is printed in.
+ *
+ * A dark sheet covers every millimetre of an A4 in the mark's navy: the look the
+ * app has, and the right one for the single poster a shop puts in its window.
+ * It is also a page of solid ink, so it is the sheet a caller asks for rather
+ * than the one it gets. A shop printing the priced codes for its counter prints
+ * several at a time, on whatever printer is at the till, so those come out as a
+ * white page carrying only the code and the shop's own words.
+ */
+const INKS: Record<'paper' | 'dark', SheetInk> = {
+  paper: { page: '#ffffff', name: MARK_BACKGROUND, detail: '#334155', note: '#64748b' },
+  dark: { page: MARK_BACKGROUND, name: '#f8fafc', detail: '#cbd5e1', note: '#94a3b8' }
+}
+
+/**
+ * The printable sheet: the code, its price, and nothing of the app around it.
+ *
+ * The page margin is zero on purpose. A browser draws its own header and footer
+ * — the date, the page's URL, "1/1" — inside the page margin, so a margin of
+ * any width brings them back; at zero there is no room for them and the sheet is
+ * what gets printed. The zero margin is also what lets the background reach the
+ * paper edge, which is why the centring happens inside the body's own padding.
+ *
+ * The sheet prints in one of two inks (`QrSheet.theme`): a white page by
+ * default, and the mark's navy across the whole page for the one poster a shop
+ * puts in its window.
+ */
 export function qrSheetHtml(sheet: QrSheet): string {
+  const ink = INKS[sheet.theme ?? 'paper']
+  // Paper under the code, which only the dark sheet needs: its modules are dark
+  // dots on nothing at all, so without it they would be a code on a dark page,
+  // which no camera reads. A white page is already the paper the code wants.
+  const plate = sheet.theme === 'dark'
+    ? 'background: #ffffff; padding: 5mm; border-radius: 5mm;'
+    : ''
   const lines = [
     sheet.name ? `<h1>${escapeHtml(sheet.name)}</h1>` : '',
     sheet.description ? `<p class="description">${escapeHtml(sheet.description)}</p>` : '',
@@ -81,27 +132,41 @@ export function qrSheetHtml(sheet: QrSheet): string {
 <meta charset="utf-8">
 <title>${escapeHtml(sheet.title)}</title>
 <style>
-  @page { margin: 14mm; }
+  /* Zero margin: the browser's date, URL and page number are drawn in the page
+     margin, so there is none to draw them in. */
+  @page { margin: 0; }
+  html, body { height: 100%; margin: 0; }
+  html {
+    background: ${ink.page};
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   body {
-    margin: 0;
-    padding: 14mm;
+    box-sizing: border-box;
+    min-height: 100vh;
+    padding: 18mm 14mm;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    justify-content: center;
+    gap: 6mm;
     text-align: center;
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    color: #111;
+    background: ${ink.page};
+    color: ${ink.name};
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
+  .plate { line-height: 0; ${plate} }
   svg { width: 78mm; height: auto; }
   h1 { margin: 0; font-size: 18px; }
-  .description { margin: 0; max-width: 110mm; font-size: 13px; line-height: 1.4; color: #333; }
+  .description { margin: 0; max-width: 110mm; font-size: 13px; line-height: 1.4; color: ${ink.detail}; }
   .price { margin: 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .note { margin: 0; font-size: 12px; color: #555; }
+  .note { margin: 0; font-size: 12px; color: ${ink.note}; }
 </style>
 </head>
 <body>
-${sheet.svg}
+<div class="plate">${sheet.svg}</div>
 ${lines}
 </body>
 </html>

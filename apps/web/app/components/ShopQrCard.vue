@@ -48,7 +48,10 @@ function savePdf() {
       title: name.value,
       name: name.value,
       description: shop.value?.description || undefined,
-      note: t('shopQr.scanNote')
+      note: t('shopQr.scanNote'),
+      // One poster, for a window or a counter: the dark sheet is the brand's,
+      // while the priced counter codes print on white.
+      theme: 'dark'
     }),
     name.value
   )

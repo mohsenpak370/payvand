@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { MARK_BACKGROUND } from './brand'
 import { qrFileName, qrSheetHtml } from './qrSheet'
 
 describe('qrFileName', () => {
@@ -34,6 +35,11 @@ describe('qrFileName', () => {
 describe('qrSheetHtml', () => {
   const svg = '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>'
 
+  /** What the rule under the code says, which is all the plate is. */
+  function plateRule(html: string): string {
+    return html.match(/\.plate \{([^}]*)\}/)?.[1] ?? ''
+  }
+
   it('is a document a print dialog can open on its own', () => {
     const html = qrSheetHtml({ svg, title: 'Flat white' })
 
@@ -43,6 +49,39 @@ describe('qrSheetHtml', () => {
     // Paper, not a screen: the code is sized in millimetres.
     expect(html).toContain('@page')
     expect(html).toContain('78mm')
+  })
+
+  it('prints the sheet alone, with no room for the browser header and footer', () => {
+    // Chrome draws the date, the URL and "1/1" inside the page margin, so a
+    // zero margin is what keeps them off the paper — on either page.
+    for (const theme of ['paper', 'dark'] as const) {
+      const html = qrSheetHtml({ svg, title: 'Flat white', theme })
+
+      expect(html).toMatch(/@page\s*\{\s*margin:\s*0;/)
+    }
+  })
+
+  it('prints a priced counter code on a white page by default', () => {
+    const html = qrSheetHtml({ svg, title: 'Flat white' })
+
+    // A shop prints these several at a time, on the printer at the till: the
+    // page is white and only the code and the shop's words carry ink.
+    expect(html).toMatch(/html \{\s*background: #ffffff;/)
+    // Nothing under the code and no frame around it: the white page is the
+    // paper it wants, and an invisible plate would only push the code off the
+    // page's centre.
+    expect(plateRule(html)).not.toContain('background')
+    expect(plateRule(html)).not.toContain('padding')
+  })
+
+  it('prints the shop poster in the mark navy when it is asked for', () => {
+    const html = qrSheetHtml({ svg, title: 'Flat white', theme: 'dark' })
+
+    // The page is the app's dark background, and the code sits on white so it
+    // still scans there.
+    expect(html).toMatch(new RegExp(`html \\{\\s*background: ${MARK_BACKGROUND};`))
+    expect(plateRule(html)).toContain('background: #ffffff')
+    expect(plateRule(html)).toContain('padding: 5mm')
   })
 
   it('carries the name, the price and the note, escaping all three', () => {
