@@ -71,10 +71,10 @@ impl Limiter {
         entry.1 += 1;
 
         if entry.1 > limit {
-            return Err(ApiError::TooManyRequests(format!(
-                "Too many attempts. Wait {} and try again.",
-                about(window)
-            )));
+            return Err(ApiError::TooManyRequests {
+                message: format!("Too many attempts. Wait {} and try again.", about(window)),
+                retry_after: Some(window.as_secs()),
+            });
         }
         Ok(())
     }
@@ -124,6 +124,8 @@ pub(crate) fn caller(headers: &HeaderMap) -> String {
 
 #[cfg(test)]
 mod tests {
+    use axum::response::IntoResponse;
+
     use super::*;
 
     #[test]
@@ -132,8 +134,13 @@ mod tests {
         for _ in 0..3 {
             assert!(hit(bucket, "one-caller", 3, HOUR).is_ok());
         }
-        let refused = hit(bucket, "one-caller", 3, HOUR);
-        assert!(matches!(refused, Err(ApiError::TooManyRequests(_))));
+        let response = hit(bucket, "one-caller", 3, HOUR)
+            .expect_err("the fourth request is refused")
+            .into_response();
+        assert_eq!(
+            response.headers().get(axum::http::header::RETRY_AFTER),
+            Some(&axum::http::HeaderValue::from_static("3600"))
+        );
     }
 
     #[test]
@@ -183,7 +190,7 @@ mod tests {
         assert!(hit(bucket, &with("1.2.3.4"), 1, HOUR).is_ok());
         let second = hit(bucket, &with("5.6.7.8"), 1, HOUR);
         assert!(
-            matches!(second, Err(ApiError::TooManyRequests(_))),
+            matches!(second, Err(ApiError::TooManyRequests { .. })),
             "a forged prefix must not reset the count"
         );
     }

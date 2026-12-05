@@ -1,3 +1,4 @@
+use super::super::blocks::Who;
 use super::super::params::fixture as params;
 use super::*;
 use solana_sdk::signature::Keypair;
@@ -127,5 +128,32 @@ fn the_self_paid_solana_pay_settle_is_the_programs_settle() {
         transaction.message.instructions().len(),
         2,
         "limit, then settle"
+    );
+}
+
+/// A paused caller's 429 names the wait twice: in the sentence, and in
+/// `Retry-After`, so a wallet backs off by the number it is given.
+#[test]
+fn a_paused_caller_is_told_how_long_in_the_header() {
+    use axum::response::IntoResponse;
+    let pause = Pause {
+        who: Who::Anonymous,
+        until: auth::unix_now() + 90,
+    };
+    let wait = pause.retry_after();
+    let response = paused(&pause).into_response();
+    assert_eq!(response.status(), axum::http::StatusCode::TOO_MANY_REQUESTS);
+
+    let header = response
+        .headers()
+        .get(axum::http::header::RETRY_AFTER)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.parse::<u64>().ok())
+        .expect("Retry-After in seconds");
+    // The pause was built a moment before the answer; allow that second to
+    // have ticked rather than compare two clock reads for equality.
+    assert!(
+        wait.saturating_sub(1) <= header && header <= wait,
+        "header said {header}, the pause had {wait}"
     );
 }

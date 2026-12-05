@@ -196,3 +196,19 @@ async fn an_accounts_pause_starts_at_five_and_grows() {
 
     let _ = std::fs::remove_file(path);
 }
+
+/// What the header will say is the seconds left, and never less than zero.
+#[test]
+fn a_pause_names_the_seconds_left() {
+    let pause = Pause {
+        who: Who::Anonymous,
+        until: auth::unix_now() + 90,
+    };
+    assert!((88..=90).contains(&pause.retry_after()));
+
+    let over = Pause {
+        who: Who::Account,
+        until: auth::unix_now() - 5,
+    };
+    assert_eq!(over.retry_after(), 0);
+}

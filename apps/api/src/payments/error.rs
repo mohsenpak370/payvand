@@ -16,8 +16,14 @@ pub enum ApiError {
     NotFound(String),
     #[error("{0}")]
     Conflict(String),
-    #[error("{0}")]
-    TooManyRequests(String),
+    #[error("{message}")]
+    TooManyRequests {
+        message: String,
+        /// The wait in seconds, when the route can promise one. A response
+        /// with it carries `Retry-After`, so a client backs off by the number
+        /// instead of parsing the sentence.
+        retry_after: Option<u64>,
+    },
     #[error("{0}")]
     Internal(String),
     /// A dependency this request needed — the mail relay — did not deliver, and
@@ -42,7 +48,7 @@ impl axum::response::IntoResponse for ApiError {
             Self::Forbidden(_) => axum::http::StatusCode::FORBIDDEN,
             Self::NotFound(_) => axum::http::StatusCode::NOT_FOUND,
             Self::Conflict(_) => axum::http::StatusCode::CONFLICT,
-            Self::TooManyRequests(_) => axum::http::StatusCode::TOO_MANY_REQUESTS,
+            Self::TooManyRequests { .. } => axum::http::StatusCode::TOO_MANY_REQUESTS,
             Self::Internal(_) => axum::http::StatusCode::INTERNAL_SERVER_ERROR,
             Self::BadGateway(_) => axum::http::StatusCode::BAD_GATEWAY,
         };
@@ -58,7 +64,32 @@ impl axum::response::IntoResponse for ApiError {
             }
             other => axum::Json(serde_json::json!({ "error": other.to_string() })),
         };
-        (status, body).into_response()
+        let mut response = (status, body).into_response();
+        // The message names the wait in words; the header lets a client obey
+        // it without parsing that sentence.
+        if let Self::TooManyRequests {
+            retry_after: Some(seconds),
+            ..
+        } = &self
+        {
+            response.headers_mut().insert(
+                axum::http::header::RETRY_AFTER,
+                axum::http::HeaderValue::from(*seconds),
+            );
+        }
+        response
+    }
+}
+
+impl ApiError {
+    /// A 429 whose route cannot promise a wait. A route that knows how long
+    /// builds `TooManyRequests` with `retry_after: Some` and its response
+    /// carries `Retry-After`.
+    pub(crate) fn too_many(message: impl Into<String>) -> Self {
+        Self::TooManyRequests {
+            message: message.into(),
+            retry_after: None,
+        }
     }
 }
 

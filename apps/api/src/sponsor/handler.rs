@@ -22,7 +22,7 @@ use crate::auth;
 use crate::payments::{bad, resolve_endpoint, ApiError, ApiResult};
 use crate::AppState;
 
-use super::blocks::{after_failure, caller_key, current_pause, explanation, Pause};
+use super::blocks::{after_failure, caller_key, current_pause, paused, Pause};
 use super::budget_message::expected_budget_message;
 use super::diagnostics::{first_difference, logged, mint_label, shape};
 use super::message::{expected_message, legacy_message, message_bytes};
@@ -212,16 +212,16 @@ async fn check_limits(state: &AppState, wallet: Option<&str>) -> ApiResult<()> {
         return Err(unavailable());
     }
     if in_flight(state, None).await? >= limits.in_flight_total {
-        return Err(ApiError::TooManyRequests(
-            "Payvand is paying for many payments right now. Try again in a minute.".into(),
+        return Err(ApiError::too_many(
+            "Payvand is paying for many payments right now. Try again in a minute.",
         ));
     }
     let Some(wallet) = wallet else {
         return Ok(());
     };
     if in_flight(state, Some(wallet)).await? >= limits.in_flight_per_wallet {
-        return Err(ApiError::TooManyRequests(
-            "This wallet has other payments waiting to be signed. Finish or close them, or try again in a few minutes.".into(),
+        return Err(ApiError::too_many(
+            "This wallet has other payments waiting to be signed. Finish or close them, or try again in a few minutes.",
         ));
     }
     Ok(())
@@ -397,7 +397,7 @@ pub async fn prepare(
     // A caller whose payments keep failing after they were signed is paused,
     // and told why; nothing is signed for them until the pause ends.
     if let Some(pause) = caller.pause(&state).await? {
-        return Err(ApiError::TooManyRequests(explanation(&pause)));
+        return Err(paused(&pause));
     }
     check_limits(&state, Some(&params.buyer.to_string())).await?;
 
@@ -569,15 +569,13 @@ async fn check_open_limits(state: &AppState, wallet: &str) -> ApiResult<()> {
             limit = limits.total,
             "the deployment-wide sponsored-open cap is reached"
         );
-        return Err(ApiError::TooManyRequests(
-            "Payvand is setting up many allowances right now. Pay the network fee from your own wallet and try again."
-                .into(),
+        return Err(ApiError::too_many(
+            "Payvand is setting up many allowances right now. Pay the network fee from your own wallet and try again.",
         ));
     }
     if opens(state, Some(wallet)).await? >= limits.per_wallet {
-        return Err(ApiError::TooManyRequests(
-            "This wallet has set up its allowance several times today. Pay the network fee from your own wallet and try again."
-                .into(),
+        return Err(ApiError::too_many(
+            "This wallet has set up its allowance several times today. Pay the network fee from your own wallet and try again.",
         ));
     }
     Ok(())
@@ -630,7 +628,7 @@ pub async fn prepare_budget(
     // A caller whose payments keep failing is not offered a free allowance
     // either; the pause is about them, not about one instruction.
     if let Some(pause) = caller.pause(&state).await? {
-        return Err(ApiError::TooManyRequests(explanation(&pause)));
+        return Err(paused(&pause));
     }
     check_open_limits(&state, &params.buyer.to_string()).await?;
 
@@ -916,7 +914,7 @@ pub async fn solana_pay_settle(
     resolve_outcomes(state).await;
     let caller = caller_key(request.caller);
     if let Some(pause) = current_pause(state, None, &caller).await? {
-        return Err(ApiError::TooManyRequests(explanation(&pause)));
+        return Err(paused(&pause));
     }
     if check_limits(state, Some(&params.buyer.to_string()))
         .await

@@ -24,7 +24,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use crate::auth;
-use crate::payments::ApiResult;
+use crate::payments::{ApiError, ApiResult};
 use crate::AppState;
 
 const HOUR: i64 = 60 * 60;
@@ -57,6 +57,13 @@ pub struct Pause {
     pub who: Who,
     /// Unix seconds.
     pub until: i64,
+}
+
+impl Pause {
+    /// Seconds left, never less than zero: what a 429's `Retry-After` says.
+    pub(super) fn retry_after(&self) -> u64 {
+        (self.until - auth::unix_now()).max(0) as u64
+    }
 }
 
 /// The key an anonymous caller is counted under: the address hashed, so the
@@ -208,11 +215,21 @@ pub(super) async fn after_failure(
     Ok(Some(Pause { who, until }))
 }
 
+/// The 429 a paused caller gets: the sentence in the message, and the same
+/// wait in `Retry-After`, so a wallet backs off by the number instead of
+/// parsing the sentence.
+pub(super) fn paused(pause: &Pause) -> ApiError {
+    ApiError::TooManyRequests {
+        message: explanation(pause),
+        retry_after: Some(pause.retry_after()),
+    }
+}
+
 /// What the API tells a paused caller, in English: the page shows its own
 /// translation from `GET /api/sponsor`, and this is what a Solana Pay wallet or
 /// a direct caller reads.
 pub(super) fn explanation(pause: &Pause) -> String {
-    let minutes = ((pause.until - auth::unix_now()).max(0) + 59) / 60;
+    let minutes = pause.retry_after().div_ceil(60);
     match pause.who {
         Who::Anonymous => format!(
             "Payments from this connection are paused for {minutes} more minutes. Several payments started here in the last hour were signed and then failed on the Solana network, and each failure costs Payvand a network fee it cannot get back. Sign in or create a free Payvand account to keep paying now."

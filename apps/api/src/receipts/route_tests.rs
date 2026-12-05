@@ -244,7 +244,7 @@ async fn the_fourth_ask_in_an_hour_is_refused() {
         .expect("allowed");
     }
     let refused = ask(&state, "shop-1", &invoice, "buyer4@example.com").await;
-    assert!(matches!(refused, Err(ApiError::TooManyRequests(_))));
+    assert!(matches!(refused, Err(ApiError::TooManyRequests { .. })));
 
     let _ = std::fs::remove_file(path);
 }

@@ -20,9 +20,8 @@ pub const SPONSORED_LAMPORTS: u64 = 2_714_400 + 1_224_960 + 2 * 5_000;
 /// What the endpoint answers with while it is not configured: the client shows
 /// it instead of a wallet prompt that would fail on chain.
 pub(super) fn unavailable() -> ApiError {
-    ApiError::TooManyRequests(
-        "This payment needs a little SOL for the network fee, and sponsorship is not available right now."
-            .into(),
+    ApiError::too_many(
+        "This payment needs a little SOL for the network fee, and sponsorship is not available right now.",
     )
 }
 
