@@ -271,3 +271,60 @@ async fn expired_challenges_are_refused() {
 
     let _ = std::fs::remove_file(path);
 }
+
+/// A wallet belongs to one account: proving it from a second account is a 409.
+#[tokio::test]
+async fn a_wallet_linked_to_another_account_is_a_conflict() {
+    let (state, path) = test_state().await;
+    let first = signup(&state, "first-holder@example.com").await;
+    let second = signup(&state, "second-holder@example.com").await;
+    let (address, key) = wallet_fixture(11);
+
+    let issued = challenge(
+        StateExtractor(state.clone()),
+        JsonExtractor(ChallengeRequest {
+            address: address.clone(),
+            purpose: ChallengePurpose::Link,
+        }),
+    )
+    .await
+    .expect("challenge")
+    .0;
+    let linked = link(
+        StateExtractor(state.clone()),
+        bearer(&first),
+        JsonExtractor(WalletSignatureRequest {
+            address: address.clone(),
+            signature: sign_base58(&key, &issued.message),
+        }),
+    )
+    .await
+    .expect("the first account links the wallet");
+    assert_eq!(linked.0["user"]["wallet"].as_str(), Some(address.as_str()));
+
+    let issued = challenge(
+        StateExtractor(state.clone()),
+        JsonExtractor(ChallengeRequest {
+            address: address.clone(),
+            purpose: ChallengePurpose::Link,
+        }),
+    )
+    .await
+    .expect("challenge")
+    .0;
+    let refused = link(
+        StateExtractor(state.clone()),
+        bearer(&second),
+        JsonExtractor(WalletSignatureRequest {
+            address,
+            signature: sign_base58(&key, &issued.message),
+        }),
+    )
+    .await;
+    assert!(
+        matches!(refused, Err(ApiError::Conflict(_))),
+        "a wallet already linked to an account must answer 409"
+    );
+
+    let _ = std::fs::remove_file(path);
+}

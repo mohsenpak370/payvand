@@ -9,6 +9,12 @@ use axum::Json;
 use serde_json::Value;
 
 const FULL_OPENAPI: &str = include_str!("../../openapi.json");
+
+/// What `info.version` means. Stated in the canonical document and again in the
+/// served one, because the served `info.description` is written here rather
+/// than copied — a client should not have to read the repository to know what
+/// the version it pins refers to.
+const VERSION_POLICY: &str = "The `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against.";
 static PUBLIC_OPENAPI: OnceLock<String> = OnceLock::new();
 
 pub(crate) async fn index() -> Json<Value> {
@@ -62,10 +68,9 @@ fn public_openapi() -> &'static str {
             tags.retain(|tag| tag.get("name").and_then(Value::as_str) != Some("admin"));
         }
         if let Some(info) = spec.get_mut("info") {
-            info["description"] = Value::String(
-                "Accounts, Solana payment invoices, shops, discounts and wallet links for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin operations are available in the web app's `/admin` page and are not part of this public reference."
-                    .to_string(),
-            );
+            info["description"] = Value::String(format!(
+                "Accounts, Solana payment invoices, shops, discounts and wallet links for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin operations are available in the web app's `/admin` page and are not part of this public reference.\n\n{VERSION_POLICY}"
+            ));
         }
 
         // Schemas used only by admin operations would otherwise still appear
@@ -291,6 +296,47 @@ mod tests {
         assert_eq!(html.matches("crossorigin=\"anonymous\"").count(), 2);
     }
 
+    /// The document and the router name the same paths, in both directions.
+    ///
+    /// `openapi.json` is written by hand and `ROUTES` is the router's own list,
+    /// so the two can drift either way: a route that ships undocumented (the
+    /// nine that were missing when this test was added) or a path left in the
+    /// document for a route that no longer exists. The comparison is exact,
+    /// parameter names included, so a renamed `{id}` cannot slip through it.
+    #[test]
+    fn openapi_documents_exactly_the_routes() {
+        let full: Value = serde_json::from_str(FULL_OPENAPI).expect("embedded OpenAPI JSON");
+        let documented: Vec<&str> = full["paths"]
+            .as_object()
+            .expect("paths object")
+            .keys()
+            .map(String::as_str)
+            .collect();
+
+        // Forward: nothing public ships without an entry, so a client reading
+        // the served document can reach every route the API offers.
+        let missing: Vec<&str> = crate::router::public_routes()
+            .into_iter()
+            .filter(|route| !documented.contains(route))
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "routes missing from openapi.json: {missing:?}"
+        );
+
+        // Reverse: the document invents nothing. Admin paths are part of the
+        // canonical document — stripped only when it is served — so they are
+        // checked against the whole table, not the public half.
+        let invented: Vec<&str> = documented
+            .into_iter()
+            .filter(|path| !crate::router::ROUTES.contains(path))
+            .collect();
+        assert!(
+            invented.is_empty(),
+            "openapi.json documents paths that are not routes: {invented:?}"
+        );
+    }
+
     /// Swagger must show only the public surface. The admin endpoints stay in
     /// the router and in the canonical spec; they are simply not advertised.
     #[tokio::test]
@@ -332,5 +378,28 @@ mod tests {
         let description = public["info"]["description"].as_str().expect("description");
         assert!(description.contains("/admin"));
         assert!(!description.contains("ADMIN_EMAILS"));
+    }
+
+    /// The version policy is written twice — in the canonical file and in the
+    /// description the API serves — so this is what keeps the wording equal.
+    #[test]
+    fn both_documents_state_the_version_policy() {
+        let full: Value = serde_json::from_str(FULL_OPENAPI).expect("canonical OpenAPI JSON");
+        assert!(
+            full["info"]["description"]
+                .as_str()
+                .expect("canonical description")
+                .contains(VERSION_POLICY),
+            "openapi.json lost the version policy"
+        );
+
+        let public: Value = serde_json::from_str(public_openapi()).expect("public OpenAPI JSON");
+        assert!(
+            public["info"]["description"]
+                .as_str()
+                .expect("public description")
+                .contains(VERSION_POLICY),
+            "the served description lost the version policy"
+        );
     }
 }

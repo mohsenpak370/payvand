@@ -5,10 +5,14 @@
 
 use super::*;
 
-static BREAKER: std::sync::Mutex<()> = std::sync::Mutex::new(());
+/// An async mutex because every test below holds the guard across an `await`;
+/// a `std` one would be held across a yield point, which clippy refuses and
+/// which can block the test thread on itself. Tokio's does not poison, so a
+/// test that panicked mid-transition leaves it usable.
+static BREAKER: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-fn lock() -> std::sync::MutexGuard<'static, ()> {
-    let guard = BREAKER.lock().unwrap_or_else(|poison| poison.into_inner());
+async fn lock() -> tokio::sync::MutexGuard<'static, ()> {
+    let guard = BREAKER.lock().await;
     // A test that panicked mid-transition leaves the breaker open; every test
     // starts from closed so it measures its own calls, not the previous one's.
     OPEN_UNTIL.store(0, Ordering::Relaxed);
@@ -65,7 +69,7 @@ fn only_provider_failures_are_worth_another_endpoint() {
 /// checkout sees when the primary is paced.
 #[tokio::test]
 async fn a_refused_call_is_answered_by_the_fallback() {
-    let _guard = lock();
+    let _guard = lock().await;
     let asked = std::sync::Mutex::new(Vec::new());
     let call = |url: String| {
         asked.lock().unwrap().push(url.clone());
@@ -96,7 +100,7 @@ async fn a_refused_call_is_answered_by_the_fallback() {
 /// cluster gave.
 #[tokio::test]
 async fn a_chain_error_is_not_retried_elsewhere() {
-    let _guard = lock();
+    let _guard = lock().await;
     let asked = std::sync::Mutex::new(Vec::new());
     let call = |url: String| {
         asked.lock().unwrap().push(url);
@@ -127,7 +131,7 @@ async fn both_endpoints_failing_is_still_an_error() {
 /// point of the cooldown: a burst behind a spent month costs no refused calls.
 #[tokio::test]
 async fn an_open_breaker_skips_the_primary() {
-    let _guard = lock();
+    let _guard = lock().await;
     note_failure(
         "HTTP 429 Too Many Requests",
         "https://primary.example/v2/key",
@@ -153,7 +157,7 @@ async fn an_open_breaker_skips_the_primary() {
 /// provider instead of living on the fallback for the rest of the month.
 #[tokio::test]
 async fn a_success_closes_the_breaker() {
-    let _guard = lock();
+    let _guard = lock().await;
     note_failure(
         "monthly compute units exceeded",
         "https://primary.example/v2/key",
@@ -182,7 +186,7 @@ async fn a_success_closes_the_breaker() {
 /// second one — which is what makes a fallback send safe to make at all.
 #[tokio::test]
 async fn a_refused_send_is_repeated_with_the_same_bytes() {
-    let _guard = lock();
+    let _guard = lock().await;
     let wire: Vec<u8> = vec![7, 1, 2, 3, 4, 5];
     let signature = Signature::default();
     let seen = std::sync::Mutex::new(Vec::new());
@@ -222,7 +226,7 @@ async fn a_refused_send_is_repeated_with_the_same_bytes() {
 /// signature is recorded, because there was only ever one transaction.
 #[tokio::test]
 async fn an_already_processed_send_counts_as_accepted() {
-    let _guard = lock();
+    let _guard = lock().await;
     let signature = Signature::default();
     let attempts = std::sync::Mutex::new(0);
 
@@ -251,7 +255,7 @@ async fn an_already_processed_send_counts_as_accepted() {
 /// program, so no other endpoint is asked and the caller keeps today's failure.
 #[tokio::test]
 async fn a_refused_transaction_is_not_sent_again() {
-    let _guard = lock();
+    let _guard = lock().await;
     let signature = Signature::default();
     let attempts = std::sync::Mutex::new(0);
 
@@ -301,9 +305,9 @@ fn an_already_processed_answer_is_recognised() {
 
 /// An exhausted month is not pacing: the cooldown has to outlast a request
 /// burst, or the primary is re-probed every minute for the rest of the month.
-#[test]
-fn exhaustion_waits_longer_than_pacing() {
-    let _guard = lock();
+#[tokio::test]
+async fn exhaustion_waits_longer_than_pacing() {
+    let _guard = lock().await;
     note_failure("no credits remaining", "https://primary.example/v2/key");
     let quota = OPEN_UNTIL.load(Ordering::Relaxed) - crate::auth::unix_now();
     assert!(

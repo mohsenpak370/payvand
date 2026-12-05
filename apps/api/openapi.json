@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Payvand API",
-    "version": "1.1.0",
-    "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`."
+    "version": "1.2.0",
+    "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`.\n\nThe `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against."
   },
   "servers": [
     { "url": "https://payvand-api.vercel.app", "description": "Production" },
@@ -108,8 +108,35 @@
           "name": { "type": "string" },
           "details": { "type": "string" },
           "category": { "type": "string" },
-          "price_lamports": { "type": "integer", "format": "int64", "description": "Base units of the shop's currency" },
+          "image_url": { "type": "string", "description": "A link the buyer's browser loads; empty when the seller has none" },
+          "price_lamports": { "type": "integer", "format": "int64", "description": "Base units of the shop's currency: the default variant's price" },
+          "variants": { "type": "array", "items": { "$ref": "#/components/schemas/ProductVariant" }, "description": "Every option the product is sold in, in creation order" },
+          "default_variant_id": { "type": "string", "nullable": true, "description": "The variant a variant with no price of its own follows" },
+          "sold_out": { "type": "boolean", "description": "Stays on the menu and cannot be paid for" },
           "created_at_unix": { "type": "integer", "format": "int64" }
+        }
+      },
+      "ProductVariant": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "price_lamports": { "type": "integer", "format": "int64", "nullable": true, "description": "Its own price, or null when it follows the default variant" },
+          "resolved_price_lamports": { "type": "integer", "format": "int64", "description": "What it actually charges: its own price, or the default's" },
+          "is_default": { "type": "boolean" },
+          "created_at_unix": { "type": "integer", "format": "int64" }
+        },
+        "required": ["id", "name", "resolved_price_lamports", "is_default", "created_at_unix"]
+      },
+      "ShopWithProducts": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "currency": { "type": "string", "enum": ["sol", "usdc", "eurc"] },
+          "image_url": { "type": "string" },
+          "products": { "type": "array", "items": { "$ref": "#/components/schemas/Product" } }
         }
       },
       "DiscountCode": {
@@ -408,7 +435,7 @@
         "summary": "Attach a wallet to the signed-in account",
         "security": [{ "session": [] }],
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["address", "signature"], "properties": { "address": { "type": "string" }, "signature": { "type": "string" } } } } } },
-        "responses": { "200": { "description": "The account with its wallet" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+        "responses": { "200": { "description": "The account with its wallet" }, "400": { "$ref": "#/components/responses/BadRequest" }, "409": { "description": "This wallet is already linked to another account" } }
       }
     },
     "/api/auth/wallet/signin": {
@@ -655,6 +682,69 @@
         "responses": { "200": { "description": "The transaction's signature" }, "400": { "$ref": "#/components/responses/BadRequest" } }
       }
     },
+    "/api/sponsor/budget/prepare": {
+      "post": {
+        "tags": ["sponsor"],
+        "summary": "Build a monthly allowance's open with the relayer paying the fee, and sign it first",
+        "description": "Setting an allowance up is one wallet signature for the buyer's own money: the pot, the budget account's rent and the session key's float all come out of the wallet and stay theirs. Payvand pays that signature's network fee as a customer-acquisition cost and nothing else — no settle refunds it — which is why the daily open caps (`SPONSOR_OPEN_DAILY_PER_WALLET`, `SPONSOR_OPEN_DAILY_TOTAL`) bound it rather than the settle limits. The relayer builds the message from these fields (a compute-unit limit, the retire pair when `restart` is set, the open instruction and the memo), dry-runs it so an allowance the wallet cannot fund is refused before anything is signed, signs it as fee payer and returns it with the buyer's slot empty. See docs/payment-costs.md.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["buyer", "monthly_limit", "session_key", "cluster"],
+                "properties": {
+                  "buyer": { "type": "string" },
+                  "mint": { "type": "string", "description": "Empty for a SOL allowance; a token allowance names its mint" },
+                  "monthly_limit": { "type": "integer", "format": "int64", "description": "The ceiling per calendar month, in the currency's base units" },
+                  "session_key": { "type": "string", "description": "This device's key: the only key that can spend the allowance afterwards" },
+                  "restart": { "type": "boolean", "default": false, "description": "Retire the allowance first, which starts the month over; a plain top-up keeps the month's counter" },
+                  "memo": { "type": "string" },
+                  "cluster": { "type": "string" },
+                  "endpoint": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "`transaction` (base64, relayer-signed) and `signature` (the relayer's, the transaction id)" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "429": { "description": "This caller is paused from relayer-paid payments, or one of the daily open caps is reached; the body says which and for how long" }
+        }
+      }
+    },
+    "/api/sponsor/budget/settle": {
+      "post": {
+        "tags": ["sponsor"],
+        "summary": "Send a prepared allowance once the buyer signed it",
+        "description": "Sends only the transaction `budget/prepare` built for the same fields, byte for byte, carrying the relayer's signature recorded at prepare time and a valid buyer signature. Anything else is refused before it reaches the cluster.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["transaction", "buyer", "monthly_limit", "session_key", "cluster"],
+                "properties": {
+                  "transaction": { "type": "string", "description": "The prepared transaction, base64, with the buyer's signature added" },
+                  "buyer": { "type": "string" },
+                  "mint": { "type": "string", "description": "Empty for a SOL allowance" },
+                  "monthly_limit": { "type": "integer", "format": "int64" },
+                  "session_key": { "type": "string" },
+                  "restart": { "type": "boolean", "default": false },
+                  "memo": { "type": "string" },
+                  "cluster": { "type": "string" },
+                  "endpoint": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "The transaction's signature" }, "400": { "$ref": "#/components/responses/BadRequest" }, "429": { "description": "Too many allowance sends for this wallet this minute" } }
+      }
+    },
     "/api/shops": {
       "get": {
         "tags": ["shops"],
@@ -697,6 +787,106 @@
         "responses": { "200": { "description": "The shop's payments" }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
       }
     },
+    "/api/shops/{id}/menu": {
+      "get": {
+        "tags": ["shops"],
+        "summary": "A shop's menu, as anyone holding its code sees it",
+        "description": "Unauthenticated on purpose: a buyer who scans the shop's code has no account here. No buyer names, no codes, and nothing about the account beyond what the menu is priced in — its currency, its picture and every product with its variants and resolved prices. A sold-out product stays on the menu and cannot be paid for.",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "The shop and its menu", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ShopWithProducts" } } } },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/shops/{id}/invoice": {
+      "post": {
+        "tags": ["shops"],
+        "summary": "Price a cart from the shop's menu and record the invoice",
+        "description": "The request carries what the buyer picked and never what it costs: every variant id is looked up among this shop's own variants and priced from the seller's rows, so a variant from another shop resolves to nothing and a made-up price has nowhere to enter. A sold-out product is refused with its own message. The invoice is filed under the shop and its owner, so the buyer's payment appears in the shop's history like any other. Unauthenticated on purpose: a buyer who scanned the shop's code has no account here.",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["items", "cluster"],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": ["variant_id", "quantity"],
+                      "properties": {
+                        "variant_id": { "type": "string" },
+                        "quantity": { "type": "integer", "minimum": 1 }
+                      }
+                    }
+                  },
+                  "cluster": { "type": "string" },
+                  "endpoint": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "`payment` (the recorded invoice) and `qrPayload` (what the QR encodes)", "content": { "application/json": { "schema": { "type": "object", "properties": { "payment": { "$ref": "#/components/schemas/Payment" }, "qrPayload": { "type": "string" } } } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/shops/{id}/transactions.csv": {
+      "get": {
+        "tags": ["shops"],
+        "summary": "The payments one of the seller's shops took, as a CSV file",
+        "description": "The same settlements as `/api/shops/{id}/transactions`, newest first, in a file a bookkeeper can open. `from` and `to` are UTC dates (`YYYY-MM-DD`); `to` covers the whole day it names, and both default to unbounded. The response is `text/csv` with a `Content-Disposition` filename, and carries `x-export-truncated: true` when the export reached its row limit — the file is still valid CSV of the newest rows.",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "from", "in": "query", "required": false, "schema": { "type": "string" }, "description": "`YYYY-MM-DD`, from 00:00:00 UTC" },
+          { "name": "to", "in": "query", "required": false, "schema": { "type": "string" }, "description": "`YYYY-MM-DD`, through the end of that day" }
+        ],
+        "responses": {
+          "200": { "description": "The CSV file", "content": { "text/csv": { "schema": { "type": "string" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/shops/{id}/receipt": {
+      "post": {
+        "tags": ["shops"],
+        "summary": "Email a buyer the receipt for an invoice they paid",
+        "description": "Unauthenticated, because a buyer who scanned a counter code has no account here. What keeps it from being a mail relay is that the invoice must be this shop's own row, must have settled on chain, and the message is built from that row rather than from anything the request carries. The same invoice and address twice sends one email; a send that fails frees the claim so the buyer can ask again. One caller may ask three times an hour per invoice.",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["invoice", "email"],
+                "properties": {
+                  "invoice": { "type": "string", "description": "The invoice address the buyer paid" },
+                  "email": { "type": "string", "format": "email", "description": "Where to send it; used once for this message and kept only as a dedupe key" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "`{ \"ok\": true }` — sent, already sent, or accepted for sending" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "409": { "description": "This invoice has not settled yet" },
+          "429": { "description": "Too many receipts asked for this invoice this hour" },
+          "502": { "description": "The mail relay did not deliver; the buyer can ask again" }
+        }
+      }
+    },
     "/api/shops/{id}/products": {
       "post": {
         "tags": ["shops"],
@@ -728,6 +918,80 @@
           { "name": "product_id", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
         "responses": { "200": { "description": "Removed" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/api/shops/{id}/products/{product_id}/variants": {
+      "post": {
+        "tags": ["shops"],
+        "summary": "Add an option to a product",
+        "description": "Each variant is a row on the menu and a choice on the payment page. A variant with no price of its own follows the product's default variant, which is why the price is optional. A product holds at most 20.",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "product_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string", "maxLength": 20 }, "price_lamports": { "type": "integer", "format": "int64", "nullable": true, "description": "Its own price in the shop's currency's base units; omit it to follow the default" } } } } } },
+        "responses": {
+          "200": { "description": "The product with its variants", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Product" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/shops/{id}/products/{product_id}/variants/{variant_id}": {
+      "patch": {
+        "tags": ["shops"],
+        "summary": "Edit a product's option",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "product_id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "variant_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string", "maxLength": 20 }, "price_lamports": { "type": "integer", "format": "int64", "nullable": true, "description": "`null` follows the default variant's price" } } } } } },
+        "responses": {
+          "200": { "description": "The product with its variants", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Product" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["shops"],
+        "summary": "Remove a product's option",
+        "description": "The product keeps at least one variant: the last one cannot be removed.",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "product_id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "variant_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "The product with its remaining variants", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Product" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/shops/{id}/products/{product_id}/variants/{variant_id}/default": {
+      "post": {
+        "tags": ["shops"],
+        "summary": "Make this variant the product's default",
+        "description": "The default's price becomes the product's own, and a variant with no price of its own follows it.",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "product_id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "variant_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "The product with its variants", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Product" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/api/shops/{id}/categories": {

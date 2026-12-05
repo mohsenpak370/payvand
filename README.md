@@ -785,6 +785,13 @@ Vercel projects** pointing at the same repo. Both work on the Hobby plan.
 - Redeploy the web project after the API has a URL so it picks up
   `NUXT_PUBLIC_API_BASE`.
 
+The public contract is `apps/api/openapi.json`, and its `info.version` tracks
+that document, not the crate: adding a route or field bumps the minor, while
+removing or repurposing a field, tightening a request or changing a response's
+shape is breaking and bumps the major. A field is retired in two steps — marked
+deprecated in the description and kept for one minor release, then removed at
+the next major — so a client can pin the version it was built against.
+
 The API only stores accounts, sessions and nothing else — payment records are
 still derived from the request and the chain, so separate serverless isolates
 never disagree. Point `DATABASE_URL` at a managed libSQL server (Turso or

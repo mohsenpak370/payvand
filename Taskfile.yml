@@ -59,6 +59,16 @@ tasks:
     cmds:
       - pnpm typecheck
 
+  fmt:api:
+    desc: Check the API crate's formatting
+    cmds:
+      - cargo fmt --manifest-path apps/api/Cargo.toml --all --check
+
+  lint:api:
+    desc: Lint the API crate, warnings as errors
+    cmds:
+      - cargo clippy --manifest-path apps/api/Cargo.toml --all-targets -- -D warnings
+
   test:web:
     desc: Unit tests for the web app
     cmds:
@@ -76,10 +86,12 @@ tasks:
       - cargo test --manifest-path apps/contracts/Cargo.toml
 
   verify:
-    desc: Full local check — lint, typecheck, and all three test suites
+    desc: Full local check — format, lint, typecheck, and all three test suites
     cmds:
       - task: lint
       - task: typecheck
+      - task: fmt:api
+      - task: lint:api
       - task: test:web
       - task: test:api
       - task: test:contracts

@@ -252,8 +252,9 @@ pub(super) async fn migrate_invoice_columns(
         }
     }
 
-    // The two reads the feed makes: one wallet's invoices, newest first, and one
-    // account's.
+    // The reads the feed makes — one wallet's invoices, newest first, and one
+    // account's — plus the admin funnel's day range, which would otherwise scan
+    // the whole table.
     connection
         .execute_batch(
             "CREATE INDEX IF NOT EXISTS invoice_meta_seller_idx \
@@ -261,7 +262,9 @@ pub(super) async fn migrate_invoice_columns(
              CREATE INDEX IF NOT EXISTS invoice_meta_user_idx \
                 ON invoice_meta(seller_user, created_at);
              CREATE INDEX IF NOT EXISTS invoice_meta_reusable_idx \
-                ON invoice_meta(reusable_id, created_at) WHERE reusable_id <> '';",
+                ON invoice_meta(reusable_id, created_at) WHERE reusable_id <> '';
+             CREATE INDEX IF NOT EXISTS invoice_meta_created_idx \
+                ON invoice_meta(created_at);",
         )
         .await?;
 

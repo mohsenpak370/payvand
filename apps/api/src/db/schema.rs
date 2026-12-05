@@ -107,6 +107,10 @@ pub(super) const SCHEMA: &[&str] = &[
     // cache: losing every row costs one history read, never correctness, which
     // is why nothing here is a foreign key or a source of truth.
     "CREATE TABLE IF NOT EXISTS settled_payments (\n        invoice    TEXT NOT NULL,\n        endpoint   TEXT NOT NULL,\n        seller     TEXT NOT NULL,\n        reference  TEXT NOT NULL,\n        mint       TEXT NOT NULL,\n        amount     INTEGER NOT NULL,\n        memo       TEXT NOT NULL,\n        payer      TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        settled_at INTEGER NOT NULL,\n        fee        INTEGER,\n        seller_proceeds INTEGER,\n        PRIMARY KEY (invoice, endpoint)\n    )",
+    "CREATE INDEX IF NOT EXISTS settled_payments_endpoint_payer_idx ON settled_payments(endpoint, payer)",
+    // The admin funnel counts a range of days by `settled_at`; without this the
+    // whole table is scanned for at most a quarter's rows.
+    "CREATE INDEX IF NOT EXISTS settled_payments_settled_at_idx ON settled_payments(settled_at)",
     // A wallet belongs to at most one account.
     "CREATE UNIQUE INDEX IF NOT EXISTS users_wallet_unique_idx \
      ON users(wallet) WHERE wallet IS NOT NULL",

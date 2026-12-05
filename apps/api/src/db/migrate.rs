@@ -146,6 +146,18 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
             .await?;
         eprintln!("[db] migrate: added sponsored_settlements.caller");
     }
+    // The reads that filter settles by outcome and a window of time: the
+    // unresolved sweep, the loss counts (one wallet's and the deployment's),
+    // and the strike count a failed settle feeds. Created here rather than in
+    // `SCHEMA`, because an old table is rebuilt without `outcome` and only
+    // gains it further up.
+    connection
+        .execute(
+            "CREATE INDEX IF NOT EXISTS sponsored_settlements_outcome_created_idx \
+             ON sponsored_settlements(outcome, created_at)",
+            (),
+        )
+        .await?;
     // A picture for a shop and for a product: a link to one the seller keeps
     // somewhere else, which each buyer's browser loads. Additive: an older row
     // has none, and its page draws the shop's monogram instead. The link is

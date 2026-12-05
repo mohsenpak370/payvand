@@ -1,0 +1,1013 @@
+# Plan: API review — contract accuracy, hardening and cost of change
+
+## Status
+
+Draft
+
+2026-12-05: Phase 1's Tasks 1.1, 1.2 and 1.3 are done — the nine missing routes
+are documented, the document is pinned to `ROUTES` in both directions,
+`POST /api/shops/{id}/invoice` says in prose why no account is needed, and
+`info.version` (now `1.2.0`) is defined as the contract's own version in both
+the canonical and the served document. `handlers::meta` passes.
+
+2026-12-05: Phase 2 is done: `fmt --all --check` and `clippy --all-targets --
+-D warnings` are gates in CI's `api` job and in `task verify`, the tree passes
+both, and the throttle policy is a table pinned to `ROUTES` by
+`every_limited_path_is_a_route`. Full API suite: 244 passed, 1 ignored. The
+full `task verify` was not run at that point; it was run on 2026-12-05 and
+passed end to end — web lint (0 errors, 2 pre-existing `v-html` warnings),
+typecheck, `fmt:api`, `lint:api`, 51 web test files (396 tests), 250 API tests,
+the SBF build and 70 contract tests.
+
+2026-12-05: A15 and its Task 4.5 (read the environment once) were cut on review:
+the parsing it removes is microseconds in front of endpoints that wait on an RPC
+read, and a cached config would break the tests that set variables per test and
+the documented "absent means the feature is off" behaviour. 20 tasks became 19.
+
+Trimmed on 2026-12-04 to what is worth its complexity: the session lifecycle
+(A21), the `sponsor/handler.rs` split (A20) and the crate-wide
+`deny_unknown_fields` sweep (A9) were dropped, and the two one-line Phase 4
+fixes were merged. 24 tasks in 6 phases became 20 in 5.
+
+## Linked Docs
+
+- `docs/payment-costs.md` (read before any task that touches `sponsor*`, a settle
+  path or a fee quote)
+- `apps/api/openapi.json` (the hand-written public contract)
+- `apps/api/src/router.rs` (the route table, `ROUTES`)
+- `plans/README.md`, `DEV.md`, `README.md`
+- `.github/workflows/ci.yml`, `Taskfile.yml`
+
+## Objective
+
+Record what a full read of `apps/api` turned up — what can be improved, what is
+already good and should be left alone — and turn the findings into small,
+verifiable tasks. Nothing here changes who pays for a payment; the money rules
+in `docs/payment-costs.md` are out of scope and every task that touches a settle
+path must re-read them first.
+
+## Scope
+
+In scope:
+
+- `apps/api` (the axum crate): router and middleware, rate limiting, session and
+  password paths, datastore access and indexes, cold-start behaviour, the
+  OpenAPI document and the API index, logging and telemetry.
+- The API's quality gates in `.github/workflows/ci.yml` and `Taskfile.yml`.
+
+Out of scope:
+
+- Payment-cost policy, the relayer's economics, `docs/payment-costs.md`'s
+  invariants, the Anchor program and its IDL.
+- The web app, except where it reads an API shape that a task changes.
+- Replacing the in-process rate limiter with a shared store **as a decision
+  already made** — Phase 3 starts by deciding whether to do it at all.
+
+## What is already in good shape
+
+Worth stating before the findings, so a later reader does not "fix" it:
+
+- **The money paths are unusually well defended.** `check_prepared` rebuilds the
+  relayer's message byte for byte, `expected_message` never signs a priority
+  price, outcomes are resolved rather than assumed, and every invariant in
+  `docs/payment-costs.md` names the test that pins it.
+- **Authorization is consistent.** Every seller route resolves the session and
+  then scopes its query by `user_id`; admin routes re-check `ADMIN_EMAILS` per
+  handler (`admin/mod.rs:41`); the buyer-facing routes that must work without an
+  account say why in their doc comments.
+- **Injection is not a live risk.** Every user value is bound (`?1`, `?2`); the
+  only interpolated SQL is a table name from a literal and a count filter built
+  from a fixed set (`sponsor/store.rs:230`), and `PRAGMA table_info({table})`
+  takes a constant (`db/upgrades.rs:278`).
+- **Sessions store only a SHA-256 digest** (`auth/session.rs:12`), the reset link
+  is single-use and revokes every session (`auth/recovery.rs`), forgot-password
+  answers identically whether or not the address exists, and the cron compares
+  its secret in constant time (`push.rs:485`).
+- **Tests are real.** 58 test files for 198 source files, with stub RPC answers
+  and an embedded SQLite database, so CI needs no cluster and no secrets.
+
+## Issues Addressed
+
+Findings from this review. Severity is about damage if left alone, not effort.
+Evidence is by file and line at the time of the review (working tree of
+2026-12-04, 17 files uncommitted from unrelated copy and discount work).
+
+| ID | Area | Finding | Severity | Phase |
+| --- | --- | --- | --- | --- |
+| A1 | Contract | The published OpenAPI document is missing 9 public routes | High | 1 |
+| A2 | Contract | The document's version (`1.1.0`) is unrelated to the crate (`0.9.0`); no version or deprecation policy | Low | 1 |
+| A3 | Gates | CI and `task verify` run `cargo test` only — no `fmt --check`, no `clippy -D warnings` | High | 2 |
+| A4 | Gates | Nothing pins the route table to the OpenAPI paths or to the throttle policy | Medium | 2 |
+| A5 | Abuse | The rate limiter is per isolate and keys on a client-supplied `X-Forwarded-For`; 429 carries no `Retry-After` | High | 3 |
+| A6 | Abuse | `POST /api/solana-pay/{token}` makes the relayer sign but has no per-caller limiter | Medium | 3 |
+| A7 | Abuse | Wildcard CORS on a bearer-token API; no security headers; `/api/docs` can be framed | Medium | 3 |
+| A8 | Abuse | Argon2 hashing and verification run on the async runtime | Medium | 3 |
+| A10 | Input | `is_unique_violation` matches on the driver's error text | Low | 3 |
+| A11 | Cold start | Every isolate re-runs the whole schema and every upgrade, one round trip per statement, logging each | High | 4 |
+| A12 | Cold start | A failed database open panics the entrypoint instead of answering 503 | High | 4 |
+| A13 | Reliability | `/health` proves nothing: it never touches the database or the RPC | Medium | 4 |
+| A14 | Datastore | Two growing tables are read without an index: `sponsored_settlements`, `settled_payments` | High | 4 |
+| A16 | HTTP | `/api/config` omits `s-maxage`; the OpenAPI document and docs page send no cache headers | Low | 4 |
+| A17 | Robustness | `settlement.rs` unwraps a poisoned mutex where the rest of the crate recovers from it | Low | 4 |
+| A18 | Observability | No request id; logs mix `eprintln!` and `tracing`; Sentry reports carry no route or id | Medium | 5 |
+| A19 | Observability | No metrics or alerts beyond Sentry exceptions and the admin pages | Medium | 5 |
+
+### A1 — The OpenAPI document is missing 9 public routes (High)
+
+`apps/api/openapi.json` lists 62 paths. Compared against `ROUTES`
+(`apps/api/src/router.rs:22`), nine public routes are absent:
+
+- `/api/sponsor/budget/prepare`, `/api/sponsor/budget/settle` — the billed
+  allowance open, which `docs/payment-costs.md` describes at length
+- `/api/shops/{id}/menu`, `/api/shops/{id}/invoice` — the buyer's own side
+- `/api/shops/{id}/transactions.csv`, `/api/shops/{id}/receipt`
+- the three product-variant routes
+
+The document is hand-written and embedded at compile time
+(`handlers/meta.rs:11`), and the admin paths it also carries are stripped when
+served (`public_openapi`, `handlers/meta.rs:53`). The `meta` tests check that the
+JSON parses and that the *index* lists exactly `public_routes()`; no test
+compares the document's paths to `ROUTES`, which is why the drift is invisible.
+
+### A2 — Version and deprecation (Low)
+
+`info.version` is `1.1.0` while `Cargo.toml` says `0.9.0`, and nothing states
+which of the two a client should pin. There is no `/api/version`, no policy for
+removing a field, and the API has outside consumers by design (Solana Pay
+wallets follow the spec, not the web app).
+
+### A3 — No format or lint gate (High)
+
+The `api` job in `.github/workflows/ci.yml:92` runs `cargo test` and nothing
+else; `task verify` (`Taskfile.yml:78`) adds the other two suites and no more.
+Measured at review time:
+
+- `cargo fmt --check` **fails**, on one hunk in
+  `src/subscription/handler.rs:77` (an uncommitted edit from the current copy
+  work). A gate catches exactly this kind of slip.
+- `cargo clippy --all-targets` exits 0 but emits **7 warnings**, including four
+  `await_holding_lock` in `payments/provider/tests.rs`, which `plans/README.md`
+  has been recording as "six test lints" since 2026-11-26. With `-D warnings`
+  the gate is meaningful; without it the count only drifts.
+
+### A4 — Contract and limiter drift (Medium)
+
+Two tables describe the same routes and neither is checked against `ROUTES`:
+
+- `openapi.json` (A1).
+- `throttle_for` (`throttle.rs:18`) — a `match` on path strings. Renaming a route
+  silently drops its limiter: `/api/faucet` moving to `/api/faucet/claim` would
+  leave the treasury path unthrottled with no test failing.
+
+### A5 — The rate limiter is a per-isolate speed bump (High)
+
+`rate_limit.rs` documents the trade-off honestly, and the limit still is what a
+deployment needs next:
+
+- Counters live in a `HashMap` in one process (`rate_limit.rs:30-66`). On Vercel
+  each isolate has its own, so "10 signups an hour" is 10 per isolate, times the
+  number of warm instances — which is unbounded from the code's point of view.
+- The key is the **leftmost** `X-Forwarded-For` entry (`rate_limit.rs:91`). That
+  is the entry a caller controls if the proxy appends instead of replacing; the
+  rightmost trusted hop is the safe read.
+- The 429 has no `Retry-After` (`payments/error.rs`, `TooManyRequests`), though
+  the message already computes the wait, so a client cannot back off correctly.
+- `SWEEP_ABOVE = 10_000` (`rate_limit.rs:22`) bounds memory but not the bucket
+  count per hour; with `HOUR` windows a busy hour can hold 10k + an hour of keys.
+
+Deciding *how* to fix this is the first task of Phase 3; a shared store (Redis,
+Upstash, libSQL itself) changes an operational dependency, so it is a decision,
+not an assumption.
+
+### A6 — Solana Pay is the unthrottled signing path (Medium)
+
+`/api/sponsor/prepare` is limited to 30 a minute per caller
+(`throttle.rs:41`) because it makes the relayer sign. `POST
+/api/solana-pay/{token}` does the same thing through
+`sponsor::solana_pay_settle`, and `throttle_for` does not list it. What holds is
+the in-flight caps and the daily loss limit — deployment-wide, not per caller —
+plus the dry run.
+
+### A7 — CORS, headers, framing (Medium)
+
+- `allow_origin(Any)` with `Authorization` allowed (`router.rs:121`). Correct for
+  a public API, but it also means any page can drive a mutation with a token it
+  holds; there is no origin allowlist for the production web app.
+- No `Strict-Transport-Security`, `X-Content-Type-Options` or `Referrer-Policy`
+  on any response.
+- `/api/docs` serves Swagger HTML inline (`handlers/meta.rs:106`) with no CSP and
+  no `frame-ancestors`, so it can be framed by another site.
+
+### A8 — Argon2 on the executor (Medium)
+
+`hash_password` and `verify_password` are called directly from handlers
+(`auth/accounts.rs:37`, `:91`; `auth/recovery.rs:127`). Each verify allocates
+~19 MiB and runs two passes of Argon2id; on a single-worker isolate a handful of
+concurrent sign-ins queue behind it. The email sends already use
+`spawn_blocking` (`auth/recovery.rs:87`); the KDF does not.
+
+### A10 — Driver errors matched by text (Low)
+
+`is_unique_violation` tests `error.to_string().contains("UNIQUE constraint
+failed")` (`auth/support.rs:37`). A libSQL upgrade that rephrases the message
+turns a duplicate-wallet 409 into a 500. Matching the error code is the stable
+form.
+
+### A11 — Cold start re-runs the whole schema (High)
+
+`migrate_connection` (`db/migrate.rs:16`) executes every `SCHEMA` statement —
+27 tables, 12 indexes — then every upgrade, on **every** isolate start, and logs
+each one (`14` `eprintln!` in that file). Against libSQL over HTTP that is one
+round trip per statement before the first request can be served; at 100
+statements and 20 ms each, that is seconds of latency paid per cold instance,
+and a burst of log lines per instance for the life of the deployment.
+
+The fix is a schema version (`PRAGMA user_version` or a one-row meta table): run
+the statements only when the version is behind, and log once.
+
+### A12 — A database blip panics the entrypoint (High)
+
+`app()` calls `.expect("DATABASE_URL could not be opened or migrated")`
+(`lib.rs:68`). A remote libSQL refusal during a cold start kills the isolate
+instead of returning a retryable 503, and the runtime treats the invocation as a
+crash — the one failure mode where a short retry would have recovered.
+
+### A13 — `/health` is a constant (Medium)
+
+```rust
+pub(crate) async fn health() -> Json<serde_json::Value> {
+    Json(serde_json::json!({ "ok": true }))
+}
+```
+
+(`handlers/meta.rs:21`.) Uptime checks pointing here learn that the process is
+alive, not that it can price an invoice. A cheap readiness variant — one
+`SELECT 1` and, say, a cached cluster read — would separate "up" from "able to
+serve".
+
+### A14 — Two growing tables are read without an index (High)
+
+- `sponsored_settlements` has only its primary key (`db/schema.rs:142`). Every
+  `prepare` resolves outcomes with `WHERE outcome IS NULL AND created_at <= ?1
+  AND created_at > ?2 ORDER BY created_at` (`sponsor/store.rs:145`), and the caps
+  count `WHERE ... AND wallet = ?` (`sponsor/store.rs:230`). That is a full scan
+  of every settle ever sponsored, on the checkout path, once per payment.
+- `settled_payments`'s primary key is `(invoice, endpoint)`
+  (`db/schema.rs:110`), but the profile feed reads `WHERE endpoint = ?1 AND
+  payer IN (...)` (`payments/db/settlements.rs:53`) and `WHERE endpoint = ?1 AND
+  invoice IN (...)` (`:234`). The second uses the PK prefix only after filtering
+  by endpoint; the first cannot use it at all.
+
+Both tables only grow. `sponsored_opens` got `(wallet, created_at)`
+(`db/schema.rs:148`) and `session_keys` got its pair — these two were missed.
+
+### A16 — Cache headers (Low)
+
+`/api/config` answers `public, max-age=60` (`config/handler.rs:30`). Without
+`s-maxage` the CDN is not told to keep it, and without `stale-while-revalidate`
+the refresh pays the full read on chain. The OpenAPI document and `/api/docs` are
+compile-time constants and send no `Cache-Control` at all
+(`handlers/meta.rs:100`).
+
+### A17 — Mutex poisoning (Low)
+
+`payments/settlement.rs:125` and `:132` call `.lock().unwrap()`. Every other lock
+in the crate recovers with `unwrap_or_else(|poisoned| poisoned.into_inner())`
+(`rate_limit.rs:52`), deliberately: one panicking thread should not turn a
+working endpoint into 500s. These two should match.
+
+### A18 — No request id, two logging systems (Medium)
+
+- 38 `eprintln!` calls across `src` (14 in `migrate`, 7 in `email`, 3 in
+  `main.rs`) alongside `tracing::error!` for 5xx (`payments/error.rs`). Nothing
+  sets a log format, filter or JSON output, so the Vercel log view shows a mix
+  of bare lines and structured events.
+- No `X-Request-Id` is generated or echoed, and `telemetry::report_failure`
+  sends only the variant name (`telemetry.rs:54`). A user reporting "it failed at
+  14:02" cannot be tied to a log line or a Sentry event except by timestamp.
+
+### A19 — No metrics or alerts (Medium)
+
+`Sentry` exceptions, the funnel table and the `/admin` pages are the whole
+observability story. There is no per-route latency or status count, no
+relayer-balance series, and no alert on the emergency stop — which
+`docs/payment-costs.md` says to alert on ("Alert on its log line"), so the
+document currently asks a person to watch.
+
+## Dependencies
+
+- Product decisions:
+  - A5: whether the rate limiter may grow an external dependency (Redis/Upstash)
+    or stays in-process with a stricter proxy-side rule.
+- Technical decisions:
+  - A1: generate the OpenAPI document from the code (`utoipa`) or keep it
+    hand-written and pin it with a test. The pin is mandatory either way; the
+    generator is optional.
+  - A11: schema version via `PRAGMA user_version` (no new table) or a `meta`
+    table (readable in admin).
+- Open questions: none that block Phase 1.
+
+## Phases
+
+Ordered so each phase is independently shippable and the later ones get easier:
+the contract first (it is what outside clients read), then the gates that keep it
+true, then behaviour, then cost of operation.
+
+### Phase 1: Contract accuracy
+
+#### Task 1.1: Add the 9 missing routes to the OpenAPI document
+
+Description: Document `/api/sponsor/budget/prepare`, `/api/sponsor/budget/settle`,
+`/api/shops/{id}/menu`, `/api/shops/{id}/invoice`,
+`/api/shops/{id}/transactions.csv`, `/api/shops/{id}/receipt` and the three
+variant routes, with the same detail the existing entries carry (auth
+requirement, request/response schemas, the documented error codes). Reuse the
+existing component schemas; do not invent new shapes for a response the code
+already returns.
+
+Acceptance criteria:
+
+- [x] Every path in `ROUTES` that is not under `/api/admin/` appears in
+      `openapi.json`.
+- [x] Each added operation names its auth requirement (session, or none and why).
+      The nine either declare `security: [{session: []}]` or say in prose that
+      no account is needed and why.
+- [x] No admin path gains anything beyond what the file already has.
+
+Verification:
+
+- [x] `cargo test --manifest-path apps/api/Cargo.toml handlers::meta` passes (5
+      tests).
+- [x] A one-off diff of `ROUTES` against `openapi.json` paths reports no missing
+      public route and no path that is not a route — the pin test
+      `openapi_documents_exactly_the_routes` makes that comparison in both
+      directions.
+
+Files likely touched:
+
+- `apps/api/openapi.json`
+
+Dependencies: none.
+
+Estimated scope: Medium (documentation only, but nine entries).
+
+#### Task 1.2: Pin the document to the route table
+
+Description: Add a test in `handlers/meta.rs` (next to
+`index_lists_public_routes_only`) that parses `FULL_OPENAPI`, normalizes `{param}`
+segments, and asserts the public `ROUTES` set and the document's path set are
+equal in both directions. This is the test whose absence let A1 happen.
+
+Acceptance criteria:
+
+- [x] Adding a route without documenting it fails the suite with the route named.
+- [x] Removing a route without removing its entry fails with the path named.
+- [x] The test needs no network and no database.
+
+Verification:
+
+- [x] `cargo test --manifest-path apps/api/Cargo.toml handlers::meta` passes.
+- [x] Ran locally: deleting `/api/shops/{id}/menu` from `openapi.json` failed the
+      test with `routes missing from openapi.json: ["/api/shops/{id}/menu"]`;
+      adding `/api/not-a-route` failed it with `documents paths that are not
+      routes: ["/api/not-a-route"]`; restored, it passes.
+
+Files likely touched:
+
+- `apps/api/src/handlers/meta.rs`
+
+Dependencies: Task 1.1 (otherwise the new test starts red — acceptable if the two
+land together).
+
+Estimated scope: Small.
+
+#### Task 1.3: Version metadata
+
+Description: Decide what `info.version` tracks (recommendation: the API contract,
+which changes with `openapi.json`, not the crate version) and state it in the
+document's `info.description` next to the existing sentence. Add one line to
+`README.md`'s API section saying what constitutes a breaking change and how a
+field is retired.
+
+Acceptance criteria:
+
+- [x] `info.version` is a value someone can tie to a deploy.
+- [x] `README.md` says what a breaking change is and how one is announced.
+
+Verification:
+
+- [x] `task verify` passes — run on 2026-12-05, exit 0: web lint, typecheck,
+      `fmt:api`, `lint:api`, the web suite (51 files, 396 tests), the API suite
+      (250 passed, 1 ignored), the SBF build and the contract suite (70 passed).
+- [x] Manual: `/api/openapi.json` served locally answers `"version": "1.2.0"`.
+
+Files likely touched:
+
+- `apps/api/openapi.json`, `README.md`
+
+Dependencies: none.
+
+Estimated scope: Small.
+
+### Phase 2: Gates
+
+#### Task 2.1: Format and lint the API in CI and in `task verify`
+
+Description: Add `cargo fmt --all --check` and `cargo clippy --all-targets --
+-D warnings` (the flag after `--` so it applies to the crate, not to clippy
+itself) to the `api` job and to `task verify`. Fix the seven current warnings
+first, in their own commit, so the gate starts green: four `await_holding_lock`
+in `payments/provider/tests.rs` and whatever remains after the fmt hunk is
+committed.
+
+Acceptance criteria:
+
+- [x] Both commands are in `.github/workflows/ci.yml`'s `api` job and in
+      `Taskfile.yml`'s `verify`.
+- [x] The working tree passes both as they would run in CI.
+- [x] `plans/README.md`'s note about six clippy lints is corrected or removed.
+
+Verification:
+
+- [x] `cargo fmt --all --check` exits 0.
+- [x] `cargo clippy --all-targets -- -D warnings` exits 0.
+- [x] `task verify` passes locally, including the two new gates — run on
+      2026-12-05, exit 0: `fmt:api` and `lint:api` ran through Task between the
+      web checks and the test suites, and the graph resolves both.
+
+Files likely touched:
+
+- `.github/workflows/ci.yml`, `Taskfile.yml`,
+  `apps/api/src/payments/provider/tests.rs` (and any file the fmt hunk names)
+
+Dependencies: none. Note the fmt failure presently in
+`src/subscription/handler.rs` comes from uncommitted copy work in the tree; it
+should be committed or formatted before this task lands.
+
+Estimated scope: Small.
+
+#### Task 2.2: Pin the throttle policy to the routes
+
+Description: A test that every path in `throttle_for` is a `ROUTES` entry, so a
+renamed route cannot quietly lose its limiter (A4). Keep the reverse direction
+out of the test: not every route needs a limiter.
+
+Acceptance criteria:
+
+- [x] A path in `throttle_for` that is not a route fails the suite.
+- [x] Renaming a limited route fails until the policy is updated.
+
+Verification:
+
+- [x] `cargo test --manifest-path apps/api/Cargo.toml throttle` passes.
+      Ran the negative case too: pointing one policy row at
+      `/api/auth/sign-up` failed with `throttled paths that are not routes:
+      ["/api/auth/sign-up"]`; restored, it passes.
+
+Files likely touched:
+
+- `apps/api/src/throttle.rs`
+
+Dependencies: none.
+
+Estimated scope: Small.
+
+### Phase 3: Abuse and input hardening
+
+Any task here that touches `sponsor*` or a settle path re-reads
+`docs/payment-costs.md` first, and none of them changes who pays.
+
+#### Task 3.1: Decide the rate limiter's home
+
+Description: Write the decision (in this plan's *Open Questions* below, or a
+short ADR-style section): either keep counters in-process and require the proxy
+in front of the function to own the ceiling, or move them to a shared store.
+Include the cost, the added dependency and the failure mode when the store is
+unreachable (the recommendation: fail closed for password guessing, fail open —
+with a log — for the faucet and discount paths).
+
+Acceptance criteria:
+
+- [ ] The decision names the store (or the proxy), the failure mode, and the
+      migration order.
+- [ ] `rate_limit.rs`'s module comment states the decided position.
+
+Verification:
+
+- [ ] Review of the written decision; no code change required to close.
+
+Files likely touched:
+
+- `apps/api/src/rate_limit.rs` (comment), this plan
+
+Dependencies: none.
+
+Estimated scope: Small.
+
+#### Task 3.2: Read the caller's address from the trusted hop
+
+Description: In `rate_limit::caller`, use the address the platform actually saw
+(the rightmost entry, or a platform header such as `x-vercel-forwarded-for` /
+`x-real-ip`) and document which proxy is trusted. Fall back to the shared
+`unknown` bucket exactly as now.
+
+Acceptance criteria:
+
+- [ ] A spoofed leading `X-Forwarded-For` entry does not create a fresh bucket.
+- [ ] The existing tests pass; one new test covers the spoofed-prefix case.
+
+Verification:
+
+- [ ] `cargo test --manifest-path apps/api/Cargo.toml rate_limit` passes.
+
+Files likely touched:
+
+- `apps/api/src/rate_limit.rs`
+
+Dependencies: Task 3.1 (so the proxy assumption is written down once).
+
+Estimated scope: Small.
+
+#### Task 3.3: Add `Retry-After` to a 429
+
+Description: `ApiError::TooManyRequests` already computes "wait an hour"; carry
+the seconds so the response has `Retry-After`, and let the message stay as it is.
+
+Acceptance criteria:
+
+- [ ] A 429 from `/api/auth/signin` carries `Retry-After` in seconds.
+- [ ] No other error variant changes shape.
+
+Verification:
+
+- [ ] A unit test on `ApiError::into_response` for the header.
+- [ ] Manual: the throttle test that trips the limiter inspects the header.
+
+Files likely touched:
+
+- `apps/api/src/payments/error.rs`, `apps/api/src/rate_limit.rs`,
+  `apps/api/src/throttle.rs`
+
+Dependencies: none.
+
+Estimated scope: Small.
+
+#### Task 3.4: Throttle the Solana Pay signing path
+
+Description: Add `/api/solana-pay/{token}` to the throttle policy with the same
+shape as `sponsor/prepare` (the path has a parameter, so match on the prefix or
+normalize the path before matching). Keep the existing in-flight and daily caps
+as the second line.
+
+Acceptance criteria:
+
+- [ ] A caller pacing requests at `/api/solana-pay/{token}` is refused at the
+      same rate as `/api/sponsor/prepare`.
+- [ ] `docs/payment-costs.md`'s "Limits" section names the added limiter.
+
+Verification:
+
+- [ ] `cargo test --manifest-path apps/api/Cargo.toml throttle` passes.
+- [ ] Manual against a local server: the eleventh request in a minute is a 429.
+
+Files likely touched:
+
+- `apps/api/src/throttle.rs`, `docs/payment-costs.md`
+
+Dependencies: none. Read `docs/payment-costs.md` before editing it.
+
+Estimated scope: Small.
+
+#### Task 3.5: CORS allowlist and response headers
+
+Description: Narrow `allow_origin` to the deployed web origin(s) plus localhost
+in development, keeping `Any` behind an env flag for dev only. Add
+`Strict-Transport-Security`, `X-Content-Type-Options: nosniff` and
+`Referrer-Policy` to every response, and give `/api/docs` a
+`Content-Security-Policy` with `frame-ancestors 'none'`.
+
+Acceptance criteria:
+
+- [ ] A request from an unlisted origin gets no `Access-Control-Allow-Origin`.
+- [ ] The local dev origin still works.
+- [ ] `/api/docs` refuses to be framed.
+
+Verification:
+
+- [ ] `cargo test --manifest-path apps/api/Cargo.toml router` passes with the new
+      header assertions.
+- [ ] Manual: `curl -I` shows the headers; a local docs page still renders.
+
+Files likely touched:
+
+- `apps/api/src/router.rs`, `apps/api/src/handlers/meta.rs`,
+  `apps/api/src/config.rs` (env flag)
+
+Dependencies: none.
+
+Estimated scope: Small.
+
+#### Task 3.6: Move password hashing off the executor
+
+Description: Call `hash_password` / `verify_password` through
+`tokio::task::spawn_blocking`, as the email sends already do. Keep the pure
+functions in `credentials.rs` unchanged so their tests stay synchronous.
+
+Acceptance criteria:
+
+- [ ] No handler awaits Argon2 directly.
+- [ ] A sign-in whose password is wrong still answers 401, not 500, when the
+      blocking pool is saturated.
+
+Verification:
+
+- [ ] `cargo test --manifest-path apps/api/Cargo.toml auth` passes.
+
+Files likely touched:
+
+- `apps/api/src/auth/accounts.rs`, `apps/api/src/auth/recovery.rs`
+
+Dependencies: none.
+
+Estimated scope: Small.
+
+#### Task 3.7: Match the duplicate-key error by code
+
+Description: Replace the text search in `is_unique_violation` with a check on
+the driver's error code, with the string test kept as a fallback for one release.
+
+Acceptance criteria:
+
+- [x] A duplicate wallet link answers 409, not a 500 and not a 400. The request
+      is well-formed; it conflicts with an account that already holds the wallet,
+      which is what `ApiError::Conflict` says. `wallet/account.rs` maps the
+      unique violation to it, the document lists the 409 response, and
+      `wallet::tests::a_wallet_linked_to_another_account_is_a_conflict` proves
+      it end to end.
+- [x] The function no longer depends on the English message: the driver's code
+      decides (`SQLITE_CONSTRAINT_UNIQUE` 2067, `SQLITE_CONSTRAINT_PRIMARYKEY`
+      1555), and a unit test passes the code with an empty message.
+
+Verification:
+
+- [x] `cargo test --manifest-path apps/api/Cargo.toml auth` passes (14 tests).
+      The duplicate-wallet case is covered beside it by
+      `a_wallet_linked_to_another_account_is_a_conflict` in the wallet suite,
+      and the matcher by the `auth::support` tests, including the error libSQL
+      itself raises for a real duplicate.
+
+Files likely touched:
+
+- `apps/api/src/auth/support.rs`
+
+Dependencies: none.
+
+Estimated scope: Small.
+
+### Phase 4: Cold start, datastore and configuration
+
+#### Task 4.1: Version the schema
+
+Description: Add a schema version — recommendation: `PRAGMA user_version`, since
+it needs no table and libSQL supports it — written by `migrate_connection` after
+its statements succeed. On boot, read it first; skip the whole `SCHEMA` and
+upgrade sequence when it is current. Log once at the end instead of per
+statement.
+
+Acceptance criteria:
+
+- [ ] A second start against an up-to-date database issues no DDL.
+- [ ] A fresh database still migrates completely.
+- [ ] An old database (a fixture with no version) still runs every upgrade.
+- [ ] Migration logging is at most two lines per start.
+
+Verification:
+
+- [ ] `cargo test --manifest-path apps/api/Cargo.toml db` passes, including a new
+      test that counts statements on the second run.
+- [ ] Manual: time a cold start against a local file database before and after,
+      and record both numbers in this plan.
+
+Files likely touched:
+
+- `apps/api/src/db/migrate.rs`, `apps/api/src/db/upgrades.rs`,
+  `apps/api/src/db/schema.rs`
+
+Dependencies: none.
+
+Estimated scope: Medium.
+
+#### Task 4.2: Answer instead of panicking when the database is unreachable
+
+Description: Turn `app()`'s `.expect()` into a bounded retry (two or three
+attempts with a short backoff) and, when it still fails, a router that answers
+503 on every route with a body the client can show. Keep the panic only for a
+genuinely impossible state (a schema statement that fails after a successful
+open should still be loud).
+
+Acceptance criteria:
+
+- [ ] With `DATABASE_URL` pointing at a refused host, `/health` answers 503, not
+      a crash.
+- [ ] A successful start behaves exactly as today.
+
+Verification:
+
+- [ ] `cargo test --manifest-path apps/api/Cargo.toml` passes.
+- [ ] Manual: start the local server against a bad URL and curl `/health`.
+
+Files likely touched:
+
+- `apps/api/src/lib.rs`, `apps/api/src/main.rs`, `apps/api/src/bin/server.rs`
+
+Dependencies: Task 4.1 is independent; either order.
+
+Estimated scope: Medium.
+
+#### Task 4.3: Make `/health` prove readiness
+
+Description: Keep `/health` as the liveness answer and add `/api/ready` (or a
+`?deep=1` mode) that runs one `SELECT 1` against libSQL. Do not read the cluster
+on every probe: report the age of the last successful `config` read instead.
+
+Acceptance criteria:
+
+- [ ] `/health` stays cheap and always answers when the process is up.
+- [ ] The readiness answer is 503 when the database refuses, and names the
+      dependency that failed without leaking a connection string.
+- [ ] No request path gains a cluster read.
+
+Verification:
+
+- [ ] `cargo test --manifest-path apps/api/Cargo.toml handlers::meta` passes.
+- [ ] Manual: `curl` both endpoints with the database up and pointed at a bad
+      URL.
+
+Files likely touched:
+
+- `apps/api/src/handlers/meta.rs`, `apps/api/src/router.rs`
+
+Dependencies: Task 4.2 (so the bad-URL case is answerable).
+
+Estimated scope: Small.
+
+#### Task 4.4: Index the two tables the checkout and the feed scan
+
+Description: Add `(outcome, created_at)` and `(wallet, created_at)` to
+`sponsored_settlements`, and `(endpoint, payer)` to `settled_payments`, as
+`CREATE INDEX IF NOT EXISTS` statements so a new database gets them at creation
+and an existing one on its next start. Confirm with `EXPLAIN QUERY PLAN` that
+the reads use them.
+
+Where each one went:
+
+- `(endpoint, payer)`: `SCHEMA`, beside `settled_payments`. Both columns have
+always been there, so an old database can create it immediately.
+- `(wallet, created_at)`: already existed as `sponsored_settlements_wallet_idx`
+in `migrate_settlements_to_wallets` (it backs the per-wallet cap), so nothing
+was added.
+- `(outcome, created_at)`: `migrate.rs`, after the last of the settle column
+blocks (`caller`). It cannot live in `SCHEMA`: an old table is rebuilt by
+`migrate_settlements_to_wallets` without `outcome` (that column arrives a step
+later), so creating the index during `SCHEMA` fails on an upgraded database —
+which is exactly what the upgrade test caught.
+
+Acceptance criteria:
+
+- [x] `EXPLAIN QUERY PLAN` for the outcome-resolution read and the profile feed
+      read shows the new indexes and no `SCAN`.
+- [x] `docs/payment-costs.md`'s limits section is unchanged (no behaviour moved).
+
+Verification:
+
+- [x] `cargo test --manifest-path apps/api/Cargo.toml` passes (243 passed, 0
+      failed, 1 ignored; the db and upgrade suites in it pass too).
+- [x] Manual: the `EXPLAIN QUERY PLAN` outputs (taken on a freshly migrated
+database, then the throwaway test was deleted):
+
+```
+unresolved (sponsor/store.rs)
+  SEARCH sponsored_settlements USING INDEX sponsored_settlements_outcome_created_idx
+    (outcome=? AND created_at>? AND created_at<?)
+wallet count, outcome filter (sponsor/store.rs)
+  SEARCH sponsored_settlements USING INDEX sponsored_settlements_outcome_created_idx
+    (outcome=? AND created_at>?)
+wallet count, no outcome filter (sponsor/store.rs)
+  SEARCH sponsored_settlements USING COVERING INDEX sponsored_settlements_wallet_idx
+    (wallet=? AND created_at>?)
+profile feed (payments/db/settlements.rs)
+  SEARCH settled_payments USING INDEX settled_payments_endpoint_payer_idx
+    (endpoint=? AND payer=?)
+  USE TEMP B-TREE FOR ORDER BY
+```
+
+The temp B-tree is the `ORDER BY settled_at DESC`; the index narrows to one
+endpoint and payer before it sorts, and `settled_at` is not in the index.
+
+**Follow-up — the admin funnel's two scans (2026-12-05).** A later pass ran
+`EXPLAIN QUERY PLAN` over the admin funnel, the invoice feeds
+and the push-notice reads on a freshly migrated database. Two reads had no
+index on their time column and scanned the whole table; both are in
+`admin/funnel.rs`, and each got one small index:
+
+- `invoice_meta_created_idx ON invoice_meta(created_at)` — in
+  `migrate_invoice_columns`, beside the feed's other `invoice_meta` indexes.
+- `settled_payments_settled_at_idx ON settled_payments(settled_at)` — in
+  `SCHEMA`, beside `settled_payments_endpoint_payer_idx`.
+
+```
+funnel: invoices per day (admin/funnel.rs)
+  before: SCAN invoice_meta
+          USE TEMP B-TREE FOR GROUP BY
+  after:  SEARCH invoice_meta USING INDEX invoice_meta_created_idx
+            (created_at>? AND created_at<?)
+          USE TEMP B-TREE FOR GROUP BY
+funnel: settlements per day (admin/funnel.rs)
+  before: SCAN settled_payments
+          USE TEMP B-TREE FOR GROUP BY
+  after:  SEARCH settled_payments USING COVERING INDEX
+            settled_payments_settled_at_idx
+            (settled_at>? AND settled_at<?)
+          USE TEMP B-TREE FOR GROUP BY
+```
+
+The temp B-tree in both is the `GROUP BY date(…, 'unixepoch')`, which neither
+index orders; what changed is the scan becoming a bounded index range. The
+`settled_payments` one is covering, so that count never reads the table.
+
+Nothing else needed an index: the recorded-invoice and reusable feeds use
+`invoice_meta_seller_idx` and the `settled_payments` primary key for their `IN`
+lookups, the shop feed uses `settled_payments_endpoint_payer_idx` and the
+`invoice_meta` primary key, and `push_payment_notices` / `receipt_emails` are
+reached by their primary keys. The one remaining `SCAN` is the unfiltered
+"every wallet's devices" fan-out over `push_subscriptions`, which has no
+predicate for an index to lead with.
+
+Files touched:
+
+- `apps/api/src/db/schema.rs`, `apps/api/src/db/migrate.rs`,
+  `apps/api/src/db/upgrades.rs`
+
+Dependencies: none.
+
+Estimated scope: Small.
+
+#### Task 4.5: Two one-line fixes: cache headers and a poisoned lock
+
+Description: Give `/api/config` `public, s-maxage=60, stale-while-revalidate=300`
+alongside the existing `max-age` and give `/api/openapi.json` and `/api/docs` a
+short `max-age` with an `ETag` derived from the embedded document's hash (A16).
+Then make `payments/settlement.rs`'s two lock calls recover from poisoning —
+`unwrap_or_else(|poisoned| poisoned.into_inner())` — as every other lock in the
+crate does, so one panicking thread does not turn the notice path into 500s
+(A17).
+
+Acceptance criteria:
+
+- [ ] `/api/config` names an `s-maxage`.
+- [ ] `/api/openapi.json` answers 304 to a matching `If-None-Match`.
+- [ ] No `.unwrap()` on a lock remains in `src`.
+
+Verification:
+
+- [ ] `cargo test --manifest-path apps/api/Cargo.toml` passes.
+- [ ] `grep -rn "lock().unwrap()" apps/api/src` returns nothing.
+- [ ] Manual: `curl -I` on `/api/config` and a second `curl` with the ETag.
+
+Files likely touched:
+
+- `apps/api/src/config/handler.rs`, `apps/api/src/handlers/meta.rs`,
+  `apps/api/src/payments/settlement.rs`
+
+Dependencies: none.
+
+Estimated scope: Small.
+
+### Phase 5: Observability
+
+#### Task 5.1: One request id, one log format
+
+Description: Generate a request id at the edge (accept an inbound
+`X-Request-Id`, otherwise mint one), put it on the response, into the tracing
+span and into the Sentry scope, and replace the 38 `eprintln!` calls with
+`tracing` events at the level they deserve (migration and boot at `info`, a
+failed email at `warn`). Configure a single subscriber format so local and Vercel
+logs read the same.
+
+Acceptance criteria:
+
+- [ ] Every response carries `X-Request-Id`.
+- [ ] A 500's log line, its Sentry event and the response header share the id.
+- [ ] No `eprintln!` remains in `src` outside tests.
+
+Verification:
+
+- [ ] `cargo test --manifest-path apps/api/Cargo.toml` passes.
+- [ ] Manual: force a 500 locally and find the same id in the response, the log
+      and (with a DSN set) Sentry.
+
+Files likely touched:
+
+- `apps/api/src/router.rs`, `apps/api/src/telemetry.rs`,
+  `apps/api/src/payments/error.rs`, `apps/api/src/db/*`, `apps/api/src/main.rs`,
+  `apps/api/src/email.rs`
+
+Dependencies: Task 4.1 (its logging changes overlap).
+
+Estimated scope: Medium.
+
+#### Task 5.2: A metric and an alert for the relayer
+
+Description: Emit counters and timings for the routes that matter (per-route
+status and duration, sponsor prepare/settle outcomes, the daily loss total) in a
+form the current hosting can ingest, and set one alert on the emergency stop.
+`docs/payment-costs.md` already tells an operator to alert on that log line; this
+turns the instruction into something that fires.
+
+Acceptance criteria:
+
+- [ ] The emergency stop produces an alert, not just a log line and a Sentry
+      error.
+- [ ] A route's p95 and error rate are visible over a day.
+- [ ] `docs/payment-costs.md`'s alerting paragraph names the real alert.
+
+Verification:
+
+- [ ] Manual: trip `SPONSOR_DAILY_LOSS_LAMPORTS=0` locally and see the alert
+      fire in the chosen tool.
+
+Files likely touched:
+
+- `apps/api/src/telemetry.rs`, `apps/api/src/sponsor/handler.rs`,
+  `apps/api/src/router.rs`, `docs/payment-costs.md`
+
+Dependencies: Task 5.1 (ids and log format first).
+
+Estimated scope: Medium.
+
+## Checkpoints
+
+- [ ] After Phase 1: `/api/openapi.json` matches `ROUTES` in both directions, and
+      the pin test fails if either side moves.
+- [ ] After Phase 2: `cargo fmt --all --check` and
+      `cargo clippy --all-targets -- -D warnings` run in CI and `task verify`, and
+      both pass on `main`.
+- [ ] After Phase 3: a second request to the Solana Pay path from one caller is
+      paced, a 429 carries `Retry-After`, and no settle behaviour changed
+      (`docs/payment-costs.md` reviewed, its tests green).
+- [ ] After Phase 4: a warm database's cold start issues no DDL, `/health` and
+      readiness answer differently with the database refused, and the two
+      `EXPLAIN QUERY PLAN` outputs are recorded here.
+- [ ] After Phase 5: one id follows a failing request from the browser to the log
+      to Sentry, and the emergency stop alerts.
+- [ ] Before completion: `README.md`'s API section and `docs/payment-costs.md`'s
+      limits/alerting paragraphs match the code.
+
+## Risks And Mitigations
+
+| Risk | Impact | Mitigation |
+| --- | --- | --- |
+| A CORS allowlist locks out a real client (an installed app, a preview deploy) | Medium | Ship with an env flag that keeps `Any` in preview; verify the production origin and the localhost dev origin before switching |
+| Changing the rate-limit key moves real callers into a shared bucket | Medium | Read the rightmost hop only when the proxy is known to set it; keep `unknown` as the fallback and test the spoofed-prefix case |
+| Schema versioning skips an upgrade on a database that needs it | High | An unversioned database runs every upgrade (the test fixture covers this); the version is written only after the statements succeed |
+| Index additions slow writes on the two hot tables | Low | Two indexes on append-only rows, added with `IF NOT EXISTS`; measure the insert in the sponsor suite |
+| Request-id/logging change loses a log line an operator depends on | Low | Replace `eprintln!` one module at a time, keeping the same wording at `info`/`warn` |
+
+## Rollout / Deployment
+
+Each phase is independently deployable; the order matters only in that Phase 2
+protects the later ones.
+
+- [ ] Program / migration: none. (Task 4.1 and 4.4 change the API's database
+      only; no Anchor change, no IDL change.)
+- [ ] API / data: Phase 1 and 2 need no data change. Phase 4 adds indexes
+      (`IF NOT EXISTS`) and a schema version; both apply on the next cold start,
+      and a rollback to the previous binary is safe because the statements are
+      additive.
+- [ ] Client: Task 3.5 can change which origin may call the API; verify the
+      production origin and the localhost dev origin before switching, and keep
+      the `Any` flag available for preview deploys.
+- [ ] Smoke tests: `/api/config`, one create-payment, one sponsored SOL settle on
+      devnet, one shop menu read, `/api/docs` rendering, a 429 with
+      `Retry-After`.
+
+## Definition Of Done
+
+- [ ] All acceptance criteria are met.
+- [ ] `task verify` passes, including the two new gates.
+- [ ] `docs/payment-costs.md` is unchanged unless a task names it — and where a
+      task does, the change is reviewed against its invariants.
+- [ ] `README.md`'s API section reflects the documented routes and the version
+      policy.
+- [ ] The plan is moved to `plans/archive/` and listed in `plans/README.md`.
+
+## Open Questions
+
+- Does the deployment get a shared rate-limit store, or does the proxy own the
+  ceiling? (Task 3.1; decides 3.2 and 3.3.)
+- Should the OpenAPI document be generated from the code, or stay hand-written
+  with the pin test from Task 1.2? (Either satisfies A1; the generator is a
+  larger change.)
+- Which metric backend can the current hosting reach without a new vendor — the
+  Sentry project's own metrics, or the platform's log-based metrics?
+  (Task 5.2.)

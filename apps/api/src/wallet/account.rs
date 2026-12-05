@@ -36,7 +36,8 @@ pub async fn link(
         Ok(0) => return Err(ApiError::Unauthorized),
         Ok(_) => {}
         Err(error) if auth::is_unique_violation(&error) => {
-            return Err(ApiError::BadRequest(
+            // Well-formed, but the wallet already belongs to another account.
+            return Err(ApiError::Conflict(
                 "That wallet is already linked to another account.".into(),
             ));
         }
