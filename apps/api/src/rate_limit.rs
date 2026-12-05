@@ -1,10 +1,17 @@
 //! A fixed-window limiter for the endpoints a stranger can reach.
 //!
-//! The API also runs as a serverless function, so these counts live in the
-//! running instance rather than across the fleet: this is a speed bump, not a
-//! quota. It turns "try a million passwords" into "try twenty", which is the
-//! part a process can do for itself; a real ceiling belongs in the proxy in
-//! front of the function.
+//! These counts belong in the API's database, not in this process: the API runs
+//! as serverless functions, so a map per isolate is multiplied by every warm
+//! instance and forgotten on every cold start. Task 3.1 of `plans/0020` decides
+//! the shape — a `rate_limits` table, one atomic upsert per hit, a hashed
+//! caller key and a sweep of expired windows. When that table cannot answer,
+//! the password paths fail closed while the faucet, discount and relayer paths
+//! fail open with a warning, because deployment-wide caps still bound them.
+//!
+//! Until the table lands, the map below is the stand-in: it turns "try a
+//! million passwords" into "try twenty per instance", which is the part one
+//! process can do for itself. The proxy in front of the function keeps a coarse
+//! floor for floods; it is not the quota.
 
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};

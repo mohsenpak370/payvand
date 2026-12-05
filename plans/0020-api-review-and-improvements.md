@@ -19,6 +19,17 @@ passed end to end — web lint (0 errors, 2 pre-existing `v-html` warnings),
 typecheck, `fmt:api`, `lint:api`, 51 web test files (396 tests), 250 API tests,
 the SBF build and 70 contract tests.
 
+2026-12-05: Task 3.7's English-text fallback now carries a removal follow-up
+under the task: delete it and its test in the release after this one. Tracked,
+not done — nothing in this release needed the fallback.
+
+2026-12-05: Task 3.1 is decided: the limiter's counts move into the API's own
+libSQL database (`rate_limits`, one atomic upsert per hit, hashed caller key),
+the proxy keeps only a coarse flood floor, password paths fail closed and the
+faucet, discount, push and relayer paths fail open with a warning. The decision
+and the migration order are under *Decision* below; `rate_limit.rs`'s module
+comment now states it. The migration itself is not a task yet.
+
 2026-12-05: A15 and its Task 4.5 (read the environment once) were cut on review:
 the parsing it removes is microseconds in front of endpoints that wait on an RPC
 read, and a cached config would break the tests that set variables per test and
@@ -488,9 +499,13 @@ with a log — for the faucet and discount paths).
 
 Acceptance criteria:
 
-- [ ] The decision names the store (or the proxy), the failure mode, and the
-      migration order.
-- [ ] `rate_limit.rs`'s module comment states the decided position.
+- [x] The decision names the store (or the proxy), the failure mode, and the
+      migration order — see *Decision: where the rate limiter counts live*
+      below: libSQL `rate_limits`, the per-path fail-closed/fail-open table, and
+      the six steps from the trusted hop to deleting the map.
+- [x] `rate_limit.rs`'s module comment states the decided position: the table,
+      the hashed key, the two failure behaviours, and that the map below is the
+      stand-in until it lands.
 
 Verification:
 
@@ -655,6 +670,18 @@ Verification:
       `a_wallet_linked_to_another_account_is_a_conflict` in the wallet suite,
       and the matcher by the `auth::support` tests, including the error libSQL
       itself raises for a real duplicate.
+
+Follow-up, next release (tracked here, not part of this task): delete the
+English-text fallback. `is_unique_violation`'s last arm
+(`_ => error.to_string().contains("UNIQUE constraint failed")`) is there only
+so a driver that reports a duplicate without a recognised code still answers
+for one release, and nothing has needed it in this one. Remove that arm and
+`the_message_remains_a_fallback` with it, leaving the two code checks (2067,
+1555) and `the_drivers_own_duplicate_error_matches`.
+
+- [ ] The release after this one deletes the text fallback and its test;
+      `cargo test --manifest-path apps/api/Cargo.toml auth` still passes and no
+      call site changes.
 
 Files likely touched:
 
@@ -1001,10 +1028,101 @@ protects the later ones.
       policy.
 - [ ] The plan is moved to `plans/archive/` and listed in `plans/README.md`.
 
+## Decision: where the rate limiter counts live (Task 3.1)
+
+Decided 2026-12-05: the counts move into the API's own database — one
+`rate_limits` table, one atomic upsert per hit — and the proxy in front of the
+function keeps only a coarse floor for floods.
+
+### Why this store and not another
+
+- **Not the process.** `rate_limit.rs`'s `HashMap` is per isolate, so "ten
+  signups an hour" is ten per warm instance times however many the platform
+  keeps, and a cold start forgives everything. That is the wrong shape for a
+  quota; it is the right shape for a speed bump.
+- **Not a new service.** Redis or Upstash would add a vendor, a secret and a
+  second way for a request to fail, for a limiter that is not the last line of
+  defence: the deployment-wide in-flight caps and the relayer's daily loss limit
+  are what bound a signing path. libSQL is already a hard dependency of every
+  limited route — signup, signin, the faucet, the discount routes and push all
+  read or write it — so the counter inherits a failure mode the route already
+  has instead of adding one.
+- **Not the proxy alone.** Platform rate rules cannot express these policies
+  (ten signups an hour against six faucet claims, per caller, per bucket), live
+  outside this repository, and take a plan upgrade to use. They stay as the
+  coarse floor; the quota is the table.
+
+### The table
+
+    rate_limits(
+      bucket       TEXT NOT NULL,
+      key          TEXT NOT NULL,   -- sha256(bucket:caller), hex
+      window_start INTEGER NOT NULL,-- unix seconds
+      hits         INTEGER NOT NULL,
+      PRIMARY KEY (bucket, key)
+    )
+
+One statement per hit both counts and resets the window, so two isolates racing
+cannot each start their own:
+
+    INSERT INTO rate_limits (bucket, key, window_start, hits)
+    VALUES (?1, ?2, ?3, 1)
+    ON CONFLICT (bucket, key) DO UPDATE SET
+      hits = CASE WHEN excluded.window_start - window_start >= ?4
+                  THEN 1 ELSE hits + 1 END,
+      window_start = CASE WHEN excluded.window_start - window_start >= ?4
+                  THEN excluded.window_start ELSE window_start END
+    RETURNING hits;
+
+`?4` is the window length the policy passed, so a row's window follows its
+route rather than a constant. The key is hashed with `sha2` — already a
+dependency, and already how session tokens are stored — so the table holds no
+addresses. Expired rows go with `DELETE FROM rate_limits WHERE window_start <
+?`, run from the deployment's existing daily cron and on a sampled hit, which
+replaces `SWEEP_ABOVE`.
+
+### Cost and dependency
+
+- No new vendor, secret or SDK: `DATABASE_URL`, `LIBSQL_AUTH_TOKEN` and `sha2`
+  are already there. The only new object is a table.
+- One write round-trip on each limited request. Fifteen paths are limited, and
+  every one already talks to the database for its own work; the paths that
+  would feel it most — signin and the faucet — are exactly the ones where one
+  more statement disappears beside Argon2 or a claim insert.
+- Growth is bounded by the sweep: at most one row per caller per bucket, not
+  one per hit.
+
+### Failure mode when the store cannot answer
+
+The distinction matters when the statement fails but the rest of the database
+works (contention, a migration in flight, a schema mismatch). A full outage
+already takes every limited route down with it, so it decides nothing here.
+
+| Paths | Behaviour | Why |
+| --- | --- | --- |
+| signup, signin, forgot-password, wallet/challenge | fail closed: refuse with 503, not 429 — the caller did nothing wrong | an unmetered password guess is the one thing this limiter exists to prevent |
+| faucet, discounts validate/use, push subscribe/unsubscribe/test, sponsor prepare/settle | fail open, with a warning naming the bucket and the error | deployment-wide caps still bound them (in-flight allowances, the daily loss limit), and refusing would break a checkout for a counter that is not the money rule |
+
+### Migration order
+
+1. This decision and the module comment (this task).
+2. Task 3.2, the trusted hop, so the key names the real caller before anything
+   is stored.
+3. Task 3.3, `Retry-After`, so a refusal carries the wait it already computes.
+4. Add the table to `schema.rs` for a fresh database and to `upgrades.rs` for an
+   existing one, then rewrite `rate_limit::hit` against it behind the same
+   signature; `throttle.rs` and every call site stay unchanged.
+5. Tests on the embedded file database: two connections share one count (the
+   two-isolate case), an expired window starts over, and a failing store takes
+   the fail-closed or fail-open branch each path names.
+6. Delete the in-process map, deploy, and watch the warning log for a release
+   before calling it done.
+
+Steps 4–6 are not a task yet. Until they land the map is the stand-in, which is
+what the module comment now says.
+
 ## Open Questions
 
-- Does the deployment get a shared rate-limit store, or does the proxy own the
-  ceiling? (Task 3.1; decides 3.2 and 3.3.)
 - Should the OpenAPI document be generated from the code, or stay hand-written
   with the pin test from Task 1.2? (Either satisfies A1; the generator is a
   larger change.)
