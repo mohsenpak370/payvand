@@ -1,6 +1,6 @@
 //! Rate-limit policy for the endpoints a stranger can hammer.
 
-use axum::extract::Request;
+use axum::extract::{MatchedPath, Request};
 use axum::http::Method;
 use axum::response::IntoResponse;
 
@@ -10,10 +10,11 @@ use crate::rate_limit::{self, HOUR, MINUTE};
 /// codes and the waiting list. Everything else already needs a session, so its
 /// volume is bounded by the account that spends it.
 ///
-/// One row per path — `(path, bucket per caller, limit, window seconds)` —
-/// rather than a `match`, so a test can hold every path here against `ROUTES`:
-/// a route renamed without its row would keep a limiter nothing reaches, and
-/// the endpoint would answer anonymous callers unchallenged.
+/// One row per route — the template when it has parameters — as
+/// `(route, bucket per caller, limit, window seconds)` rather than a `match`,
+/// so a test can hold every row against `ROUTES`: a route renamed without its
+/// row would keep a limiter nothing reaches, and the endpoint would answer
+/// anonymous callers unchallenged.
 const THROTTLED: &[(&str, &str, u32, u64)] = &[
     ("/api/auth/signup", "signup", 10, HOUR),
     ("/api/auth/signin", "signin", 30, MINUTE),
@@ -32,6 +33,10 @@ const THROTTLED: &[(&str, &str, u32, u64)] = &[
     // address, whatever wallet it names.
     ("/api/sponsor/prepare", "sponsor-prepare", 30, MINUTE),
     ("/api/sponsor/settle", "sponsor-settle", 30, MINUTE),
+    // The wallet asks for the same relayer-signed settle as `prepare`, just
+    // through the Solana Pay request: the same pace bounds it per address,
+    // and the in-flight and daily caps stay the second line.
+    ("/api/solana-pay/{token}", "solana-pay", 30, MINUTE),
     // An allowance is set up once in a while, not in a loop: this bounds a
     // script in front of the relayer's daily open caps.
     (
@@ -63,9 +68,15 @@ pub(super) async fn throttle(
     next: axum::middleware::Next,
 ) -> axum::response::Response {
     if request.method() == Method::POST {
-        let path = request.uri().path();
+        // The route the router matched, not the path in the request: a row that
+        // names a parameter (`{token}`) equals the template alone, and a
+        // literal comparison would leave every Solana Pay request unmetered.
+        let matched = request
+            .extensions()
+            .get::<MatchedPath>()
+            .map(MatchedPath::as_str);
         if let Some(&(_, bucket, limit, window_secs)) =
-            THROTTLED.iter().find(|(route, ..)| *route == path)
+            THROTTLED.iter().find(|(path, ..)| Some(*path) == matched)
         {
             let caller = rate_limit::caller(request.headers());
             if let Err(error) = rate_limit::hit(bucket, &caller, limit, window_secs) {
@@ -101,5 +112,56 @@ mod tests {
         let rows = paths.len();
         paths.dedup();
         assert_eq!(rows, paths.len(), "a path has more than one policy");
+    }
+
+    /// The Solana Pay request asks for the same relayer-signed settle as
+    /// `prepare`, so it is paced at the same rate.
+    #[test]
+    fn the_solana_pay_request_is_paced_like_prepare() {
+        let pace = |path: &str| {
+            let &(_, _, limit, window_secs) = THROTTLED
+                .iter()
+                .find(|(route, ..)| *route == path)
+                .expect("a row");
+            (limit, window_secs)
+        };
+        assert_eq!(
+            pace("/api/solana-pay/{token}"),
+            pace("/api/sponsor/prepare")
+        );
+    }
+
+    /// A route with a parameter is matched by its template, so the policy
+    /// reaches every token. A lookup on `uri().path()` finds no row, and the
+    /// signing path would answer every caller unmetered.
+    #[tokio::test]
+    async fn a_route_with_a_parameter_is_throttled() {
+        use tower::ServiceExt;
+
+        let app = axum::Router::new()
+            .route(
+                "/api/solana-pay/{token}",
+                axum::routing::post(|| async { "" }),
+            )
+            .layer(axum::middleware::from_fn(throttle));
+        let request = || {
+            axum::http::Request::builder()
+                .method(Method::POST)
+                .uri("/api/solana-pay/abc")
+                .body(axum::body::Body::empty())
+                .expect("request")
+        };
+        // The row's own limit, so this pins routing rather than the number.
+        let limit = THROTTLED
+            .iter()
+            .find(|(path, ..)| *path == "/api/solana-pay/{token}")
+            .map(|&(_, _, limit, _)| limit)
+            .expect("a row");
+        for _ in 0..limit {
+            let response = app.clone().oneshot(request()).await.expect("response");
+            assert_ne!(response.status(), axum::http::StatusCode::TOO_MANY_REQUESTS);
+        }
+        let response = app.oneshot(request()).await.expect("response");
+        assert_eq!(response.status(), axum::http::StatusCode::TOO_MANY_REQUESTS);
     }
 }

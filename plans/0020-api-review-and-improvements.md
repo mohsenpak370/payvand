@@ -19,6 +19,18 @@ passed end to end — web lint (0 errors, 2 pre-existing `v-html` warnings),
 typecheck, `fmt:api`, `lint:api`, 51 web test files (396 tests), 250 API tests,
 the SBF build and 70 contract tests.
 
+2026-12-05: Task 3.4 is done: `POST /api/solana-pay/{token}` is throttled like
+`/api/sponsor/prepare` (30 a minute per caller, the in-flight and daily caps
+unchanged), matched by route template through `MatchedPath`, and the Limits
+section names it. Two new tests; full API suite: 256 passed, 1 ignored, after
+the pause 429s were given their wait below.
+
+2026-12-05: Task 3.3 is done: a 429 carries `Retry-After` in seconds when the
+route knows the wait (the limiter does, and so do the three paused-caller
+429s), and no header when it does not. `Pause::retry_after` names the wait
+once, `paused` builds the error, and two tests assert both; full API suite:
+256 passed, 1 ignored, run 13 times after one non-reproduced failure.
+
 2026-12-05: Task 3.2 is done: `rate_limit::caller` reads the trusted hop — the
 rightmost entry of the chain, `x-vercel-forwarded-for` before
 `x-forwarded-for` — so a forged prefix cannot mint a bucket. Full API suite:
@@ -563,16 +575,27 @@ Estimated scope: Small.
 
 Description: `ApiError::TooManyRequests` already computes "wait an hour"; carry
 the seconds so the response has `Retry-After`, and let the message stay as it is.
+It carries `retry_after: Option<u64>`: the limiter knows its window and a
+paused caller knows the seconds left, and both pass it; a route that cannot
+name a wait builds `ApiError::too_many` and sends no header rather than
+inventing a delay a client would obey.
 
 Acceptance criteria:
 
-- [ ] A 429 from `/api/auth/signin` carries `Retry-After` in seconds.
-- [ ] No other error variant changes shape.
+- [x] A 429 from `/api/auth/signin` carries `Retry-After` in seconds: the
+      limiter passes its window, and `counts_until_the_limit_and_then_refuses`
+      trips it and reads `3600` from the response.
+- [x] No other error variant changes shape: only `TooManyRequests` gained a
+      field, and `too_many` keeps every other 429 site a one-line call.
 
 Verification:
 
-- [ ] A unit test on `ApiError::into_response` for the header.
-- [ ] Manual: the throttle test that trips the limiter inspects the header.
+- [x] `a_limited_answer_names_its_wait_in_the_header` in
+      `payments/error/tests`: the header for `Some`, and no header for a
+      `too_many` route that cannot name a wait.
+- [x] The limiter test, `counts_until_the_limit_and_then_refuses`, asserts the
+      header on the response it builds from the refusal (no live server was
+      started; the read happens in that test).
 
 Files likely touched:
 
@@ -586,20 +609,29 @@ Estimated scope: Small.
 #### Task 3.4: Throttle the Solana Pay signing path
 
 Description: Add `/api/solana-pay/{token}` to the throttle policy with the same
-shape as `sponsor/prepare` (the path has a parameter, so match on the prefix or
-normalize the path before matching). Keep the existing in-flight and daily caps
-as the second line.
+shape as `sponsor/prepare`. The path has a parameter, so the lookup compares
+the route template the router matched (`MatchedPath`) rather than the raw path;
+keep the existing in-flight and daily caps as the second line.
 
 Acceptance criteria:
 
-- [ ] A caller pacing requests at `/api/solana-pay/{token}` is refused at the
-      same rate as `/api/sponsor/prepare`.
-- [ ] `docs/payment-costs.md`'s "Limits" section names the added limiter.
+- [x] A caller pacing requests at `/api/solana-pay/{token}` is refused at the
+      same rate as `/api/sponsor/prepare`: both rows are 30 a minute, and
+      `the_solana_pay_request_is_paced_like_prepare` holds them equal while
+      `a_route_with_a_parameter_is_throttled` trips the 31st through the real
+      layer. The row names the template because the router matches templates
+      (`MatchedPath`), not `uri().path()` — that lookup would never match it.
+- [x] `docs/payment-costs.md`'s "Limits" section names the added limiter:
+      30 a minute per caller address, on the same rule as `prepare`.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml throttle` passes.
-- [ ] Manual against a local server: the eleventh request in a minute is a 429.
+- [x] `cargo test --manifest-path apps/api/Cargo.toml throttle` passes: 3
+      tests, the pin to `ROUTES` plus the two above.
+- [ ] Manual against a local server: a caller's thirty-first request in a
+      minute is a 429, the same as `prepare`. Not run against a server; the
+      two tests above cover it in process, and the earlier "eleventh" was
+      corrected — at 30 a minute it is the thirty-first.
 
 Files likely touched:
 

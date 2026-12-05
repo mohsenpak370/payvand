@@ -263,6 +263,9 @@ program's reason and nothing is signed.
 `POST /api/sponsor/prepare` and `/settle` are also throttled per caller address
 (`throttle.rs`), `settle` per wallet (6 a minute), and the allowance endpoints
 per caller (10 a minute, plus 6 a minute for `budget/settle` per wallet).
+`POST /api/solana-pay/{token}` is limited on the same rule as `prepare`,
+30 a minute per caller address: it asks the relayer to sign the same settle,
+for a wallet that never signed in.
 
 ## Invariants and the tests that pin them
 
