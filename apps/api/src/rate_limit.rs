@@ -92,18 +92,27 @@ fn about(window: Duration) -> String {
     }
 }
 
-/// The caller's address as the proxy in front of the API reports it. When it
+/// The caller's address as the platform in front of the API saw it. When it
 /// cannot be read (a direct hit, a local run) every caller shares one bucket:
 /// a limiter that cannot tell who is asking must not hand out free attempts.
+///
+/// The **last** entry of a forwarded chain is the one our own hop wrote; a
+/// caller's made-up prefix sits to its left, and an appending proxy keeps it,
+/// so reading the leftmost entry hands out a fresh bucket per invented
+/// address. Vercel strips the caller's chain and writes its own, and
+/// `x-vercel-forwarded-for` carries that value where a proxy in front of the
+/// deployment cannot replace `x-forwarded-for` — so it is read first.
 pub(crate) fn caller(headers: &HeaderMap) -> String {
-    let forwarded = headers
-        .get("x-forwarded-for")
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.split(',').next())
-        .map(str::trim)
-        .filter(|value| !value.is_empty());
-    if let Some(address) = forwarded {
-        return address.to_owned();
+    for name in ["x-vercel-forwarded-for", "x-forwarded-for"] {
+        let address = headers
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.rsplit(',').next())
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+        if let Some(address) = address {
+            return address.to_owned();
+        }
     }
     headers
         .get("x-real-ip")
@@ -142,10 +151,40 @@ mod tests {
     }
 
     #[test]
-    fn reads_the_forwarded_caller() {
+    fn reads_the_trusted_hop_of_a_forwarded_chain() {
         let mut headers = HeaderMap::new();
-        headers.insert("x-forwarded-for", "203.0.113.9, 10.0.0.1".parse().unwrap());
+        headers.insert(
+            "x-forwarded-for",
+            "198.51.100.7, 203.0.113.9".parse().unwrap(),
+        );
         assert_eq!(caller(&headers), "203.0.113.9");
+
+        // The platform's own header wins over one a front proxy can replace.
+        headers.insert("x-vercel-forwarded-for", "192.0.2.44".parse().unwrap());
+        assert_eq!(caller(&headers), "192.0.2.44");
+
         assert_eq!(caller(&HeaderMap::new()), "unknown");
+    }
+
+    /// A caller that writes its own leading entry keeps the bucket the proxy
+    /// gave it: the prefix is the caller's to forge, the tail is not.
+    #[test]
+    fn a_spoofed_leading_entry_does_not_buy_a_fresh_bucket() {
+        let with = |prefix: &str| {
+            let mut headers = HeaderMap::new();
+            headers.insert(
+                "x-forwarded-for",
+                format!("{prefix}, 203.0.113.9").parse().unwrap(),
+            );
+            caller(&headers)
+        };
+
+        let bucket = "test-spoofed-prefix";
+        assert!(hit(bucket, &with("1.2.3.4"), 1, HOUR).is_ok());
+        let second = hit(bucket, &with("5.6.7.8"), 1, HOUR);
+        assert!(
+            matches!(second, Err(ApiError::TooManyRequests(_))),
+            "a forged prefix must not reset the count"
+        );
     }
 }

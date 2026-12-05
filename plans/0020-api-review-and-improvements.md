@@ -19,6 +19,11 @@ passed end to end — web lint (0 errors, 2 pre-existing `v-html` warnings),
 typecheck, `fmt:api`, `lint:api`, 51 web test files (396 tests), 250 API tests,
 the SBF build and 70 contract tests.
 
+2026-12-05: Task 3.2 is done: `rate_limit::caller` reads the trusted hop — the
+rightmost entry of the chain, `x-vercel-forwarded-for` before
+`x-forwarded-for` — so a forged prefix cannot mint a bucket. Full API suite:
+251 passed, 1 ignored.
+
 2026-12-05: Task 3.7's English-text fallback now carries a removal follow-up
 under the task: delete it and its test in the release after this one. Tracked,
 not done — nothing in this release needed the fallback.
@@ -28,7 +33,8 @@ libSQL database (`rate_limits`, one atomic upsert per hit, hashed caller key),
 the proxy keeps only a coarse flood floor, password paths fail closed and the
 faucet, discount, push and relayer paths fail open with a warning. The decision
 and the migration order are under *Decision* below; `rate_limit.rs`'s module
-comment now states it. The migration itself is not a task yet.
+comment now states it. Steps 4–6 are Task 4.6, so the map has an owner and a
+removal date, and the plan is back to 20 tasks.
 
 2026-12-05: A15 and its Task 4.5 (read the environment once) were cut on review:
 the parsing it removes is microseconds in front of endpoints that wait on an RPC
@@ -308,8 +314,9 @@ document currently asks a person to watch.
 ## Dependencies
 
 - Product decisions:
-  - A5: whether the rate limiter may grow an external dependency (Redis/Upstash)
-    or stays in-process with a stricter proxy-side rule.
+  - A5: decided in Task 3.1 — the counts move into the API's own libSQL
+    database, no new vendor, the proxy keeps a coarse floor. Task 4.6 carries
+    it out, because the table's DDL belongs under the versioned schema.
 - Technical decisions:
   - A1: generate the OpenAPI document from the code (`utoipa`) or keep it
     hand-written and pin it with a test. The pin is mandatory either way; the
@@ -528,12 +535,21 @@ Description: In `rate_limit::caller`, use the address the platform actually saw
 
 Acceptance criteria:
 
-- [ ] A spoofed leading `X-Forwarded-For` entry does not create a fresh bucket.
-- [ ] The existing tests pass; one new test covers the spoofed-prefix case.
+- [x] A spoofed leading `X-Forwarded-For` entry does not create a fresh bucket:
+      `caller` reads the rightmost entry, so the prefix a caller writes is
+      ignored, and `x-vercel-forwarded-for` is read before `x-forwarded-for`
+      because a proxy in front of the deployment can replace the latter.
+- [x] The existing tests pass; the new
+      `a_spoofed_leading_entry_does_not_buy_a_fresh_bucket` covers the case —
+      two callers whose chains differ only in the forged prefix are one
+      bucket, and the second is refused at the first one's limit.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml rate_limit` passes.
+- [x] `cargo test --manifest-path apps/api/Cargo.toml rate_limit` passes (5
+      tests: the 4 existing, with `reads_the_forwarded_caller` now
+      `reads_the_trusted_hop_of_a_forwarded_chain`, plus the spoofed-prefix
+      case).
 
 Files likely touched:
 
@@ -910,6 +926,78 @@ Dependencies: none.
 
 Estimated scope: Small.
 
+#### Task 4.6: Move the rate-limit counts into the database
+
+Description: Carry out steps 4–6 of the Task 3.1 decision. It lands here,
+not in Phase 3, because it depends on Task 4.1: the table's DDL is issued
+once, under the schema version, like every other table's. Add `rate_limits`
+to `SCHEMA` for a fresh database and to `upgrades.rs` for an existing one; the
+shape is in the *Decision* section — `(bucket, key, window_start, hits)` with
+`PRIMARY KEY (bucket, key)` and `key = sha256(bucket:caller)`. Rewrite
+`rate_limit::hit` against it with one `INSERT … ON CONFLICT … RETURNING
+hits` that both counts and resets the window, so two isolates racing cannot
+each start their own. A failed statement takes the branch the path names:
+signup, signin, forgot-password and wallet challenge refuse with **503** (not
+429, because the caller did nothing wrong); the faucet, discount, push and
+sponsor paths carry on with a warning naming the bucket and the error.
+Sweep expired windows from the deployment's existing daily cron in place of
+`SWEEP_ABOVE`, and delete the in-process map once the table is in `main`
+and has served a release.
+
+`throttle.rs`, its table and every call site keep the current signature: this
+is a change behind `rate_limit::hit`, not a new policy, and no limit changes.
+
+Acceptance criteria:
+
+- [ ] `rate_limits` exists in a fresh database and in one migrated from the
+      previous release, and a second start issues no DDL for it (the same
+      property Task 4.1 asks of every table).
+- [ ] Two connections to one database share one count: one caller's hits
+      through connection A and connection B together reach the limit, and are
+      refused on the same request they would be through a single connection.
+- [ ] An expired window starts over: a row older than its policy's window
+      counts the new hit as 1, not as one more.
+- [ ] A failing store fails closed for the four password paths and open for the
+      faucet, discount, push and sponsor paths, each asserted by a test that
+      makes the statement fail.
+- [ ] No caller address is stored: the table's `key` column holds only the
+      hash, checked by a test that a hit leaves no plain address in the table.
+- [ ] `hit` keeps the signature `throttle.rs` already calls, and the in-process
+      map decides nothing once the table answers — the two-connection test
+      would fail if it still did.
+
+Verification:
+
+- [ ] `cargo test --manifest-path apps/api/Cargo.toml rate_limit throttle`
+      passes, including the four cases above.
+- [ ] `cargo test --manifest-path apps/api/Cargo.toml` passes: the routes that
+      are limited still answer as they did, since no policy changed.
+- [ ] `task verify` passes.
+- [ ] Manual against a local server: a signin loop is refused at the same count
+      it is refused at today, and the warning log names the bucket when the
+      statement is made to fail.
+
+Files likely touched:
+
+- `apps/api/src/rate_limit.rs`, `apps/api/src/db/schema.rs`,
+  `apps/api/src/db/upgrades.rs`, `apps/api/src/payments/error.rs` (the 503
+  variant, if no existing one fits), the daily cron's handler
+
+Dependencies: Task 3.1 (the decision this carries out), Task 3.2 (the key must
+name the real caller before anything is stored), Task 3.3 (a refusal should
+carry its wait first), and Task 4.1 (a versioned schema, so this table lands
+the same way as the others).
+
+Removes: the in-process map, which is the stand-in the Task 3.1 decision left
+behind — one release later, not in this one, so a rollback still has a
+limiter. Until then it stays in the file, unused by `hit`.
+
+- [ ] The release after this task ships deletes the map and `SWEEP_ABOVE`;
+      `cargo test --manifest-path apps/api/Cargo.toml rate_limit throttle`
+      still passes and no call site changes.
+
+Estimated scope: Medium.
+
 ### Phase 5: Observability
 
 #### Task 5.1: One request id, one log format
@@ -1118,8 +1206,10 @@ already takes every limited route down with it, so it decides nothing here.
 6. Delete the in-process map, deploy, and watch the warning log for a release
    before calling it done.
 
-Steps 4–6 are not a task yet. Until they land the map is the stand-in, which is
-what the module comment now says.
+Steps 4–6 are Task 4.6 below, added on review so the decision has an owner. It
+depends on 3.2, 3.3 and 4.1, and it deletes the map in the release after it
+ships, not in the same one. Until then the map is the stand-in, which is what
+the module comment now says.
 
 ## Open Questions
 
