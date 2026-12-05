@@ -78,7 +78,7 @@ export function homeJsonLd(siteUrl: string) {
           '@type': 'Offer',
           'price': '0',
           'priceCurrency': 'USD',
-          'description': 'No monthly fee and no cut of a payment; only the Solana network fee applies.'
+          'description': 'No monthly fee. A sale costs the network fee and receipt rent, or the 1% rate when that is larger, out of the seller\'s proceeds; the buyer pays the price only.'
         }
       }
     ]

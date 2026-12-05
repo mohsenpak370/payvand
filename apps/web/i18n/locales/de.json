@@ -4,8 +4,8 @@
     "close": "Schließen",
     "copied": "Kopiert",
     "done": "Fertig",
-    "testMode": "Testmodus — Zahlungen nutzen kostenlose Test-SOL",
-    "liveMode": "Live — echte SOL werden angenommen",
+    "testMode": "Testmodus — Zahlungen nutzen kostenloses Testgeld",
+    "liveMode": "Live — echtes Geld wird angenommen",
     "clear": "Zurücksetzen",
     "loading": "Wird geladen…",
     "soldOut": "Sold out"
@@ -17,8 +17,8 @@
       "rest": "vand"
     },
     "meta": {
-      "title": "Payvand — Solana-QR-Zahlungen",
-      "description": "Mit Payvand ist Bezahlen einfach: Verkäufer erzeugen einen QR-Code, Kundinnen und Kunden scannen ihn und zahlen aus ihrem Wallet — kein Kartenterminal, kein Konto für den Kunden."
+      "title": "Payvand — QR-Code-Zahlungen auf Solana",
+      "description": "Mit einem QR-Code kassieren: Betrag eingeben, Code zeigen, dein Kunde zahlt vom Handy. Kein Kartenterminal, kein Konto für ihn, keine Monatsgebühr."
     },
     "update": {
       "title": "Eine neue Version ist bereit",
@@ -68,8 +68,8 @@
   },
   "home": {
     "hero": {
-      "title": "Einfache Zahlungen auf Solana",
-      "description": "Ein Verkäufer erstellt in Sekunden einen Zahlungscode, der Kunde scannt ihn mit dem Handy und bestätigt die Zahlung — das ist alles.",
+      "title": "Mit einem QR-Code kassieren",
+      "description": "Betrag eingeben, Code zeigen, und dein Kunde zahlt vom Handy. Das Geld ist in Sekunden in deinem Wallet und läuft nie über uns.",
       "createCta": "Zahlungs-QR erstellen",
       "scanCta": "Scannen und zahlen",
       "proof": {
@@ -85,58 +85,60 @@
       }
     },
     "how": {
-      "title": "So läuft eine Zahlung ab",
-      "description": "Drei Schritte, ohne Konto für deine Kundschaft.",
+      "title": "So funktioniert eine Zahlung",
+      "description": "Drei Schritte, und dein Kunde braucht kein Konto.",
       "create": {
         "title": "Zahlungscode erstellen",
-        "description": "Betrag eingeben und den QR-Code zeigen. Kein Kartenterminal, keine Rechnungen, keine Monatsgebühr für eine Zahlung."
+        "description": "Betrag eingeben und den QR-Code zeigen. Kein Kartenterminal, keine Monatsgebühr."
       },
       "scan": {
         "title": "Dein Kunde scannt und zahlt",
-        "description": "Er scannt den Code, prüft den Betrag und bestätigt die Zahlung in seinem eigenen Wallet. Nichts zu installieren."
+        "description": "Er hält die Kamera auf den Code, prüft den Betrag und bestätigt die Zahlung in seinem eigenen Wallet. Nichts zu installieren."
       },
       "paid": {
         "title": "In Sekunden bezahlt",
-        "description": "Das Geld landet in deinem Wallet und der Code springt auf „Bezahlt“ — ihr seht es beide gleichzeitig."
+        "description": "Das Geld landet in deinem Wallet, und beide Bildschirme zeigen gleichzeitig „Bezahlt“."
       }
     },
     "cta": {
-      "description": "Öffne die Verkäuferseite, gib einen Betrag ein und zeig den Code deiner Kundschaft. Dauert etwa eine Minute.",
+      "description": "Öffne „Zahlung erstellen“, gib einen Betrag ein und zeig den Code. Dauert etwa eine Minute.",
       "startSelling": "Verkaufen starten",
       "startCta": "Neu bei Krypto? Hier starten",
-      "devnetGuide": "So stellst du deine Wallet auf Devnet um"
+      "devnetGuide": "So stellst du dein Wallet auf den Testmodus um"
     },
     "faq": {
       "title": "Häufige Fragen",
-      "description": "Was Payvand über eine Wallet hinaus bietet, was es kostet und was deine Kundschaft braucht.",
-      "q1": "Wie unterscheidet sich die Nutzung von Payvand von der Nutzung einer Wallet zum Senden von Zahlungen?",
-      "a1": "Payvand soll sicherer sein und ein besseres Erlebnis bieten: Es verhindert gängige Betrügereien wie gefälschte Token oder gefälschte Belege; Sie können ein monatliches Limit festlegen, damit Sie nicht für jede kleine Transaktion Ihre Wallet öffnen und signieren müssen; der Käufer zahlt genau den angezeigten Betrag, wobei die Gebühr aus dem Preis genommen wird; und bei USDC- oder EURC-Zahlungen braucht der Käufer kein SOL für Netzwerkgebühren — eine Bestätigung reicht, und der Code springt automatisch auf Bezahlt, mit Zahler und Transaktion als Beleg.",
-      "q2": "Ist Payvand eine Wallet? Verwaltet es mein Geld?",
-      "a2": "Nein. Es gibt keine Seed-Phrase und kein Payvand-Guthaben: Jede Zahlung geht direkt von der Wallet des Käufers zu deiner, und die App hat keinen Schlüssel, mit dem sie dein Geld bewegen könnte. Payvand ist die Zahlungsebene für die Wallet, die du schon hast. Payvand kann zudem ein begrenztes Guthaben in einem von Ihnen finanzierten, programmgesteuerten Konto halten, sodass kleine Zahlungen ohne Signatur genehmigt werden können — Ihre Hauptgelder und Schlüssel hält es jedoch nie.",
-      "q3": "Brauchen meine Kunden ein Konto oder eine App?",
-      "a3": "Zum Bezahlen sind weder Konto noch App nötig. Sie scannen den Code mit einer QR-Scanner-App, der Handykamera (falls sie das Scannen unterstützt) oder dem Scanner auf der Payvand-Seite, prüfen den Betrag und bestätigen. Ein Zahlungslink funktioniert in jedem Browser. Ein Konto ist nur für die Person erforderlich, die den Zahlungscode erstellt – aber mit einem Konto werden Funktionen wie das Festlegen eines monatlichen Limits und das Anzeigen des Transaktionsverlaufs freigeschaltet.",
-      "q4": "In welchen Währungen kann ich abrechnen?",
-      "a4": "SOL, USDC oder EURC. Du wählst die Währung beim Erstellen des Codes, und der Kunde zahlt den Betrag in dieser Währung.",
+      "description": "Was Payvand ist, was es kostet und was deine Kundschaft braucht — in einfachen Worten.",
+      "q1": "Was ist Payvand?",
+      "a1": "Ein einfacher Weg, Geld zu kassieren. Du gibst den Betrag ein, Payvand zeigt einen QR-Code, dein Kunde scannt ihn mit dem Telefon und zahlt aus seinem eigenen Wallet. Das Geld ist in Sekunden in deinem Wallet, und Payvand hält es nie.",
+      "q2": "Muss ich etwas über Krypto wissen?",
+      "a2": "Nein. Wer ein Formular ausfüllen und einen Code zeigen kann, kann auch kassieren. Neu ist nur ein Wallet — eine App auf dem Telefon, die Geld hält — und „Hier starten“ führt dich in wenigen Minuten durchs Einrichten und Verknüpfen.",
+      "q3": "Was brauche ich, um loszulegen?",
+      "a3": "Ein Wallet und etwas Testgeld. Ein Wallet ist eine App auf dem Telefon, die dein Geld hält: „Hier starten“ zeigt dir eins zum Installieren und wie du es aufs Devnet umstellst. Das Testgeld sind kostenlose SOL, USDC und EURC auf dem Devnet, der Testversion des Netzwerks — verknüpfe das Wallet mit deinem Konto, dann schickt Payvand sie dir. Beides kostet nichts.",
+      "q4": "Brauchen meine Kunden ein Konto oder eine App?",
+      "a4": "Weder Konto noch Installation. Sie halten die Kamera oder einen QR-Scanner auf den Code oder öffnen den Link, den du schickst, und bestätigen die Zahlung in ihrem Wallet.",
       "q5": "Was kostet es?",
-      "a5": "1 % bis 0,1 SOL (bzw. 10 USDC / EURC) und 0,5 % darüber, vom Preis abgezogen, sodass der Kunde genau den angezeigten Betrag zahlt. Eine kleine Zahlung zahlt stattdessen einen Mindestbetrag — die Miete der Quittung plus die Netzwerkgebühr, etwa 0,063 USDC bei einer USDC-Rechnung —, sodass ein 4,50 USDC Kaffee diesen Mindestbetrag statt 1 % zahlt. Es gibt keine monatliche Gebühr für das Annehmen von Zahlungen; die optionale Shop-Seite mit einer Produktliste kostet 1,70 € pro 30 Tage.",
-      "q6": "Braucht der Käufer SOL für Netzwerkgebühren?",
-      "a6": "Bei USDC- oder EURC-Zahlungen nein: Payvand zahlt die Netzwerkgebühr und die Miete für die temporären Konten vor und bekommt beides aus der Gebühr erstattet. Bei einer SOL-Zahlung sind die Lamports des Käufers die Zahlung, er braucht also genau den Betrag.",
-      "q7": "Was, wenn der Kunde den falschen Betrag zahlt?",
-      "a7": "Der Betrag ist Teil der Zahlungsadresse: Ein anderer Betrag ergibt eine andere Adresse, die dieser Code nicht überwacht. Der Code bleibt unbezahlt, und die Zahlung zählt nicht für diese Rechnung.",
-      "q8": "Kann ich eine Zahlung erstatten?",
-      "a8": "Ja, indem du sie von deiner Wallet zurückschickst. Payvand hält das Geld nie und kann es nicht für dich bewegen; deine Zahlungsliste zeigt die Adresse, die gezahlt hat – eine Erstattung ist also eine Überweisung.",
-      "q9": "Wir haben Personal oder Stammkunden, die jede Woche zahlen. Passt das?",
-      "a9": "Ja. Ein Käufer kann ein monatliches Budget einrichten, aus dem ein Sitzungsschlüssel zahlt – Stammkunden bestätigen dann einmal im Monat statt an jeder Kasse. Verkäufer bekommen Rabattcodes und eine Shop-Seite mit Produktliste.",
-      "q10": "Kann ich es ohne echtes Geld ausprobieren?",
-      "a10": "Ja. Die App läuft im Testmodus auf Solana Devnet: Ein Konto kann kostenlose Start-Token abholen und eine ganze Zahlung über das echte Programm abwickeln, ohne etwas auszugeben.",
+      "a5": "1 % des Preises bis 0,1 SOL (oder 10 USDC / EURC), darüber 0,5 %, abgezogen von dem, was du bekommst — der Kunde zahlt also genau den Preis auf dem Code. Ein sehr kleiner Verkauf zahlt nur, was die Zahlung kostet — ein paar Cent. Zahlungen kosten keine Monatsgebühr; die optionale Shop-Seite mit Produktliste kostet 1,70 € pro 30 Tage — 15 % weniger, wenn du in SOL zahlst.",
+      "q6": "Wann kommt das Geld bei mir an?",
+      "a6": "In Sekunden, in deinem eigenen Wallet — dem verknüpften, das nur du kontrollierst. Es gibt kein Payvand-Guthaben zum Auszahlen und keinen Auszahlungsplan: Die Zahlungsliste zeigt jeden Verkauf, sobald er eingeht.",
+      "q7": "In welchen Währungen kann ich kassieren?",
+      "a7": "SOL, USDC oder EURC. USDC ist ein digitaler Dollar und EURC ein digitaler Euro, ein Preis darin bewegt sich also nicht mit dem Kryptomarkt; SOL ist Solanas eigene Münze. Du wählst die Währung beim Erstellen des Codes. Bei USDC oder EURC braucht der Kunde kein SOL: Die Netzwerkgebühr geht vom Verkauf ab, sein Wallet sinkt also nur um den Preis.",
+      "q8": "Kann ich es ohne echtes Geld ausprobieren?",
+      "a8": "Ja. Im Testmodus läuft die App auf einer Testversion des Netzwerks mit kostenlosen Test-Token: Du erstellst einen Code, bezahlst ihn aus einem Wallet und siehst die Quittung, und nichts kostet etwas. Ein Konto holt seine Start-Token einmal.",
+      "q9": "Ist es sicher?",
+      "a9": "Payvand fragt nie nach den Wiederherstellungswörtern deines Wallets und hält dein Geld nie, es gibt hier also nichts zu stehlen. Jede Zahlung hinterlässt eine Quittung, die beide Seiten sehen, und der Code nennt das echte USDC, EURC oder SOL — ein Token, das nur so aussieht, kann ihn nicht bezahlen.",
+      "q10": "Kann ich den Code drucken und auf den Tresen stellen?",
+      "a10": "Ja. Ein dauerhafter Code kostet immer denselben Preis, er kann also auf einem Tresen oder in der Auslage stehen; die Shop-Seite speichert ihn als PDF zum Drucken oder als Bild für einen Aufkleber, und der Menücode eines Shops druckt genauso.",
+      "q11": "Was, wenn ein Kunde den falschen Betrag zahlt oder Geld zurückwill?",
+      "a11": "Jeder Code verlangt genau einen Betrag: Ein anderer Betrag lässt ihn unbezahlt und wird nicht gezählt. Eine Rückerstattung ist eine normale Überweisung: Die Zahlungsliste zeigt das Wallet, das gezahlt hat, und du schickst es von deinem zurück. Wenn etwas hängt, schreib an hello@payvand.app.",
       "links": {
         "payvandVsWallet": "Was Payvand einer Wallet hinzufügt",
+        "startHere": "Hier starten",
         "payingWithWallet": "So läuft eine Zahlung aus der Wallet",
         "stablecoins": "Was ein Stablecoin ist",
         "cryptoWallet": "Was eine Krypto-Wallet ist",
         "paymentCosts": "Was eine Zahlung kostet",
         "fee": "Was eine Gebühr ist",
-        "monthlyAllowance": "So funktioniert ein Monatsbudget",
         "testMoney": "Kostenloses Testgeld auf Devnet",
         "switchToDevnet": "Auf Devnet umstellen",
         "checkingBeforeSign": "Lies, bevor du signierst"
@@ -728,15 +730,15 @@
     "description": "Eine QR-Zahlungsseite für Solana — und die Regeln, an die sie sich hält.",
     "what": {
       "title": "Was Payvand ist",
-      "body": "Payvand macht aus einem Wallet ein Kassenterminal. Der Verkäufer tippt einen Betrag ein, zeigt den QR-Code, der daraus entsteht, und der Kunde scannt ihn mit dem Handy und bestätigt die Zahlung in seinem eigenen Wallet. Das Geld wandert in einer Transaktion auf der Chain vom Wallet des Kunden zu dem des Verkäufers; Payvand hält es nie, und der Verkäufer wird bezahlt, ob diese Seite geöffnet ist oder nicht."
+      "body": "Payvand macht aus einem Wallet ein Kassenterminal. Der Verkäufer tippt einen Betrag ein, zeigt den QR-Code, der daraus entsteht, und der Kunde scannt ihn mit dem Handy und bestätigt die Zahlung in seinem eigenen Wallet. Das Geld geht direkt vom Wallet des Kunden zu dem des Verkäufers, und Payvand hält es nie. Der Verkäufer wird bezahlt, ob diese Seite geöffnet ist oder nicht."
     },
     "why": {
       "title": "Warum es das gibt",
-      "body": "Kartenzahlungen brauchen ein Lesegerät, ein Händlerkonto und einen Anteil an jedem Verkauf. Ein Wallet braucht nichts davon, hat aber keinen Bildschirm, der dem Kunden zeigt, wofür er zahlt. Payvand ist dieser Bildschirm: ein Betrag, ein Code, eine Quittung und ein Link, von dem aus in jedem Browser bezahlt werden kann."
+      "body": "Kryptozahlungen scheitern nicht an der Chain, sie scheitern am Bildschirm. Ein Wallet bewegt Geld in Sekunden, aber jede Zahlung verlangt vom Käufer Antworten, die ihm niemand beigebracht hat: Ist dieser Token der echte oder eine Kopie, die seinen Namen trägt, warum will eine Dollarzahlung erst SOL im Wallet, bevor sie sich bewegt, und warum braucht ein Kaffee noch eine Freigabe in einem Wallet, das man erneut öffnen muss. Payvand gibt es, um diese Fragen wegzunehmen. Der Verkäufer wählt eine Währung nach Namen, es gibt also keine Mint-Adresse zu prüfen; die Plattform zahlt die Netzwerkgebühr, und der Verkäufer nimmt sie vom Preis zurück, sodass der Käufer den Preis und sonst nichts zahlt und eine USDC- oder EURC-Zahlung kein SOL braucht; ein Monatsbudget lässt Stammkunden ohne geöffnetes Wallet zahlen; und der Code ist ein gewöhnlicher Weblink, den die Kamera auf dem Telefon öffnet, ohne etwas zu installieren. Kartenzahlungen brauchen ein Lesegerät, ein Händlerkonto und einen Anteil an jedem Verkauf. Ein Wallet braucht nichts davon, hat aber keinen Bildschirm, der dem Kunden zeigt, wofür er zahlt. Payvand ist dieser Bildschirm: ein Betrag, ein Code, eine Quittung und ein Link, von dem aus in jedem Browser bezahlt werden kann."
     },
     "how": {
       "title": "Wie eine Zahlung abgerechnet wird",
-      "body": "Rechnungen, Quittungen, monatliche Budgets und die vom Betreiber übernommenen Netzwerkgebühren sind Konten des Solana-Programms. Die API liefert, was die Chain ohnehin weiß, und zahlt die Netzwerkgebühr einer Abrechnung für den Käufer, solange sie kann; der Erlös des Verkäufers erstattet diese Gebühr. Die Regeln stehen in der Anleitung zu den Kosten einer Zahlung."
+      "body": "Rechnungen, Quittungen und monatliche Budgets sind Einträge in einem öffentlichen Netzwerk, keine Zeilen auf einem Server, und bleiben deshalb lesbar, auch wenn diese Seite nicht läuft. Payvand zahlt die Netzwerkgebühr für den Käufer, solange es kann, und der Erlös des Verkäufers zahlt sie zurück — der Käufer zahlt also den Preis und sonst nichts. Die Regeln stehen in der Anleitung zu den Kosten einer Zahlung."
     },
     "not": {
       "title": "Was es nicht ist",
@@ -744,7 +746,7 @@
     },
     "test": {
       "title": "Diese Installation",
-      "body": "Dieser Build läuft in einem Solana-Testnetz mit kostenlosen Test-SOL; echtes Geld kann hier nicht fließen. Ein Wallet im Mainnet wird vor dem Bezahlen zum Netzwechsel aufgefordert."
+      "body": "Dieser Build läuft in einem Testnetz mit kostenlosem Testgeld; echtes Geld kann hier nicht fließen. Ein Wallet, das noch im echten Netz ist, wird vor dem Bezahlen zum Netzwechsel aufgefordert."
     },
     "more": {
       "title": "Weiterlesen",
@@ -1280,6 +1282,7 @@
     "price": "1,70 € für {days} Tage, zahlbar in einer dieser Währungen.",
     "chooseCurrency": "Bezahlen mit",
     "allowanceBadge": "Budget",
+    "discountBadge": "{percent} % Rabatt",
     "buy": "Abonnement kaufen — {price}",
     "rateNote": "Preise umgerechnet zum Kurs vom {date}.",
     "ratesUnavailable": "Die Preise sind gerade nicht verfügbar, weil der Wechselkurs nicht gelesen werden kann. Dein Abonnement ist davon nicht betroffen — versuch es gleich noch einmal.",
@@ -1425,8 +1428,8 @@
   },
   "waitlist": {
     "title": "Dies ist eine Testversion",
-    "body": "Payvand ist ein Proof of Concept. Codes, Scannen und Belege funktionieren, aber jede Zahlung läuft in einem Solana-Testnetz mit kostenlosen Test-SOL — es bewegt sich kein echtes Geld.",
-    "invite": "Willst du echte Zahlungen annehmen? Lass uns deine E-Mail da und wir sagen dir, wenn Payvand für echtes Geld bereit ist.",
+    "body": "Payvand ist noch eine Testversion. Codes, Scannen und Belege funktionieren, aber jede Zahlung nutzt kostenloses Testgeld in einem Testnetz — echtes Geld bewegt sich nicht.",
+    "invite": "Willst du echte Zahlungen annehmen? Lass uns deine E-Mail da und wir sagen dir Bescheid, wenn Payvand so weit ist.",
     "alertTitle": "Warteliste",
     "joinFailure": "Du konntest nicht in die Liste eingetragen werden. Versuch es gleich noch einmal.",
     "placeholder": "du{'@'}beispiel.de",
@@ -1439,7 +1442,7 @@
     "hero": {
       "headline": "Erste Schritte",
       "title": "Eine Übungswallet, kostenloses Testgeld, kein Risiko",
-      "description": "Payvand läuft auf Solanas Devnet, einer Testversion des Netzwerks, in der Dollar und Euro nichts kosten. Diese Seite führt dich in wenigen Minuten von keiner Wallet zur bezahlten Rechnung."
+      "description": "Payvand läuft auf Solanas Devnet, einer Testversion des Netzwerks, in der Dollar und Euro nichts kosten. Nichts hier kann dich echtes Geld kosten: Die Token sind gratis, wertlos und lassen sich nicht verkaufen. Diese Seite führt dich in wenigen Minuten von keiner Wallet zur bezahlten Rechnung."
     },
     "wallet": {
       "title": "1. Eine Solana-Wallet besorgen",

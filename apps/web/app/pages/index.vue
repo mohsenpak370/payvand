@@ -63,27 +63,29 @@ const steps = computed(() => [{
   description: t('home.how.paid.description')
 }])
 
-const FAQ_COUNT = 10
+const FAQ_COUNT = 11
 
 const FAQ_LINKS: Record<number, string[]> = {
-  1: ['payvandVsWallet', 'stablecoins', 'checkingBeforeSign'],
-  2: ['cryptoWallet'],
-  3: ['payingWithWallet'],
+  1: ['payvandVsWallet', 'payingWithWallet'],
+  // What a seller needs before the first code, which is where the two things
+  // that are new to them live: the wallet, and coins to practise with.
+  3: ['startHere', 'cryptoWallet', 'testMoney'],
+  4: ['payingWithWallet'],
   5: ['paymentCosts', 'fee'],
-  6: ['fee'],
-  9: ['monthlyAllowance'],
-  10: ['testMoney', 'switchToDevnet']
+  6: ['stablecoins'],
+  7: ['testMoney', 'switchToDevnet'],
+  8: ['checkingBeforeSign']
 }
 
-/** Where each link in `home.faq.links` points on the learning pages. */
-const LEARN_GUIDES: Record<string, string> = {
+/** Where each link in `home.faq.links` points: a guide, or the start page. */
+const FAQ_LINK_TARGETS: Record<string, string> = {
+  startHere: '/start',
   payvandVsWallet: '/learn/what-payvand-adds-to-a-wallet',
   payingWithWallet: '/learn/paying-with-a-wallet',
   stablecoins: '/learn/stablecoins-explained',
   cryptoWallet: '/learn/what-is-a-crypto-wallet',
   paymentCosts: '/learn/what-a-payment-costs',
   fee: '/learn/what-is-a-fee',
-  monthlyAllowance: '/learn/monthly-allowance-explained',
   testMoney: '/learn/test-money-on-devnet',
   switchToDevnet: '/learn/switch-to-devnet',
   checkingBeforeSign: '/learn/checking-before-you-sign'
@@ -94,7 +96,7 @@ const faqs = computed(() => Array.from({ length: FAQ_COUNT }, (_, index) => ({
   content: t(`home.faq.a${index + 1}`),
   links: (FAQ_LINKS[index + 1] ?? []).map(key => ({
     label: t(`home.faq.links.${key}`),
-    to: LEARN_GUIDES[key]
+    to: FAQ_LINK_TARGETS[key]
   }))
 })))
 

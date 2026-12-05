@@ -4,8 +4,8 @@
     "close": "Cerrar",
     "copied": "Copiado",
     "done": "Hecho",
-    "testMode": "Modo de prueba — los pagos usan SOL de prueba gratis",
-    "liveMode": "En vivo — aceptando SOL reales",
+    "testMode": "Modo de prueba — los pagos usan dinero de prueba gratis",
+    "liveMode": "En vivo — aceptando dinero real",
     "clear": "Borrar",
     "loading": "Cargando…",
     "soldOut": "Sold out"
@@ -17,8 +17,8 @@
       "rest": "vand"
     },
     "meta": {
-      "title": "Payvand — Pagos con QR en Solana",
-      "description": "Payvand hace fácil cobrar: el vendedor crea un código QR, el cliente lo escanea y paga desde su cartera — sin datáfono y sin que el cliente cree una cuenta."
+      "title": "Payvand — pagos con código QR en Solana",
+      "description": "Cobra con un código QR: escribes un importe, enseñas el código y tu cliente paga desde el móvil. Sin datáfono, sin cuenta para él y sin cuota mensual."
     },
     "update": {
       "title": "Hay una versión nueva lista",
@@ -68,8 +68,8 @@
   },
   "home": {
     "hero": {
-      "title": "Pagos sencillos en Solana",
-      "description": "El vendedor crea un código de pago en segundos, el cliente lo escanea con el móvil y aprueba el pago — eso es todo.",
+      "title": "Cobra con un código QR",
+      "description": "Escribes un importe, enseñas el código y tu cliente paga desde el móvil. El dinero llega a tu cartera en segundos y nunca pasa por nosotros.",
       "createCta": "Crear un QR de pago",
       "scanCta": "Escanear y pagar",
       "proof": {
@@ -85,58 +85,60 @@
       }
     },
     "how": {
-      "title": "Cómo viaja un pago",
-      "description": "Tres pasos, sin que tu cliente cree una cuenta.",
+      "title": "Cómo funciona un pago",
+      "description": "Tres pasos, y tu cliente no necesita cuenta.",
       "create": {
         "title": "Crea un código de pago",
-        "description": "Escribe el importe que quieres cobrar y muestra el código QR. Sin datáfono, sin facturas, sin cuota mensual por cobrar un pago."
+        "description": "Escribes el importe y enseñas el código QR. Sin datáfono y sin cuota mensual."
       },
       "scan": {
         "title": "Tu cliente escanea y paga",
-        "description": "Escanea el código, comprueba el importe y aprueba el pago desde su propia cartera. Sin apps que instalar."
+        "description": "Apunta la cámara al código, comprueba el importe y aprueba el pago desde su propia cartera. Nada que instalar."
       },
       "paid": {
         "title": "Cobrado en segundos",
-        "description": "El dinero llega a tu cartera y el código cambia a «Pagado» — los dos lo veis al mismo tiempo."
+        "description": "El dinero llega a tu cartera y las dos pantallas dicen «Pagado» a la vez."
       }
     },
     "cta": {
-      "description": "Abre la página de vendedor, escribe un importe y muestra el código a tu cliente. Se tarda un minuto.",
+      "description": "Abre «Crear un pago», escribe un importe y enseña el código. Se tarda un minuto.",
       "startSelling": "Empezar a vender",
       "startCta": "¿Nuevo en cripto? Empieza aquí",
-      "devnetGuide": "Mira cómo cambiar tu cartera a devnet"
+      "devnetGuide": "Cómo pasar tu cartera al modo de prueba"
     },
     "faq": {
       "title": "Preguntas frecuentes",
-      "description": "Qué aporta Payvand frente a una cartera, cuánto cuesta y qué necesita tu cliente.",
-      "q1": "¿En qué se diferencia usar Payvand de usar una cartera para enviar pagos?",
-      "a1": "Payvand busca ser más seguro y ofrecer una mejor experiencia: previene estafas comunes como tokens falsos o recibos falsos; puedes fijar un límite mensual para no tener que abrir la cartera y firmar cada pequeña transacción; el comprador paga exactamente el importe mostrado, con la comisión descontada del precio; y en pagos en USDC o EURC no necesita SOL para las comisiones de red, con una sola aprobación el código pasa automáticamente a Pagado y se guardan el pagador y la transacción como recibo.",
-      "q2": "¿Payvand es una cartera? ¿Guarda mi dinero?",
-      "a2": "No. No hay frase de recuperación que guardar ni saldo de Payvand: cada pago va directo de la cartera del comprador a la tuya, y la app no tiene ninguna clave con la que mover tu dinero. Es la capa de pagos sobre la cartera que ya usas. Payvand también puede mantener un saldo limitado en una cuenta controlada por el programa que tú financias, para que los pagos pequeños se aprueben sin firmar cada vez — pero nunca guarda tus fondos principales ni tus claves.",
-      "q3": "¿Mis clientes necesitan una cuenta o una app?",
-      "a3": "No se necesita cuenta ni app para pagar. Escanean el código con una app lectora de QR, la cámara del teléfono (si admite escaneo) o el escáner del sitio de Payvand, comprueban el importe y aprueban. Un enlace de pago también funciona en cualquier navegador. La cuenta solo es necesaria para quien crea el código de pago, pero crearla desbloquea funciones como fijar un límite mensual y ver el historial de transacciones.",
-      "q4": "¿En qué monedas puedo cobrar?",
-      "a4": "SOL, USDC o EURC. Eliges la moneda al crear el código y el cliente paga ese importe en ella.",
+      "description": "Qué es Payvand, cuánto cuesta y qué necesita tu cliente — en palabras sencillas.",
+      "q1": "¿Qué es Payvand?",
+      "a1": "Una forma sencilla de cobrar. Escribes el importe, Payvand muestra un código QR, el cliente lo escanea con el teléfono y paga desde su propia cartera. El dinero llega a tu cartera en segundos, y Payvand nunca lo guarda.",
+      "q2": "¿Necesito saber de cripto?",
+      "a2": "No. Si sabes rellenar un formulario y enseñar un código, sabes cobrar. Lo único nuevo es una cartera — una aplicación en el teléfono que guarda el dinero — y «Empieza aquí» te acompaña para crearla y vincularla en unos minutos.",
+      "q3": "¿Qué necesito para empezar?",
+      "a3": "Una cartera y algo de dinero de prueba. Una cartera es una aplicación en el teléfono que guarda tu dinero: «Empieza aquí» te indica una que puedes instalar y cómo pasarla a devnet. El dinero de prueba son SOL, USDC y EURC gratis en devnet, la versión de prueba de la red; vincula la cartera a tu cuenta y Payvand te los envía. Ni la cartera ni las monedas cuestan nada.",
+      "q4": "¿Mis clientes necesitan una cuenta o una aplicación?",
+      "a4": "Ni cuenta ni instalar nada. Apuntan la cámara o un lector de QR al código, o abren el enlace que envías, y aprueban el pago en su propia cartera.",
       "q5": "¿Cuánto cuesta?",
-      "a5": "1 % hasta 0,1 SOL (o 10 USDC / EURC) y 0,5 % por encima, descontado del precio, para que el cliente pague exactamente lo que muestra el código. Un pago pequeño paga un mínimo en su lugar: la renta del recibo más la comisión de red, unos 0,063 USDC en una factura en USDC, de modo que un café de 4,50 USDC paga ese mínimo en lugar del 1 %. No hay cuota mensual por aceptar pagos; la página de tienda opcional con lista de productos es de 1,70 € cada 30 días.",
-      "q6": "¿El comprador necesita SOL para las comisiones de red?",
-      "a6": "En pagos con USDC o EURC, no: Payvand adelanta la comisión de red y la renta de las cuentas temporales, y lo recupera de la comisión. En un pago en SOL, los lamports son del propio comprador, así que necesita exactamente el importe.",
-      "q7": "¿Y si el cliente paga un importe equivocado?",
-      "a7": "El importe forma parte de la dirección de pago, así que otro importe da otra dirección que este código no vigila. El código sigue sin pagar y el pago no cuenta para esa factura.",
-      "q8": "¿Puedo devolver un pago?",
-      "a8": "Sí, enviándolo de vuelta desde tu cartera. Payvand nunca guarda el dinero y no puede moverlo por ti; tu lista de pagos muestra la dirección que pagó, así que una devolución es una transferencia.",
-      "q9": "Tenemos personal, o clientes habituales que pagan cada semana. ¿Encaja?",
-      "a9": "Sí. Un comprador puede fijar un presupuesto mensual del que gasta una clave de sesión, así los habituales aprueban una vez al mes en lugar de en cada caja; y los vendedores tienen códigos de descuento y una página de comercio con productos.",
-      "q10": "¿Puedo probarlo sin dinero real?",
-      "a10": "Sí. La app funciona en devnet de Solana en modo de prueba: una cuenta puede reclamar tokens iniciales gratis y completar un pago real por el programa sin gastar nada.",
+      "a5": "1 % del precio hasta 0,1 SOL (o 10 USDC / EURC) y 0,5 % por encima, descontado de lo que recibes, así que el cliente paga exactamente el precio del código. Una venta muy pequeña solo paga lo que cuesta el pago: unos céntimos. Cobrar no tiene cuota mensual; la página de tienda con lista de productos es opcional, 1,70 € por 30 días y un 15 % menos si pagas en SOL.",
+      "q6": "¿Cuándo me llega el dinero?",
+      "a6": "En segundos, a tu propia cartera — la que vinculaste, y que solo tú controlas. No hay saldo de Payvand que retirar ni calendario de pagos: la lista de pagos muestra cada venta en cuanto entra.",
+      "q7": "¿En qué monedas puedo cobrar?",
+      "a7": "SOL, USDC o EURC. USDC es un dólar digital y EURC un euro digital, así que un precio en cualquiera de ellos no se mueve con el mercado cripto; SOL es la moneda de Solana. Eliges la moneda al crear el código. Pagar en USDC o EURC tampoco necesita SOL: la comisión de red sale de la venta, así que la cartera del cliente solo baja el precio.",
+      "q8": "¿Puedo probarlo sin dinero real?",
+      "a8": "Sí. En modo de prueba la app funciona en una versión de prueba de la red con tokens de prueba gratis: creas un código, lo pagas desde una cartera y ves el recibo, y nada cuesta nada. Una cuenta reclama sus tokens iniciales una sola vez.",
+      "q9": "¿Es seguro?",
+      "a9": "Payvand nunca pide las palabras de recuperación de tu cartera ni guarda tu dinero, así que aquí no hay nada que robar. Cada pago deja un recibo que ven las dos partes, y el código nombra el USDC, EURC o SOL reales: un token que solo se les parece no puede pagarlo.",
+      "q10": "¿Puedo imprimir el código y ponerlo en el mostrador?",
+      "a10": "Sí. Un código permanente cobra siempre el mismo precio, así que puede quedarse en un mostrador o en el escaparate; la página de tienda lo guarda en PDF para imprimir o en imagen para una pegatina, y el código del menú de una tienda se imprime igual.",
+      "q11": "¿Y si un cliente paga el importe equivocado o pide un reembolso?",
+      "a11": "Cada código pide un importe exacto: otro importe lo deja sin pagar y no se cuenta nada. Un reembolso es una transferencia normal: la lista de pagos muestra la cartera que pagó y tú devuelves desde la tuya. Si algo se atasca, escribe a hello@payvand.app.",
       "links": {
         "payvandVsWallet": "Lo que Payvand añade a una cartera",
+        "startHere": "Empieza aquí",
         "payingWithWallet": "Cómo se paga con una cartera",
         "stablecoins": "Qué es un stablecoin",
         "cryptoWallet": "Qué es una cartera cripto",
         "paymentCosts": "Cuánto cuesta un pago",
         "fee": "Qué es una comisión",
-        "monthlyAllowance": "Cómo funciona un presupuesto mensual",
         "testMoney": "Dinero de prueba gratis en devnet",
         "switchToDevnet": "Cambiar a devnet",
         "checkingBeforeSign": "Lee antes de firmar"
@@ -728,15 +730,15 @@
     "description": "Una página de pago QR para Solana, y las reglas que respeta.",
     "what": {
       "title": "Qué es Payvand",
-      "body": "Payvand convierte una cartera en un terminal de pago. El vendedor escribe un importe, muestra el código QR que se genera, y el cliente lo escanea con el teléfono y aprueba el pago desde su propia cartera. El dinero pasa de la cartera del cliente a la del vendedor en una sola transacción en la cadena; Payvand nunca lo retiene, y el vendedor cobra esté abierto este sitio o no."
+      "body": "Payvand convierte una cartera en un terminal de pago. El vendedor escribe un importe, muestra el código QR que se genera, y el cliente lo escanea con el teléfono y aprueba el pago desde su propia cartera. El dinero va directo de la cartera del cliente a la del vendedor, y Payvand nunca lo retiene. El vendedor cobra esté abierto este sitio o no."
     },
     "why": {
       "title": "Por qué existe",
-      "body": "Cobrar con tarjeta exige un lector, una cuenta de comercio y un porcentaje de cada venta. Una cartera no necesita nada de eso, pero no tiene una pantalla que muestre al cliente qué está pagando. Payvand es esa pantalla: un importe, un código, un recibo y un enlace desde el que pagar en cualquier navegador."
+      "body": "Los pagos con cripto no fallan en la cadena, fallan en la pantalla. Una cartera mueve dinero en segundos, pero cada pago pide al comprador responder preguntas que nadie le enseñó: si este token es el real o una copia que lleva su nombre, por qué un pago en dólares quiere SOL en la cartera antes de moverse, y por qué un café necesita una aprobación más en una cartera que hay que abrir otra vez. Payvand existe para quitar esas preguntas. El vendedor elige una moneda por su nombre, así que no hay dirección de mint que comprobar; la plataforma paga la comisión de red y el vendedor la descuenta del precio, así que el comprador paga el precio y nada más, y un pago en USDC o EURC no necesita SOL; un presupuesto mensual deja que un cliente habitual pague sin abrir la cartera; y el código es un enlace web normal, que la cámara que ya está en el teléfono abre sin instalar nada. Cobrar con tarjeta exige un lector, una cuenta de comercio y un porcentaje de cada venta. Una cartera no necesita nada de eso, pero no tiene una pantalla que muestre al cliente qué está pagando. Payvand es esa pantalla: un importe, un código, un recibo y un enlace desde el que pagar en cualquier navegador."
     },
     "how": {
       "title": "Cómo se liquida un pago",
-      "body": "Las facturas, los recibos, los presupuestos mensuales y las comisiones de red que asume la plataforma son cuentas del programa Solana. La API sirve lo que la cadena ya sabe y paga la comisión de red de una liquidación por cuenta del comprador mientras puede; lo que cobra el vendedor devuelve esa comisión. Las reglas están en la guía sobre cuánto cuesta un pago."
+      "body": "Las facturas, los recibos y los presupuestos mensuales son registros en una red pública, no filas en un servidor, así que siguen siendo legibles aunque este sitio no esté disponible. Payvand paga la comisión de red por el comprador mientras puede, y lo que cobra el vendedor la devuelve: el comprador paga el precio y nada más. Las reglas están en la guía sobre cuánto cuesta un pago."
     },
     "not": {
       "title": "Qué no es",
@@ -744,7 +746,7 @@
     },
     "test": {
       "title": "Este despliegue",
-      "body": "Esta versión se ejecuta en una red de pruebas de Solana con SOL de prueba gratuito, así que aquí no puede moverse dinero real. A una cartera en mainnet se le pide cambiar de red antes de pagar."
+      "body": "Esta versión se ejecuta en una red de prueba con dinero de prueba gratis, así que aquí no puede moverse dinero real. A una cartera que sigue en la red real se le pide cambiar antes de pagar."
     },
     "more": {
       "title": "Seguir leyendo",
@@ -1280,6 +1282,7 @@
     "price": "1,70 € por {days} días, pagadero en cualquiera de estas monedas.",
     "chooseCurrency": "Pagar con",
     "allowanceBadge": "Límite",
+    "discountBadge": "{percent} % de descuento",
     "buy": "Comprar la suscripción — {price}",
     "rateNote": "Precios convertidos al tipo leído el {date}.",
     "ratesUnavailable": "Los precios no están disponibles ahora porque no se puede leer el tipo de cambio. Tu suscripción no se ve afectada: inténtalo de nuevo en un momento.",
@@ -1425,8 +1428,8 @@
   },
   "waitlist": {
     "title": "Esta es una versión de prueba",
-    "body": "Payvand es una prueba de concepto. Los códigos, el escaneo y los recibos funcionan, pero cada pago va por una red de prueba de Solana con SOL de prueba gratis — no se mueve dinero real.",
-    "invite": "¿Quieres cobrar pagos reales? Déjanos tu correo y te avisaremos cuando Payvand esté lista para dinero real.",
+    "body": "Payvand sigue siendo una versión de prueba. Los códigos, el escaneo y los recibos funcionan, pero cada pago usa dinero de prueba gratis en una red de prueba: no se mueve dinero real.",
+    "invite": "¿Quieres cobrar pagos reales? Déjanos tu correo y te avisaremos cuando Payvand esté listo.",
     "alertTitle": "Lista de espera",
     "joinFailure": "No se pudo añadirte a la lista. Inténtalo dentro de un momento.",
     "placeholder": "tu{'@'}ejemplo.com",
@@ -1439,7 +1442,7 @@
     "hero": {
       "headline": "Primeros pasos",
       "title": "Una cartera de práctica, dinero de prueba gratis, sin riesgo",
-      "description": "Payvand funciona en devnet de Solana, una versión de prueba de la red donde los dólares y los euros no cuestan nada. Esta página te lleva de no tener cartera a pagar una factura en unos minutos."
+      "description": "Payvand funciona en devnet de Solana, una versión de prueba de la red donde los dólares y los euros no cuestan nada. Nada de lo que hagas aquí puede costarte dinero real: los tokens son gratis, no valen nada y no se pueden vender. Esta página te lleva de no tener cartera a pagar una factura en unos minutos."
     },
     "wallet": {
       "title": "1. Consigue una cartera de Solana",

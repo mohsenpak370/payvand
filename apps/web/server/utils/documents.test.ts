@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   ABOUT_MARKDOWN,
@@ -67,6 +68,35 @@ describe('documentFor', () => {
     expect(HOME_MARKDOWN).toContain('## When to use this')
     expect(HOME_MARKDOWN).toContain('It is the wrong tool')
     expect(HOME_MARKDOWN).toContain('hello@payvand.app')
+  })
+})
+
+/**
+ * The questions the page asks, in the copy the page asks them with. The answers
+ * are read from the locale rather than repeated here, so this fails the moment
+ * the page's FAQ and the Markdown an agent receives drift apart.
+ */
+describe('the FAQ in the Markdown', () => {
+  const faq = JSON.parse(
+    readFileSync(new URL('../../i18n/locales/en.json', import.meta.url), 'utf8')
+  ).home.faq as Record<string, string>
+  const section = () => {
+    const start = HOME_MARKDOWN.indexOf('## Questions people ask')
+    return HOME_MARKDOWN.slice(start, HOME_MARKDOWN.indexOf('\n## ', start + 1))
+  }
+  // The document wraps its paragraphs; the answer is the same words whatever the
+  // line breaks.
+  const flat = (text: string) => text.replace(/\s+/g, ' ')
+
+  it('asks every question the page asks, with its answer word for word', () => {
+    for (let index = 1; index <= 11; index++) {
+      expect(section()).toContain(`### ${faq[`q${index}`]}`)
+      expect(flat(section())).toContain(flat(faq[`a${index}`]!))
+    }
+  })
+
+  it('asks no question the page does not', () => {
+    expect(section().match(/^### /gm) ?? []).toHaveLength(11)
   })
 })
 

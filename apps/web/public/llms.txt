@@ -14,10 +14,12 @@ mainnet.
 - The seller is paid whether or not the site is open. Invoices and receipts are
   accounts of the Payvand program on Solana, not rows on a server.
 - Currencies: **SOL, USDC and EURC**. The seller picks one per code.
-- Cost: no monthly fee and no cut of a payment. The only charge is the Solana
-  network fee, which the platform's relayer pays for the buyer while it can; the
-  seller's proceeds repay it in the same transaction. See
-  https://payvand-app.vercel.app/learn/what-a-payment-costs
+- Cost: no monthly fee. A sale costs the Solana network fee and the receipt's
+  rent, or the rate when that is larger (1%, 0.5% above 0.1 SOL / 10 USDC /
+  EURC), out of the seller's proceeds; the buyer pays the price only and needs
+  no SOL to pay in a token. The platform's relayer pays the network fee for the
+  buyer while it can, and the seller's proceeds repay it in the same
+  transaction. See https://payvand-app.vercel.app/learn/what-a-payment-costs
 - A shop can print one permanent code (`/r/<code>`) that opens a fresh invoice
   for its fixed price each time it is scanned.
 

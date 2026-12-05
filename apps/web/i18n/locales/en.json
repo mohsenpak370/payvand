@@ -4,8 +4,8 @@
     "close": "Close",
     "copied": "Copied",
     "done": "Done",
-    "testMode": "Test mode — payments use free test SOL",
-    "liveMode": "Live — accepting real SOL",
+    "testMode": "Test mode — payments use free test money",
+    "liveMode": "Live — accepting real money",
     "clear": "Clear",
     "loading": "Loading…",
     "soldOut": "Sold out"
@@ -17,8 +17,8 @@
       "rest": "vand"
     },
     "meta": {
-      "title": "Payvand — Solana QR payments",
-      "description": "Payvand makes taking payment simple: sellers create a QR code, customers scan it and pay from their wallet — no card reader, no account setup for the customer."
+      "title": "Payvand — QR code payments on Solana",
+      "description": "Take payments with a QR code: type an amount, show the code, and your customer pays from their phone. No card reader, no account for them, no monthly fee."
     },
     "update": {
       "title": "A new version is ready",
@@ -68,8 +68,8 @@
   },
   "home": {
     "hero": {
-      "title": "Simple payments on Solana",
-      "description": "A seller creates a payment code in seconds, the customer scans it with their phone and approves the payment — that's it.",
+      "title": "Take payments with a QR code",
+      "description": "Type an amount, show the code, and your customer pays from their phone. The money reaches your wallet in seconds, and it never passes through us.",
       "createCta": "Create a payment QR",
       "scanCta": "Scan and pay",
       "proof": {
@@ -85,58 +85,60 @@
       }
     },
     "how": {
-      "title": "How a payment moves",
-      "description": "Three steps, no account setup for your customer.",
+      "title": "How a payment works",
+      "description": "Three steps, and your customer needs no account.",
       "create": {
         "title": "Create a payment code",
-        "description": "Enter the amount you want to charge and show the QR code. No card reader, no invoices, no monthly fee to take a payment."
+        "description": "Enter the amount and show the QR code. No card reader and no monthly fee."
       },
       "scan": {
         "title": "Your customer scans and pays",
-        "description": "They scan the code, check the amount, and approve the payment from their own wallet. No app to install."
+        "description": "They point their camera at the code, check the amount, and approve the payment from their own wallet. Nothing to install."
       },
       "paid": {
         "title": "Paid in seconds",
-        "description": "The money arrives in your wallet and the code updates to say Paid — you both see it at the same time."
+        "description": "The money arrives in your wallet, and both screens say Paid at the same time."
       }
     },
     "cta": {
-      "description": "Open the seller page, enter an amount, and show the code to your customer. It takes about a minute.",
+      "description": "Open Create a payment, enter an amount and show the code. It takes about a minute.",
       "startSelling": "Start selling",
       "startCta": "New to crypto? Start here",
-      "devnetGuide": "See how to switch to devnet on your wallet"
+      "devnetGuide": "How to switch your wallet to test mode"
     },
     "faq": {
       "title": "Questions people ask",
-      "description": "What Payvand adds over a wallet, what it costs, and what your customer needs.",
-      "q1": "How is using Payvand different from using a wallet to send payments?",
-      "a1": "Payvand aims to be more secure and provide a better experience: it prevents common scams such as fake tokens or fake receipts; you can set a monthly allowance so you do not have to open your wallet and sign for every small transaction; the buyer pays exactly the amount shown, with the fee taken out of the price; and on USDC or EURC payments the buyer needs no SOL for network fees, with one approval turning the code Paid automatically and the payer and transaction kept as a receipt.",
-      "q2": "Is Payvand a wallet? Does it hold my money?",
-      "a2": "No. There is no seed phrase to keep and no Payvand balance: each payment goes straight from the buyer’s wallet to yours, and the app holds no key that can move your funds. It is the payment layer on top of the wallet you already have. Payvand can also hold a capped balance in a program-controlled account you fund yourself, so small payments can be approved without signing each one — but it never holds your main funds or keys.",
-      "q3": "Do my customers need an account or an app?",
-      "a3": "No account or app is needed to pay. They scan the code with a QR scanner app, their phone camera (if it supports scanning), or the scanner on the Payvand site, then check the amount and approve. A payment link also works in any browser. An account is only required for the person creating the payment code—but creating one unlocks features like setting a monthly allowance and viewing your transaction history.",
-      "q4": "Which currencies can I charge in?",
-      "a4": "SOL, USDC or EURC. You choose the currency when you make the code, and the customer pays that amount in it.",
+      "description": "What Payvand is, what it costs and what your customer needs — in plain words.",
+      "q1": "What is Payvand?",
+      "a1": "A simple way to take a payment. You enter the amount, Payvand shows a QR code, and your customer scans it with their phone and pays from their own wallet. The money reaches your wallet in seconds, and Payvand never holds it.",
+      "q2": "Do I need to know anything about crypto?",
+      "a2": "No. If you can fill in a form and show a code, you can take a payment. The one new thing is a wallet — a phone app that holds money — and Start here walks you through getting one and linking it in a few minutes.",
+      "q3": "What do I need to start?",
+      "a3": "A wallet and some test coins. A wallet is a phone app that holds your money: Start here points you to one you can install and shows how to switch it to devnet. The coins are free SOL, USDC and EURC on devnet, the network’s test version — link the wallet to your account and Payvand sends them over. Neither costs anything.",
+      "q4": "Do my customers need an account or an app?",
+      "a4": "No account and nothing to install. They point their camera or a QR scanner at the code, or open the link you send, and approve the payment in their own wallet.",
       "q5": "What does it cost?",
-      "a5": "1% up to 0.1 SOL (or 10 USDC / EURC) and 0.5% above that, taken out of the price, so the customer pays exactly what the code shows. A small payment pays a floor instead — the receipt’s rent plus the network fee, about 0.063 USDC on a USDC invoice — so a 4.50 USDC coffee pays that floor rather than 1%. There is no monthly fee to take payments; the optional shop page with a product list is €1.70 per 30 days.",
-      "q6": "Does the buyer need SOL for network fees?",
-      "a6": "For USDC or EURC payments, no: Payvand’s relayer pays the network fee and the temporary account rents and is repaid out of the fee. A SOL payment is the buyer’s own lamports, so they need the amount they are paying and nothing else.",
-      "q7": "What if the customer pays the wrong amount?",
-      "a7": "The amount is part of the payment address, so a different amount is a different address that this code is not watching. The code stays unpaid, and the payment is not counted against that invoice.",
-      "q8": "Can I refund a payment?",
-      "a8": "Yes, by sending it back from your wallet. Payvand never holds the money and cannot move it for you; your payment list shows the address that paid, so a refund is one transfer.",
-      "q9": "We have staff, or regulars who pay every week. Does that fit?",
-      "a9": "Yes. A buyer can open a monthly allowance that a session key spends from, so a regular approves once a month instead of at every counter, and sellers get discount codes and a shop page with a product list.",
-      "q10": "Can I try it without real money?",
-      "a10": "Yes. The app runs on Solana devnet in test mode: an account can claim free starter tokens and take a whole payment through the real program without spending anything.",
+      "a5": "1% of the price up to 0.1 SOL (or 10 USDC / EURC), and 0.5% above that, taken out of what you receive, so the customer pays exactly the price on the code. A very small sale is charged only what the payment costs — a few cents. Taking payments costs no monthly fee; the optional shop page with a product list is €1.70 per 30 days, 15% less if you pay in SOL.",
+      "q6": "When does the money reach me?",
+      "a6": "In seconds, into your own wallet — the one you linked, which only you control. There is no Payvand balance to withdraw and no payout schedule: the payment list shows each sale as it comes in.",
+      "q7": "Which currencies can I charge in?",
+      "a7": "SOL, USDC or EURC. USDC is a digital dollar and EURC a digital euro, so a price in either does not move with the crypto market; SOL is Solana’s own coin. You choose the currency when you make the code. If the price is in USDC or EURC, the customer needs no SOL at all: the network fee comes out of the sale, so their wallet goes down by the price alone.",
+      "q8": "Can I try it without real money?",
+      "a8": "Yes. In test mode the app runs on a test version of the network with free test tokens: you can make a code, pay it from a wallet and watch the receipt, and nothing costs anything. An account can claim its starter tokens once.",
+      "q9": "Is it safe?",
+      "a9": "Payvand never asks for your wallet’s recovery words and never holds your money, so there is nothing here to steal. Every payment leaves a receipt both sides can see, and the code names the real USDC, EURC or SOL, so a token that only looks like one cannot pay it.",
+      "q10": "Can I print the code and put it on the counter?",
+      "a10": "Yes. A permanent code always charges the same price, so it can sit on a counter or in a window; the shop page saves it as a PDF to print or an image for a sticker, and a shop’s menu code prints the same way.",
+      "q11": "What if a customer pays the wrong amount, or wants a refund?",
+      "a11": "Each code asks for one exact amount, so a different amount leaves it unpaid and nothing is counted. A refund is a normal transfer back: your payment list shows the wallet that paid, and you send it from your own. If something is stuck, write to hello@payvand.app.",
       "links": {
         "payvandVsWallet": "What Payvand adds to a wallet",
+        "startHere": "Start here",
         "payingWithWallet": "How paying with a wallet works",
         "stablecoins": "What a stablecoin is",
         "cryptoWallet": "What a crypto wallet is",
         "paymentCosts": "What a payment costs",
         "fee": "What a fee is",
-        "monthlyAllowance": "How a monthly allowance works",
         "testMoney": "Free test money on devnet",
         "switchToDevnet": "Switching to devnet",
         "checkingBeforeSign": "Read before you sign"
@@ -728,15 +730,15 @@
     "description": "A QR payment page for Solana, and the rules it keeps.",
     "what": {
       "title": "What Payvand is",
-      "body": "Payvand turns a wallet into a payment terminal. A seller types an amount, shows the QR code that comes back, and the customer scans it with their phone and approves the payment in their own wallet. The money moves from the customer's wallet to the seller's in one on-chain transaction; Payvand never holds it, and the seller is paid whether or not this site is open."
+      "body": "Payvand turns a wallet into a payment terminal. A seller types an amount, shows the QR code that comes back, and the customer scans it with their phone and approves the payment in their own wallet. The money goes straight from the customer’s wallet to the seller’s, and Payvand never holds it. The seller is paid whether or not this site is open."
     },
     "why": {
       "title": "Why it exists",
-      "body": "Card payments need a reader, a merchant account and a cut of every sale. A wallet needs none of that, but it has no screen to show a customer what they are paying for. Payvand is that screen: an amount, a code, a receipt, and a link the customer can pay from in any browser."
+      "body": "Crypto payments do not fail at the chain, they fail at the screen. A wallet moves money in seconds, but every payment asks the buyer to answer questions nobody taught them: is this token the real one or a copy wearing its name, why does a dollar payment want SOL in the wallet before it will move, and why does a coffee need one more approval from a wallet they have to open again. Payvand exists to take those questions away. The seller picks a currency by name, so there is no mint address to check; the platform pays the network fee and the seller repays it out of the price, so the buyer pays the price and nothing else, and a USDC or EURC payment needs no SOL at all; a monthly allowance lets a regular buyer pay without opening a wallet; and the code is an ordinary web link, so the camera already on the phone opens it with nothing to install. Card payments need a reader, a merchant account and a cut of every sale. A wallet needs none of that, but it has no screen to show a customer what they are paying for. Payvand is that screen: an amount, a code, a receipt, and a link the customer can pay from in any browser."
     },
     "how": {
       "title": "How a payment settles",
-      "body": "Invoices, receipts, monthly allowances and the platform's sponsored network fees are Solana program accounts. The API serves what the chain already knows, and it pays a settlement's network fee on the buyer's behalf while it can; the seller's proceeds repay that fee, so the buyer pays the price and nothing else. The rules are written out in the guide on what a payment costs."
+      "body": "Invoices, receipts and monthly allowances are records on a public network, not rows on a server, so they stay readable even when this site is down. Payvand pays the network fee for the buyer while it can, and the seller’s proceeds pay it back — so the buyer pays the price and nothing else. The rules are written out in the guide on what a payment costs."
     },
     "not": {
       "title": "What it is not",
@@ -744,7 +746,7 @@
     },
     "test": {
       "title": "This deployment",
-      "body": "This build runs on a Solana test network with free test SOL, so no real money can move here. A wallet on mainnet is asked to switch networks before it can pay."
+      "body": "This build runs on a test network with free test money, so no real money can move here. A wallet still on the real network is asked to switch before it can pay."
     },
     "more": {
       "title": "Keep reading",
@@ -1280,6 +1282,7 @@
     "price": "€1.70 for {days} days, payable in any of these currencies.",
     "chooseCurrency": "Pay with",
     "allowanceBadge": "Allowance",
+    "discountBadge": "{percent}% off",
     "buy": "Buy subscription — {price}",
     "rateNote": "Prices converted at the rate read {date}.",
     "ratesUnavailable": "Prices are unavailable right now because the exchange rate cannot be read. Your subscription is unaffected — try again in a moment.",
@@ -1425,8 +1428,8 @@
   },
   "waitlist": {
     "title": "This is a test build",
-    "body": "Payvand is a proof of concept. Codes, scanning and receipts all work, but every payment runs on a Solana test network with free test SOL — no real money moves.",
-    "invite": "Want to take real payments? Leave your email and we'll tell you when Payvand is ready for real money.",
+    "body": "Payvand is still a test build. Codes, scanning and receipts all work, but every payment uses free test money on a test network — no real money moves.",
+    "invite": "Want to take real payments? Leave your email and we’ll let you know when Payvand is ready.",
     "alertTitle": "Waiting list",
     "joinFailure": "Could not add you to the list. Try again in a moment.",
     "placeholder": "you{'@'}example.com",
@@ -1439,7 +1442,7 @@
     "hero": {
       "headline": "Getting started",
       "title": "A practice wallet, free test money, no risk",
-      "description": "Payvand runs on Solana's devnet, a test version of the network where the dollars and euros cost nothing. This page takes you from no wallet to a paid invoice in a few minutes."
+      "description": "Payvand runs on Solana's devnet, a test version of the network where the dollars and euros cost nothing. Nothing here can cost you real money: the tokens are free, worth nothing and cannot be sold. This page takes you from no wallet to a paid invoice in a few minutes."
     },
     "wallet": {
       "title": "1. Get a Solana wallet",

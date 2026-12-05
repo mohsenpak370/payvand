@@ -34,9 +34,12 @@ are accounts of the Payvand program on Solana, not rows on a server.
 ## Currencies and fees
 
 - **SOL, USDC and EURC** on Solana. The seller chooses the currency of each code.
-- **No monthly fee and no cut of a payment.** The only cost is the Solana network
-  fee, and the platform's relayer pays it on the buyer's behalf while one is
-  available; the seller's proceeds repay it in the same transaction. See
+- **No monthly fee.** A sale costs the Solana network fee and the permanent
+  receipt's rent, or the rate when that is larger: 1% of the price up to 0.1 SOL
+  (or 10 USDC / EURC), and 0.5% above that. It comes out of the seller's proceeds
+  and is never added to the buyer's price; a very small sale pays only those
+  costs. The platform's relayer pays the network fee for the buyer while one is
+  available, and the seller's proceeds repay it in the same transaction. See
   [what a payment costs](/learn/what-a-payment-costs).
 - A shop can print one **permanent code** (\`/r/<code>\`) that opens a fresh
   invoice for its fixed price each time it is scanned.
@@ -46,6 +49,82 @@ are accounts of the Payvand program on Solana, not rows on a server.
 Not a custodian, an exchange, or a card processor. There is no balance to top
 up, no account needed to pay, no advertising or cross-site tracking script on the
 page, and no seed phrase is ever requested.
+
+## Questions people ask
+
+### What is Payvand?
+
+A simple way to take a payment. You enter the amount, Payvand shows a QR code,
+and your customer scans it with their phone and pays from their own wallet. The
+money reaches your wallet in seconds, and Payvand never holds it.
+
+### Do I need to know anything about crypto?
+
+No. If you can fill in a form and show a code, you can take a payment. The one
+new thing is a wallet — a phone app that holds money — and Start here walks you
+through getting one and linking it in a few minutes.
+
+### What do I need to start?
+
+A wallet and some test coins. A wallet is a phone app that holds your money:
+Start here points you to one you can install and shows how to switch it to
+devnet. The coins are free SOL, USDC and EURC on devnet, the network’s test
+version — link the wallet to your account and Payvand sends them over. Neither
+costs anything.
+
+### Do my customers need an account or an app?
+
+No account and nothing to install. They point their camera or a QR scanner at
+the code, or open the link you send, and approve the payment in their own
+wallet.
+
+### What does it cost?
+
+1% of the price up to 0.1 SOL (or 10 USDC / EURC), and 0.5% above that, taken
+out of what you receive, so the customer pays exactly the price on the code. A
+very small sale is charged only what the payment costs — a few cents. Taking
+payments costs no monthly fee; the optional shop page with a product list is
+€1.70 per 30 days, 15% less if you pay in SOL.
+
+### When does the money reach me?
+
+In seconds, into your own wallet — the one you linked, which only you control.
+There is no Payvand balance to withdraw and no payout schedule: the payment
+list shows each sale as it comes in.
+
+### Which currencies can I charge in?
+
+SOL, USDC or EURC. USDC is a digital dollar and EURC a digital euro, so a price
+in either does not move with the crypto market; SOL is Solana’s own coin. You
+choose the currency when you make the code. If the price is in USDC or EURC,
+the customer needs no SOL at all: the network fee comes out of the sale, so
+their wallet goes down by the price alone.
+
+### Can I try it without real money?
+
+Yes. In test mode the app runs on a test version of the network with free test
+tokens: you can make a code, pay it from a wallet and watch the receipt, and
+nothing costs anything. An account can claim its starter tokens once.
+
+### Is it safe?
+
+Payvand never asks for your wallet’s recovery words and never holds your money,
+so there is nothing here to steal. Every payment leaves a receipt both sides
+can see, and the code names the real USDC, EURC or SOL, so a token that only
+looks like one cannot pay it.
+
+### Can I print the code and put it on the counter?
+
+Yes. A permanent code always charges the same price, so it can sit on a counter
+or in a window; the shop page saves it as a PDF to print or an image for a
+sticker, and a shop’s menu code prints the same way.
+
+### What if a customer pays the wrong amount, or wants a refund?
+
+Each code asks for one exact amount, so a different amount leaves it unpaid and
+nothing is counted. A refund is a normal transfer back: your payment list shows
+the wallet that paid, and you send it from your own. If something is stuck,
+write to hello@payvand.app.
 
 ## Pages
 
@@ -102,25 +181,34 @@ Payvand is a QR payment page for Solana, and the rules it keeps.
 
 Payvand turns a wallet into a payment terminal. A seller types an amount, shows
 the QR code that comes back, and the customer scans it with their phone and
-approves the payment in their own wallet. The money moves from the customer's
-wallet to the seller's in one on-chain transaction; Payvand never holds it, and
-the seller is paid whether or not this site is open.
-
+approves the payment in their own wallet. The money goes straight from the
+customer’s wallet to the seller’s, and Payvand never holds it. The seller is
+paid whether or not this site is open.
 ## Why it exists
 
-Card payments need a reader, a merchant account and a cut of every sale. A
-wallet needs none of that, but it has no screen to show a customer what they are
-paying for. Payvand is that screen: an amount, a code, a receipt, and a link the
-customer can pay from in any browser.
+Crypto payments do not fail at the chain, they fail at the screen. A wallet moves
+money in seconds, but every payment asks the buyer to answer questions nobody
+taught them: is this token the real one or a copy wearing its name, why does a
+dollar payment want SOL in the wallet before it will move, and why does a coffee
+need one more approval from a wallet they have to open again. Payvand exists to
+take those questions away. The seller picks a currency by name, so there is no
+mint address to check; the platform pays the network fee and the seller repays it
+out of the price, so the buyer pays the price and nothing else, and a USDC or
+EURC payment needs no SOL at all; a monthly allowance lets a regular buyer pay
+without opening a wallet; and the code is an ordinary web link, so the camera
+already on the phone opens it with nothing to install. Card payments need a
+reader, a merchant account and a cut of every sale. A wallet needs none of that,
+but it has no screen to show a customer what they are paying for. Payvand is that
+screen: an amount, a code, a receipt, and a link the customer can pay from in any
+browser.
 
 ## How a payment settles
 
-Invoices, receipts, monthly allowances and the platform's sponsored network fees
-are Solana program accounts. The API serves what the chain already knows, and it
-pays a settlement's network fee on the buyer's behalf while it can; the seller's
-proceeds repay that fee, so the buyer pays the price and nothing else. The rules
-are written out in [what a payment costs](/learn/what-a-payment-costs).
-
+Invoices, receipts and monthly allowances are records on a public network, not
+rows on a server, so they stay readable even when this site is down. Payvand
+pays the network fee for the buyer while it can, and the seller’s proceeds pay
+it back — so the buyer pays the price and nothing else. The rules are written
+out in the guide on what a payment costs.
 ## What it is not
 
 Not a custodian, not an exchange and not a card processor. There is no balance to
@@ -129,9 +217,9 @@ on the page, and no seed phrase is ever asked for.
 
 ## This deployment
 
-This build runs on a Solana test network with free test SOL, so no real money can
-move here. A wallet on mainnet is asked to switch networks before it can pay.
-
+This build runs on a test network with free test money, so no real money can
+move here. A wallet still on the real network is asked to switch before it can
+pay.
 ## Keep reading
 
 - [How a payment moves, in plain words](/learn)

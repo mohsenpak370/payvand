@@ -4,8 +4,8 @@
     "close": "Fermer",
     "copied": "Copié",
     "done": "Terminé",
-    "testMode": "Mode test — les paiements utilisent des SOL de test gratuits",
-    "liveMode": "En direct — accepte de vrais SOL",
+    "testMode": "Mode test — les paiements utilisent de l’argent de test gratuit",
+    "liveMode": "En direct — de vrais paiements sont acceptés",
     "clear": "Effacer",
     "loading": "Chargement…",
     "soldOut": "Sold out"
@@ -17,8 +17,8 @@
       "rest": "vand"
     },
     "meta": {
-      "title": "Payvand — paiements par QR sur Solana",
-      "description": "Payvand simplifie l'encaissement : le vendeur crée un QR code, le client le scanne et paie depuis son portefeuille — sans terminal de carte, sans compte à créer pour le client."
+      "title": "Payvand — paiements par code QR sur Solana",
+      "description": "Encaissez avec un code QR : un montant, un code, et votre client paie depuis son téléphone. Sans terminal, sans compte pour lui, sans frais mensuels."
     },
     "update": {
       "title": "Une nouvelle version est prête",
@@ -68,8 +68,8 @@
   },
   "home": {
     "hero": {
-      "title": "Des paiements simples sur Solana",
-      "description": "Un vendeur crée un code de paiement en quelques secondes, le client le scanne avec son téléphone et valide le paiement — c'est tout.",
+      "title": "Encaissez avec un code QR",
+      "description": "Saisissez un montant, montrez le code et votre client paie depuis son téléphone. L’argent arrive dans votre portefeuille en quelques secondes et ne passe jamais par nous.",
       "createCta": "Créer un QR de paiement",
       "scanCta": "Scanner et payer",
       "proof": {
@@ -85,58 +85,60 @@
       }
     },
     "how": {
-      "title": "Comment circule un paiement",
-      "description": "Trois étapes, aucun compte à créer pour votre client.",
+      "title": "Comment se passe un paiement",
+      "description": "Trois étapes, et votre client n’a aucun compte à créer.",
       "create": {
         "title": "Créer un code de paiement",
-        "description": "Saisissez le montant à encaisser et affichez le QR code. Ni terminal, ni factures, ni abonnement pour encaisser un paiement."
+        "description": "Saisissez le montant et montrez le QR code. Ni terminal, ni frais mensuels."
       },
       "scan": {
         "title": "Votre client scanne et paie",
-        "description": "Il scanne le code, vérifie le montant et valide le paiement depuis son propre portefeuille. Aucune application à installer."
+        "description": "Il pointe l’appareil photo sur le code, vérifie le montant et valide le paiement depuis son portefeuille. Rien à installer."
       },
       "paid": {
         "title": "Payé en quelques secondes",
-        "description": "L'argent arrive dans votre portefeuille et le code passe à « Payé » — vous le voyez tous les deux au même instant."
+        "description": "L’argent arrive dans votre portefeuille, et les deux écrans affichent « Payé » au même instant."
       }
     },
     "cta": {
-      "description": "Ouvrez la page vendeur, saisissez un montant et montrez le code à votre client. Cela prend une minute.",
+      "description": "Ouvrez « Créer un paiement », saisissez un montant et montrez le code. Cela prend une minute.",
       "startSelling": "Commencer à vendre",
       "startCta": "Nouveau dans la crypto ? Commencez ici",
-      "devnetGuide": "Voir comment passer votre portefeuille sur devnet"
+      "devnetGuide": "Comment passer votre portefeuille en mode test"
     },
     "faq": {
       "title": "Questions fréquentes",
-      "description": "Ce que Payvand apporte de plus qu’un portefeuille, ce que ça coûte et ce dont votre client a besoin.",
-      "q1": "En quoi l’utilisation de Payvand diffère-t-elle de l’utilisation d’un portefeuille pour envoyer des paiements ?",
-      "a1": "Payvand vise à être plus sûr et à offrir une meilleure expérience : il prévient les arnaques courantes comme les jetons ou reçus falsifiés ; vous pouvez fixer une limite mensuelle pour ne pas avoir à ouvrir votre portefeuille et signer chaque petite transaction ; l’acheteur paie exactement le montant affiché, les frais étant prélevés sur le prix ; et pour les paiements en USDC ou EURC il n’a pas besoin de SOL pour les frais réseau, une seule approbation faisant passer le code automatiquement à Payé, avec le payeur et la transaction conservés comme reçu.",
-      "q2": "Payvand est-il un portefeuille ? Garde-t-il mon argent ?",
-      "a2": "Non. Aucune phrase de récupération à conserver, aucun solde Payvand : chaque paiement va directement du portefeuille de l’acheteur au vôtre, et l’application ne détient aucune clé capable de déplacer vos fonds. C’est la couche de paiement au-dessus du portefeuille que vous avez déjà. Payvand peut aussi conserver un solde plafonné dans un compte contrôlé par le programme que vous financez vous-même, pour que les petits paiements soient approuvés sans signature à chaque fois — mais il ne garde jamais vos fonds principaux ni vos clés.",
-      "q3": "Mes clients ont-ils besoin d’un compte ou d’une application ?",
-      "a3": "Aucun compte ni application n’est nécessaire pour payer. Ils scannent le code avec une app de lecture de QR code, l’appareil photo du téléphone (s’il prend en charge le scan) ou le scanner du site Payvand, vérifient le montant et approuvent. Un lien de paiement fonctionne aussi dans n’importe quel navigateur. Un compte n’est requis que pour la personne qui crée le code de paiement — mais en créer un débloque des fonctionnalités comme la définition d’une limite mensuelle et la consultation de l’historique des transactions.",
-      "q4": "Dans quelles devises puis-je encaisser ?",
-      "a4": "SOL, USDC ou EURC. Vous choisissez la devise en créant le code, et le client paie ce montant dans cette devise.",
+      "description": "Ce qu’est Payvand, ce que ça coûte et ce qu’il faut à votre client — en mots simples.",
+      "q1": "Qu’est-ce que Payvand ?",
+      "a1": "Une façon simple d’encaisser. Vous saisissez le montant, Payvand affiche un QR code, le client le scanne avec son téléphone et paie depuis son propre portefeuille. L’argent arrive dans votre portefeuille en quelques secondes, et Payvand ne le garde jamais.",
+      "q2": "Faut-il connaître la crypto ?",
+      "a2": "Non. Si vous savez remplir un formulaire et montrer un code, vous savez encaisser. La seule nouveauté est un portefeuille — une application sur le téléphone qui garde l’argent — et « Commencer ici » vous accompagne pour en créer un et le lier en quelques minutes.",
+      "q3": "De quoi ai-je besoin pour commencer ?",
+      "a3": "Un portefeuille et un peu d’argent de test. Un portefeuille est une application sur le téléphone qui garde votre argent : « Commencer ici » vous en indique un à installer et comment le passer sur le devnet. L’argent de test, ce sont des SOL, USDC et EURC gratuits sur le devnet, la version de test du réseau — liez le portefeuille à votre compte et Payvand vous les envoie. Ni l’un ni les autres ne coûtent quoi que ce soit.",
+      "q4": "Mes clients ont-ils besoin d’un compte ou d’une application ?",
+      "a4": "Ni compte, ni installation. Ils pointent l’appareil photo ou un lecteur de QR code sur le code, ou ouvrent le lien que vous envoyez, et approuvent le paiement dans leur portefeuille.",
       "q5": "Combien ça coûte ?",
-      "a5": "1 % jusqu’à 0,1 SOL (ou 10 USDC / EURC) et 0,5 % au-delà, prélevés sur le prix, pour que le client paie exactement le montant affiché. Un petit paiement paie plutôt un minimum : le loyer du reçu plus les frais réseau, environ 0,063 USDC sur une facture en USDC, si bien qu’un café à 4,50 USDC paie ce minimum plutôt que 1 %. Aucun frais mensuel pour encaisser ; la page boutique optionnelle avec liste de produits est à 1,70 € par 30 jours.",
-      "q6": "L’acheteur a-t-il besoin de SOL pour les frais de réseau ?",
-      "a6": "Pour un paiement en USDC ou EURC, non : Payvand avance les frais de réseau et les loyers des comptes temporaires, et se rembourse sur la commission. Un paiement en SOL, ce sont les lamports de l’acheteur : il lui faut exactement le montant.",
-      "q7": "Et si le client paie le mauvais montant ?",
-      "a7": "Le montant fait partie de l’adresse de paiement : un autre montant donne une autre adresse, que ce code ne surveille pas. Le code reste impayé et le paiement ne compte pas pour cette facture.",
-      "q8": "Puis-je rembourser un paiement ?",
-      "a8": "Oui, en le renvoyant depuis votre portefeuille. Payvand ne garde jamais l’argent et ne peut pas le déplacer pour vous ; votre liste de paiements affiche l’adresse qui a payé, donc un remboursement est un virement.",
-      "q9": "Nous avons du personnel, ou des habitués qui paient chaque semaine. Est-ce compatible ?",
-      "a9": "Oui. Un acheteur peut définir un budget mensuel qu’une clé de session dépense : les habitués valident une fois par mois au lieu de chaque passage, et les vendeurs ont des codes de réduction et une page boutique avec produits.",
-      "q10": "Puis-je l’essayer sans argent réel ?",
-      "a10": "Oui. L’application tourne sur le devnet de Solana, en mode test : un compte peut réclamer des jetons de départ gratuits et faire un paiement complet via le vrai programme sans rien dépenser.",
+      "a5": "1 % du prix jusqu’à 0,1 SOL (ou 10 USDC / EURC), puis 0,5 % au-delà, prélevés sur ce que vous recevez : le client paie donc exactement le prix affiché. Une très petite vente ne paie que le coût du paiement, quelques centimes. Encaisser ne coûte pas de frais mensuels ; la page boutique avec liste de produits est facultative, à 1,70 € par 30 jours, 15 % de moins en payant en SOL.",
+      "q6": "Quand l’argent m’arrive-t-il ?",
+      "a6": "En quelques secondes, dans votre portefeuille — celui que vous avez lié, et que vous seul contrôlez. Il n’y a pas de solde Payvand à retirer ni de calendrier de versement : la liste des paiements montre chaque vente dès qu’elle arrive.",
+      "q7": "Dans quelles monnaies puis-je encaisser ?",
+      "a7": "SOL, USDC ou EURC. USDC est un dollar numérique et EURC un euro numérique, donc un prix dans l’une ou l’autre ne bouge pas avec le marché crypto ; SOL est la monnaie de Solana. Vous choisissez la monnaie en créant le code. Un paiement en USDC ou EURC ne demande aucun SOL non plus : les frais de réseau sortent de la vente, donc le portefeuille du client ne baisse que du prix.",
+      "q8": "Puis-je essayer sans argent réel ?",
+      "a8": "Oui. En mode test, l’application tourne sur une version de test du réseau avec des jetons de test gratuits : vous créez un code, le payez depuis un portefeuille et voyez le reçu, sans que rien ne coûte. Un compte réclame ses jetons de départ une seule fois.",
+      "q9": "Est-ce sûr ?",
+      "a9": "Payvand ne demande jamais les mots de récupération de votre portefeuille et ne garde jamais votre argent : il n’y a rien à voler ici. Chaque paiement laisse un reçu que les deux côtés voient, et le code désigne le vrai USDC, EURC ou SOL : un jeton qui y ressemble ne peut pas le payer.",
+      "q10": "Puis-je imprimer le code et le poser sur le comptoir ?",
+      "a10": "Oui. Un code permanent encaisse toujours le même prix, il peut donc rester sur un comptoir ou en vitrine ; la page boutique l’enregistre en PDF pour l’imprimer ou en image pour un autocollant, et le code du menu d’une boutique s’imprime de la même façon.",
+      "q11": "Et si un client paie le mauvais montant, ou demande un remboursement ?",
+      "a11": "Chaque code demande un montant exact : un autre montant le laisse impayé et rien n’est compté. Un remboursement est un simple virement : la liste des paiements montre le portefeuille qui a payé, et vous renvoyez depuis le vôtre. Si quelque chose bloque, écrivez à hello@payvand.app.",
       "links": {
         "payvandVsWallet": "Ce que Payvand ajoute à un portefeuille",
+        "startHere": "Commencer ici",
         "payingWithWallet": "Comment paie-t-on avec un portefeuille",
         "stablecoins": "Qu’est-ce qu’un stablecoin",
         "cryptoWallet": "Qu’est-ce qu’un portefeuille crypto",
         "paymentCosts": "Combien coûte un paiement",
         "fee": "Qu’est-ce que les frais",
-        "monthlyAllowance": "Comment fonctionne un budget mensuel",
         "testMoney": "De l’argent de test gratuit sur devnet",
         "switchToDevnet": "Passer sur devnet",
         "checkingBeforeSign": "Lisez avant de signer"
@@ -728,15 +730,15 @@
     "description": "Une page de paiement QR pour Solana, et les règles qu'elle respecte.",
     "what": {
       "title": "Ce qu'est Payvand",
-      "body": "Payvand transforme un portefeuille en terminal de paiement. Le vendeur saisit un montant, affiche le code QR obtenu, et le client le scanne avec son téléphone et valide le paiement dans son propre portefeuille. L'argent passe du portefeuille du client à celui du vendeur en une seule transaction sur la chaîne ; Payvand ne le détient jamais, et le vendeur est payé que ce site soit ouvert ou non."
+      "body": "Payvand transforme un portefeuille en terminal de paiement. Le vendeur saisit un montant, affiche le code QR obtenu, et le client le scanne avec son téléphone et valide le paiement dans son propre portefeuille. L’argent va directement du portefeuille du client à celui du vendeur, et Payvand ne le détient jamais. Le vendeur est payé que ce site soit ouvert ou non."
     },
     "why": {
       "title": "Pourquoi il existe",
-      "body": "Un paiement par carte demande un lecteur, un compte marchand et un pourcentage sur chaque vente. Un portefeuille n'a besoin de rien de tout cela, mais il n'a pas d'écran pour montrer au client ce qu'il paie. Payvand est cet écran : un montant, un code, un reçu et un lien depuis lequel payer dans n'importe quel navigateur."
+      "body": "Les paiements en crypto ne butent pas sur la chaîne, ils butent sur l’écran. Un portefeuille déplace de l’argent en quelques secondes, mais chaque paiement demande à l’acheteur de répondre à des questions que personne ne lui a apprises : ce jeton est-il le vrai ou une copie qui en porte le nom, pourquoi un paiement en dollars réclame-t-il des SOL dans le portefeuille avant de bouger, et pourquoi un café demande-t-il une approbation de plus dans un portefeuille qu’il faut rouvrir. Payvand existe pour retirer ces questions. Le vendeur choisit une devise par son nom, donc il n’y a pas d’adresse de mint à vérifier ; la plateforme paie les frais de réseau et le vendeur les reprend sur le prix, donc l’acheteur paie le prix et rien d’autre, et un paiement en USDC ou EURC ne demande aucun SOL ; une autorisation mensuelle permet à un habitué de payer sans ouvrir son portefeuille ; et le code est un lien web ordinaire, que l’appareil photo déjà présent sur le téléphone ouvre, sans rien à installer. Un paiement par carte demande un lecteur, un compte marchand et un pourcentage sur chaque vente. Un portefeuille n’a besoin de rien de tout cela, mais il n’a pas d’écran pour montrer au client ce qu’il paie. Payvand est cet écran : un montant, un code, un reçu et un lien depuis lequel payer dans n’importe quel navigateur."
     },
     "how": {
       "title": "Comment un paiement est réglé",
-      "body": "Les factures, les reçus, les budgets mensuels et les frais de réseau pris en charge par la plateforme sont des comptes du programme Solana. L'API sert ce que la chaîne sait déjà et paie les frais de réseau d'un règlement à la place de l'acheteur tant qu'elle le peut ; les recettes du vendeur remboursent ces frais. Les règles sont détaillées dans le guide sur ce que coûte un paiement."
+      "body": "Les factures, les reçus et les budgets mensuels sont des enregistrements sur un réseau public, pas des lignes sur un serveur, et restent donc lisibles même quand ce site est hors ligne. Payvand paie les frais de réseau pour l’acheteur tant qu’il le peut, et les recettes du vendeur les remboursent : l’acheteur paie le prix et rien de plus. Les règles sont détaillées dans le guide sur ce que coûte un paiement."
     },
     "not": {
       "title": "Ce qu'il n'est pas",
@@ -744,7 +746,7 @@
     },
     "test": {
       "title": "Ce déploiement",
-      "body": "Cette version tourne sur un réseau de test Solana avec des SOL de test gratuits : aucun argent réel ne peut circuler ici. Un portefeuille sur le mainnet est invité à changer de réseau avant de payer."
+      "body": "Cette version tourne sur un réseau de test avec de l’argent de test gratuit : aucun argent réel ne peut circuler ici. Un portefeuille encore sur le réseau réel est invité à changer avant de payer."
     },
     "more": {
       "title": "Pour aller plus loin",
@@ -1280,6 +1282,7 @@
     "price": "1,70 € pour {days} jours, payable dans l’une de ces devises.",
     "chooseCurrency": "Payer avec",
     "allowanceBadge": "Budget",
+    "discountBadge": "{percent} % de remise",
     "buy": "Acheter l’abonnement — {price}",
     "rateNote": "Prix convertis au taux lu le {date}.",
     "ratesUnavailable": "Les prix ne sont pas disponibles pour l’instant, faute de taux de change lisible. Votre abonnement n’est pas affecté — réessayez dans un instant.",
@@ -1425,8 +1428,8 @@
   },
   "waitlist": {
     "title": "Ceci est une version de test",
-    "body": "Payvand est une preuve de concept. Les codes, le scan et les reçus fonctionnent, mais chaque paiement passe par un réseau de test Solana avec des SOL de test gratuits — aucun argent réel ne circule.",
-    "invite": "Vous voulez encaisser de vrais paiements ? Laissez votre e-mail et nous vous préviendrons quand Payvand sera prêt pour de l'argent réel.",
+    "body": "Payvand est encore une version de test. Les codes, le scan et les reçus fonctionnent, mais chaque paiement utilise de l’argent de test gratuit sur un réseau de test — aucun argent réel ne circule.",
+    "invite": "Vous voulez encaisser de vrais paiements ? Laissez votre e-mail et nous vous préviendrons quand Payvand sera prêt.",
     "alertTitle": "Liste d'attente",
     "joinFailure": "Impossible de vous ajouter à la liste. Réessayez dans un instant.",
     "placeholder": "vous{'@'}exemple.com",
@@ -1439,7 +1442,7 @@
     "hero": {
       "headline": "Premiers pas",
       "title": "Un portefeuille d’essai, de l’argent de test gratuit, aucun risque",
-      "description": "Payvand tourne sur le devnet de Solana, une version de test du réseau où les dollars et les euros ne coûtent rien. Cette page vous mène de zéro portefeuille à une facture payée en quelques minutes."
+      "description": "Payvand tourne sur le devnet de Solana, une version de test du réseau où les dollars et les euros ne coûtent rien. Rien ici ne peut vous coûter de l’argent réel : les jetons sont gratuits, sans valeur et ne peuvent pas être vendus. Cette page vous mène de zéro portefeuille à une facture payée en quelques minutes."
     },
     "wallet": {
       "title": "1. Obtenir un portefeuille Solana",
