@@ -265,14 +265,17 @@ html[lang='fa-IR'] {
 }
 
 /*
- * Primary surfaces keep their light-mode colour in the dark theme: the logo's
- * blue, with white on it. Nuxt UI steps primary up to the 400 tint in dark and
- * turns its label near-black, which leaves the one action a screen is about
- * looking like a pale chip next to the neutral buttons. Only solid primary
- * surfaces carry both classes, so soft tints and links are untouched.
+ * Solid primary surfaces keep their light-mode colour in the dark theme: the
+ * logo's blue, with white on it. Nuxt UI steps primary up to the 400 tint in
+ * dark and turns its label near-black, which leaves the one action a screen is
+ * about looking like a pale chip next to the neutral buttons.
+ *
+ * Only the fill is pinned. `--ui-primary` itself stays on the 400 tint, which is
+ * what links, prose text and icons read: the 500 blue measures about 3.7:1 on
+ * the dark page, and a guide's links were the place it showed worst.
  */
-.dark {
-  --ui-primary: var(--ui-color-primary-500);
+.dark .bg-primary {
+  background-color: var(--ui-color-primary-500);
 }
 
 .dark .bg-primary.text-inverted {
