@@ -16,6 +16,13 @@ const LAMPORTS_PER_SOL: f64 = 1_000_000_000.0;
 /// The currencies the plan accepts, in display order.
 pub const CURRENCIES: [&str; 3] = ["sol", "usdc", "eurc"];
 
+/// Off the plan when it is paid in SOL: 15% of €1.70, so €1.445.
+///
+/// Only the SOL quote carries it. The discount lives here rather than in the
+/// web app so the price a seller is shown and the amount the invoice charges
+/// are the same number, computed once from the same rate read.
+pub const SOL_DISCOUNT_PERCENT: u64 = 15;
+
 /// € per SOL and $ per €, as one read of the price feed.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rates {
@@ -35,6 +42,9 @@ pub struct Quote {
     pub amount: u64,
     /// The mint the amount is paid in, or null for SOL.
     pub mint: Option<String>,
+    /// How much this currency takes off the euro price: 15 for SOL, 0 for the
+    /// stablecoins. The screen says it, so the number comes from here.
+    pub discount_percent: u64,
 }
 
 /// Rounds up: a subscription that underpayed by one base unit would not settle.
@@ -53,14 +63,16 @@ fn ceil_units(value: f64) -> u64 {
 /// The three prices for one rate read.
 ///
 /// EURC is the plan's own currency and pays at par. USDC is a dollar price, so it
-/// takes the euro→dollar rate. SOL takes the euro→SOL rate, and both round up so
-/// the euro price is covered rather than shaved by a base unit.
+/// takes the euro→dollar rate. SOL takes the euro→SOL rate after the plan's
+/// discount, and all three round up so the euro price is covered rather than
+/// shaved by a base unit.
 pub fn quotes_for(rates: &Rates, cluster: &str) -> Vec<Quote> {
     let eur = PLAN_PRICE_EUR_CENTS as f64 / 100.0;
+    let sol_eur = eur * (100 - SOL_DISCOUNT_PERCENT) as f64 / 100.0;
     let token_scale = 10f64.powi(TOKEN_DECIMALS as i32);
     let usdc = ceil_units(eur * rates.usd_per_eur * token_scale);
     let eurc = ceil_units(eur * token_scale);
-    let sol = ceil_units(eur / rates.eur_per_sol * LAMPORTS_PER_SOL);
+    let sol = ceil_units(sol_eur / rates.eur_per_sol * LAMPORTS_PER_SOL);
 
     CURRENCIES
         .iter()
@@ -72,6 +84,11 @@ pub fn quotes_for(rates: &Rates, cluster: &str) -> Vec<Quote> {
                 _ => eurc,
             },
             mint: payments::mint_for(currency, cluster).map(|mint| mint.to_string()),
+            discount_percent: if currency == "sol" {
+                SOL_DISCOUNT_PERCENT
+            } else {
+                0
+            },
         })
         .collect()
 }

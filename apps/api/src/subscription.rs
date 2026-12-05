@@ -1,4 +1,7 @@
 //! The shops subscription: €1.70 for 30 days, payable in SOL, USDC or EURC.
+//! Paying in SOL takes 15% off the euro price, and only SOL does: the discount
+//! is part of the quote (`pricing::SOL_DISCOUNT_PERCENT`), so the price shown
+//! and the invoice charged are the same number.
 //!
 //! The price is a euro price, so only EURC can be charged at par. The other two
 //! currencies are converted at a live rate fetched from a public price API and

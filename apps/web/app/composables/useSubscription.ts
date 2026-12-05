@@ -2,6 +2,8 @@ import type { SupportedCurrency } from './usePaymentApi'
 
 /**
  * The shops subscription: €1.70 for 30 days, priced in SOL, USDC or EURC.
+ * Paying in SOL carries the plan's discount, and the API reports it per quote,
+ * so the badge under a currency is the same number the invoice uses.
  *
  * The prices are the API's, converted at its cached live rate — the browser
  * never computes them, so the amount shown is the amount the invoice charges.
@@ -17,6 +19,8 @@ export interface SubscriptionQuote {
   amount: number
   /** The mint a token payment uses; null for SOL. */
   mint: string | null
+  /** Percent off the euro price this currency carries: 15 for SOL, 0 otherwise. */
+  discount_percent: number
 }
 
 export interface SubscriptionStatus {

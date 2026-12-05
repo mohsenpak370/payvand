@@ -75,7 +75,12 @@ pub async fn create_invoice(
         }],
         memo: "Shops subscription, 30 days".to_string(),
         name: Some("Shops subscription".to_string()),
-        description: Some("€1.70 for 30 days of shops and products.".to_string()),
+        description: Some(match quote.discount_percent {
+            0 => "€1.70 for 30 days of shops and products.".to_string(),
+            percent => {
+                format!("€1.70 for 30 days of shops and products, {percent}% off when paid in SOL.")
+            }
+        }),
         items: Vec::new(),
         discount_code: None,
         allow_discounts: false,

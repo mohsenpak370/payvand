@@ -2,9 +2,9 @@
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
 
 // The shops feature is sold by the month: €1.70 for 30 days, in SOL, USDC or
-// EURC. The purchase lives in `useSubscriptionPurchase` because the New shop
-// dialog offers the same one; this card is where the account's standing and
-// the price live.
+// EURC, with 15% off in SOL. The purchase lives in `useSubscriptionPurchase`
+// because the New shop dialog offers the same one; this card is where the
+// account's standing and the price live.
 const purchase = useSubscriptionPurchase()
 const { t } = useI18n()
 
@@ -173,6 +173,14 @@ onMounted(() => {
                   </span>
                   <span class="text-xs whitespace-nowrap text-muted">
                     {{ purchase.priceLabel(quote) }}
+                  </span>
+                  <!-- The plan's discount is the API's: a currency that carries
+                       one says so right where it is picked. -->
+                  <span
+                    v-if="quote.discount_percent"
+                    class="mt-1 text-[11px] font-medium text-success"
+                  >
+                    {{ $t('subscription.discountBadge', { percent: quote.discount_percent }) }}
                   </span>
                   <span
                     v-if="covered === quote.currency"
