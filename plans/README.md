@@ -70,7 +70,8 @@ sequential filename. Templates live in `plans/templates/`.
 
 | ID | Plan | Status |
 | ---- | ---- | -------- |
-| — | No active plans | — |
+| 0020 | [API review and improvements](0020-api-review-and-improvements.md) | Draft |
+| 0021 | [Contract review and improvements](0021-contract-review-and-improvements.md) | Draft |
 
 The 2026-11-09 contract review originally lived in one plan. It was split on
 2026-11-12: `0001` ships the theft, replay, and status fixes, and `0002` builds
@@ -131,9 +132,10 @@ Progress** at that audit and was cancelled and removed on 2026-11-27; `0007` was
 added to the active table —
 its program, relayer and checkout code plus the devnet runs are done, but the
 same deployment/copy/verification items and its archive step remain. A fresh
-`cargo build-sbf` followed by `cargo test --test settle` passes 74/74; clippy
-still fails on six test lints. `0003` and `0006` were moved to `plans/deferred/`
-as described below. Details and remaining checkboxes are in each plan and in
+`cargo build-sbf` followed by `cargo test --test settle` passes 74/74; the six
+test lints clippy reported were fixed on 2026-12-05. `0003` and `0006` were
+moved to `plans/deferred/` as described below. Details and remaining
+checkboxes are in each plan and in
 [`REMAINING.md`](REMAINING.md).
 
 ## Deferred Plans
