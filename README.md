@@ -723,7 +723,8 @@ on startup.
 | `SOLANA_RPC_URL`                | api          | cluster default | Legacy: one endpoint for every cluster, used only where no per-cluster variable is set |
 | `DATABASE_URL`                  | api          | `data/payvand.db` | libSQL server URL; unset means embedded SQLite |
 | `LIBSQL_AUTH_TOKEN`             | api          | —               | Required when `DATABASE_URL` is remote   |
-| `FRONTEND_BASE_URL`             | api          | `http://localhost:3000` | Origin that password-reset links point at |
+| `FRONTEND_BASE_URL`             | api          | `http://localhost:3000` | Origin that password-reset links point at, and the one origin CORS allows besides the local dev server |
+| `CORS_ALLOW_ANY`                | api          | —               | `1` answers every origin; for a local run or a preview deployment, never production |
 | `EMAIL_HOST`                    | api          | — (console)     | SMTP host; unset prints the email to the API console |
 | `EMAIL_PORT`                    | api          | `587`           | SMTP port                               |
 | `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | api | —            | SMTP credentials — a free Gmail app password works |

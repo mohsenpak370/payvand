@@ -1,10 +1,13 @@
 //! Route table: grouped by area, with the shared middleware applied once.
 
-use axum::http::{header, Method};
+use axum::extract::Request;
+use axum::http::{header, HeaderValue, Method};
+use axum::middleware::Next;
+use axum::response::Response;
 use axum::routing::{delete, get, patch, post};
 use axum::Router;
 use sentry_tower::{NewSentryLayer, SentryHttpLayer};
-use tower_http::cors::{Any, CorsLayer};
+use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 use tower_http::trace::TraceLayer;
 
 use crate::AppState;
@@ -118,20 +121,7 @@ pub fn build_router(state: AppState) -> Router {
         // Inside the CORS layer on purpose: a 429 still has to carry the
         // headers that let the browser read it.
         .layer(axum::middleware::from_fn(crate::throttle::throttle))
-        .layer(
-            CorsLayer::new()
-                .allow_origin(Any)
-                // PATCH is how a shop and a product are edited, so it has to be
-                // here or the browser refuses the request before it is sent.
-                .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::DELETE])
-                .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION])
-                // A cross-origin export needs both to reach the page: the file
-                // name a browser saves under, and whether the range was cut.
-                .expose_headers([
-                    header::CONTENT_DISPOSITION,
-                    header::HeaderName::from_static("x-export-truncated"),
-                ]),
-        )
+        .layer(cors_layer())
         .layer(TraceLayer::new_for_http())
         // Attaches this request to the Sentry scope, so a report made while it
         // runs carries the route instead of nothing. Left at the default: no
@@ -142,7 +132,81 @@ pub fn build_router(state: AppState) -> Router {
         // (`ApiError::into_response`).
         .layer(SentryHttpLayer::new())
         .layer(NewSentryLayer::new_from_top())
+        // Outermost, so a refusal from any layer below still carries them.
+        .layer(axum::middleware::from_fn(security_headers))
         .with_state(state)
+}
+
+/// The local Nuxt dev server, by both names a browser reaches it under. Always
+/// allowed: a checkout on a laptop must work without a deployment setting.
+const DEV_ORIGINS: [&str; 2] = ["http://localhost:3000", "http://127.0.0.1:3000"];
+
+/// Where a browser may call the API from: the deployed web app — the same
+/// `FRONTEND_BASE_URL` emailed links point at — and the local dev server. A
+/// preview deployment whose origin nobody registered opens the door with
+/// `CORS_ALLOW_ANY=1`; production should not set it.
+fn cors_layer() -> CorsLayer {
+    let cors = CorsLayer::new()
+        // PATCH is how a shop and a product are edited, so it has to be here or
+        // the browser refuses the request before it is sent.
+        .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::DELETE])
+        .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION])
+        // A cross-origin export needs both to reach the page: the file name a
+        // browser saves under, and whether the range was cut.
+        .expose_headers([
+            header::CONTENT_DISPOSITION,
+            header::HeaderName::from_static("x-export-truncated"),
+        ]);
+    if allow_any_origin() {
+        return cors.allow_origin(Any);
+    }
+    cors.allow_origin(AllowOrigin::list(allowed_origins()))
+}
+
+fn allow_any_origin() -> bool {
+    matches!(
+        std::env::var("CORS_ALLOW_ANY").as_deref(),
+        Ok("1" | "true" | "yes")
+    )
+}
+
+fn allowed_origins() -> Vec<HeaderValue> {
+    DEV_ORIGINS
+        .iter()
+        .copied()
+        .map(str::to_owned)
+        .chain(std::iter::once(crate::auth::frontend_base_url()))
+        .filter_map(|origin| origin.parse().ok())
+        .collect()
+}
+
+/// Headers every answer carries, including the errors and the preflights:
+/// no MIME sniffing, no referrer to another site, and HTTPS-only for a year.
+/// The API reference also refuses to be framed, or a page could hide the real
+/// one behind a lookalike and read what a visitor types into it.
+async fn security_headers(request: Request, next: Next) -> Response {
+    let docs = request.uri().path() == "/api/docs";
+    let mut response = next.run(request).await;
+    let headers = response.headers_mut();
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    headers.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("strict-origin-when-cross-origin"),
+    );
+    headers.insert(
+        header::STRICT_TRANSPORT_SECURITY,
+        HeaderValue::from_static("max-age=31536000"),
+    );
+    if docs {
+        headers.insert(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static("frame-ancestors 'none'"),
+        );
+    }
+    response
 }
 
 fn meta_routes() -> Router<AppState> {
@@ -347,10 +411,10 @@ mod tests {
     use axum::http::{Request, StatusCode};
     use tower::ServiceExt;
 
-    /// The grouped routers still merge into one working app: a duplicate route
-    /// would panic here rather than in production.
-    #[tokio::test]
-    async fn merged_routes_serve_public_endpoints() {
+    use std::path::PathBuf;
+
+    /// The grouped routers merged into one app, over a fresh database.
+    async fn test_app() -> (Router, PathBuf) {
         let path = std::env::temp_dir().join(format!(
             "payvand-router-test-{}.db",
             crate::auth::random_id()
@@ -363,7 +427,36 @@ mod tests {
         let app = build_router(AppState {
             db: std::sync::Arc::new(db),
         });
+        (app, path)
+    }
 
+    async fn get(app: &Router, uri: &str, origin: Option<&str>) -> axum::http::Response<Body> {
+        let mut request = Request::builder().uri(uri);
+        if let Some(origin) = origin {
+            request = request.header(header::ORIGIN, origin);
+        }
+        app.clone()
+            .oneshot(request.body(Body::empty()).expect("request"))
+            .await
+            .expect("response")
+    }
+
+    fn header_of(
+        response: &axum::http::Response<Body>,
+        name: header::HeaderName,
+    ) -> Option<String> {
+        response
+            .headers()
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned)
+    }
+
+    /// The grouped routers still merge into one working app: a duplicate route
+    /// would panic here rather than in production.
+    #[tokio::test]
+    async fn merged_routes_serve_public_endpoints() {
+        let (app, path) = test_app().await;
         for uri in [
             "/health",
             "/api/health",
@@ -371,19 +464,78 @@ mod tests {
             "/api/docs",
             "/api/openapi.json",
         ] {
-            let response = app
-                .clone()
-                .oneshot(
-                    Request::builder()
-                        .uri(uri)
-                        .body(Body::empty())
-                        .expect("request"),
-                )
-                .await
-                .expect("response");
+            let response = get(&app, uri, None).await;
             assert_eq!(response.status(), StatusCode::OK, "{uri}");
         }
+        std::fs::remove_file(path).expect("cleanup");
+    }
 
+    /// A page on another site gets no `Access-Control-Allow-Origin`, so the
+    /// browser withholds the answer from it.
+    #[tokio::test]
+    async fn an_unlisted_origin_gets_no_cors_answer() {
+        // `CORS_ALLOW_ANY` is a local convenience; this is about the default.
+        if allow_any_origin() {
+            return;
+        }
+        let (app, path) = test_app().await;
+        let response = get(&app, "/health", Some("https://lookalike.example")).await;
+        assert_eq!(
+            header_of(&response, header::ACCESS_CONTROL_ALLOW_ORIGIN),
+            None
+        );
+        std::fs::remove_file(path).expect("cleanup");
+    }
+
+    /// The dev server's origins are always allowed, so a checkout on a laptop
+    /// works without a deployment setting.
+    #[tokio::test]
+    async fn the_local_dev_origin_is_allowed() {
+        let (app, path) = test_app().await;
+        for origin in DEV_ORIGINS {
+            let response = get(&app, "/health", Some(origin)).await;
+            assert_eq!(
+                header_of(&response, header::ACCESS_CONTROL_ALLOW_ORIGIN),
+                Some(origin.to_owned())
+            );
+        }
+        std::fs::remove_file(path).expect("cleanup");
+    }
+
+    /// Every answer carries them, a refusal as much as a handler's.
+    #[tokio::test]
+    async fn every_answer_carries_the_security_headers() {
+        let (app, path) = test_app().await;
+        for uri in ["/health", "/nope"] {
+            let response = get(&app, uri, None).await;
+            assert_eq!(
+                header_of(&response, header::X_CONTENT_TYPE_OPTIONS).as_deref(),
+                Some("nosniff"),
+                "{uri}"
+            );
+            assert_eq!(
+                header_of(&response, header::REFERRER_POLICY).as_deref(),
+                Some("strict-origin-when-cross-origin"),
+                "{uri}"
+            );
+            assert_eq!(
+                header_of(&response, header::STRICT_TRANSPORT_SECURITY).as_deref(),
+                Some("max-age=31536000"),
+                "{uri}"
+            );
+        }
+        std::fs::remove_file(path).expect("cleanup");
+    }
+
+    /// The reference page cannot be put in a frame and read through.
+    #[tokio::test]
+    async fn the_docs_page_refuses_to_be_framed() {
+        let (app, path) = test_app().await;
+        let response = get(&app, "/api/docs", None).await;
+        assert_eq!(
+            header_of(&response, header::CONTENT_SECURITY_POLICY).as_deref(),
+            Some("frame-ancestors 'none'")
+        );
         std::fs::remove_file(path).expect("cleanup");
     }
 }

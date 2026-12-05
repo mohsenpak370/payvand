@@ -19,6 +19,15 @@ passed end to end — web lint (0 errors, 2 pre-existing `v-html` warnings),
 typecheck, `fmt:api`, `lint:api`, 51 web test files (396 tests), 250 API tests,
 the SBF build and 70 contract tests.
 
+2026-12-05: Task 3.5 is done: CORS answers the deployed web origin
+(`FRONTEND_BASE_URL`, the variable emailed links already use) and the local dev
+server, and no other, unless `CORS_ALLOW_ANY=1` opens it for a preview. Every
+response, refusals and preflights included, carries `nosniff`,
+`strict-origin-when-cross-origin` and a year of HSTS; `/api/docs` alone also
+sends `frame-ancestors 'none'`. Four new router tests, full API suite: 260
+passed, 1 ignored; a local server answered `curl` as the plan records, and its
+`/api/docs` rendered in a browser.
+
 2026-12-05: Task 3.4 is done: `POST /api/solana-pay/{token}` is throttled like
 `/api/sponsor/prepare` (30 a minute per caller, the in-flight and daily caps
 unchanged), matched by route template through `MatchedPath`, and the Limits
@@ -651,20 +660,34 @@ in development, keeping `Any` behind an env flag for dev only. Add
 
 Acceptance criteria:
 
-- [ ] A request from an unlisted origin gets no `Access-Control-Allow-Origin`.
-- [ ] The local dev origin still works.
-- [ ] `/api/docs` refuses to be framed.
+- [x] A request from an unlisted origin gets no `Access-Control-Allow-Origin`:
+      `an_unlisted_origin_gets_no_cors_answer` asks as
+      `https://lookalike.example` and finds none, and a local server agreed
+      under `curl -I`.
+- [x] The local dev origin still works: both `DEV_ORIGINS` are allowed whatever
+      `FRONTEND_BASE_URL` says, `the_local_dev_origin_is_allowed` reads each
+      back from the response, and a preflight from `http://localhost:3000`
+      answered with the origin and the methods.
+- [x] `/api/docs` refuses to be framed: it is the one response that carries
+      `Content-Security-Policy: frame-ancestors 'none'`, asserted by
+      `the_docs_page_refuses_to_be_framed`.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml router` passes with the new
-      header assertions.
-- [ ] Manual: `curl -I` shows the headers; a local docs page still renders.
+- [x] `cargo test --manifest-path apps/api/Cargo.toml router` passes with the
+      new header assertions: 7 tests, 5 of them in `router::tests`.
+- [x] Manual: `curl -I` against a local server showed
+      `strict-transport-security`, `nosniff` and `referrer-policy` on
+      `/health`, `access-control-allow-origin: http://localhost:3000` (and
+      none for `https://lookalike.example`), and `frame-ancestors 'none'` on
+      `/api/docs`.
+- [x] Manual: `/api/docs` was opened in a browser on a local server and
+      rendered — title, version `1.2.0` and the operation list with every
+      route — under `Content-Security-Policy: frame-ancestors 'none'`.
 
 Files likely touched:
 
-- `apps/api/src/router.rs`, `apps/api/src/handlers/meta.rs`,
-  `apps/api/src/config.rs` (env flag)
+- `apps/api/src/router.rs`, `README.md` (the env table)
 
 Dependencies: none.
 
