@@ -19,6 +19,27 @@ passed end to end — web lint (0 errors, 2 pre-existing `v-html` warnings),
 typecheck, `fmt:api`, `lint:api`, 51 web test files (396 tests), 250 API tests,
 the SBF build and 70 contract tests.
 
+2026-12-06: Task 4.1 is done: the schema carries a version in `PRAGMA
+user_version` (`schema::VERSION`, 1), stamped only once every statement and
+upgrade has succeeded. A start reads it first and returns on a current database
+without issuing DDL, and a pass logs one line instead of one per statement and
+per upgrade. Three tests hold it — a fresh database ends stamped and complete, a
+current one is skipped with its connection made read-only so any statement would
+fail, and a pass that cannot write leaves no stamp — and a database written by
+the previous binary stamped `0 -> 1` on its first start under this one. Full API
+suite: 264 passed, 1 ignored. On a local
+file the wall-clock saving is inside the noise (25–27 ms before, 24–26 ms after
+on an up-to-date database); the remote path, where 43 statements are 43 round
+trips, was not exercised here.
+
+2026-12-06: Task 3.7 was already in `e9a37e3`, so its boxes were re-checked
+rather than re-earned: `is_unique_violation` decides on libSQL's code (2067,
+1555, and either side of the remote pair) with the English-message arm kept for
+one release, the wallet link answers 409 and `openapi.json` lists it. Re-run
+today: `auth` 15 passed (four in `auth::support`) and
+`a_wallet_linked_to_another_account_is_a_conflict` passed. Nothing in the task
+changed; only the test count in its verification had gone stale.
+
 2026-12-05: Task 3.6 is done: signup, signin and reset hand Argon2 to
 `spawn_blocking` through `hash_off_thread` / `verify_off_thread`, so a slow
 password check cannot hold the workers the rest of the API answers on; the
@@ -756,8 +777,9 @@ Acceptance criteria:
 
 Verification:
 
-- [x] `cargo test --manifest-path apps/api/Cargo.toml auth` passes (14 tests).
-      The duplicate-wallet case is covered beside it by
+- [x] `cargo test --manifest-path apps/api/Cargo.toml auth` passes (14 tests
+      then; 15 after Task 3.6 added one, re-run 2026-12-06: 15 passed, 4 of them
+      in `auth::support`). The duplicate-wallet case is covered beside it by
       `a_wallet_linked_to_another_account_is_a_conflict` in the wallet suite,
       and the matcher by the `auth::support` tests, including the error libSQL
       itself raises for a real duplicate.
@@ -794,21 +816,48 @@ statement.
 
 Acceptance criteria:
 
-- [ ] A second start against an up-to-date database issues no DDL.
-- [ ] A fresh database still migrates completely.
-- [ ] An old database (a fixture with no version) still runs every upgrade.
-- [ ] Migration logging is at most two lines per start.
+- [x] A second start against an up-to-date database issues no DDL:
+      `a_current_database_is_skipped` makes the connection read-only
+      (`PRAGMA query_only = 1`, after proving a `CREATE TABLE` really does fail
+      there) and runs `migrate_connection` again, which returns `Ok`. Against a
+      local server the second and third starts printed one line and ran no
+      statement, where the previous build issued the 43 `CREATE` statements and
+      logged each one.
+- [x] A fresh database still migrates completely:
+      `a_fresh_database_is_migrated_and_stamped` reads version 0, migrates, then
+      finds `schema::VERSION` and the last columns the pass adds
+      (`products.sold_out`, `invoice_meta.shop_id`), so it reached the end.
+      `a_failed_pass_leaves_no_version` holds the other half: a pass that cannot
+      write leaves version 0, so the stamp never runs ahead of the work.
+- [x] An old database (a fixture with no version) still runs every upgrade: the
+      three `db::upgrades` fixtures are written without a version, and the
+      rebuilt-shops one now asserts it leaves stamped. A file database made by
+      the previous binary also stamped `0 -> 1` on its first start under this
+      one, in 2 ms, and did nothing on the next.
+- [x] Migration logging is at most two lines per start: one in fact —
+      `schema version 1, nothing to do`, or `schema version 0 -> 1 in 2ms`. The
+      43 per-statement lines and the per-upgrade ones are gone, leaving two
+      `eprintln!` sites of which one runs.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml db` passes, including a new
-      test that counts statements on the second run.
-- [ ] Manual: time a cold start against a local file database before and after,
-      and record both numbers in this plan.
+- [x] `cargo test --manifest-path apps/api/Cargo.toml db` passes: 18 tests, the
+      three new ones included; full API suite: 264 passed, 1 ignored. The test does
+      not count statements — it makes any statement fail instead, which is the
+      same claim without an instrumented connection, so this box's wording was
+      corrected.
+- [x] Manual, and recorded here: debug build, local file database, five
+      alternated samples on an up-to-date database — before 25–27 ms, after
+      24–26 ms; three fresh-database samples — before 52–85 ms, after 54–57 ms.
+      Locally the saving is inside the noise, because 43 no-op statements cost
+      about a millisecond; what the change buys is that a remote database no
+      longer makes 43 round trips on every start, and the start log went from 45
+      lines to one. The remote path was not exercised.
 
 Files likely touched:
 
-- `apps/api/src/db/migrate.rs`, `apps/api/src/db/upgrades.rs`,
+- `apps/api/src/db/migrate.rs` (and `migrate/tests.rs`),
+  `apps/api/src/db/upgrades.rs` (and `upgrades/tests.rs`),
   `apps/api/src/db/schema.rs`
 
 Dependencies: none.

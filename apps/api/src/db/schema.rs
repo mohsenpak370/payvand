@@ -1,6 +1,11 @@
 //! The schema every database is brought up to: the tables and indexes a fresh
 //! database is created with, each statement idempotent.
 
+/// The schema this build brings a database up to, kept in the database's
+/// `PRAGMA user_version`. Bump it in the same change as any statement here or in
+/// `upgrades.rs`: a database already at this version skips the whole pass.
+pub(super) const VERSION: i64 = 1;
+
 pub(super) const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS users (
         id            TEXT PRIMARY KEY,

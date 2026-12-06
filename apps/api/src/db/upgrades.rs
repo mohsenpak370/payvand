@@ -19,7 +19,6 @@ pub(super) async fn migrate_shops_to_a_list(
         connection
             .execute("ALTER TABLE products ADD COLUMN shop_id TEXT", ())
             .await?;
-        eprintln!("[db] migrate: added products.shop_id");
     }
 
     // Categories are additive too, and an older catalogue simply has none.
@@ -30,7 +29,6 @@ pub(super) async fn migrate_shops_to_a_list(
                 (),
             )
             .await?;
-        eprintln!("[db] migrate: added products.category");
     }
 
     // One shop per account was expressed as a UNIQUE column. SQLite cannot drop
@@ -59,7 +57,6 @@ pub(super) async fn migrate_shops_to_a_list(
                     "BEGIN IMMEDIATE;\n                     DROP TABLE IF EXISTS shops_new;\n                     CREATE TABLE shops_new (\n                        id          TEXT PRIMARY KEY,\n                        user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        name        TEXT NOT NULL,\n                        description TEXT NOT NULL DEFAULT '',\n                        created_at  INTEGER NOT NULL\n                    );\n                    INSERT INTO shops_new (id, user_id, name, description, created_at)\n                        SELECT id, user_id, name, description, created_at FROM shops;\n                    DROP TABLE shops;\n                    ALTER TABLE shops_new RENAME TO shops;\n                    COMMIT;",
                 )
                 .await?;
-            eprintln!("[db] migrate: shops rebuilt as a list");
         }
     }
     connection
@@ -107,7 +104,6 @@ pub(super) async fn migrate_shop_currency(connection: &libsql::Connection) -> Re
                 (),
             )
             .await?;
-        eprintln!("[db] migrate: added shops.currency");
     }
     Ok(())
 }
@@ -140,7 +136,6 @@ pub(super) async fn retire_saved_payments(connection: &libsql::Connection) -> Re
         connection
             .execute("DROP TABLE IF EXISTS saved_payments", ())
             .await?;
-        eprintln!("[db] migrate: dropped saved_payments");
     }
     Ok(())
 }
@@ -193,7 +188,6 @@ pub(super) async fn migrate_settlements_to_wallets(
                  DROP TABLE sponsored_settlements_legacy;",
             )
             .await?;
-        eprintln!("[db] migrate: sponsored_settlements keyed by wallet");
     }
 
     // The caps count one wallet's last day and the whole deployment's, which are
@@ -248,7 +242,6 @@ pub(super) async fn migrate_invoice_columns(
                     (),
                 )
                 .await?;
-            eprintln!("[db] migrate: added invoice_meta.{column}");
         }
     }
 

@@ -51,6 +51,15 @@ async fn upgrades_a_single_shop_database_to_a_list() {
 
     migrate_connection(&connection).await.expect("migrated");
 
+    // A database written before the version stamp had none, so it ran every
+    // upgrade and leaves stamped with the current version.
+    assert_eq!(
+        crate::db::migrate::schema_version(&connection)
+            .await
+            .expect("version"),
+        crate::db::schema::VERSION
+    );
+
     // The shop survives, keeps its name, and owns the product it had.
     let mut rows = connection
         .query("SELECT name FROM shops WHERE id = 'shop-1'", ())

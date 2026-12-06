@@ -9,7 +9,8 @@
 //! directory:
 //!
 //! - `connect`: opening the local or remote database
-//! - `migrate`: bringing a database up to the current schema
+//! - `migrate`: bringing a database up to the current schema, and stamping
+//!   its version so the next start does nothing
 //! - `schema`: the tables and indexes a fresh database is created with
 //! - `upgrades`: in-place upgrades for databases created before a change
 //! - `error`: `DbError`

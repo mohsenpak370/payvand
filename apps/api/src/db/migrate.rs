@@ -1,10 +1,14 @@
 //! Brings a database up to the current schema: the `SCHEMA` statements, then
-//! every in-place upgrade in order.
+//! every in-place upgrade in order, then a version stamp.
+//!
+//! The stamp is what makes a cold start cheap. `PRAGMA user_version` holds the
+//! version this pass last completed (`schema::VERSION`), and a start that finds
+//! it current issues no DDL at all.
 
 use libsql::Database;
 
 use super::error::DbError;
-use super::schema::SCHEMA;
+use super::schema::{self, SCHEMA};
 use super::upgrades::{
     has_column, migrate_invoice_columns, migrate_settlements_to_wallets, migrate_shop_currency,
     migrate_shops_to_a_list, retire_saved_payments,
@@ -17,10 +21,15 @@ pub async fn migrate(db: &Database) -> Result<(), DbError> {
 }
 
 pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), DbError> {
-    eprintln!("[db] migrate: {} statements", SCHEMA.len());
-    for (i, statement) in SCHEMA.iter().enumerate() {
+    let from = schema_version(connection).await?;
+    if from == schema::VERSION {
+        eprintln!("[db] migrate: schema version {from}, nothing to do");
+        return Ok(());
+    }
+
+    let started = std::time::Instant::now();
+    for statement in SCHEMA {
         connection.execute(statement, ()).await?;
-        eprintln!("[db] migrate statement {} ok", i + 1);
     }
     migrate_shops_to_a_list(connection).await?;
     migrate_shop_currency(connection).await?;
@@ -39,7 +48,6 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
                 (),
             )
             .await?;
-        eprintln!("[db] migrate: added invoice_meta.items");
     }
     // The shop an invoice was made on, when it was made on one. Additive: an
     // older invoice keeps NULL, and the shop feed still finds the ones a
@@ -49,7 +57,6 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
         connection
             .execute("ALTER TABLE invoice_meta ADD COLUMN shop_id TEXT", ())
             .await?;
-        eprintln!("[db] migrate: added invoice_meta.shop_id");
     }
     connection
         .execute(
@@ -69,7 +76,6 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
                  UPDATE sponsored_settlements SET outcome = 'landed';",
             )
             .await?;
-        eprintln!("[db] migrate: added sponsored_settlements.outcome");
     }
     if !has_column(connection, "sponsored_settlements", "submitted_at").await? {
         connection
@@ -78,7 +84,6 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
                  UPDATE sponsored_settlements SET submitted_at = created_at;",
             )
             .await?;
-        eprintln!("[db] migrate: added sponsored_settlements.submitted_at");
     }
     // The fee a settlement charged its seller, from its `PaymentSettled` event.
     // Rows stored before this keep NULL — unknown — and the profile shows an
@@ -87,7 +92,6 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
         connection
             .execute("ALTER TABLE settled_payments ADD COLUMN fee INTEGER", ())
             .await?;
-        eprintln!("[db] migrate: added settled_payments.fee");
     }
     // What the settlement left the seller, from the same event. Older rows keep
     // NULL — unknown — and the app falls back to the price less the fee; a later
@@ -99,7 +103,6 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
                 (),
             )
             .await?;
-        eprintln!("[db] migrate: added settled_payments.seller_proceeds");
     }
     // Product variants. A catalogue written before them is one variant per
     // product — its existing price — and that variant becomes the default, so
@@ -121,7 +124,6 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
                  ) WHERE default_variant_id IS NULL;",
             )
             .await?;
-        eprintln!("[db] migrate: added products.default_variant_id and one variant per product");
     }
     // A product the seller has marked sold out. Stays on the menu, struck
     // through, and cannot be paid for. Additive: an existing product reads as
@@ -133,7 +135,6 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
                 (),
             )
             .await?;
-        eprintln!("[db] migrate: added products.sold_out");
     }
     // Who started a signed settle when they were not signed in: a hash of the
     // caller's address, which is what an anonymous pause is keyed by.
@@ -144,7 +145,6 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
                 (),
             )
             .await?;
-        eprintln!("[db] migrate: added sponsored_settlements.caller");
     }
     // The reads that filter settles by outcome and a window of time: the
     // unresolved sweep, the loss counts (one wallet's and the deployment's),
@@ -170,7 +170,6 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
                 (),
             )
             .await?;
-        eprintln!("[db] migrate: added shops.image_url");
     }
     if !has_column(connection, "products", "image_url").await? {
         connection
@@ -179,8 +178,30 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
                 (),
             )
             .await?;
-        eprintln!("[db] migrate: added products.image_url");
     }
-    eprintln!("[db] migrate done");
+
+    // Stamped only now, once every statement above succeeded: a pass that
+    // failed halfway runs again next start rather than looking finished.
+    connection
+        .execute(&format!("PRAGMA user_version = {}", schema::VERSION), ())
+        .await?;
+    eprintln!(
+        "[db] migrate: schema version {from} -> {} in {}ms",
+        schema::VERSION,
+        started.elapsed().as_millis()
+    );
     Ok(())
 }
+
+/// `PRAGMA user_version`: 0 for a database this build has never stamped.
+pub(super) async fn schema_version(connection: &libsql::Connection) -> Result<i64, DbError> {
+    let mut rows = connection.query("PRAGMA user_version", ()).await?;
+    let version = match rows.next().await? {
+        Some(row) => row.get::<i64>(0)?,
+        None => 0,
+    };
+    Ok(version)
+}
+
+#[cfg(test)]
+mod tests;
