@@ -2,7 +2,7 @@
 
 ## Status
 
-Draft
+In Progress
 
 2026-12-05: Phase 1's Tasks 1.1, 1.2 and 1.3 are done — the nine missing routes
 are documented, the document is pinned to `ROUTES` in both directions,
@@ -18,6 +18,14 @@ full `task verify` was not run at that point; it was run on 2026-12-05 and
 passed end to end — web lint (0 errors, 2 pre-existing `v-html` warnings),
 typecheck, `fmt:api`, `lint:api`, 51 web test files (396 tests), 250 API tests,
 the SBF build and 70 contract tests.
+
+2026-12-05: Task 3.6 is done: signup, signin and reset hand Argon2 to
+`spawn_blocking` through `hash_off_thread` / `verify_off_thread`, so a slow
+password check cannot hold the workers the rest of the API answers on; the
+pure functions and their tests are unchanged. One new test holds the blocking
+pool to a single thread, watches the sign-in wait for it, and reads the 400 the
+contract documents (the plan had said 401). Full API suite: 261 passed, 1
+ignored.
 
 2026-12-05: Task 3.5 is done: CORS answers the deployed web origin
 (`FRONTEND_BASE_URL`, the variable emailed links already use) and the local dev
@@ -701,17 +709,29 @@ functions in `credentials.rs` unchanged so their tests stay synchronous.
 
 Acceptance criteria:
 
-- [ ] No handler awaits Argon2 directly.
-- [ ] A sign-in whose password is wrong still answers 401, not 500, when the
-      blocking pool is saturated.
+- [x] No handler awaits Argon2 directly: `hash_off_thread` and
+      `verify_off_thread` in `credentials.rs` wrap the pure functions in
+      `spawn_blocking`, and `signup`, `signin` and `reset_password` await
+      those. The pure functions are unchanged, so their tests stay
+      synchronous.
+- [x] A sign-in whose password is wrong still answers its documented refusal,
+      not a 500, while the blocking pool is saturated:
+      `a_wrong_password_is_refused_while_the_blocking_pool_is_busy` pins the
+      pool to one thread, holds it, watches the sign-in wait, then reads
+      `BadRequest` (400). The API has always answered 400 for a bad sign-in —
+      `invalid_credentials` and `openapi.json` both say 400, so the plan's
+      "401" was wrong; moving to 401 would be a contract change this task does
+      not make.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml auth` passes.
+- [x] `cargo test --manifest-path apps/api/Cargo.toml auth` passes: 15 tests,
+      the new one included; full API suite: 261 passed, 1 ignored.
 
 Files likely touched:
 
-- `apps/api/src/auth/accounts.rs`, `apps/api/src/auth/recovery.rs`
+- `apps/api/src/auth/credentials.rs`, `apps/api/src/auth/accounts.rs` (and
+  `accounts/tests.rs`), `apps/api/src/auth/recovery.rs`
 
 Dependencies: none.
 

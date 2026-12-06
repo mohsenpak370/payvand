@@ -4,7 +4,7 @@ use axum::extract::{Json, State};
 use axum::http::HeaderMap;
 use serde::{Deserialize, Serialize};
 
-use super::credentials::{hash_password, normalize_email, validate_password, verify_password};
+use super::credentials::{hash_off_thread, normalize_email, validate_password, verify_off_thread};
 use super::session::{bearer_token, issue_session, require_user, token_hash};
 use super::support::{frontend_base_url, internal, is_unique_violation, random_id, unix_now};
 use super::users::{read_user, read_user_with_hash, User};
@@ -34,7 +34,7 @@ pub async fn signup(
 ) -> ApiResult<Json<AuthResponse>> {
     let email = normalize_email(&request.email)?;
     let password = validate_password(&request.password)?;
-    let hash = hash_password(&password)?;
+    let hash = hash_off_thread(password).await?;
 
     let connection = state.db.connect().map_err(internal)?;
     let now = unix_now();
@@ -88,7 +88,7 @@ pub async fn signin(
         return Err(invalid_credentials());
     };
 
-    if !verify_password(&request.password, &hash) {
+    if !verify_off_thread(request.password, hash).await {
         return Err(invalid_credentials());
     }
 
@@ -162,3 +162,6 @@ async fn notice_existing_account(email: &str) {
 fn invalid_credentials() -> ApiError {
     ApiError::BadRequest("That email and password combination is not valid.".into())
 }
+
+#[cfg(test)]
+mod tests;

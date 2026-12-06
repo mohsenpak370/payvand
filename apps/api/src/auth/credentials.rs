@@ -23,6 +23,24 @@ pub fn verify_password(password: &str, stored: &str) -> bool {
         .unwrap_or(false)
 }
 
+/// A handler must not run Argon2 on a worker thread — a handful of sign-ins
+/// would hold the threads the rest of the API answers on — so it goes to the
+/// blocking pool the email sends use. The pure functions stay synchronous for
+/// their tests.
+pub(super) async fn hash_off_thread(password: String) -> ApiResult<String> {
+    tokio::task::spawn_blocking(move || hash_password(&password))
+        .await
+        .map_err(|error| ApiError::Internal(format!("the password hash task failed: {error}")))?
+}
+
+/// As `hash_off_thread`. A panicked task reads as a wrong password: the same
+/// refusal an unusable stored hash already gets.
+pub(super) async fn verify_off_thread(password: String, stored: String) -> bool {
+    tokio::task::spawn_blocking(move || verify_password(&password, &stored))
+        .await
+        .unwrap_or(false)
+}
+
 pub(crate) fn normalize_email(email: &str) -> ApiResult<String> {
     let normalized = email.trim().to_lowercase();
     if !normalized.is_empty()

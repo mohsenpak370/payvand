@@ -4,7 +4,7 @@
 use axum::extract::{Json, State};
 use serde::{Deserialize, Serialize};
 
-use super::credentials::{hash_password, normalize_email, validate_password};
+use super::credentials::{hash_off_thread, normalize_email, validate_password};
 use super::session::token_hash;
 use super::support::{frontend_base_url, hex, internal, random_bytes, unix_now};
 use super::users::read_user_with_hash;
@@ -124,7 +124,7 @@ pub async fn reset_password(
         }
     };
 
-    let hash = hash_password(&password)?;
+    let hash = hash_off_thread(password).await?;
     connection
         .execute(
             "UPDATE users SET password_hash = ?1 WHERE id = ?2",

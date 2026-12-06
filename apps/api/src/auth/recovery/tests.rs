@@ -1,5 +1,6 @@
 use super::*;
 use crate::auth::accounts::{signin, signup, SigninRequest, SignupRequest};
+use crate::auth::hash_password;
 use crate::auth::test_support::{count, test_state};
 
 fn request(email: &str) -> ForgotPasswordRequest {
