@@ -28,11 +28,26 @@ mod handlers;
 mod router;
 mod throttle;
 
+#[cfg(test)]
+mod tests;
+
 pub use router::build_router;
 
 use axum::Router;
+use libsql::Database;
 use solana_sdk::signer::keypair::Keypair;
 use std::sync::Arc;
+use std::time::Duration;
+
+/// How many times reaching the database is tried before the API gives up and
+/// comes up answering 503. A cold start can lose a race with the network; two
+/// short waits are cheaper than a dead deployment.
+const REACH_ATTEMPTS: u32 = 3;
+
+/// The wait after the first failed attempt, growing by the attempt number:
+/// 250 ms, then 500 ms. A database that is really down is reported in under a
+/// second.
+const RETRY_BACKOFF: Duration = Duration::from_millis(250);
 
 /// Everything a handler needs. The database handle is shared; libSQL opens
 /// connections from it cheaply.
@@ -62,11 +77,54 @@ pub(crate) fn keypair_from_env(name: &str) -> Option<Keypair> {
 }
 
 /// Opens the database, runs the idempotent migrations and builds the router.
+///
+/// A database that cannot be reached is retried, and if it still cannot be
+/// reached the API comes up answering 503 on every route: the process is up,
+/// and what it says is true. A migration that fails once the database answers
+/// is a schema bug, and still panics before anything is served.
 pub async fn app() -> Router {
-    let database = db::open_and_migrate()
+    let Some(database) = open_reachable().await else {
+        eprintln!("[db] no database: every route will answer 503");
+        return router::unavailable_router();
+    };
+    db::migrate(&database)
         .await
-        .expect("DATABASE_URL could not be opened or migrated");
+        .expect("the database answers but could not be migrated");
     build_router(AppState {
         db: Arc::new(database),
     })
+}
+
+/// Opens the database and proves it answers, retrying a few times.
+///
+/// libSQL opens lazily: `open()` and even `connect()` return without touching
+/// the network, and a refused host only shows up on a statement. So the proof
+/// is one `SELECT 1`, which is also what makes the 503 worth sending — the
+/// process really is up and the dependency really is not.
+async fn open_reachable() -> Option<Database> {
+    for attempt in 1..=REACH_ATTEMPTS {
+        match reachable_once().await {
+            Ok(database) => return Some(database),
+            Err(error) => {
+                eprintln!("[db] attempt {attempt}/{REACH_ATTEMPTS} failed: {error}");
+                if attempt < REACH_ATTEMPTS {
+                    tokio::time::sleep(RETRY_BACKOFF * attempt).await;
+                }
+            }
+        }
+    }
+    None
+}
+
+async fn reachable_once() -> Result<Database, db::DbError> {
+    let database = db::open().await?;
+    let connection = database.connect()?;
+    // Stepped, not just prepared: a lazy cursor would prove nothing.
+    let mut rows = connection.query("SELECT 1", ()).await?;
+    if rows.next().await?.is_none() {
+        return Err(db::DbError::new(
+            "the database answered nothing to SELECT 1",
+        ));
+    }
+    Ok(database)
 }

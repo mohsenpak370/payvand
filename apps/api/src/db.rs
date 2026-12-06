@@ -23,6 +23,6 @@ mod upgrades;
 
 #[cfg(test)]
 pub use connect::in_memory;
-pub use connect::{open, open_and_migrate, SharedDb};
+pub use connect::{open, SharedDb};
 pub use error::DbError;
 pub use migrate::{migrate, migrate_connection};

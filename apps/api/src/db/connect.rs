@@ -5,7 +5,6 @@ use libsql::{Builder, Database};
 use std::sync::Arc;
 
 use super::error::DbError;
-use super::migrate::migrate;
 #[cfg(test)]
 use super::migrate::migrate_connection;
 
@@ -49,12 +48,6 @@ pub async fn open() -> Result<Database, DbError> {
         }
     }
     Ok(Builder::new_local(target).build().await?)
-}
-
-pub async fn open_and_migrate() -> Result<Database, DbError> {
-    let db = open().await?;
-    migrate(&db).await?;
-    Ok(db)
 }
 
 /// Empty in-memory database with the schema applied — used by tests.

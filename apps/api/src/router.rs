@@ -1,11 +1,11 @@
 //! Route table: grouped by area, with the shared middleware applied once.
 
 use axum::extract::Request;
-use axum::http::{header, HeaderValue, Method};
+use axum::http::{header, HeaderValue, Method, StatusCode};
 use axum::middleware::Next;
 use axum::response::Response;
 use axum::routing::{delete, get, patch, post};
-use axum::Router;
+use axum::{Json, Router};
 use sentry_tower::{NewSentryLayer, SentryHttpLayer};
 use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 use tower_http::trace::TraceLayer;
@@ -135,6 +135,27 @@ pub fn build_router(state: AppState) -> Router {
         // Outermost, so a refusal from any layer below still carries them.
         .layer(axum::middleware::from_fn(security_headers))
         .with_state(state)
+}
+
+/// The router for an API that is up without its database: it has no state to
+/// serve the real routes with, so every path answers 503. The CORS and header
+/// layers stay, because a browser still has to be able to read the sentence.
+pub(crate) fn unavailable_router() -> Router {
+    Router::new()
+        .fallback(service_unavailable)
+        .layer(cors_layer())
+        .layer(axum::middleware::from_fn(security_headers))
+}
+
+/// Says what is true — up, but without its database — in a body a client can
+/// show, and 503 so a load balancer keeps this instance out of rotation.
+async fn service_unavailable() -> (StatusCode, Json<serde_json::Value>) {
+    (
+        StatusCode::SERVICE_UNAVAILABLE,
+        Json(serde_json::json!({
+            "error": "The service is up but its database is not reachable. Try again in a moment."
+        })),
+    )
 }
 
 /// The local Nuxt dev server, by both names a browser reaches it under. Always

@@ -15,7 +15,8 @@ async fn main() -> Result<(), Error> {
     // Held for the process's lifetime: dropping the guard flushes the transport.
     let _sentry = payvand_server::telemetry::init();
     let router = app().await;
-    eprintln!("[axum] router built (db open + migrations done)");
+    // Built either way: without a database it answers 503 on every route.
+    eprintln!("[axum] router built");
     let service = ServiceBuilder::new()
         .layer(VercelLayer::new())
         .service(router);

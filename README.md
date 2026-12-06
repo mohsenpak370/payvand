@@ -169,7 +169,8 @@ In dev, Nitro proxies `/api/**` to the Axum server, so no CORS setup or env
 file is needed. The API also runs with no database configured at all: it falls
 back to an embedded SQLite file at `data/payvand.db` and brings the schema up to
 date on startup — once, because a database that already records the current
-schema version is left alone.
+schema version is left alone. A database that cannot be reached does not stop
+the API from starting: it comes up answering 503 on every route, saying so.
 
 The cluster the app targets lives in one place: `SOLANA_CLUSTER` in
 `apps/web/.env` (`localnet`, `devnet`, `testnet` or `mainnet`, default

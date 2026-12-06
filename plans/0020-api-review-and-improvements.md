@@ -19,6 +19,17 @@ passed end to end — web lint (0 errors, 2 pre-existing `v-html` warnings),
 typecheck, `fmt:api`, `lint:api`, 51 web test files (396 tests), 250 API tests,
 the SBF build and 70 contract tests.
 
+2026-12-06: Task 4.2 is done: `app()` retries opening the database three times
+with a short backoff and, when it still cannot reach it, comes up with a router
+that answers 503 on every route with a sentence (and the usual CORS and header
+layers) instead of ending the process. The discovery that shaped it: libSQL
+opens lazily, so `open()` — and even `connect()` — return `Ok` without touching
+the network and a refused host only fails on a statement, which meant the first
+split still panicked inside the migration. The retry now proves the database
+answers with one stepped `SELECT 1`; anything that fails after that is a schema
+bug and still panics before serving. `open_and_migrate` is gone, since it was
+the path that skipped the probe. Full API suite: 265 passed, 1 ignored.
+
 2026-12-06: Task 4.1 is done: the schema carries a version in `PRAGMA
 user_version` (`schema::VERSION`, 1), stamped only once every statement and
 upgrade has succeeded. A start reads it first and returns on a current database
@@ -874,18 +885,29 @@ open should still be loud).
 
 Acceptance criteria:
 
-- [ ] With `DATABASE_URL` pointing at a refused host, `/health` answers 503, not
-      a crash.
-- [ ] A successful start behaves exactly as today.
+- [x] With `DATABASE_URL` pointing at a refused host, `/health` answers 503, not
+      a crash: a local server against `http://127.0.0.1:9` logged three
+      `[db] attempt n/3 failed` lines and then answered
+      `{"error":"The service is up but its database is not reachable. Try
+      again in a moment."}`. An unopenable local path (`/dev/null/payvand.db`)
+      answers the same, and `the_api_comes_up_with_or_without_its_database` boots
+      both ways in the suite.
+- [x] A successful start behaves exactly as today: the same open, one `SELECT
+      1`, then the migrations and the real router. A local server on a fresh file
+      logged `schema version 0 -> 1` and `/health` answered `{"ok":true}`.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml` passes.
-- [ ] Manual: start the local server against a bad URL and curl `/health`.
+- [x] `cargo test --manifest-path apps/api/Cargo.toml` passes: 265 passed, 1
+      ignored, the new boot test among them.
+- [x] Manual: the local server was started against a refused host, an
+      unopenable path and a healthy file, and `/health` answered 503, 503 and
+      200. The 503 keeps the CORS and header layers, which the test asserts.
 
 Files likely touched:
 
-- `apps/api/src/lib.rs`, `apps/api/src/main.rs`, `apps/api/src/bin/server.rs`
+- `apps/api/src/lib.rs` (and `tests.rs`), `apps/api/src/router.rs`,
+  `apps/api/src/main.rs`, `apps/api/src/db/connect.rs`
 
 Dependencies: Task 4.1 is independent; either order.
 
