@@ -89,3 +89,27 @@ async fn a_current_database_is_skipped() {
         schema::VERSION
     );
 }
+
+/// A database stamped the old way — `PRAGMA user_version`, no `schema_meta` —
+/// runs the pass once more and is stamped in the table. Every statement in it is
+/// idempotent, so the second pass costs statements and nothing else. This is the
+/// shape the old stamp had; the pragma itself is what Turso refuses, so the
+/// stamp may not live there.
+#[tokio::test]
+async fn a_pragma_stamped_database_is_stamped_in_a_table() {
+    let connection = memory_connection().await;
+    connection
+        .execute("PRAGMA user_version = 1", ())
+        .await
+        .expect("the old stamp");
+
+    migrate_connection(&connection).await.expect("migrated");
+
+    let mut rows = connection
+        .query("SELECT value FROM schema_meta WHERE key = 'version'", ())
+        .await
+        .expect("read the stamp");
+    let row = rows.next().await.expect("row").expect("a stamp");
+    let value: String = row.get(0).expect("value");
+    assert_eq!(value, schema::VERSION.to_string());
+}

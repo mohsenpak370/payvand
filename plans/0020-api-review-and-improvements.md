@@ -4,6 +4,26 @@
 
 In Progress
 
+2026-12-07: Task 4.1's stamp moved off `PRAGMA user_version`. Turso refuses that
+write over Hrana — `SQL not allowed statement: PRAGMA user_version = 1` — so
+every production invocation of the API panicked inside the migration, and the
+deployment was READY while every request answered 500
+`FUNCTION_INVOCATION_FAILED`. The version now lives in a one-row `schema_meta`
+table, created and upserted with plain DDL and DML, and a database without that
+table reads as unstamped. Recorded in Task 4.1 below. Full API suite: 270
+passed, 1 ignored.
+
+2026-12-07: Task 4.4 was already in `e9a37e3` and its boxes were ticked on
+2026-12-05, so they were re-verified rather than re-earned. On a database
+the API itself migrated from nothing, all five indexes are present, and
+`EXPLAIN QUERY PLAN` through libSQL — the engine the API runs, not the
+`sqlite3` CLI — shows every read the task names using one of them with no
+`SCAN`. Two details in yesterday's record had gone stale: the wallet-limit
+count with the outcome filter now chooses `wallet_idx`, and the deployment-wide
+count is a `MULTI-INDEX OR` over the outcome index twice. `docs/payment-costs.md`
+is untouched since Task 3.4, so its limits section still describes the same
+behaviour. Full API suite: 269 passed, 1 ignored.
+
 2026-12-05: Phase 1's Tasks 1.1, 1.2 and 1.3 are done — the nine missing routes
 are documented, the document is pinned to `ROUTES` in both directions,
 `POST /api/shops/{id}/invoice` says in prose why no account is needed, and
@@ -878,6 +898,26 @@ Verification:
       longer makes 43 round trips on every start, and the start log went from 45
       lines to one. The remote path was not exercised.
 
+**Correction (2026-12-07): the stamp is a table, not a pragma.** The remote path
+was not exercised here, and that is exactly where the choice failed: the API
+runs on Turso, whose Hrana protocol answers `SQL not allowed statement: PRAGMA
+user_version = 1;` (`SQL_PARSE_ERROR`). The migration therefore panicked at the
+stamp on every cold start, the deployment built and reported READY, and every
+request answered 500 `FUNCTION_INVOCATION_FAILED` — the API was down for days
+while its build was green. The recommendation above (`PRAGMA user_version`,
+"since it needs no table and libSQL supports it") was true of libSQL on a local
+file and false of the database actually deployed.
+
+The stamp now lives in a one-row `schema_meta` table (`key = 'version'`), created
+and upserted with `CREATE TABLE IF NOT EXISTS` and `INSERT … ON CONFLICT DO
+UPDATE` — plain DDL and DML, accepted by both engines. A database that has no
+such table reads as unstamped, and since every statement in the pass is
+idempotent a database stamped the old way simply runs it once more:
+`a_pragma_stamped_database_is_stamped_in_a_table` pins that, and
+`a_current_database_is_skipped` still proves a current database issues no DDL by
+running the pass on a read-only connection. Full API suite: 270 passed, 1
+ignored.
+
 Files likely touched:
 
 - `apps/api/src/db/migrate.rs` (and `migrate/tests.rs`),
@@ -1027,6 +1067,15 @@ profile feed (payments/db/settlements.rs)
 
 The temp B-tree is the `ORDER BY settled_at DESC`; the index narrows to one
 endpoint and payer before it sorts, and `settled_at` is not in the index.
+
+Re-checked 2026-12-07 through libSQL, the engine the API runs, on a database the
+server binary migrated from nothing: the same indexes, no `SCAN`, and two
+details that differ from the record above. The wallet-limit count with the
+outcome filter chooses `sponsored_settlements_wallet_idx (wallet=? AND
+created_at>?)` rather than the outcome index, and the deployment-wide count is a
+`MULTI-INDEX OR` over `outcome_created_idx` twice — one bounded range per arm of
+the `OR`, both covering, neither a scan. The throwaway test that printed this was
+deleted and the tree left clean.
 
 **Follow-up — the admin funnel's two scans (2026-12-05).** A later pass ran
 `EXPLAIN QUERY PLAN` over the admin funnel, the invoice feeds

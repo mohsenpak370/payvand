@@ -1,9 +1,11 @@
 //! Brings a database up to the current schema: the `SCHEMA` statements, then
 //! every in-place upgrade in order, then a version stamp.
 //!
-//! The stamp is what makes a cold start cheap. `PRAGMA user_version` holds the
-//! version this pass last completed (`schema::VERSION`), and a start that finds
-//! it current issues no DDL at all.
+//! The stamp is what makes a cold start cheap. One row in `schema_meta` holds
+//! the version this pass last completed (`schema::VERSION`), and a start that
+//! finds it current issues no DDL at all. A table rather than `PRAGMA
+//! user_version`, because Turso refuses PRAGMAs over Hrana — `SQL not allowed
+//! statement` — and the API runs on a Turso database in production.
 
 use libsql::Database;
 
@@ -183,7 +185,17 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
     // Stamped only now, once every statement above succeeded: a pass that
     // failed halfway runs again next start rather than looking finished.
     connection
-        .execute(&format!("PRAGMA user_version = {}", schema::VERSION), ())
+        .execute(
+            "CREATE TABLE IF NOT EXISTS schema_meta (\n             key   TEXT PRIMARY KEY,\n             value TEXT NOT NULL\n         )",
+            (),
+        )
+        .await?;
+    connection
+        .execute(
+            "INSERT INTO schema_meta (key, value) VALUES ('version', ?1) \
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            [libsql::Value::Text(schema::VERSION.to_string())],
+        )
         .await?;
     eprintln!(
         "[db] migrate: schema version {from} -> {} in {}ms",
@@ -193,14 +205,31 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
     Ok(())
 }
 
-/// `PRAGMA user_version`: 0 for a database this build has never stamped.
+/// The version this build last finished: 0 for a database it has never stamped.
+///
+/// The table is looked up in `sqlite_master` first, so a database created
+/// before the stamp existed answers 0 rather than failing on a missing table,
+/// and a current database is decided by two reads and no DDL.
 pub(super) async fn schema_version(connection: &libsql::Connection) -> Result<i64, DbError> {
-    let mut rows = connection.query("PRAGMA user_version", ()).await?;
-    let version = match rows.next().await? {
-        Some(row) => row.get::<i64>(0)?,
-        None => 0,
+    let mut tables = connection
+        .query(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'schema_meta'",
+            (),
+        )
+        .await?;
+    if tables.next().await?.is_none() {
+        return Ok(0);
+    }
+    let mut rows = connection
+        .query("SELECT value FROM schema_meta WHERE key = 'version'", ())
+        .await?;
+    let Some(row) = rows.next().await? else {
+        return Ok(0);
     };
-    Ok(version)
+    let value: String = row.get(0)?;
+    // A stamp a hand edit broke reads as unstamped. The pass is idempotent, so
+    // running it again is the safe answer.
+    Ok(value.trim().parse().unwrap_or(0))
 }
 
 #[cfg(test)]
