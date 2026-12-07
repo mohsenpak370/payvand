@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "if [ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && ! git cat-file -e \"$VERCEL_GIT_PREVIOUS_SHA^{commit}\" 2>/dev/null; then GIT_TERMINAL_PROMPT=0 git fetch --quiet --depth=1 origin \"$VERCEL_GIT_PREVIOUS_SHA\" || true; fi; if [ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && git cat-file -e \"$VERCEL_GIT_PREVIOUS_SHA^{commit}\" 2>/dev/null; then git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- . ../../rust-toolchain.toml; else echo \"vercel-ignore: no comparable previous commit (${VERCEL_GIT_PREVIOUS_SHA:-none}); building\"; exit 1; fi",
+  "ignoreCommand": "sh ../../scripts/vercel-ignore.sh . ../../rust-toolchain.toml",
   "rewrites": [
     {
       "source": "/(.*)",
