@@ -35,7 +35,12 @@ async fn the_api_comes_up_with_or_without_its_database() {
     // A path whose parent is a file: the embedded database cannot be opened
     // there, which is the cold-start failure a panic used to end the process on.
     std::env::set_var("DATABASE_URL", "/dev/null/payvand.db");
-    let (status, headers, body) = get(app().await, "/health", Some("http://localhost:3000")).await;
+    let down = app().await;
+    // Liveness is about the process, which is up: it never waits on the database.
+    let (status, _, body) = get(down.clone(), "/health", None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    // Readiness says which dependency is missing, and still reaches a browser.
+    let (status, headers, body) = get(down, "/api/ready", Some("http://localhost:3000")).await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
     assert!(body.contains("database"), "{body}");
     // The browser can still read the answer, and it still says nothing was

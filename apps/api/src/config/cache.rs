@@ -46,6 +46,19 @@ fn cached_config_in(
     Some(config.clone())
 }
 
+/// How long ago this cluster's policy and rents were last read, if they ever
+/// were in this process. A readiness probe reports this rather than asking the
+/// cluster again: the age is free, a cluster read is not.
+pub(crate) fn config_age(cluster: &str) -> Option<Duration> {
+    let inner = config_cache()
+        .inner
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    inner
+        .get(cluster)
+        .map(|(read_at, _)| Instant::now().duration_since(*read_at))
+}
+
 pub(super) fn remember_config(cluster: &str, config: &ConfigResponse) {
     let mut inner = config_cache()
         .inner

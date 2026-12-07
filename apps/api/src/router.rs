@@ -24,6 +24,7 @@ pub(crate) const ROUTES: &[&str] = &[
     "/",
     "/health",
     "/api/health",
+    "/api/ready",
     "/api/openapi.json",
     "/api/docs",
     "/api/auth/signup",
@@ -142,6 +143,12 @@ pub fn build_router(state: AppState) -> Router {
 /// layers stay, because a browser still has to be able to read the sentence.
 pub(crate) fn unavailable_router() -> Router {
     Router::new()
+        // Liveness is about the process, and the process is up, so it answers
+        // here too. Readiness names the dependency that is missing, in the
+        // words the real handler uses when its own check fails.
+        .route("/health", get(handlers::health))
+        .route("/api/health", get(handlers::health))
+        .route("/api/ready", get(handlers::ready_unavailable))
         .fallback(service_unavailable)
         .layer(cors_layer())
         .layer(axum::middleware::from_fn(security_headers))
@@ -235,6 +242,9 @@ fn meta_routes() -> Router<AppState> {
         .route("/", get(handlers::index))
         .route("/health", get(handlers::health))
         .route("/api/health", get(handlers::health))
+        // Whether this instance can serve: one query against the database, and
+        // the age of the last config read rather than a cluster read.
+        .route("/api/ready", get(handlers::ready))
         // The interactive API reference and the document it renders. Static,
         // embedded at compile time, so they cost a handler and no storage.
         .route("/api/openapi.json", get(handlers::openapi))

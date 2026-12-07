@@ -346,6 +346,17 @@
     "/api/health": {
       "get": { "tags": ["misc"], "summary": "Liveness", "responses": { "200": { "description": "The API is up", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" } } } } } } } }
     },
+    "/api/ready": {
+      "get": {
+        "tags": ["misc"],
+        "summary": "Readiness",
+        "description": "Answers 503 when the API cannot reach its database. The database is checked with one query; the cluster is not read — `last_config_read_seconds_ago` is the age of the last successful `/api/config` read for the default cluster in this process, and null before the first one. A failing probe is logged once per outage reason, not once per probe.",
+        "responses": {
+          "200": { "description": "The API can serve: the database answered", "content": { "application/json": { "schema": { "type": "object", "properties": { "ready": { "type": "boolean" }, "database": { "type": "string" }, "last_config_read_seconds_ago": { "type": "integer", "nullable": true } } } } } },
+          "503": { "description": "A dependency the API needs is not answering", "content": { "application/json": { "schema": { "type": "object", "properties": { "ready": { "type": "boolean" }, "failed_dependency": { "type": "string" }, "error": { "type": "string" } } } } } }
+        }
+      }
+    },
     "/api/docs": {
       "get": { "tags": ["misc"], "summary": "Interactive API reference", "responses": { "200": { "description": "The Swagger UI page", "content": { "text/html": { "schema": { "type": "string" } } } } } }
     },

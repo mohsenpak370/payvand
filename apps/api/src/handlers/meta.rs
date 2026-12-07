@@ -1,9 +1,10 @@
 //! Service metadata and the embedded API reference.
 
 use std::collections::HashSet;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
-use axum::http::header;
+use axum::extract::State;
+use axum::http::{header, StatusCode};
 use axum::response::IntoResponse;
 use axum::Json;
 use serde_json::Value;
@@ -26,6 +27,104 @@ pub(crate) async fn index() -> Json<Value> {
 
 pub(crate) async fn health() -> Json<serde_json::Value> {
     Json(serde_json::json!({ "ok": true }))
+}
+
+/// The failure last written to the log.
+///
+/// A readiness probe runs on a timer, not because somebody asked, so a database
+/// that stays down would write one line per probe for as long as it stays down —
+/// a log growing in a loop nobody can read. The first failure is news; the same
+/// failure repeated is one outage, and the log says once when it ended.
+static REPORTED_FAILURE: OnceLock<Mutex<Option<String>>> = OnceLock::new();
+
+fn reported_failure() -> std::sync::MutexGuard<'static, Option<String>> {
+    REPORTED_FAILURE
+        .get_or_init(|| Mutex::new(None))
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Records `error` as the failure being reported and answers whether it is new:
+/// the same failure twice in a row is one outage, not two.
+fn is_new_failure(reported: &mut Option<String>, error: &str) -> bool {
+    if reported.as_deref() == Some(error) {
+        return false;
+    }
+    *reported = Some(error.to_owned());
+    true
+}
+
+/// `GET /api/ready` — can this instance serve a request?
+///
+/// One `SELECT 1` against the database, because a database that stops answering
+/// has no other symptom a caller can see. The cluster is deliberately not
+/// asked: a probe that read the chain would put a cluster round trip on every
+/// load-balancer tick, so the age of the last `/api/config` read for the default
+/// cluster is reported instead and the caller can judge it. `/health` stays what
+/// it was — the process is up — so a liveness check never waits on anything.
+pub(crate) async fn ready(State(state): State<crate::AppState>) -> (StatusCode, Json<Value>) {
+    match database_answers(&state).await {
+        Ok(()) => {
+            if reported_failure().take().is_some() {
+                tracing::info!("the database answers a readiness probe again");
+            }
+            (
+                StatusCode::OK,
+                Json(serde_json::json!({
+                    "ready": true,
+                    "database": "ok",
+                    "last_config_read_seconds_ago": crate::config::config_age(
+                        &crate::payments::default_cluster()
+                    )
+                    .map(|age| age.as_secs()),
+                })),
+            )
+        }
+        Err(error) => {
+            // The detail goes to the operator's log, once per outage reason; the
+            // answer names the dependency and says nothing about how to reach it.
+            if is_new_failure(&mut reported_failure(), &error) {
+                tracing::warn!(%error, "the database did not answer a readiness probe");
+            }
+            database_unavailable()
+        }
+    }
+}
+
+/// The readiness answer when the database is the thing that failed, shared by
+/// the handler and by the router an API comes up on when it never reached its
+/// database at all.
+pub(crate) fn database_unavailable() -> (StatusCode, Json<Value>) {
+    (
+        StatusCode::SERVICE_UNAVAILABLE,
+        Json(serde_json::json!({
+            "ready": false,
+            "failed_dependency": "database",
+            "error": "The database is not answering."
+        })),
+    )
+}
+
+/// The readiness route of that same 503 router, which has no database handle to
+/// check: reaching this answer already is the failure.
+pub(crate) async fn ready_unavailable() -> (StatusCode, Json<Value>) {
+    database_unavailable()
+}
+
+/// One statement, stepped rather than prepared: a lazy cursor would not prove
+/// the database answered. The error is flattened to text because only the log
+/// reads it.
+async fn database_answers(state: &crate::AppState) -> Result<(), String> {
+    let connection = state.db.connect().map_err(|error| error.to_string())?;
+    let mut rows = connection
+        .query("SELECT 1", ())
+        .await
+        .map_err(|error| error.to_string())?;
+    match rows.next().await {
+        Ok(Some(_)) => Ok(()),
+        Ok(None) => Err("the database answered nothing to SELECT 1".into()),
+        Err(error) => Err(error.to_string()),
+    }
 }
 
 /// Collect schema names referenced from a part of the document. Called on the
@@ -120,9 +219,11 @@ pub(crate) async fn docs() -> impl IntoResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::AppState;
     use axum::body::to_bytes;
     use axum::http::StatusCode;
     use axum::response::IntoResponse;
+    use std::sync::Arc;
 
     async fn body(response: impl IntoResponse) -> String {
         let response = response.into_response();
@@ -131,6 +232,61 @@ mod tests {
             .await
             .expect("body");
         String::from_utf8(bytes.to_vec()).expect("utf8")
+    }
+
+    async fn state_at(path: &str) -> AppState {
+        let db = libsql::Builder::new_local(path)
+            .build()
+            .await
+            .expect("database handle");
+        AppState { db: Arc::new(db) }
+    }
+
+    /// Readiness proves the database with one query, and reports the age of the
+    /// last config read instead of asking the cluster again.
+    #[tokio::test]
+    async fn readiness_answers_ok_when_the_database_answers() {
+        let (status, body) = ready(State(state_at(":memory:").await)).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body.0["ready"], Value::Bool(true));
+        assert_eq!(body.0["database"], Value::from("ok"));
+        assert!(
+            body.0.get("last_config_read_seconds_ago").is_some(),
+            "the answer reports the config age, null when nothing was read"
+        );
+    }
+
+    /// A probe runs on a timer, so the log gets one line per outage reason: the
+    /// same failure twice in a row is the same outage, and a different failure
+    /// is news again.
+    #[test]
+    fn a_repeated_failure_is_not_reported_twice() {
+        let mut reported = None;
+        assert!(is_new_failure(&mut reported, "connection refused"));
+        assert!(
+            !is_new_failure(&mut reported, "connection refused"),
+            "one outage is one line"
+        );
+        assert!(
+            is_new_failure(&mut reported, "database is locked"),
+            "a new reason is news"
+        );
+        // Recovery clears it, so the same failure after it is news again.
+        reported = None;
+        assert!(is_new_failure(&mut reported, "connection refused"));
+    }
+
+    /// A database that will not answer is named, and how to reach it is not.
+    #[tokio::test]
+    async fn readiness_names_the_database_without_its_address() {
+        let (status, body) = ready(State(state_at("/dev/null/ready.db").await)).await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(body.0["failed_dependency"], Value::from("database"));
+        let answer = body.0.to_string();
+        assert!(
+            !answer.contains("/dev/null"),
+            "the answer leaked the connection string: {answer}"
+        );
     }
 
     /// The index advertises the public contract: every public route is listed,
@@ -172,7 +328,11 @@ mod tests {
             from_router.push(&rest[..end]);
             rest = &rest[end + 1..];
         }
+        // The 503 router serves `/health`, `/api/health` and `/api/ready` as
+        // well, so those paths appear twice; the comparison is about which
+        // routes exist, not how many routers serve them.
         from_router.sort_unstable();
+        from_router.dedup();
         let mut expected = crate::router::ROUTES.to_vec();
         expected.sort_unstable();
         assert_eq!(from_router, expected, "router paths drifted from ROUTES");

@@ -19,6 +19,19 @@ passed end to end — web lint (0 errors, 2 pre-existing `v-html` warnings),
 typecheck, `fmt:api`, `lint:api`, 51 web test files (396 tests), 250 API tests,
 the SBF build and 70 contract tests.
 
+2026-12-06: Task 4.3 is done: `GET /api/ready` proves the database with one
+stepped `SELECT 1` and reports `last_config_read_seconds_ago` from the config
+cache instead of asking the cluster — with the devnet RPC pointed at a closed
+port, `/api/config` answered 500 while `/api/ready` still answered 200. `/health`
+is liveness and now answers even on the 503 router an unreachable database comes
+up on, so that router serves three explicit routes (`/health`, `/api/health`,
+`/api/ready`) ahead of its fallback, which is what refines Task 4.2's answer. The
+route is in `ROUTES` and in `openapi.json`, both pinning tests required it, and
+the meta route test now de-duplicates because two routers serve those paths. A
+failed probe is logged once per outage reason with `tracing` — a timed probe
+would repeat the same line forever — and the log says once when the database
+answers again. Full API suite: 269 passed, 1 ignored.
+
 2026-12-06: Task 4.2 is done: `app()` retries opening the database three times
 with a short backoff and, when it still cannot reach it, comes up with a router
 that answers 503 on every route with a sentence (and the usual CORS and header
@@ -891,7 +904,9 @@ Acceptance criteria:
       `{"error":"The service is up but its database is not reachable. Try
       again in a moment."}`. An unopenable local path (`/dev/null/payvand.db`)
       answers the same, and `the_api_comes_up_with_or_without_its_database` boots
-      both ways in the suite.
+      both ways in the suite. Task 4.3 refined which route carries that 503:
+      `/health` is liveness and answers 200 in this state, and `/api/ready`
+      names the database with the 503.
 - [x] A successful start behaves exactly as today: the same open, one `SELECT
       1`, then the migrations and the real router. A local server on a fresh file
       logged `schema version 0 -> 1` and `/health` answered `{"ok":true}`.
@@ -921,20 +936,40 @@ on every probe: report the age of the last successful `config` read instead.
 
 Acceptance criteria:
 
-- [ ] `/health` stays cheap and always answers when the process is up.
-- [ ] The readiness answer is 503 when the database refuses, and names the
-      dependency that failed without leaking a connection string.
-- [ ] No request path gains a cluster read.
+- [x] `/health` stays cheap and always answers when the process is up: the
+      handler takes no state and runs nothing, and the 503 router — the one an
+      API with an unreachable database comes up on — serves liveness too, so a
+      local server with an unopenable database answered `/health` 200
+      `{"ok":true}`.
+- [x] The readiness answer is 503 when the database refuses, and names the
+      dependency that failed without leaking a connection string: `/api/ready`
+      answered `{"ready":false,"failed_dependency":"database","error":"The
+      database is not answering."}` in that state, and
+      `readiness_names_the_database_without_its_address` asserts the answer does
+      not carry the path the database was opened at — the real error goes to the
+      log only.
+- [x] No request path gains a cluster read: `/api/ready` reads the age of the
+      config cache and never calls `resolve_endpoint` or `read_config`. With the
+      database up and `SOLANA_RPC_URL_DEVNET` pointed at a closed port,
+      `/api/config` answered 500 while `/api/ready` answered 200 with a null age;
+      after one real `/api/config`, `/api/ready` reported `0` seconds with no
+      cluster call of its own.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml handlers::meta` passes.
-- [ ] Manual: `curl` both endpoints with the database up and pointed at a bad
-      URL.
+- [x] `cargo test --manifest-path apps/api/Cargo.toml handlers::meta` passes: 9
+      tests — the two readiness ones and the one-log-line-per-outage-reason one —
+      and full API suite: 269 passed, 1 ignored.
+- [x] Manual: `curl` on a local server — database up: `/health` 200,
+      `/api/ready` 200 with a null age and then `0` after a `/api/config` read;
+      database pointed at an unopenable path: `/health` 200, `/api/ready` 503
+      naming the database. Both answers kept the CORS and `nosniff` headers.
 
 Files likely touched:
 
-- `apps/api/src/handlers/meta.rs`, `apps/api/src/router.rs`
+- `apps/api/src/handlers/meta.rs`, `apps/api/src/router.rs`,
+  `apps/api/src/config.rs` (and `config/cache.rs`), `apps/api/openapi.json`
+  (the route is pinned to `ROUTES` in both directions), `apps/api/src/tests.rs`
 
 Dependencies: Task 4.2 (so the bad-URL case is answerable).
 

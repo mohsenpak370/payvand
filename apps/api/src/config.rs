@@ -29,6 +29,7 @@ mod read;
 #[cfg(test)]
 mod test_support;
 
+pub(crate) use cache::config_age;
 pub use handler::config;
 pub use model::{ConfigQuery, ConfigResponse, Fees, Mints, Rent, Spaces};
 pub use read::read_config;

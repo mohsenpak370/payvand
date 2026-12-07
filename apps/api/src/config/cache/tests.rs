@@ -1,6 +1,20 @@
 use super::*;
 use crate::config::test_support::sample_config;
 
+/// A readiness probe reports how old the last read is instead of reading
+/// again; a cluster nobody has asked about has no age at all.
+#[test]
+fn the_age_of_the_last_read_is_reported() {
+    remember_config("age-report-test", &sample_config());
+
+    let age = config_age("age-report-test").expect("a read was remembered");
+    assert!(age < Duration::from_secs(1), "{age:?}");
+    assert!(
+        config_age("never-read-test").is_none(),
+        "a cluster nobody asked about has no read to report"
+    );
+}
+
 /// One read answers every request for a minute, per cluster, and the entry is
 /// dropped when it is looked at after that.
 #[test]
