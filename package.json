@@ -21,7 +21,8 @@
     "treasury:open": "pnpm -C apps/web treasury:open",
     "prepare": "husky",
     "test:web": "pnpm -C apps/web test",
-    "smoke:shop": "node apps/web/scripts/smoke-shop.mjs"
+    "smoke:shop": "node apps/web/scripts/smoke-shop.mjs",
+    "smoke:api": "node apps/api/scripts/smoke.mjs"
   },
   "packageManager": "pnpm@12.18.0",
   "devDependencies": {

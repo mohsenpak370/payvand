@@ -32,13 +32,11 @@ pub async fn open() -> Result<Database, DbError> {
             .split('/')
             .next()
             .unwrap_or("?");
-        eprintln!("[db] remote open host={host} token_len={}", token.len());
-        let built = Builder::new_remote(target, token).build().await;
-        eprintln!(
-            "[db] builder.build() -> {}",
-            if built.is_ok() { "ok" } else { "err" }
-        );
-        return Ok(built?);
+        tracing::info!(%host, token_len = token.len(), "[db] opening a remote database");
+        // A builder that fails is the caller's error to log, message and all
+        // (`open_reachable` warns with it); saying "err" here first only hides
+        // the reason behind a line that has none of it.
+        return Ok(Builder::new_remote(target, token).build().await?);
     }
 
     // Embedded SQLite: make sure the parent directory exists.

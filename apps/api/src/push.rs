@@ -240,6 +240,13 @@ pub async fn nudge(
 ) -> ApiResult<Json<Value>> {
     require_cron_secret(&headers)?;
 
+    // The daily sweep of expired rate-limit windows: one row per caller per
+    // bucket, and none of them outlives its hour. A sampled hit sweeps too, so
+    // a quiet day cannot leave the table growing.
+    if let Err(error) = crate::rate_limit::sweep(&state.db).await {
+        tracing::warn!(%error, "expired rate-limit windows were not swept");
+    }
+
     let now = current_month_index(auth::unix_now());
     let devices = subscriptions_for(&state, None).await?;
     if devices.is_empty() {

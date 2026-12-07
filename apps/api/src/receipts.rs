@@ -50,11 +50,13 @@ pub async fn receipt(
     let email = auth::normalize_email(&request.email)?;
 
     crate::rate_limit::hit(
+        &state.db,
         "receipt",
         &format!("{}:{invoice}", crate::rate_limit::caller(&headers)),
         RECEIPT_LIMIT,
         crate::rate_limit::HOUR,
-    )?;
+    )
+    .await?;
 
     let paid = read_paid(&state.db, &shop_id, &invoice).await?;
     // The endpoint is the one the row was made with; a row from before it kept
@@ -271,7 +273,7 @@ where
         Err(error) => {
             // Free the claim: the buyer can ask again for the same address.
             release(db, invoice, email).await;
-            eprintln!("[email] receipt delivery failed: {error}");
+            tracing::warn!(%error, "[email] the receipt could not be sent");
             Err(ApiError::BadGateway(
                 "We could not send that email. Try again.".to_string(),
             ))

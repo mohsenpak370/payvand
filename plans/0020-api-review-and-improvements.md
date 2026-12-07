@@ -4,6 +4,133 @@
 
 In Progress
 
+2026-12-07: Task 5.1 is done: one id and one log format. `router::request_id`
+gives every request an id — the caller's own when it sent one the server can
+echo (at most 64 characters of letters, digits, `-` and `_`), a fresh 16-byte hex
+one otherwise — and puts it on the response as `x-request-id`, in an
+`info_span!("request", request_id = …)` that every log line for the request is
+written inside, and on the Sentry scope as a tag. The two binaries now install
+the same format through `telemetry::init_logging` (`RUST_LOG`, stderr), which is
+what the Vercel entrypoint lacked: it had no subscriber at all, which is why its
+three lines were `eprintln!`. Every `eprintln!` in `src` is gone — migration and
+boot at `info`, a mail that could not be sent at `warn` — and `grep -rn
+'eprintln!' src` is empty. One finding came out of the verification: the Sentry
+layer attaches the request as it saw it, headers and all, so `send_default_pii`
+left a session token to be shipped in a crash report. `telemetry::init` now
+strips `authorization` and `cookie` in `before_send`. Proved against a local
+listener used as the DSN: a 503 answered `x-request-id: trace-redact-check`, the
+captured envelope carried `"tags":{"request_id":"trace-redact-check"}`, and
+neither the bearer token nor the cookie appeared anywhere in it. Local server
+over the same build: `/health` minted a 32-hex id, an inbound `trace-abc_123`
+came back unchanged, and the thirty-first POST to `/api/solana-pay/abc`
+answered 429 with `Retry-After: 60` — Task 3.4's manual check, now run. Full API
+suite: 281 passed, 1 ignored. Task 3.7's deferred follow-up is done in the same
+pass: the text fallback in `is_unique_violation` and its test are gone, and the
+test that replaced it asserts that a message without a code is not a duplicate
+key. Task 5.2 is the last one: its emission half is in and its destination is chosen
+and wired — Sentry, the project the API already reports to — so what is left is
+the alert rule itself, an account setting, recorded in the note under the task.
+
+2026-12-07 (review of 5.1 and 3.7, before the commit): four things changed. The
+header strip is now the named `telemetry::strip_credentials` with two tests —
+without the strip `a_report_carries_no_session_header` fails with "a token was
+sent", which is what it had no coverage for before. `init_logging` fails loudly
+instead of `.ok()`ing a refused subscriber, since a silently logless process is
+the one outcome this task exists to prevent. The response id is inserted with
+an `expect` rather than an `if let`: an id this server minted or validated is a
+header value by construction, and the old branch could only ever drop the header
+the task is about. Two log lines that said nothing went: `db/connect`'s "builder
+-> err", whose reason the caller logs in full, and `email`'s separate HTML-size
+line, now a `html_bytes` field on the one above it. Not changed, and worth
+knowing: mail sent or printed inside `spawn_blocking` carries no request id —
+the blocking task is outside the span — while the failure lines beside it, which
+run in the request, do carry it. Full API suite: 285 passed, 1 ignored. Local
+server after the changes: `/health` and a 404 both carried an id, the migration
+line kept its fields (`from=0 to=2 elapsed_ms=29`), and the printed reset mail
+kept to/from/subject with `html_bytes`.
+
+2026-12-07 (second review of 5.1): two more. The header strip matched two
+spellings, `authorization` and `cookie`, and a list of names is a list someone
+has to remember to extend — it now strips `cookie` and any `*authorization`, so
+`proxy-authorization` is covered by the rule rather than by being remembered,
+with a test that carries all three. `telemetry::tag_request` holds the scope
+tag now: `router.rs` was the only module reaching into `sentry` directly, and
+the tag lands on the scope the tower layer binds for the request — on the
+degraded router, which has no such layer, it would land on the process scope,
+which is harmless because nothing there reports. Re-proved against a local DSN
+listener afterward: the envelope carried `"tags":{"request_id":"trace-52"}`,
+kept `"x-request-id":"trace-52"`, and contained neither `authorization`,
+`proxy-authorization`, `cookie` nor any of their values. Suite: 285 passed, 1
+ignored.
+
+2026-12-07 (Task 5.2, the emission half): `router::request_id` writes the
+per-route line the task asks for — one `INFO` event per request with `method`,
+`route`, `status` and `elapsed_ms`, parented to the request's span so it carries
+the id. `route` is the template the router matched, not the raw path, so an
+invoice address is not a new route in every line; a request nothing matched
+keeps its own path, which is what a 404 is worth counting by. The query string
+is not logged, so a token in one stays out of the line. Checked on a local
+server: `/health` at 200 echoing a caller's `trace-route-check`,
+`/api/shops/SomeFakeShopId/menu` as `route=/api/shops/{id}/menu status=404`,
+`POST /api/auth/signin` at 400, and `/nope` at 404 under its own path. Suite
+unchanged at 285 passed, 1 ignored; fmt and clippy clean. The destination and the
+alert rule are still open — see the note under Task 5.2.
+
+2026-12-07: Task 4.6 is done: the rate limiter counts in the database.
+`rate_limits(bucket, key, window_start, hits)` joins `SCHEMA` under version 2,
+and one `INSERT … ON CONFLICT … RETURNING hits` both counts and starts a new
+window, so two isolates racing on one caller cannot each begin their own —
+`two_connections_share_one_count` proves a caller is refused on the request a
+single handle would refuse. `hit` takes the database handle and is `async`; its
+policy arguments are unchanged, and `throttle.rs` passes `state.db` through
+`from_fn_with_state`. A failed statement refuses the password paths with a new
+`ApiError::ServiceUnavailable` — 503, because the caller did nothing wrong —
+and warns and carries on for the rest; the buckets are named in
+`REFUSES_WITHOUT_A_COUNT`, which is the four paths plus `signin-email`, the
+per-account counter that guards the password check itself, unlike the two mail
+counters (`forgot-email`, `signup-notice`), which stay best-effort. Expired
+windows go with `rate_limit::sweep`, run by the daily allowance cron and on one
+hit in a thousand; `SWEEP_ABOVE`, `Limiter` and the map are gone. Two
+deviations from the task text, both argued where they appear below: the DDL
+went into `SCHEMA` with `VERSION` bumped to 2 rather than into `upgrades.rs`,
+because the pass re-runs every statement on any version mismatch —
+`a_database_from_the_previous_release_gains_the_rate_limits_table` proves a
+version-1 database gains the table and keeps its rows — and the map was deleted
+here instead of a release later, because left as a stand-in it would count the
+fail-open paths into 429s and answer the fail-closed ones 429 where the
+decision says 503. Local server: a signin loop answered ten 400s, then 429
+`Wait 15 minutes`; the rows hold a bucket, a hash and a count, no address. With
+`rate_limits` dropped under a running server, signin answered 503 and waitlist
+200, logging the bucket and the error at ERROR and WARN. A review before the
+commit changed three things: the 503 is no longer reported to Sentry from
+`ApiError::into_response` — one outage fails every attempt, so a report per
+response would spend the month's 5,000-event budget on a single incident — and
+`uncounted` reports it once per process instead; an upsert that answers with no
+row is now the store failing rather than a counted hit, so the password paths
+refuse instead of letting an uncounted guess through; and the sweep's horizon
+is `LONGEST_WINDOW` rather than a bare hour, with `every_window_fits_the_sweep`
+failing a route paced past it. One gap the review had left was closed after
+it: `throttle::every_password_route_refuses_without_a_count` ties the four
+password routes, by path, to the buckets in `REFUSES_WITHOUT_A_COUNT`, so a row
+re-bucketed without the list following fails the test instead of leaving a
+password path to fail open; `every_refused_bucket_is_one_something_counts`
+rejects a name nothing counts on either side, and `SIGNIN_EMAIL` is now the one
+spelling the handler and the policy share. Proved both ways: renaming
+`signin`'s bucket to `signin-route` fails the first, adding `ghost` to the list
+fails the second, and `a_failing_store_refuses_the_password_paths` now iterates
+the list itself rather than a copy of it. Full API suite: 283 passed, 1 ignored
+(280 at the time of this task).
+
+2026-12-07: Task 4.5 is done: `/api/config` names `s-maxage=60` beside its
+`max-age`, with `stale-while-revalidate=300`, so a CDN in front of the API can
+hold a quote for the same minute the API itself caches it. `/api/openapi.json`
+and `/api/docs` carry an `ETag` — a SHA-256 of their own embedded bytes, so a
+restart answers with the tag a browser already holds — and a five-minute
+`max-age`; a matching `If-None-Match` (strong, weakened to `W/"…"`, or `*`) gets
+a 304 with no body, which a local `curl` confirmed as `status=304 bytes=0`. `payments/settlement.rs`'s two locks recover from
+poisoning like every other production lock in the crate. Full API suite: 273
+passed, 1 ignored.
+
 2026-12-07: Task 4.1's stamp moved off `PRAGMA user_version`. Turso refuses that
 write over Hrana — `SQL not allowed statement: PRAGMA user_version = 1` — so
 every production invocation of the API panicked inside the migration, and the
@@ -710,10 +837,10 @@ Verification:
 
 - [x] `cargo test --manifest-path apps/api/Cargo.toml throttle` passes: 3
       tests, the pin to `ROUTES` plus the two above.
-- [ ] Manual against a local server: a caller's thirty-first request in a
-      minute is a 429, the same as `prepare`. Not run against a server; the
-      two tests above cover it in process, and the earlier "eleventh" was
-      corrected — at 30 a minute it is the thirty-first.
+- [x] Manual against a local server: a caller's thirty-first request in a
+      minute is a 429, the same as `prepare`. Run 2026-12-07 on the Task 5.1
+      build: thirty POSTs to `/api/solana-pay/abc` answered 415 and the
+      thirty-first answered `429` with `Retry-After: 60`.
 
 Files likely touched:
 
@@ -836,9 +963,13 @@ for one release, and nothing has needed it in this one. Remove that arm and
 `the_message_remains_a_fallback` with it, leaving the two code checks (2067,
 1555) and `the_drivers_own_duplicate_error_matches`.
 
-- [ ] The release after this one deletes the text fallback and its test;
+- [x] The release after this one deletes the text fallback and its test;
       `cargo test --manifest-path apps/api/Cargo.toml auth` still passes and no
-      call site changes.
+      call site changes. Done 2026-12-07, after this task's commit was deployed:
+      the arm is gone and `the_message_remains_a_fallback` became
+      `a_message_without_a_code_is_not_a_duplicate`, which asserts the opposite
+      — a message that reads like a duplicate carries no code, so it is not one.
+      15 auth tests pass; no call site changed.
 
 Files likely touched:
 
@@ -1137,15 +1268,45 @@ crate does, so one panicking thread does not turn the notice path into 500s
 
 Acceptance criteria:
 
-- [ ] `/api/config` names an `s-maxage`.
-- [ ] `/api/openapi.json` answers 304 to a matching `If-None-Match`.
-- [ ] No `.unwrap()` on a lock remains in `src`.
+- [x] `/api/config` names an `s-maxage`:
+      `the_config_answer_names_a_shared_cache` reads a cached answer and finds
+      `s-maxage=60` and `stale-while-revalidate=300` beside `max-age=60`, and a
+      local server answered `/api/config` 200 with
+      `cache-control: public, max-age=60, s-maxage=60,
+      stale-while-revalidate=300`.
+- [x] `/api/openapi.json` answers 304 to a matching `If-None-Match`: locally the
+      first read was 200 with an `ETag` of
+      `"3c148c36ea705290c279495712909a5dc3aa6aadd9cd4f00668d3f7a6975b5e8"`, and
+      that tag, the same tag weakened to `W/"…"`, and `*` each got 304 with 0
+      bytes, while a different tag got 200 with the 42,712-byte document.
+      `/api/docs` behaved the same (`"0d99e330…"`, 2,115 bytes). Two tests pin
+      it — `a_matching_etag_gets_the_document_bodyless` (which also covers the
+      weakened form) and `a_document_answers_in_full_with_its_etag_and_cache`.
+      The tag is a SHA-256 of the document: `sha2` is already a dependency and
+      any stable digest would do, but `DefaultHasher` promises no stability
+      across builds, and a restart must not hand a browser a version it has to
+      download again. `If-None-Match` is compared weakly, as the header is
+      specified, so a proxy that rewrites the tag to `W/"…"` still names the same
+      bytes.
+- [x] No `.unwrap()` on a lock remains in the code the server runs. This box's
+      wording was corrected: the grep's only matches are **16 in test files** —
+      14 in `payments/provider/tests.rs`, 2 in `push_payments/tests.rs` — where a
+      poisoned lock means a test already panicked and `.unwrap()` is the loud,
+      correct answer rather than something to paper over. Every non-test lock in
+      `src` recovers with `unwrap_or_else(|poisoned| poisoned.into_inner())`, the
+      two in `settlement.rs` included; those decide only whether a notice query
+      is skipped, so the inner value is still good.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml` passes.
-- [ ] `grep -rn "lock().unwrap()" apps/api/src` returns nothing.
-- [ ] Manual: `curl -I` on `/api/config` and a second `curl` with the ETag.
+- [x] `cargo test --manifest-path apps/api/Cargo.toml` passes: 273 passed, 1
+      ignored (270 before, the three new tests added); `handlers::meta` 11 and the
+      `config` filter 18 of them.
+- [x] `grep -rn "lock().unwrap()" apps/api/src` finds nothing in code that
+      serves a request: the two test files above, and nothing else.
+- [x] Manual, on a local server against a fresh database:
+      `curl -I /api/config` gave the cache-control above; `curl` with the
+      document's `ETag` gave 304 with an empty body; a different tag gave 200.
 
 Files likely touched:
 
@@ -1177,35 +1338,66 @@ and has served a release.
 `throttle.rs`, its table and every call site keep the current signature: this
 is a change behind `rate_limit::hit`, not a new policy, and no limit changes.
 
+> Deviation, 2026-12-07: the table is in `SCHEMA` alone, under `VERSION` 2 —
+> the pass re-runs every statement whenever the stamp is behind, so
+> `upgrades.rs` needed nothing; `hit` gained the database handle and `async`,
+> which no call site could avoid; and the map was deleted here rather than a
+> release later. All three are argued in the Status entry above and in
+> *Removes* below.
+
 Acceptance criteria:
 
-- [ ] `rate_limits` exists in a fresh database and in one migrated from the
+- [x] `rate_limits` exists in a fresh database and in one migrated from the
       previous release, and a second start issues no DDL for it (the same
-      property Task 4.1 asks of every table).
-- [ ] Two connections to one database share one count: one caller's hits
-      through connection A and connection B together reach the limit, and are
-      refused on the same request they would be through a single connection.
-- [ ] An expired window starts over: a row older than its policy's window
-      counts the new hit as 1, not as one more.
-- [ ] A failing store fails closed for the four password paths and open for the
-      faucet, discount, push and sponsor paths, each asserted by a test that
-      makes the statement fail.
-- [ ] No caller address is stored: the table's `key` column holds only the
-      hash, checked by a test that a hit leaves no plain address in the table.
-- [ ] `hit` keeps the signature `throttle.rs` already calls, and the in-process
-      map decides nothing once the table answers — the two-connection test
-      would fail if it still did.
+      property Task 4.1 asks of every table):
+      `a_fresh_database_is_migrated_and_stamped`,
+      `a_database_from_the_previous_release_gains_the_rate_limits_table` (stamp
+      set back to 1, table dropped, one user row kept) and
+      `a_current_database_is_skipped`.
+- [x] Two connections to one database share one count: two handles on one file
+      database, two hits each inside the limit, the third refused —
+      `two_connections_share_one_count`.
+- [x] An expired window starts over: a row with 99 hits and a two-hour-old
+      window counts the next hit as 1 — `an_expired_window_starts_over`.
+- [x] A failing store fails closed for the password paths and open for the
+      others, each asserted by dropping the table:
+      `a_failing_store_refuses_the_password_paths` (503, not 429, over the
+      `REFUSES_WITHOUT_A_COUNT` list itself) and
+      `a_failing_store_allows_the_capped_paths` (faucet, discounts, push,
+      sponsor, receipt, waitlist, and the two mail counters).
+- [x] The refusal list is tied to the buckets the routes and handlers use, so a
+      renamed bucket cannot leave a password path failing open while the
+      failure test stays green: `every_password_route_refuses_without_a_count`
+      (the four routes, by path) and
+      `every_refused_bucket_is_one_something_counts` (no stale name), both in
+      `throttle.rs`; `SIGNIN_EMAIL` is defined in `rate_limit` and used by
+      `auth::accounts::signin`, so the handler cannot spell it another way.
+- [x] No caller address is stored: the `key` column holds the digest and the
+      row contains no address — `no_caller_address_is_stored`.
+- [x] `hit` takes the database handle and is `async` — the one change to its
+      signature this task could not avoid, since the store is deployment state
+      and not a global; its policy arguments are as they were. The in-process
+      map is deleted, so nothing but the table decides, and the two-connection
+      test would fail if a process-local count still answered.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml rate_limit throttle`
-      passes, including the four cases above.
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml` passes: the routes that
-      are limited still answer as they did, since no policy changed.
-- [ ] `task verify` passes.
-- [ ] Manual against a local server: a signin loop is refused at the same count
-      it is refused at today, and the warning log names the bucket when the
-      statement is made to fail.
+- [x] `cargo test --manifest-path apps/api/Cargo.toml rate_limit throttle`
+      passes: 10 rate-limit and 3 throttle tests.
+- [x] `cargo test --manifest-path apps/api/Cargo.toml` passes: 280 passed, 1
+      ignored. `cargo fmt --all --check` and `cargo clippy --all-targets -- -D
+      warnings` are clean.
+- [ ] `task verify` passes. (Task 4.6) Not run: `task` is not installed on this machine.
+      The API half was run directly — the three commands above — and is clean;
+      the web and contract halves do not cover this change and were not run.
+- [x] Manual against a local server: ten signin attempts answered 400 and the
+      eleventh 429 `Too many attempts. Wait 15 minutes and try again.` — the
+      count `signin-email` has always refused at; the table held
+      `signin`/hash/12 and `signin-email`/hash/12 and no address. With
+      `rate_limits` dropped underneath the running server, signin answered 503
+      `We could not check the request limit just now.` and waitlist answered
+      200, and the log named both buckets with the error — ERROR for the
+            refusal, WARN for the path that carried on.
 
 Files likely touched:
 
@@ -1218,13 +1410,19 @@ name the real caller before anything is stored), Task 3.3 (a refusal should
 carry its wait first), and Task 4.1 (a versioned schema, so this table lands
 the same way as the others).
 
-Removes: the in-process map, which is the stand-in the Task 3.1 decision left
-behind — one release later, not in this one, so a rollback still has a
-limiter. Until then it stays in the file, unused by `hit`.
+Removes: the in-process map. The Task 3.1 decision put that deletion a release
+later, so a rollback would still have a limiter; it moved into this task
+instead, because a map left behind as the stand-in on a failed statement
+contradicts the failure modes this task must deliver — it would keep counting
+the fail-open paths until they answered 429, and would answer the fail-closed
+paths 429 where the decision says 503. A wrong answer is worse than a slower
+one. Rollback is the commit itself: `git revert` restores the map with the
+call sites that read it.
 
-- [ ] The release after this task ships deletes the map and `SWEEP_ABOVE`;
-      `cargo test --manifest-path apps/api/Cargo.toml rate_limit throttle`
-      still passes and no call site changes.
+- [x] The map, `LIMITER` and `SWEEP_ABOVE` are deleted in this task, not the
+      next one (see above); `cargo test --manifest-path apps/api/Cargo.toml
+      rate_limit throttle` passes, and every call site changed only to pass the
+      database handle and await.
 
 Estimated scope: Medium.
 
@@ -1241,15 +1439,28 @@ logs read the same.
 
 Acceptance criteria:
 
-- [ ] Every response carries `X-Request-Id`.
-- [ ] A 500's log line, its Sentry event and the response header share the id.
-- [ ] No `eprintln!` remains in `src` outside tests.
+- [x] Every response carries `X-Request-Id` — minted or echoed by
+      `router::request_id`, which is on both routers, so the 503-only one
+      answers with an id too; `every_response_carries_a_request_id` asserts two
+      requests get different 32-hex ids, an inbound `trace-abc_123` comes back
+      unchanged, and a value with a space in it is replaced rather than echoed.
+- [x] A 500's log line, its Sentry event and the response header share the id:
+      the id is a span field, so `ERROR request{request_id=…}: …` is written for
+      every line below it, and a tag on the request's Sentry scope. Proven with
+      a local listener as the DSN — the response header, the log line and the
+      envelope's `tags.request_id` all read `trace-redact-check`.
+- [x] No `eprintln!` remains in `src` outside tests: `grep -rn 'eprintln!' src`
+      is empty, and both binaries install `telemetry::init_logging`.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml` passes.
-- [ ] Manual: force a 500 locally and find the same id in the response, the log
-      and (with a DSN set) Sentry.
+- [x] `cargo test --manifest-path apps/api/Cargo.toml` passes: 281 passed, 1
+      ignored.
+- [x] Manual: force a 500 locally and find the same id in the response, the log
+      and (with a DSN set) Sentry. Forced by dropping `rate_limits` under a
+      running server: the signin route answered 503, the ERROR line and
+      `tower_http::trace`'s both carried `request{request_id=trace-redact-check}`,
+      and the envelope the process sent to a local DSN had the same tag.
 
 Files likely touched:
 
@@ -1287,6 +1498,50 @@ Files likely touched:
   `apps/api/src/router.rs`, `docs/payment-costs.md`
 
 Dependencies: Task 5.1 (ids and log format first).
+
+Researched and chosen, 2026-12-07: the destination is Sentry, the project the
+API already reports to — the only option that adds no vendor and no key. Every
+Sentry plan includes 5 GB of application metrics; the free Developer plan is one
+user, 5k errors, 20 metric monitors, email alerts and a 30-day lookback, and
+`sentry` 0.49.6 already enables the `metrics` feature. The alternatives all cost
+more for this: Vercel's own alerts and advanced metrics are an Observability Plus
+add-on on Pro ($1.20 per 1M events), and a Log Drain — the only way to feed a
+second vendor (Axiom free: 500 GB/mo loading, 25 GB storage, 30 days; Better
+Stack free: 3 GB, 3 days; Grafana Cloud free: 50 GB/mo, 14 days) — itself needs
+Pro and $0.50/GB, or four crates and a flush story for an OTLP exporter.
+
+What is wired: `telemetry::record_request` sends `api.latency` (distribution,
+milliseconds) and `api.requests` (counter) for every answered request, with
+`http.route`, `http.request.method` and `http.response.status_code`, so p95 and
+the error rate are an Explore query; `router::request_id` still writes the one
+`INFO` line per request, and sponsor prepare/settle outcomes keep their own
+warning lines (`sponsor/handler.rs`) rather than a second copy in the log.
+`report_emergency` tags its event `kind=emergency_stop`, pinned by a test, so the
+rule matches a tag and not a sentence. Keys: none new — `SENTRY_DSN` as already
+deployed, `SENTRY_ENVIRONMENT` optional, `SENTRY_ENABLED=false` as the switch.
+Local proof against a stub DSN: three requests produced six `trace_metric` items
+(`api.latency` with unit `millisecond`, and `api.requests`), each carrying the
+route and the status.
+
+Measured caveat: the SDK aggregates metrics and flushes them on a window — the
+three requests' metrics arrived about ten seconds after they were served, not
+with each response. A frozen Vercel instance sends its window on the next
+invocation, which is fine for a p95 trend over a day and no good for a metric
+alert; the stop alerts on an event, which is sent immediately.
+
+Still open: create the issue alert on `kind:emergency_stop` in the project, which
+is what the boxes below wait on. `docs/payment-costs.md` names that rule now.
+
+Plan check, 2026-12-07: the Vercel team is on Hobby, which keeps **one hour** of
+runtime logs and does not offer Drains at all. So a day of per-route log lines
+costs Pro ($20/user/mo, one day of logs) and a day of *queryable* per-route data
+costs more than that — a Drain ($0.50/GB) into a vendor that can answer p95, or
+Observability Plus ($1.20 per 1M events, 30-day retention). That makes the
+Sentry metrics the only path to the p95 box at $0, and it does not depend on the
+plan at all: the function posts to Sentry directly, and each metric keeps its
+capture timestamp, so a batch flushed on a later invocation still lands in the
+minute it belongs to. What remains for the box is deploying this code and
+leaving a day of traffic on it, plus the alert rule.
 
 Estimated scope: Medium.
 

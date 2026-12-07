@@ -1,6 +1,6 @@
 //! Rate-limit policy for the endpoints a stranger can hammer.
 
-use axum::extract::{MatchedPath, Request};
+use axum::extract::{MatchedPath, Request, State};
 use axum::http::Method;
 use axum::response::IntoResponse;
 
@@ -64,6 +64,7 @@ const THROTTLED: &[(&str, &str, u32, u64)] = &[
 /// Counts a hit per caller before the request reaches a handler. Only POST is
 /// counted: a page read costs nothing, a guess at a password does.
 pub(super) async fn throttle(
+    State(state): State<crate::AppState>,
     request: Request,
     next: axum::middleware::Next,
 ) -> axum::response::Response {
@@ -79,7 +80,9 @@ pub(super) async fn throttle(
             THROTTLED.iter().find(|(path, ..)| Some(*path) == matched)
         {
             let caller = rate_limit::caller(request.headers());
-            if let Err(error) = rate_limit::hit(bucket, &caller, limit, window_secs) {
+            if let Err(error) =
+                rate_limit::hit(&state.db, bucket, &caller, limit, window_secs).await
+            {
                 return error.into_response();
             }
         }
@@ -114,6 +117,48 @@ mod tests {
         assert_eq!(rows, paths.len(), "a path has more than one policy");
     }
 
+    /// The routes that guard a secret must refuse when their count cannot be
+    /// taken, and this is what ties that list to the routes: pinned by path,
+    /// not by bucket name. A row re-bucketed without
+    /// `REFUSES_WITHOUT_A_COUNT` following — `signin` becoming `signin-route`,
+    /// say — would leave a password path failing open on a store failure while
+    /// `rate_limit`'s own failure test stayed green, because that test would be
+    /// exercising a name nothing calls.
+    #[test]
+    fn every_password_route_refuses_without_a_count() {
+        for path in [
+            "/api/auth/signup",
+            "/api/auth/signin",
+            "/api/auth/forgot-password",
+            "/api/auth/wallet/challenge",
+        ] {
+            let bucket = THROTTLED
+                .iter()
+                .find(|(route, ..)| *route == path)
+                .map(|&(_, bucket, ..)| bucket)
+                .unwrap_or_else(|| panic!("{path} has no row to refuse with"));
+            assert!(
+                rate_limit::REFUSES_WITHOUT_A_COUNT.contains(&bucket),
+                "{path} counts in `{bucket}`, which fails open when the store does"
+            );
+        }
+    }
+
+    /// And every name in that list is one something actually counts: a stale
+    /// entry would make the policy look wider than it is, and would keep a
+    /// renamed route's old spelling green here.
+    #[test]
+    fn every_refused_bucket_is_one_something_counts() {
+        for bucket in rate_limit::REFUSES_WITHOUT_A_COUNT {
+            let on_a_route = THROTTLED.iter().any(|&(_, counted, ..)| counted == *bucket);
+            let behind_a_handler = *bucket == rate_limit::SIGNIN_EMAIL;
+            assert!(
+                on_a_route || behind_a_handler,
+                "`{bucket}` refuses without a count, but no route or handler counts it"
+            );
+        }
+    }
+
     /// The Solana Pay request asks for the same relayer-signed settle as
     /// `prepare`, so it is paced at the same rate.
     #[test]
@@ -131,6 +176,20 @@ mod tests {
         );
     }
 
+    /// The sweep forgets a window older than `LONGEST_WINDOW`, and that is what
+    /// keeps the table from growing a row per caller forever. A route paced
+    /// more slowly than that would have live counts deleted and hand every
+    /// caller free attempts, so no row may outlast it.
+    #[test]
+    fn every_window_fits_the_sweep() {
+        for (path, _, _, window_secs) in THROTTLED {
+            assert!(
+                *window_secs <= rate_limit::LONGEST_WINDOW,
+                "{path} is paced over a window the sweep would forget"
+            );
+        }
+    }
+
     /// A route with a parameter is matched by its template, so the policy
     /// reaches every token. A lookup on `uri().path()` finds no row, and the
     /// signing path would answer every caller unmetered.
@@ -138,12 +197,31 @@ mod tests {
     async fn a_route_with_a_parameter_is_throttled() {
         use tower::ServiceExt;
 
+        // A database of this test's own: the counts are rows now, and every hit
+        // opens its own connection, so the database must be a file — an in-memory
+        // one is private to the connection that made it.
+        let path = std::env::temp_dir().join(format!(
+            "payvand-throttle-{}.db",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("a clock")
+                .as_nanos()
+        ));
+        let db = libsql::Builder::new_local(&path)
+            .build()
+            .await
+            .expect("database");
+        crate::db::migrate(&db).await.expect("migrated");
+        let state = crate::AppState {
+            db: std::sync::Arc::new(db),
+        };
+
         let app = axum::Router::new()
             .route(
                 "/api/solana-pay/{token}",
                 axum::routing::post(|| async { "" }),
             )
-            .layer(axum::middleware::from_fn(throttle));
+            .layer(axum::middleware::from_fn_with_state(state, throttle));
         let request = || {
             axum::http::Request::builder()
                 .method(Method::POST)
@@ -163,5 +241,6 @@ mod tests {
         }
         let response = app.oneshot(request()).await.expect("response");
         assert_eq!(response.status(), axum::http::StatusCode::TOO_MANY_REQUESTS);
+        std::fs::remove_file(path).expect("cleanup");
     }
 }

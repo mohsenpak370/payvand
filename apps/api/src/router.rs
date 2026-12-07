@@ -1,7 +1,7 @@
 //! Route table: grouped by area, with the shared middleware applied once.
 
 use axum::extract::Request;
-use axum::http::{header, HeaderValue, Method, StatusCode};
+use axum::http::{header, HeaderName, HeaderValue, Method, StatusCode};
 use axum::middleware::Next;
 use axum::response::Response;
 use axum::routing::{delete, get, patch, post};
@@ -9,6 +9,7 @@ use axum::{Json, Router};
 use sentry_tower::{NewSentryLayer, SentryHttpLayer};
 use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 use tower_http::trace::TraceLayer;
+use tracing::Instrument;
 
 use crate::AppState;
 use crate::{
@@ -120,10 +121,18 @@ pub fn build_router(state: AppState) -> Router {
         .merge(push_routes())
         .merge(shop_routes())
         // Inside the CORS layer on purpose: a 429 still has to carry the
-        // headers that let the browser read it.
-        .layer(axum::middleware::from_fn(crate::throttle::throttle))
+        // headers that let the browser read it. It takes the state because the
+        // counts live in the database, not in this process.
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::throttle::throttle,
+        ))
         .layer(cors_layer())
         .layer(TraceLayer::new_for_http())
+        // Above the trace layer, so its span is the parent of the request's own
+        // and every log line below carries the id — and inside Sentry's, so the
+        // id lands on the request's scope and not the process's.
+        .layer(axum::middleware::from_fn(request_id))
         // Attaches this request to the Sentry scope, so a report made while it
         // runs carries the route instead of nothing. Left at the default: no
         // performance transaction, and no PII, which the layer reads from the
@@ -151,7 +160,80 @@ pub(crate) fn unavailable_router() -> Router {
         .route("/api/ready", get(handlers::ready_unavailable))
         .fallback(service_unavailable)
         .layer(cors_layer())
+        .layer(axum::middleware::from_fn(request_id))
         .layer(axum::middleware::from_fn(security_headers))
+}
+
+/// The header a request id travels in, in and out: a caller may send its own so
+/// its trace and this deployment's log lines share one name for one request.
+const REQUEST_ID_HEADER: &str = "x-request-id";
+
+/// Longer than this is not an id, and only characters an id is made of are
+/// echoed: the value lands in a response header and in every log line.
+const MAX_REQUEST_ID: usize = 64;
+
+/// Gives every request an id — the caller's own when it sent one this server can
+/// echo, a fresh one otherwise — and puts it on the response. The id is also the
+/// span every log line for the request is written in, and a tag on the Sentry
+/// scope, so the three can be joined by it.
+///
+/// The same span carries the one line a log query counts — `method`, `route`,
+/// `status` and `elapsed_ms`, the last measured until the handler hands back its
+/// response. That is the per-route error rate and p95 (`plans/0020`, Task 5.2)
+/// without a second vendor: the hosting reads these lines already. `route` is the
+/// template the router matched, so an invoice address is not a new route in every
+/// line; a request nothing matched keeps its own path, which is what a 404 is
+/// worth counting by.
+async fn request_id(request: Request, next: Next) -> Response {
+    let id = inbound_id(&request).unwrap_or_else(crate::auth::random_id);
+    crate::telemetry::tag_request(&id);
+    let route = request
+        .extensions()
+        .get::<axum::extract::MatchedPath>()
+        .map(|matched| matched.as_str().to_owned())
+        .unwrap_or_else(|| request.uri().path().to_owned());
+    let method = request.method().clone();
+    let started = std::time::Instant::now();
+
+    let span = tracing::info_span!("request", request_id = %id);
+    let mut response = next.run(request).instrument(span.clone()).await;
+    let status = response.status().as_u16();
+    let elapsed = started.elapsed();
+    tracing::info!(
+        parent: &span,
+        %method,
+        %route,
+        status,
+        elapsed_ms = elapsed.as_millis(),
+        "request"
+    );
+    crate::telemetry::record_request(&route, method.as_str(), status, elapsed);
+    // A validated id is a header value by construction — ascii letters, digits,
+    // `-` and `_`, at most 64 of them — so the insert cannot be the reason a
+    // response goes out without the one header this exists to add.
+    response.headers_mut().insert(
+        HeaderName::from_static(REQUEST_ID_HEADER),
+        HeaderValue::from_str(&id).expect("a validated request id is a header value"),
+    );
+    response
+}
+
+/// The caller's id when it sent one that can be safely echoed, and nothing
+/// when it did not: a value with a space or a newline in it is not an id, and
+/// one that long is not either.
+fn inbound_id(request: &Request) -> Option<String> {
+    let value = request
+        .headers()
+        .get(REQUEST_ID_HEADER)?
+        .to_str()
+        .ok()?
+        .trim();
+    let usable = !value.is_empty()
+        && value.len() <= MAX_REQUEST_ID
+        && value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    usable.then(|| value.to_string())
 }
 
 /// Says what is true — up, but without its database — in a body a client can
@@ -472,6 +554,10 @@ mod tests {
             .expect("response")
     }
 
+    fn header_of_id(response: &axum::http::Response<Body>) -> Option<String> {
+        header_of(response, HeaderName::from_static(REQUEST_ID_HEADER))
+    }
+
     fn header_of(
         response: &axum::http::Response<Body>,
         name: header::HeaderName,
@@ -555,6 +641,47 @@ mod tests {
                 "{uri}"
             );
         }
+        std::fs::remove_file(path).expect("cleanup");
+    }
+
+    /// Every response names its request: a caller that sent an id it can be
+    /// trusted to have made keeps it, and anything else is replaced rather than
+    /// echoed into a header and a log line.
+    #[tokio::test]
+    async fn every_response_carries_a_request_id() {
+        let (app, path) = test_app().await;
+
+        let first = header_of_id(&get(&app, "/health", None).await).expect("a minted id");
+        assert_eq!(first.len(), 32, "an id is 16 random bytes in hex");
+        let second = header_of_id(&get(&app, "/health", None).await).expect("a minted id");
+        assert_ne!(first, second, "two requests do not share an id");
+
+        let sent = |value: &'static str| {
+            Request::builder()
+                .uri("/health")
+                .header(REQUEST_ID_HEADER, value)
+                .body(Body::empty())
+                .expect("request")
+        };
+        let response = app
+            .clone()
+            .oneshot(sent("trace-abc_123"))
+            .await
+            .expect("response");
+        assert_eq!(header_of_id(&response).as_deref(), Some("trace-abc_123"));
+
+        let response = app
+            .clone()
+            .oneshot(sent("not an id"))
+            .await
+            .expect("response");
+        let replaced = header_of_id(&response).expect("an id");
+        assert_ne!(replaced, "not an id");
+        assert!(
+            !replaced.contains(' '),
+            "a value that is not an id reached the header: {replaced}"
+        );
+
         std::fs::remove_file(path).expect("cleanup");
     }
 

@@ -30,13 +30,23 @@ pub enum ApiError {
     /// asking again may work.
     #[error("{0}")]
     BadGateway(String),
+    /// A dependency this request needed to decide something — the rate-limit
+    /// store — is not answering. The request was not wrong, so this is not a
+    /// 429: asking again later is the only thing a caller can do. Reported once
+    /// per process, not once per response.
+    #[error("{0}")]
+    ServiceUnavailable(String),
 }
 
 impl axum::response::IntoResponse for ApiError {
     fn into_response(self) -> axum::response::Response {
-        // Only the two 5xx variants are faults worth a report: a 400, a 401 and
-        // a 429 are answers, and the free quota is a budget
-        // (`plans/0012-observability-and-rent-preflight.md`, D7).
+        // Only the two 5xx variants that mean our own code or an outbound call
+        // failed are reported here: a 400, a 401 and a 429 are answers, and the
+        // free quota is a budget
+        // (`plans/0012-observability-and-rent-preflight.md`, D7). The 503 a
+        // failed rate-limit store produces is not reported per response — one
+        // outage fails every attempt, so `rate_limit` reports it once per
+        // process instead (`telemetry::report_rate_limit_store`).
         match &self {
             Self::Internal(_) => crate::telemetry::report_failure("internal"),
             Self::BadGateway(_) => crate::telemetry::report_failure("bad_gateway"),
@@ -51,6 +61,7 @@ impl axum::response::IntoResponse for ApiError {
             Self::TooManyRequests { .. } => axum::http::StatusCode::TOO_MANY_REQUESTS,
             Self::Internal(_) => axum::http::StatusCode::INTERNAL_SERVER_ERROR,
             Self::BadGateway(_) => axum::http::StatusCode::BAD_GATEWAY,
+            Self::ServiceUnavailable(_) => axum::http::StatusCode::SERVICE_UNAVAILABLE,
         };
         // An internal failure can name a table, a query or a file, so it is
         // logged where the operator can read it and answered with a sentence

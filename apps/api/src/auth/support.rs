@@ -36,8 +36,7 @@ pub(crate) fn unix_now() -> i64 {
 
 /// SQLite's extended result codes for a duplicate key: a unique index or a
 /// primary key. The primary `SQLITE_CONSTRAINT` (19) covers every constraint —
-/// NOT NULL, CHECK, foreign key too — so it is not enough on its own and those
-/// answers fall through to the message check below.
+/// NOT NULL, CHECK, foreign key too — so it is not enough on its own.
 const SQLITE_CONSTRAINT_PRIMARYKEY: i32 = 1555;
 const SQLITE_CONSTRAINT_UNIQUE: i32 = 2067;
 
@@ -47,10 +46,10 @@ fn is_duplicate_key(code: i32) -> bool {
 
 /// Whether an insert or update lost a duplicate-key race.
 ///
-/// Matched on the driver's code first: an upgraded libSQL that rephrases the
-/// message must not turn a duplicate wallet or code into a 500. The text check
-/// stays as a fallback for a path that answers without a code — a remote server
-/// speaks its own error shape — and for one release after this change.
+/// The driver's code decides, and nothing else: an upgraded libSQL that
+/// rephrases the message must not turn a duplicate wallet or code into a 500,
+/// and an answer that carries no code is not a duplicate key. The text fallback
+/// kept for one release after Task 3.7 has gone, as that task asked.
 pub(crate) fn is_unique_violation(error: &libsql::Error) -> bool {
     match error {
         libsql::Error::SqliteFailure(code, _) => is_duplicate_key(*code),
@@ -59,7 +58,7 @@ pub(crate) fn is_unique_violation(error: &libsql::Error) -> bool {
         libsql::Error::RemoteSqliteFailure(code, extended, _) => {
             is_duplicate_key(*code) || is_duplicate_key(*extended)
         }
-        _ => error.to_string().contains("UNIQUE constraint failed"),
+        _ => false,
     }
 }
 
@@ -120,10 +119,11 @@ mod tests {
         )));
     }
 
-    /// The text check is still there for an answer that carries no code.
+    /// An answer with no code is not a duplicate key, however it reads: the
+    /// text fallback Task 3.7 kept for one release is gone.
     #[test]
-    fn the_message_remains_a_fallback() {
-        assert!(is_unique_violation(&libsql::Error::Misuse(
+    fn a_message_without_a_code_is_not_a_duplicate() {
+        assert!(!is_unique_violation(&libsql::Error::Misuse(
             "UNIQUE constraint failed: users.email".to_string()
         )));
     }

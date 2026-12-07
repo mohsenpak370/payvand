@@ -249,7 +249,12 @@ lamports, far above what the per-caller pauses let through in normal use, so
 only a large, sustained attack reaches it. When it trips, buyers with SOL still
 pay their own way through the fallback, which the program refunds the same
 way. Alert on its log line (`the relayer's daily loss limit is reached`), and
-raise it or investigate when it fires.
+raise it or investigate when it fires. The API also reports the stop to Sentry:
+`telemetry::report_emergency` sends an error event tagged `kind=emergency_stop`,
+so the rule matches a tag instead of the wording. Create it once per project —
+Alerts → issue alert, filter `kind:emergency_stop`, notify by email or Slack,
+throttled to one an hour; until it exists the stop is a log line and an unread
+issue.
 
 **Sponsored allowance opens** are counted on their own, because their fee is a
 real spend: `SPONSOR_OPEN_DAILY_PER_WALLET` (default 3) and

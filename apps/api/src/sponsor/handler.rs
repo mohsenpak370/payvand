@@ -469,7 +469,14 @@ pub async fn settle(
 
     // A person pays once or twice a minute at most. Keyed by the wallet only
     // now that the wallet's own signature proves the caller holds it.
-    crate::rate_limit::hit("sponsor-wallet", &wallet, 6, crate::rate_limit::MINUTE)?;
+    crate::rate_limit::hit(
+        &state.db,
+        "sponsor-wallet",
+        &wallet,
+        6,
+        crate::rate_limit::MINUTE,
+    )
+    .await?;
 
     let endpoint = resolve_endpoint(fields.endpoint.as_deref(), &fields.cluster)?;
     // The relayer's signature is in the bytes, so a refused send can be repeated
@@ -699,11 +706,13 @@ pub async fn settle_budget(
     }
 
     crate::rate_limit::hit(
+        &state.db,
         "sponsor-budget-wallet",
         &wallet,
         6,
         crate::rate_limit::MINUTE,
-    )?;
+    )
+    .await?;
 
     let endpoint = resolve_endpoint(fields.endpoint.as_deref(), &fields.cluster)?;
     // Same bytes on the fallback: an allowance open is signed by the relayer

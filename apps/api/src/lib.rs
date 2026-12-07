@@ -84,7 +84,7 @@ pub(crate) fn keypair_from_env(name: &str) -> Option<Keypair> {
 /// is a schema bug, and still panics before anything is served.
 pub async fn app() -> Router {
     let Some(database) = open_reachable().await else {
-        eprintln!("[db] no database: every route will answer 503");
+        tracing::warn!("[db] no database: every route will answer 503");
         return router::unavailable_router();
     };
     db::migrate(&database)
@@ -106,7 +106,7 @@ async fn open_reachable() -> Option<Database> {
         match reachable_once().await {
             Ok(database) => return Some(database),
             Err(error) => {
-                eprintln!("[db] attempt {attempt}/{REACH_ATTEMPTS} failed: {error}");
+                tracing::warn!(attempt, attempts = REACH_ATTEMPTS, %error, "[db] the database did not answer");
                 if attempt < REACH_ATTEMPTS {
                     tokio::time::sleep(RETRY_BACKOFF * attempt).await;
                 }

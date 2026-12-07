@@ -3,6 +3,17 @@ use crate::db::schema;
 use crate::db::upgrades::has_column;
 use libsql::Builder;
 
+async fn has_table(connection: &libsql::Connection, table: &str) -> bool {
+    let mut rows = connection
+        .query(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?1",
+            [libsql::Value::Text(table.to_owned())],
+        )
+        .await
+        .expect("read the catalog");
+    rows.next().await.expect("step").is_some()
+}
+
 async fn memory_connection() -> libsql::Connection {
     let db = Builder::new_local(":memory:")
         .build()
@@ -36,6 +47,12 @@ async fn a_fresh_database_is_migrated_and_stamped() {
     assert!(has_column(&connection, "invoice_meta", "shop_id")
         .await
         .expect("column"));
+    // A table the pass adds last: the rate limiter counts here, so a fresh
+    // database that lacks it would refuse every password attempt.
+    assert!(
+        has_table(&connection, "rate_limits").await,
+        "a fresh database has nowhere to count"
+    );
 }
 
 /// The stamp follows the work: a pass that fails leaves the database at
@@ -90,6 +107,57 @@ async fn a_current_database_is_skipped() {
     );
 }
 
+/// A database stamped by the previous release (version 1, no `rate_limits`)
+/// runs the pass once more on the next start and gains the table — and keeps
+/// what it already held, because every statement in the pass is idempotent.
+#[tokio::test]
+async fn a_database_from_the_previous_release_gains_the_rate_limits_table() {
+    let connection = memory_connection().await;
+    migrate_connection(&connection).await.expect("first start");
+    connection
+        .execute(
+            "INSERT INTO users (id, email, password_hash, created_at) \
+             VALUES ('kept', 'kept@example.com', 'hash', 1)",
+            (),
+        )
+        .await
+        .expect("a row from the previous release");
+
+    // The shape the previous release left behind: version 1, no limiter table.
+    connection
+        .execute("DROP TABLE rate_limits", ())
+        .await
+        .expect("dropped");
+    connection
+        .execute(
+            "UPDATE schema_meta SET value = '1' WHERE key = 'version'",
+            (),
+        )
+        .await
+        .expect("the previous stamp");
+
+    migrate_connection(&connection)
+        .await
+        .expect("a previous-release database is upgraded");
+
+    assert!(
+        has_table(&connection, "rate_limits").await,
+        "the upgrade has nowhere to count"
+    );
+    assert_eq!(
+        schema_version(&connection).await.expect("version"),
+        schema::VERSION
+    );
+    let mut rows = connection
+        .query("SELECT email FROM users WHERE id = 'kept'", ())
+        .await
+        .expect("read the kept row");
+    assert!(
+        rows.next().await.expect("step").is_some(),
+        "the upgrade lost a row it did not mean to touch"
+    );
+}
+
 /// A database stamped the old way — `PRAGMA user_version`, no `schema_meta` —
 /// runs the pass once more and is stamped in the table. Every statement in it is
 /// idempotent, so the second pass costs statements and nothing else. This is the
@@ -112,4 +180,13 @@ async fn a_pragma_stamped_database_is_stamped_in_a_table() {
     let row = rows.next().await.expect("row").expect("a stamp");
     let value: String = row.get(0).expect("value");
     assert_eq!(value, schema::VERSION.to_string());
+    // A database that predates the limiter gains its table on the next start,
+    // without losing anything the pass already created.
+    assert!(
+        has_table(&connection, "rate_limits").await,
+        "an upgraded database has nowhere to count"
+    );
+    assert!(has_column(&connection, "invoice_meta", "shop_id")
+        .await
+        .expect("column"));
 }

@@ -56,7 +56,16 @@ pub async fn signup(
             // address is told too, so an attempt to reuse it is not silent.
             // What keeps this from being a way to enumerate the user table is
             // the rate limit in front of the endpoint, not the wording.
-            if crate::rate_limit::hit("signup-notice", &email, 3, crate::rate_limit::HOUR).is_ok() {
+            if crate::rate_limit::hit(
+                &state.db,
+                "signup-notice",
+                &email,
+                3,
+                crate::rate_limit::HOUR,
+            )
+            .await
+            .is_ok()
+            {
                 notice_existing_account(&email).await;
             }
             return Err(ApiError::BadRequest(
@@ -81,7 +90,14 @@ pub async fn signin(
     let email = normalize_email(&request.email)?;
     // Per account, not just per address: one caller behind many proxies must
     // not turn a password into a guessing game either.
-    crate::rate_limit::hit("signin-email", &email, 10, 15 * 60)?;
+    crate::rate_limit::hit(
+        &state.db,
+        crate::rate_limit::SIGNIN_EMAIL,
+        &email,
+        10,
+        15 * 60,
+    )
+    .await?;
     let connection = state.db.connect().map_err(internal)?;
 
     let Some((user, hash)) = read_user_with_hash(&connection, &email).await? else {
@@ -154,8 +170,8 @@ async fn notice_existing_account(email: &str) {
     };
     match tokio::task::spawn_blocking(move || crate::email::send(&recipient, &message)).await {
         Ok(Ok(())) => {}
-        Ok(Err(error)) => eprintln!("[email] signup notice delivery failed: {error}"),
-        Err(error) => eprintln!("[email] signup notice task failed: {error}"),
+        Ok(Err(error)) => tracing::warn!(%error, "[email] the signup notice could not be sent"),
+        Err(error) => tracing::warn!(%error, "[email] the signup notice task failed"),
     }
 }
 

@@ -25,7 +25,10 @@ pub async fn migrate(db: &Database) -> Result<(), DbError> {
 pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), DbError> {
     let from = schema_version(connection).await?;
     if from == schema::VERSION {
-        eprintln!("[db] migrate: schema version {from}, nothing to do");
+        tracing::info!(
+            version = from,
+            "[db] migrate: schema is current; nothing to do"
+        );
         return Ok(());
     }
 
@@ -197,10 +200,11 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
             [libsql::Value::Text(schema::VERSION.to_string())],
         )
         .await?;
-    eprintln!(
-        "[db] migrate: schema version {from} -> {} in {}ms",
-        schema::VERSION,
-        started.elapsed().as_millis()
+    tracing::info!(
+        from,
+        to = schema::VERSION,
+        elapsed_ms = started.elapsed().as_millis(),
+        "[db] migrate: schema migrated"
     );
     Ok(())
 }

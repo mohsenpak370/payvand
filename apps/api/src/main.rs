@@ -11,16 +11,19 @@ use vercel_runtime::Error;
 
 #[tokio::main]
 async fn main() -> Result<(), Error> {
-    eprintln!("[axum] entrypoint starting");
+    // The same lines a local run writes: this binary has no other place to log
+    // to, and the platform reads stderr.
+    payvand_server::telemetry::init_logging();
+    tracing::info!("[axum] entrypoint starting");
     // Held for the process's lifetime: dropping the guard flushes the transport.
     let _sentry = payvand_server::telemetry::init();
     let router = app().await;
     // Built either way: without a database it answers 503 on every route.
-    eprintln!("[axum] router built");
+    tracing::info!("[axum] router built");
     let service = ServiceBuilder::new()
         .layer(VercelLayer::new())
         .service(router);
 
-    eprintln!("[axum] handing off to vercel_runtime");
+    tracing::info!("[axum] handing off to vercel_runtime");
     vercel_runtime::run(service).await
 }

@@ -71,13 +71,14 @@ pub fn send(to: &str, email: &Email) -> Result<(), String> {
     let host = std::env::var("EMAIL_HOST").unwrap_or_default();
     let host = host.trim().to_string();
     if host.is_empty() {
-        eprintln!("[email] EMAIL_HOST not set — printing instead of sending");
-        eprintln!("To: {to}");
-        eprintln!("From: {from}");
-        eprintln!("Subject: {subject}");
-        eprintln!("---8<---");
-        eprintln!("{}", email.text);
-        eprintln!("--->8--- (plus a {}-byte HTML part)", email.html.len());
+        tracing::info!(
+            %to,
+            %from,
+            %subject,
+            html_bytes = email.html.len(),
+            "[email] EMAIL_HOST is not set; printing the message instead"
+        );
+        tracing::info!("{}", email.text);
         return Ok(());
     }
 

@@ -45,8 +45,15 @@ pub async fn forgot_password(
     let email = normalize_email(&request.email)?;
     // Bounds the mail this endpoint can be made to send to one address; the
     // answer stays the same either way.
-    let may_send =
-        crate::rate_limit::hit("forgot-email", &email, 3, crate::rate_limit::HOUR).is_ok();
+    let may_send = crate::rate_limit::hit(
+        &state.db,
+        "forgot-email",
+        &email,
+        3,
+        crate::rate_limit::HOUR,
+    )
+    .await
+    .is_ok();
     let connection = state.db.connect().map_err(internal)?;
 
     let generic = ResetSentResponse {
@@ -86,8 +93,8 @@ pub async fn forgot_password(
     let recipient = email.clone();
     match tokio::task::spawn_blocking(move || crate::email::send(&recipient, &message)).await {
         Ok(Ok(())) => {}
-        Ok(Err(error)) => eprintln!("[email] password reset delivery failed: {error}"),
-        Err(error) => eprintln!("[email] password reset task failed: {error}"),
+        Ok(Err(error)) => tracing::warn!(%error, "[email] the reset link could not be sent"),
+        Err(error) => tracing::warn!(%error, "[email] the reset task failed"),
     }
 
     Ok(Json(generic))

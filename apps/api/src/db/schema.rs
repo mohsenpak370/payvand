@@ -5,7 +5,7 @@
 /// row, `key = 'version'`) — not in `PRAGMA user_version`, which Turso refuses.
 /// Bump it in the same change as any statement here or in `upgrades.rs`: a
 /// database already at this version skips the whole pass.
-pub(super) const VERSION: i64 = 1;
+pub(super) const VERSION: i64 = 2;
 
 pub(super) const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS users (
@@ -215,4 +215,11 @@ pub(super) const SCHEMA: &[&str] = &[
     // the chain had nothing to say about, so a dead testnet invoice is not asked
     // about on every load afterwards.
     "CREATE TABLE IF NOT EXISTS invoice_backfill (\n        id       TEXT PRIMARY KEY,\n        endpoint TEXT NOT NULL,\n        tried_at INTEGER NOT NULL\n    )",
+    // The rate limiter's counts, which used to be a map per isolate — multiplied
+    // by every warm instance and forgotten on every cold start. One row per
+    // bucket per caller: `key` is `sha256(bucket:caller)`, so the table holds no
+    // addresses, and `window_start` is what makes a row expire. One statement
+    // both counts and starts a new window (`rate_limit::hit`); expired rows go
+    // with the sweep the daily cron runs.
+    "CREATE TABLE IF NOT EXISTS rate_limits (\n        bucket       TEXT NOT NULL,\n        key          TEXT NOT NULL,\n        window_start INTEGER NOT NULL,\n        hits         INTEGER NOT NULL,\n        PRIMARY KEY (bucket, key)\n    )",
 ];

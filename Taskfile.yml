@@ -162,6 +162,11 @@ tasks:
     cmds:
       - node apps/web/scripts/smoke-shop.mjs {{.CLI_ARGS}}
 
+  smoke:api:
+    desc: Smoke-check the deployed API answers /health and /api/ready
+    cmds:
+      - node apps/api/scripts/smoke.mjs {{.CLI_ARGS}}
+
   deploy:web:
     desc: Deploy the web app to Vercel production
     cmds:
@@ -190,3 +195,6 @@ tasks:
           --exclude data apps/api "$tree/apps/"
         VERCEL_TOKEN="$(tr -d '\n' < .vercel-token)" \
           vercel deploy "$tree" --prod --yes -p payvand-api
+        # A build that succeeds is not an API that answers: this one once went
+        # green and answered 500 on every route. Fail the deploy here instead.
+        node apps/api/scripts/smoke.mjs

@@ -4,10 +4,11 @@ use std::collections::HashSet;
 use std::sync::{Mutex, OnceLock};
 
 use axum::extract::State;
-use axum::http::{header, StatusCode};
-use axum::response::IntoResponse;
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
+use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 
 const FULL_OPENAPI: &str = include_str!("../../openapi.json");
 
@@ -197,23 +198,85 @@ fn public_openapi() -> &'static str {
     })
 }
 
+/// The HTML the reference renders in, embedded beside the document it loads.
+const DOCS_HTML: &str = include_str!("../../swagger.html");
+
+/// How long a client may keep either document. Short, because a deploy changes
+/// it; the `ETag` is what makes the next read cheap instead of a resend.
+const DOCUMENT_CACHE_CONTROL: &str = "public, max-age=300";
+
+static OPENAPI_ETAG: OnceLock<String> = OnceLock::new();
+static DOCS_ETAG: OnceLock<String> = OnceLock::new();
+
+/// The `ETag` of a document that ships in the binary: a SHA-256 of its bytes,
+/// quoted as the header requires. The crate already hashes with `sha2`, and any
+/// stable digest would do here — what matters is that a restart answers with the
+/// tag a browser already holds.
+fn fingerprint(body: &str) -> String {
+    format!("\"{:x}\"", Sha256::digest(body.as_bytes()))
+}
+
+fn openapi_etag() -> &'static str {
+    OPENAPI_ETAG.get_or_init(|| fingerprint(public_openapi()))
+}
+
+fn docs_etag() -> &'static str {
+    DOCS_ETAG.get_or_init(|| fingerprint(DOCS_HTML))
+}
+
 /// `GET /api/openapi.json` — the description Swagger UI renders. Written by
 /// hand and embedded at compile time: the document is the contract, and it
 /// ships with the binary rather than being read from a disk a serverless
 /// function does not have.
-pub(crate) async fn openapi() -> impl IntoResponse {
-    (
-        [(header::CONTENT_TYPE, "application/json; charset=utf-8")],
+pub(crate) async fn openapi(headers: HeaderMap) -> Response {
+    document(
+        &headers,
         public_openapi(),
+        "application/json; charset=utf-8",
+        openapi_etag(),
     )
 }
 
 /// `GET /api/docs` — the interactive reference itself.
-pub(crate) async fn docs() -> impl IntoResponse {
-    (
-        [(header::CONTENT_TYPE, "text/html; charset=utf-8")],
-        include_str!("../../swagger.html"),
-    )
+pub(crate) async fn docs(headers: HeaderMap) -> Response {
+    document(&headers, DOCS_HTML, "text/html; charset=utf-8", docs_etag())
+}
+
+/// Both documents ship in the binary, so their bytes cannot change between
+/// requests: the fingerprint is the `ETag`, and a client that already holds that
+/// version gets a 304 and no body.
+fn document(
+    request: &HeaderMap,
+    body: &'static str,
+    content_type: &'static str,
+    etag: &'static str,
+) -> Response {
+    let matched = request
+        .get(header::IF_NONE_MATCH)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| {
+            value.split(',').any(|candidate| {
+                // Compared weakly, as `If-None-Match` is specified: a proxy may
+                // hand the tag back as `W/"…"`, and it still means these bytes.
+                let candidate = candidate.trim().trim_start_matches("W/");
+                candidate == "*" || candidate == etag
+            })
+        });
+
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        header::ETAG,
+        HeaderValue::from_str(etag).expect("a fingerprint is a valid ETag"),
+    );
+    headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static(DOCUMENT_CACHE_CONTROL),
+    );
+    if matched {
+        return (StatusCode::NOT_MODIFIED, headers).into_response();
+    }
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
+    (headers, body).into_response()
 }
 
 #[cfg(test)]
@@ -362,8 +425,8 @@ mod tests {
     #[tokio::test]
     async fn embedded_spec_and_docs_match_the_router() {
         let full: Value = serde_json::from_str(FULL_OPENAPI).expect("valid canonical OpenAPI JSON");
-        let public: Value =
-            serde_json::from_str(&body(openapi().await).await).expect("valid public OpenAPI JSON");
+        let public: Value = serde_json::from_str(&body(openapi(HeaderMap::new()).await).await)
+            .expect("valid public OpenAPI JSON");
 
         for path in [
             "/",
@@ -445,7 +508,7 @@ mod tests {
             assert_eq!(limit["schema"]["default"], 25, "{path} default");
         }
 
-        let html = body(docs().await).await;
+        let html = body(docs(HeaderMap::new()).await).await;
         assert!(html.contains("url: '/api/openapi.json'"));
         assert!(html.contains("persistAuthorization: false"));
         assert_eq!(
@@ -501,8 +564,8 @@ mod tests {
     /// the router and in the canonical spec; they are simply not advertised.
     #[tokio::test]
     async fn public_spec_hides_admin_routes_and_tag() {
-        let public: Value =
-            serde_json::from_str(&body(openapi().await).await).expect("valid public OpenAPI JSON");
+        let public: Value = serde_json::from_str(&body(openapi(HeaderMap::new()).await).await)
+            .expect("valid public OpenAPI JSON");
 
         assert!(
             public["paths"]
@@ -538,6 +601,79 @@ mod tests {
         let description = public["info"]["description"].as_str().expect("description");
         assert!(description.contains("/admin"));
         assert!(!description.contains("ADMIN_EMAILS"));
+    }
+
+    /// Both documents ship in the binary, so their `ETag` is their own
+    /// fingerprint: a client that already holds that version is answered with a
+    /// 304 and no body instead of 42 KB it already has.
+    #[tokio::test]
+    async fn a_matching_etag_gets_the_document_bodyless() {
+        let mut request = HeaderMap::new();
+        request.insert(
+            header::IF_NONE_MATCH,
+            HeaderValue::from_static(openapi_etag()),
+        );
+
+        let response = openapi(request).await;
+        assert_eq!(response.status(), StatusCode::NOT_MODIFIED);
+        assert_eq!(
+            response
+                .headers()
+                .get(header::ETAG)
+                .and_then(|value| value.to_str().ok()),
+            Some(openapi_etag())
+        );
+        let bytes = to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("body");
+        assert!(bytes.is_empty(), "a 304 carries no body");
+
+        // `If-None-Match` compares weakly: a proxy may hand the tag back with a
+        // `W/` in front and it still names these bytes.
+        let mut weakened = HeaderMap::new();
+        weakened.insert(
+            header::IF_NONE_MATCH,
+            HeaderValue::from_str(&format!("W/{}", openapi_etag())).expect("weak etag"),
+        );
+        assert_eq!(
+            openapi(weakened).await.status(),
+            StatusCode::NOT_MODIFIED,
+            "a weakened tag is the same version"
+        );
+    }
+
+    /// Without that `ETag` the document comes back in full, with the short
+    /// lifetime that lets a browser keep it; a different version is still
+    /// answered in full.
+    #[tokio::test]
+    async fn a_document_answers_in_full_with_its_etag_and_cache() {
+        let response = docs(HeaderMap::new()).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let etag = response
+            .headers()
+            .get(header::ETAG)
+            .and_then(|value| value.to_str().ok())
+            .expect("an etag");
+        assert_eq!(etag, docs_etag());
+        assert!(etag.starts_with('"') && etag.ends_with('"'), "{etag}");
+        assert_eq!(
+            response
+                .headers()
+                .get(header::CACHE_CONTROL)
+                .and_then(|value| value.to_str().ok()),
+            Some(DOCUMENT_CACHE_CONTROL)
+        );
+
+        let mut stale = HeaderMap::new();
+        stale.insert(
+            header::IF_NONE_MATCH,
+            HeaderValue::from_static("\"another-version\""),
+        );
+        assert_eq!(
+            docs(stale).await.status(),
+            StatusCode::OK,
+            "a different version is answered in full"
+        );
     }
 
     /// The version policy is written twice — in the canonical file and in the
