@@ -68,15 +68,28 @@ const columns = computed(() => [
     </template>
 
     <template #right>
-      <UButton
-        to="https://solana.com/docs"
-        target="_blank"
-        icon="i-lucide-book-open"
-        :label="$t('footer.solanaDocs')"
-        color="neutral"
-        variant="ghost"
-        size="sm"
-      />
+      <div class="flex items-center gap-2">
+        <UButton
+          to="https://solana.com/docs"
+          target="_blank"
+          rel="noopener noreferrer"
+          icon="i-lucide-book-open"
+          :label="$t('footer.solanaDocs')"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+        />
+        <UButton
+          to="https://github.com/mohsenpak370/payvand"
+          target="_blank"
+          rel="noopener noreferrer"
+          icon="i-lucide-github"
+          :label="$t('footer.github')"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+        />
+      </div>
     </template>
   </UFooter>
 </template>
