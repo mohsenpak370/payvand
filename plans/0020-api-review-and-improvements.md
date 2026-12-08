@@ -76,6 +76,15 @@ server: `/health` at 200 echoing a caller's `trace-route-check`,
 unchanged at 285 passed, 1 ignored; fmt and clippy clean. The destination and the
 alert rule are still open — see the note under Task 5.2.
 
+2026-12-08 (progress pass): every phase checkpoint the work proves is ticked,
+and so are the rollout's program/data/client boxes. Two things did not close:
+the web job in CI has been red since `3a78675` because `/api/ready` reached the
+API's route table without a rule in the Nuxt dev proxy — fixed in the working
+tree, 396 web tests green, waiting on the CI run for the push — and `task
+verify` still cannot run here. What remains for the plan: deploy, the devnet
+smoke pass, a day of traffic for the p95 box, the rate-limiter decision review,
+then the archive move.
+
 2026-12-08 (Task 5.2, the alert): the rule exists. The per-project issue alert
 API (`/api/0/projects/{org}/{project}/rules/`) now answers 404 and its own
 deprecation points at the organization workflow index, so the alert was created
@@ -1578,21 +1587,33 @@ Estimated scope: Medium.
 
 ## Checkpoints
 
-- [ ] After Phase 1: `/api/openapi.json` matches `ROUTES` in both directions, and
-      the pin test fails if either side moves.
+- [x] After Phase 1: `/api/openapi.json` matches `ROUTES` in both directions, and
+      the pin test fails if either side moves. Task 1.2's test is in the suite,
+      which is green (286 passed), and the web proxy test reads the same route
+      table through it.
 - [ ] After Phase 2: `cargo fmt --all --check` and
       `cargo clippy --all-targets -- -D warnings` run in CI and `task verify`, and
-      both pass on `main`.
-- [ ] After Phase 3: a second request to the Solana Pay path from one caller is
+      both pass on `main`. The api job passes (fmt, clippy, `cargo test`); the
+      web job has been red since `3a78675` on one gap — `/api/ready` was in the
+      route table but not in the Nuxt dev proxy — fixed in the working tree (51
+      files, 396 tests green) and waiting on the CI run for the push. `task
+      verify` still cannot run here: `task` is not installed.
+- [x] After Phase 3: a second request to the Solana Pay path from one caller is
       paced, a 429 carries `Retry-After`, and no settle behaviour changed
-      (`docs/payment-costs.md` reviewed, its tests green).
-- [ ] After Phase 4: a warm database's cold start issues no DDL, `/health` and
+      (`docs/payment-costs.md` reviewed, its tests green). Tasks 3.3 and 3.4 are
+      ticked; the limiter paragraph and the settle invariants were re-read.
+- [x] After Phase 4: a warm database's cold start issues no DDL, `/health` and
       readiness answer differently with the database refused, and the two
-      `EXPLAIN QUERY PLAN` outputs are recorded here.
-- [ ] After Phase 5: one id follows a failing request from the browser to the log
-      to Sentry, and the emergency stop alerts.
-- [ ] Before completion: `README.md`'s API section and `docs/payment-costs.md`'s
-      limits/alerting paragraphs match the code.
+      `EXPLAIN QUERY PLAN` outputs are recorded here. Tasks 4.4 and 4.5 are
+      ticked and the outputs are above.
+- [x] After Phase 5: one id follows a failing request from the browser to the log
+      to Sentry, and the emergency stop alerts. Proved in Task 5.1 (header, log
+      line and envelope carry one id) and on 2026-12-08 (workflow `1587214` fired
+      on the stop).
+- [x] Before completion: `README.md`'s API section and `docs/payment-costs.md`'s
+      limits/alerting paragraphs match the code. `README.md:792` names the
+      contract and the version policy; both paragraphs were updated by the tasks
+      that changed them.
 
 ## Risks And Mitigations
 
@@ -1609,15 +1630,19 @@ Estimated scope: Medium.
 Each phase is independently deployable; the order matters only in that Phase 2
 protects the later ones.
 
-- [ ] Program / migration: none. (Task 4.1 and 4.4 change the API's database
-      only; no Anchor change, no IDL change.)
-- [ ] API / data: Phase 1 and 2 need no data change. Phase 4 adds indexes
+- [x] Program / migration: none. (Task 4.1 and 4.4 change the API's database
+      only; no Anchor change, no IDL change — nothing in the diff touches
+      `apps/contracts`.)
+- [x] API / data: Phase 1 and 2 need no data change. Phase 4 adds indexes
       (`IF NOT EXISTS`) and a schema version; both apply on the next cold start,
       and a rollback to the previous binary is safe because the statements are
       additive.
-- [ ] Client: Task 3.5 can change which origin may call the API; verify the
+- [x] Client: Task 3.5 can change which origin may call the API; verify the
       production origin and the localhost dev origin before switching, and keep
-      the `Any` flag available for preview deploys.
+      the `Any` flag available for preview deploys. Probed the deployed API:
+      `https://payvand-app.vercel.app` and `http://localhost:3000` get an
+      `access-control-allow-origin`, a stranger origin gets none, and
+      `CORS_ALLOW_ANY` is unset in the API project's environment.
 - [ ] Smoke tests: `/api/config`, one create-payment, one sponsored SOL settle on
       devnet, one shop menu read, `/api/docs` rendering, a 429 with
       `Retry-After`.
@@ -1626,10 +1651,13 @@ protects the later ones.
 
 - [ ] All acceptance criteria are met.
 - [ ] `task verify` passes, including the two new gates.
-- [ ] `docs/payment-costs.md` is unchanged unless a task names it — and where a
-      task does, the change is reviewed against its invariants.
-- [ ] `README.md`'s API section reflects the documented routes and the version
-      policy.
+- [x] `docs/payment-costs.md` is unchanged unless a task names it — and where a
+      task does, the change is reviewed against its invariants. Task 3.4 (the
+      limiter) and Task 5.2 (the alert) name it; both changes were read against
+      its invariants, and no settle rule moved.
+- [x] `README.md`'s API section reflects the documented routes and the version
+      policy: `README.md:792` names `apps/api/openapi.json` as the contract and
+      says how `info.version` tracks a deploy.
 - [ ] The plan is moved to `plans/archive/` and listed in `plans/README.md`.
 
 ## Decision: where the rate limiter counts live (Task 3.1)

@@ -256,6 +256,14 @@ export default defineNuxtConfig({
         target: 'http://127.0.0.1:8787/api/health',
         changeOrigin: true
       },
+      // Readiness, which answers 503 until the database is reachable. It has its
+      // own rule like every other prefix, so a local check reaches the Axum
+      // server instead of Nitro's 404 — and the proxy test holds the list to the
+      // API's route table, which is what caught it missing.
+      '/api/ready': {
+        target: 'http://127.0.0.1:8787/api/ready',
+        changeOrigin: true
+      },
       // The /start page's test-token card: its status and the one claim.
       '/api/faucet': {
         target: 'http://127.0.0.1:8787/api/faucet',
