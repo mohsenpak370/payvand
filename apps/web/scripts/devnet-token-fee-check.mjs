@@ -32,6 +32,7 @@ import {
   setTransactionMessageLifetimeUsingBlockhash,
   signTransactionMessageWithSigners
 } from '@vue-solana/nuxt/kit'
+import { confirmTransactionSignature, getClusterEndpoint } from '@vue-solana/nuxt/core'
 
 const TOKEN_PROGRAM_ID = address('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA')
 const ASSOCIATED_TOKEN_PROGRAM_ID = address('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL')
@@ -59,13 +60,6 @@ function parseArgs(argv) {
     i += 1
   }
   return args
-}
-
-function endpointFor(cluster) {
-  if (cluster === 'mainnet-beta' || cluster === 'mainnet') return 'https://api.mainnet-beta.solana.com'
-  if (cluster === 'devnet') return 'https://api.devnet.solana.com'
-  if (cluster === 'testnet') return 'https://api.testnet.solana.com'
-  return `https://api.${cluster}.solana.com`
 }
 
 function u64(value) {
@@ -122,7 +116,8 @@ function describe(rejection) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2))
-  const endpoint = args.rpc ?? endpointFor(args.cluster)
+  const endpoint = args.rpc ?? getClusterEndpoint(args.cluster)
+  if (!endpoint) fail(`--cluster ${args.cluster} has no public RPC: pass --rpc`)
   const rpc = createSolanaRpc(endpoint)
 
   const idlPath = fileURLToPath(new URL('../app/assets/payvand.idl.json', import.meta.url))
@@ -204,13 +199,14 @@ async function main() {
     const simulation = await rpc.simulateTransaction(wire, { encoding: 'base64', sigVerify: false, replaceRecentBlockhash: true }).send()
     if (simulation.value.err) fail(`simulation refused it: ${describe(simulation.value.err)}\n  ${(simulation.value.logs ?? []).join('\n  ')}`)
     const signature = await rpc.sendTransaction(wire, { encoding: 'base64' }).send()
-    for (let attempt = 0; attempt < 90; attempt++) {
-      const status = (await rpc.getSignatureStatuses([signature]).send()).value[0]
-      if (status?.err) fail(`transaction ${signature} failed: ${describe(status.err)}`)
-      if (status && (status.confirmationStatus === 'confirmed' || status.confirmationStatus === 'finalized')) return signature
-      await new Promise(resolve => setTimeout(resolve, 1_200))
+    try {
+      await confirmTransactionSignature({ rpc }, signature, { timeoutMs: 108_000, pollIntervalMs: 1_200 })
+    } catch (cause) {
+      // The confirmation carries the cluster's own error as its cause.
+      const reason = cause instanceof Error && cause.cause ? cause.cause : cause
+      fail(`transaction ${signature} failed: ${describe(reason)}`)
     }
-    fail(`no confirmation for ${signature}`)
+    return signature
   }
 
   /** `fee_for` on the token path: the boundary rate, floored at the flat plus this path's signatures. */

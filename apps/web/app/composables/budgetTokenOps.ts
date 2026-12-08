@@ -1,3 +1,4 @@
+import type { SolanaClient } from '@vue-solana/nuxt'
 import type { Address, Instruction } from '@vue-solana/nuxt/kit'
 import {
   PAYMENT_RECEIPT_SPACE,
@@ -26,7 +27,7 @@ import { tokenVault } from './budgetAccounts'
 import { submitWithSession } from './budgetTransactions'
 
 export function createTokenBudgetOps(ctx: {
-  client: ReturnType<typeof useSolanaClient>['client']
+  client: SolanaClient
   rentMinimum: (space: number) => Promise<number>
   loadTokenBudget: (
     buyer: Address,

@@ -62,6 +62,7 @@ import {
   setTransactionMessageFeePayer,
   setTransactionMessageLifetimeUsingBlockhash
 } from '@vue-solana/nuxt/kit'
+import { confirmTransactionSignature } from '@vue-solana/nuxt/core'
 
 const SYSTEM_PROGRAM_ID = address('11111111111111111111111111111111')
 const TOKEN_PROGRAM_ID = address('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA')
@@ -223,15 +224,13 @@ async function tokenBalance(owner, mint) {
 
 /** Waits until the cluster has taken the transaction, and returns its signature. */
 async function confirm(signature) {
-  for (let attempt = 0; attempt < 90; attempt++) {
-    const status = (await RPC.getSignatureStatuses([signature]).send()).value[0]
-    if (status?.err) fail(`transaction ${signature} failed: ${JSON.stringify(status.err)}`)
-    if (status && (status.confirmationStatus === 'confirmed' || status.confirmationStatus === 'finalized')) {
-      return signature
-    }
-    await new Promise(resolve => setTimeout(resolve, 1_000))
+  try {
+    await confirmTransactionSignature({ rpc: RPC }, signature, { timeoutMs: 90_000, pollIntervalMs: 1_000 })
+  } catch (cause) {
+    const reason = cause instanceof Error && cause.cause ? cause.cause : cause
+    fail(`transaction ${signature} failed: ${reason instanceof Error ? reason.message : JSON.stringify(reason)}`)
   }
-  fail(`no confirmation for ${signature}`)
+  return signature
 }
 
 /** Sends a transaction this script assembled and signed itself. */

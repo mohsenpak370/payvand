@@ -276,8 +276,10 @@ async function readFrame(video: HTMLVideoElement, now: number): Promise<string |
   /*
    * The wasm reader is 2.4 MB, which no one should pay for on a phone that can
    * read the code by itself — so it is fetched only when it is needed: on a
-   * browser without a native decoder, or after a native one has had a few
-   * seconds and found nothing.
+   * browser without a native decoder, or after a native one has had a moment
+   * and found nothing. On the phones that do fail these codes, that moment is
+   * the whole wait before the only reader that works starts, so it is kept
+   * short; the fetch it triggers does not hold up the native reader either.
    */
   const needed = !detector || now - startedAt > RXING_AFTER_MS
   if (!needed) return null
@@ -287,11 +289,34 @@ async function readFrame(video: HTMLVideoElement, now: number): Promise<string |
   return decodeWithRxing(image)
 }
 
-/** How long a native decoder gets on its own before the wasm reader joins in. */
-const RXING_AFTER_MS = 3_000
+/**
+ * How long a native decoder gets on its own before the wasm reader joins in.
+ * A native decoder that can read this code answers on the first frame or two,
+ * so this only delays the phones whose own detector refuses the code.
+ */
+const RXING_AFTER_MS = 1_500
 
 let rxing: typeof import('rxing-wasm') | null = null
 let rxingUnavailable = false
+let rxingLoading: Promise<void> | null = null
+
+/**
+ * Started without being awaited: on a phone the download is the slow part, and
+ * blocking the scan loop on it would stall the native reader — which may still
+ * be the one that finds the code — for as long as the module takes to arrive.
+ */
+function loadRxing() {
+  if (rxing || rxingUnavailable || rxingLoading) return
+  rxingLoading = import('rxing-wasm').then(
+    (module) => {
+      rxing = module
+    },
+    () => {
+      // A browser that cannot start the module cannot be helped further.
+      rxingUnavailable = true
+    }
+  )
+}
 
 /**
  * rxing is a Rust port of ZXing compiled to WebAssembly: the same decoder the
@@ -302,13 +327,9 @@ async function decodeWithRxing(image: HTMLCanvasElement): Promise<string | null>
   if (rxingUnavailable || !context) return null
 
   if (!rxing) {
-    try {
-      rxing = await import('rxing-wasm')
-    } catch {
-      // A browser that cannot start the module cannot be helped further.
-      rxingUnavailable = true
-      return null
-    }
+    loadRxing()
+    // Nothing to decode with yet; the next frame picks it up once it lands.
+    return null
   }
 
   try {

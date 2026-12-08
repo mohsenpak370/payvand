@@ -5,11 +5,13 @@ import { QR_MARGIN, clearMiddle, coverBox, readGrid, revealSquares } from '~/uti
 /**
  * The hero's mark sits in a clearing cut on the code's own grid.
  *
- * The generator (`createQR` in `@vue-solana/core`) draws `margin = 2`, one
- * rounded rect per dark module at 80% of its cell, and three finder patterns as
- * 7/5/3-cell rects. This suite builds exactly that markup, so the numbers here
- * are the ones the browser will see, and the property under test is the one the
- * eye cares about: no dot is left half covered by the plate.
+ * The generator (`createStyledQRCode` in `@vue-solana/core`, reached through
+ * `useSolanaQrCode().generate()` and its typed options) draws with the `margin`
+ * the components pass — 2, here and in `qrPlate` — one rounded rect per dark
+ * module at 80% of its cell, and three finder patterns as 7/5/3-cell rects. This
+ * suite builds exactly that markup, so the numbers here are the ones the browser
+ * will see, and the property under test is the one the eye cares about: no dot
+ * is left half covered by the plate.
  */
 
 const SIZE = 280

@@ -1,86 +1,59 @@
 <script setup lang="ts">
 const { wallets, selectedWallet, selectWallet } = useSolanaWallets()
-const { publicKey, connected, connecting, connect, disconnect, canConnect } = useSolanaWallet()
+const {
+  publicKey,
+  connected,
+  connecting,
+  connect,
+  disconnect,
+  canConnect,
+  retryAutoConnect
+} = useSolanaWallet()
 
 /**
- * vue-solana runs its autoConnect exactly once while the app boots. If the
- * extension is not answering at that instant — still injecting, locked, or
- * the wallet-discovery event raced the boot attempt — that one attempt is
- * burned and never retried, so a page reload falls back to the connect
- * buttons even though the wallet would reconnect without any popup. Give
- * the same silent connect the button uses a couple more chances.
+ * vue-solana runs its autoConnect once while the app boots. An extension that
+ * is not answering at that instant — still injecting, locked, or racing wallet
+ * discovery — burns that one attempt, so a reload falls back to the connect
+ * buttons even though the wallet would reconnect without a popup.
+ *
+ * `retryAutoConnect()` is the library's own retry: it waits for an attempt in
+ * flight, shares concurrent calls, resolves `false` instead of rejecting, and
+ * stops after `USER_REJECTED` or after a silent restore with no prior
+ * authorization. The timers and the wallet-list watch stay because they are
+ * when an extension usually becomes visible.
  */
-const RECONNECT_DELAYS_MS = [600, 3000]
-const MAX_RESTORE_ATTEMPTS = 2
-const SELECTED_WALLET_STORAGE_KEY = 'vue-solana:selected-wallet'
+const RETRY_DELAYS_MS = [600, 3000]
 
-let restoreAttempts = 0
-let restoreGaveUp = false
+/**
+ * Disconnecting is a choice the retries must respect: the library still holds
+ * the persisted selection, so a retry would connect the wallet the user just
+ * left. Picking a wallet again clears this.
+ */
 let userDisconnected = false
-let restoreTimers: ReturnType<typeof setTimeout>[] = []
 
-/** The name vue-solana persisted for the last selected wallet, if any. */
-function storedWalletName(): string | null {
-  try {
-    const raw = window.localStorage.getItem(SELECTED_WALLET_STORAGE_KEY)
-    if (!raw) return null
-    const parsed: unknown = JSON.parse(raw)
-    if (typeof parsed !== 'object' || parsed === null) return null
-    const { name } = parsed as { name?: unknown }
-    return typeof name === 'string' ? name : null
-  } catch {
-    return null
-  }
+let retryTimers: ReturnType<typeof setTimeout>[] = []
+
+function retry() {
+  if (userDisconnected || connected.value || connecting.value) return
+  void retryAutoConnect()
 }
 
-async function restoreConnection() {
-  if (restoreGaveUp || connected.value || connecting.value || userDisconnected) return
-  if (restoreAttempts >= MAX_RESTORE_ATTEMPTS) return
+onMounted(() => {
+  retryTimers = RETRY_DELAYS_MS.map(delay => setTimeout(retry, delay))
+})
 
-  // The library may have restored the selection but failed its one
-  // boot-time connect. Re-selecting also heals a persisted selection
-  // whose stored shape no longer matches the discovered wallet.
-  if (!selectedWallet.value) {
-    const name = storedWalletName()
-    const match = name ? wallets.value.find(wallet => wallet.name === name) : undefined
-    if (!match) return
-    selectWallet(match)
-    await nextTick()
-  }
-  if (!canConnect.value) return
+// Extensions inject their wallet-standard interface at different times, so
+// also retry whenever the list grows.
+watch(wallets, retry)
 
-  restoreAttempts += 1
-  try {
-    await connect()
-  } catch (error) {
-    console.warn('[Payvand] silent wallet reconnect failed', error)
-    // The user closing the approval window means "no" — stop asking.
-    if ((error as { code?: string } | null)?.code === 'USER_REJECTED') restoreGaveUp = true
-  }
-}
+onUnmounted(() => {
+  for (const timer of retryTimers) clearTimeout(timer)
+})
 
-/** Disconnection is a choice: the pending restore attempts must respect it. */
 async function handleDisconnect() {
   userDisconnected = true
   await disconnect()
 }
-
-onMounted(() => {
-  restoreTimers = RECONNECT_DELAYS_MS.map(
-    delay => setTimeout(() => { void restoreConnection() }, delay)
-  )
-})
-
-// Extensions inject their wallet-standard interface at different times,
-// and the library's one-shot boot attempt can fire before its wallet is
-// even discoverable — so also retry whenever the list grows.
-watch(wallets, () => {
-  void restoreConnection()
-})
-
-onUnmounted(() => {
-  for (const timer of restoreTimers) clearTimeout(timer)
-})
 
 async function pick(wallet: NonNullable<typeof selectedWallet.value>) {
   userDisconnected = false

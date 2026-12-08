@@ -38,6 +38,11 @@ import {
   setTransactionMessageLifetimeUsingBlockhash,
   signTransactionMessageWithSigners
 } from '@vue-solana/nuxt/kit'
+import {
+  confirmTransactionSignature,
+  getClusterEndpoint,
+  isSolanaError
+} from '@vue-solana/nuxt/core'
 
 const TOKEN_PROGRAM_ID = address('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA')
 const ASSOCIATED_TOKEN_PROGRAM_ID = address('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL')
@@ -109,14 +114,6 @@ function parseArgs(argv) {
     args[flag.slice(2)] = value
   }
   return args
-}
-
-/** The cluster's public RPC, unless one is named: the same default the app uses. */
-function endpointFor(cluster) {
-  if (cluster === 'mainnet' || cluster === 'mainnet-beta') return 'https://api.mainnet-beta.solana.com'
-  if (cluster === 'devnet') return 'https://api.devnet.solana.com'
-  if (cluster === 'testnet') return 'https://api.testnet.solana.com'
-  return `https://api.${cluster}.solana.com`
 }
 
 function u64(value) {
@@ -205,7 +202,9 @@ function programInstruction(idl, name, placements, args = new Uint8Array()) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2))
-  const endpoint = args.rpc ?? endpointFor(args.cluster)
+  // The cluster's public RPC, from the table the app itself defaults to.
+  const endpoint = args.rpc ?? getClusterEndpoint(args.cluster)
+  if (!endpoint) fail(`--cluster ${args.cluster} has no public RPC: pass --rpc`)
   const rpc = createSolanaRpc(endpoint)
   const idlPath = fileURLToPath(new URL('../app/assets/payvand.idl.json', import.meta.url))
   const idl = JSON.parse(await readFile(idlPath, 'utf8'))
@@ -272,15 +271,17 @@ async function main() {
     } catch (cause) {
       return { signature: null, rejected: cause }
     }
-    for (let attempt = 0; attempt < 90; attempt++) {
-      const status = (await rpc.getSignatureStatuses([signature]).send()).value[0]
-      if (status?.err) return { signature, err: status.err }
-      if (status && (status.confirmationStatus === 'confirmed' || status.confirmationStatus === 'finalized')) {
-        return { signature, err: null }
+    try {
+      await confirmTransactionSignature({ rpc }, signature, { timeoutMs: 108_000, pollIntervalMs: 1_200 })
+    } catch (cause) {
+      // A refusal is data here: the guards below read the program's own code
+      // out of the failed status rather than treating it as a broken run.
+      if (isSolanaError(cause) && cause.code === 'TRANSACTION_FAILED') {
+        return { signature, err: cause.cause }
       }
-      await new Promise(resolve => setTimeout(resolve, 1_200))
+      fail(`no confirmation for ${signature}: ${describe(cause)}`)
     }
-    fail(`no confirmation for ${signature}`)
+    return { signature, err: null }
   }
 
   /** A send that must land, so a broken setup stops here instead of later. */

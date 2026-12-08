@@ -3,7 +3,7 @@
 // markup is a self-contained SVG that still shows the logo when exported or
 // opened on its own. A plain `/logo.png` href would break outside the app.
 import logoDataUrl from '~/assets/logo.png?inline'
-import { clearMiddle, coverBox, readGrid } from '~/utils/qrPlate'
+import { clearMiddle, coverBox, QR_MARGIN, readGrid } from '~/utils/qrPlate'
 
 const props = defineProps<{
   /** An invoice's payload, encoded as its checkout link. */
@@ -40,12 +40,24 @@ const qrText = computed(() => {
  * frame of a real invoice, both read the styled code, and at 320px only rxing
  * does. The size matters, so keep it at 400 rather than a thumbnail; a 240px
  * code is unreadable to every decoder once a lens softens it.
+ *
+ * These are typed options rather than the generator's positional form: the
+ * quiet zone is the one `qrPlate` measures the module grid in, and level Q is
+ * what the mark's clearing relies on.
  */
+const qrOptions = computed(() => ({
+  width: qrSize.value,
+  margin: QR_MARGIN,
+  dotStyle: 'rounded' as const,
+  cornerStyle: 'extra-rounded' as const,
+  errorCorrectionLevel: 'Q' as const
+}))
+
 watch(
   qrText,
   async (text) => {
     if (!text) return
-    markup.value = await generate(text, { size: qrSize.value })
+    markup.value = await generate(text, qrOptions.value)
   },
   { immediate: true }
 )
@@ -60,6 +72,11 @@ watch(
  * with no white frame left showing around it. Error correction level Q recovers
  * ~25% of the code, and the plate hides about a tenth of its area, so what is
  * under the tile is recoverable.
+ *
+ * The generator's own `logo` option is not used for it: it draws a square image
+ * (with an optional rounded background) at an arbitrary pixel offset and leaves
+ * the modules under it half covered. Cutting the clearing on the module grid is
+ * what `qrPlate` does that the option cannot, so the plate stays.
  */
 
 /**

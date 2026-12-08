@@ -76,14 +76,23 @@ server: `/health` at 200 echoing a caller's `trace-route-check`,
 unchanged at 285 passed, 1 ignored; fmt and clippy clean. The destination and the
 alert rule are still open — see the note under Task 5.2.
 
+2026-12-08 (Task 3.1 review): the rate-limiter decision is accepted as written —
+libSQL `rate_limits`, one atomic upsert per hit, a hashed key, the sweep, and the
+fail-closed/fail-open split (503 rather than 429, because a broken counter is not
+the caller's fault). The review raised two trade-offs, both accepted rather than
+reworked: the digest identifies a caller but does not hide them from someone who
+can enumerate addresses, and a fixed window allows a boundary burst of up to
+twice the limit. Neither is worth a pepper secret or a sliding-window read now;
+both are recorded here so a later reader does not mistake them for bugs.
+
 2026-12-08 (progress pass): every phase checkpoint the work proves is ticked,
 and so are the rollout's program/data/client boxes. Two things did not close:
 the web job in CI has been red since `3a78675` because `/api/ready` reached the
 API's route table without a rule in the Nuxt dev proxy — fixed in the working
 tree, 396 web tests green, and CI run `48025591678` on `29741f9` is green — and
 `task verify` still cannot run here. What remains for the plan: deploy, the devnet
-smoke pass, a day of traffic for the p95 box, the rate-limiter decision review,
-then the archive move.
+smoke pass, a day of traffic for the p95 box, then the archive move (the
+rate-limiter decision was accepted later the same day).
 
 2026-12-08 (Task 5.2, the alert): the rule exists. The per-project issue alert
 API (`/api/0/projects/{org}/{project}/rules/`) now answers 404 and its own
@@ -767,7 +776,11 @@ Acceptance criteria:
 
 Verification:
 
-- [ ] Review of the written decision; no code change required to close.
+- [x] Review of the written decision; no code change required to close. Reviewed
+      and accepted by the project owner on 2026-12-08. The two trade-offs the
+      review surfaced were accepted as they stand: the `sha256` digest is a
+      fingerprint rather than anonymity, and a fixed window lets a caller spend
+      the limit at the end of one window and again at the start of the next.
 
 Files likely touched:
 

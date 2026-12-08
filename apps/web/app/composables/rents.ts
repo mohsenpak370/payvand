@@ -1,3 +1,5 @@
+import type { SolanaClient } from '@vue-solana/nuxt'
+
 /**
  * `getMinimumBalanceForRentExemption`, asked once per account size for every
  * quote on the page.
@@ -34,7 +36,7 @@ function cacheKey(cluster: string, space: number): string {
 
 /** `getMinimumBalanceForRentExemption` for `space`, answered from the shared cache. */
 export async function rentMinimum(
-  client: ReturnType<typeof useSolanaClient>['client'],
+  client: SolanaClient,
   space: number,
   cluster = ''
 ): Promise<number> {

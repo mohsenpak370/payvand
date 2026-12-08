@@ -50,7 +50,7 @@ async function join() {
     :active="!joined"
   >
     <UCard
-      class="border-default border bg-neutral-50 ring-0 dark:bg-neutral-950"
+      class="border-default border bg-neutral-50 ring-0 dark:bg-neutral-800"
       :ui="{ body: 'p-6 sm:p-10' }"
     >
       <div class="flex items-center gap-3">

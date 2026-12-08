@@ -1,3 +1,4 @@
+import type { SolanaClient } from '@vue-solana/nuxt'
 import { address } from '@vue-solana/nuxt/kit'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearRentCache, rentMinimum } from './rents'
@@ -17,7 +18,7 @@ import { useBudget } from './useBudget'
  * `useBudget()` and a second quote, served for free.
  */
 
-type Client = ReturnType<typeof useSolanaClient>['client']
+type Client = SolanaClient
 
 const buyer = address('B8V5fS6rPD9P9Hhw6xYJ2Kf7UEfFQHhBb4HfCxRxJJPb')
 

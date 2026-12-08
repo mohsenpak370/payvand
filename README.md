@@ -20,7 +20,7 @@ account can later also sign in with a Solana wallet.
 | Part      | Tech                                                       |
 | --------- | ---------------------------------------------------------- |
 | Frontend  | Nuxt 4, Nuxt UI v4, Tailwind CSS 4, [@vue-solana/nuxt][vs] |
-| QR        | `qrcode` (generate), `jsqr` (camera scan)                  |
+| QR        | `@vue-solana/nuxt` `useSolanaQrCode` (generate), `rxing-wasm` (camera scan) |
 | Backend   | Rust, Axum 0.8, `solana-rpc-client`, libSQL (`users`, `sessions`) |
 | Solana    | Anchor 1.2.1 program (`apps/contracts/programs/payvand`)   |
 | Hosting   | Vercel (web project + API project)                         |

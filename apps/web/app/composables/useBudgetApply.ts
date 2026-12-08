@@ -1,3 +1,4 @@
+import type { SolanaClient } from '@vue-solana/nuxt'
 import { address, type Address } from '@vue-solana/nuxt/kit'
 import type { ComputedRef, Ref } from 'vue'
 import { deriveBudgetPda, deriveTokenBudgetPda, type TokenBudgetState } from './budgetMath'
@@ -31,7 +32,7 @@ export function useBudgetApply(deps: {
   state: BudgetPageState
   messages: ReturnType<typeof useBudgetMessages>
   budgetApi: ReturnType<typeof useBudget>
-  client: ReturnType<typeof useSolanaClient>['client']
+  client: SolanaClient
   execute: ReturnType<typeof useSolanaSignAndSendTransaction>['execute']
   publicKey: Ref<Address | null>
   activeMint: ComputedRef<Address | null>

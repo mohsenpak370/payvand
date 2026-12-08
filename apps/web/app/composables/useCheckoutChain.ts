@@ -1,3 +1,4 @@
+import type { SolanaClient } from '@vue-solana/nuxt'
 import { address } from '@vue-solana/nuxt/kit'
 import type { ComputedRef, Ref } from 'vue'
 import { chainReadGapAfter, chainReadWanted } from '~/utils/chainReadGap'
@@ -13,7 +14,7 @@ export function useCheckoutChain(deps: {
   activePda: Ref<string | null>
   options: ComputedRef<PaymentOption[]>
   api: ReturnType<typeof usePaymentApi>
-  client: ReturnType<typeof useSolanaClient>['client']
+  client: SolanaClient
 }) {
   const { payload, record, settled, activePda, options, api, client } = deps
 

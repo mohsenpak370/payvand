@@ -1,3 +1,4 @@
+import type { SolanaClient } from '@vue-solana/nuxt'
 import { getAddressDecoder, type Address } from '@vue-solana/nuxt/kit'
 import { accountDiscriminator, deriveAssociatedTokenAddress } from './usePaymentProgram'
 import { deriveBudgetPda, deriveTokenBudgetPda, type BudgetState, type TokenBudgetState } from './budgetMath'
@@ -29,7 +30,7 @@ export async function tokenVault(budgetPda: Address, mint: Address): Promise<Add
 
 /** `null` when the buyer has no budget yet. */
 export async function loadBudgetAccount(
-  client: ReturnType<typeof useSolanaClient>['client'],
+  client: SolanaClient,
   buyer: Address,
   options: { force?: boolean } = {}
 ): Promise<BudgetState | null> {
@@ -69,7 +70,7 @@ export async function loadBudgetAccount(
 
 /** `null` when the buyer has no allowance for this token yet. */
 export async function loadTokenBudgetAccount(
-  client: ReturnType<typeof useSolanaClient>['client'],
+  client: SolanaClient,
   buyer: Address,
   mint: Address,
   options: { force?: boolean } = {}

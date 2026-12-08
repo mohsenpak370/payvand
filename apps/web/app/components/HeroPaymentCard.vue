@@ -27,10 +27,23 @@ const qrCells = [
   0, 1, 1, 0, 1, 1, 0
 ]
 
+/**
+ * The same typed options `PaymentQr` asks for: a rounded dot per module,
+ * extra-rounded corners, level Q under the mark, and the quiet zone the module
+ * grid is measured in.
+ */
+const QR_OPTIONS = {
+  width: QR_SIZE,
+  margin: QR_MARGIN,
+  dotStyle: 'rounded' as const,
+  cornerStyle: 'extra-rounded' as const,
+  errorCorrectionLevel: 'Q' as const
+}
+
 onMounted(async () => {
   const origin = window.location.origin
   try {
-    qrMarkup.value = await generate(`${origin}/`, { size: QR_SIZE })
+    qrMarkup.value = await generate(`${origin}/`, QR_OPTIONS)
   } catch {
     qrMarkup.value = null
   }
@@ -62,6 +75,9 @@ const REVEAL_MS = Math.max(PIXEL_MAX_DELAY_MS + PIXEL_FADE_MS, INK_DELAY_MS + IN
  * dot is left half covered by it: each one is either under the plate or clear
  * of it. The code is drawn at error correction level Q, which recovers ~25% of
  * it, and eleven modules across hides about 19% of the code's area.
+ *
+ * The generator's typed `logo` option draws a square image over the modules but
+ * does not cut its clearing on that grid, so the plate stays the app's own.
  */
 const qrPlate = computed(() => {
   const svg = qrMarkup.value

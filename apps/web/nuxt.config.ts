@@ -143,8 +143,9 @@ export default defineNuxtConfig({
     // database out of the server function entirely.
     '/learn': { prerender: true },
     '/learn/**': { prerender: true },
-    // Both flows talk to a connected wallet and a camera, so they only make
-    // sense in the browser. The Solana plugin is client-only.
+    // The seller form reads this device's wallet, its session key and, for the
+    // camera flow, a live video stream: every input is browser state, so there
+    // is nothing for the server to render.
     '/payment': { ssr: false },
     // The page was /sell before it was named for what it does, so links already
     // shared for it still land on the form.
@@ -159,18 +160,17 @@ export default defineNuxtConfig({
     // The currency and the shops switch are browser preferences, so the server
     // has nothing to render — and would otherwise paint today's default first.
     '/settings': { ssr: false },
-    // The allowance card reads the chain through the client-only Solana
-    // plugin (useSolanaClient throws during SSR) and the session itself
-    // lives in localStorage — there is nothing to render on the server.
+    // The allowance card reads the chain for the connected wallet, and the
+    // session and the account's own history live in localStorage: every input
+    // is browser state, so there is nothing to render on the server.
     '/profile': { ssr: false },
     // Same auth middleware, which only runs in the browser: rendered on the
     // server the page was the admin panel, then the client redirected a
     // signed-out visitor to /signin and hydration reported a mismatch.
     '/admin': { ssr: false },
     // The shops pages are the same purchase and catalogue as the profile: the
-    // subscription card reads a budget through `useSolanaClient`, and the
-    // shop's payment page prices an invoice from the chain. Rendered on the
-    // server they throw "Vue Solana plugin is not installed" and answer 500.
+    // subscription card reads a budget for the connected wallet, and a shop's
+    // payment page prices an invoice from that wallet's chain state.
     '/shops': { ssr: false },
     '/shops/**': { ssr: false }
     // The customer's shop page is server-rendered so a shared link unfurls
@@ -306,23 +306,11 @@ export default defineNuxtConfig({
     }
   },
 
-  vite: {
-    optimizeDeps: {
-      // CommonJS, loaded only in the browser. `qrcode` is not imported by this
-      // app: `useSolanaQrCode` pulls it in with a dynamic import from
-      // @vue-solana/core, and without pre-bundling Vite serves that file raw,
-      // where `require` does not exist and the QR never appears.
-      include: ['qrcode']
-    },
-    // @vue-solana/nuxt (4.4+) builds an RPC context in a server plugin, which
-    // brings @solana/kit's WebSocket channel, and with it `ws`, into the
-    // server build. `ws` is CommonJS: inlined into the ESM server bundle its
-    // `require` calls throw and every prerendered page answers 500. Kept
-    // external, Node loads it as the CommonJS package it is.
-    ssr: {
-      external: ['ws']
-    }
-  },
+  // No Vite workarounds for the Solana module: `@vue-solana/nuxt` 4.11+ builds
+  // its server context from a subscription-free read-only client, so Kit's Node
+  // `ws` channel never reaches the bundle and `ssr.external: ['ws']` is not
+  // needed; 4.12+ pre-bundles `qrcode` from the module itself, so the app does
+  // not list it in `optimizeDeps.include` or depend on it directly.
 
   eslint: {
     config: {

@@ -70,7 +70,7 @@ sequential filename. Templates live in `plans/templates/`.
 
 | ID | Plan | Status |
 | ---- | ---- | -------- |
-| 0014 | [Vue Solana 4.14 adoption and integration cleanup](0014-vue-solana-4-10-adoption.md) | Draft |
+| 0014 | [Vue Solana 4.14 adoption and integration cleanup](0014-vue-solana-4-10-adoption.md) | In Progress |
 | 0020 | [API review and improvements](0020-api-review-and-improvements.md) | Draft |
 | 0021 | [Contract review and improvements](0021-contract-review-and-improvements.md) | Draft |
 

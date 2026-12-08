@@ -31,6 +31,7 @@ import {
   setTransactionMessageLifetimeUsingBlockhash,
   signTransactionMessageWithSigners
 } from '@vue-solana/nuxt/kit'
+import { confirmTransactionSignature, getClusterEndpoint } from '@vue-solana/nuxt/core'
 
 const SYSTEM_PROGRAM_ID = address('11111111111111111111111111111111')
 /** `PAYMENT_RECEIPT_SPACE`: 8 of discriminator, 32 of payment, 8 of settled_at. */
@@ -55,13 +56,6 @@ function parseArgs(argv) {
     args[flag.slice(2)] = value
   }
   return args
-}
-
-function endpointFor(cluster) {
-  if (cluster === 'mainnet-beta' || cluster === 'mainnet') return 'https://api.mainnet-beta.solana.com'
-  if (cluster === 'devnet') return 'https://api.devnet.solana.com'
-  if (cluster === 'testnet') return 'https://api.testnet.solana.com'
-  return `https://api.${cluster}.solana.com`
 }
 
 function u64(value) {
@@ -120,7 +114,8 @@ function describe(rejection) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2))
-  const endpoint = args.rpc ?? endpointFor(args.cluster)
+  const endpoint = args.rpc ?? getClusterEndpoint(args.cluster)
+  if (!endpoint) fail(`--cluster ${args.cluster} has no public RPC: pass --rpc`)
   const rpc = createSolanaRpc(endpoint)
 
   const idlPath = fileURLToPath(new URL('../app/assets/payvand.idl.json', import.meta.url))
@@ -176,13 +171,14 @@ async function main() {
     const signature = await rpc
       .sendTransaction(getBase64EncodedWireTransaction(await signTransactionMessageWithSigners(message)), { encoding: 'base64' })
       .send()
-    for (let attempt = 0; attempt < 90; attempt++) {
-      const status = (await rpc.getSignatureStatuses([signature]).send()).value[0]
-      if (status?.err) fail(`transaction ${signature} failed: ${describe(status.err)}`)
-      if (status && (status.confirmationStatus === 'confirmed' || status.confirmationStatus === 'finalized')) return signature
-      await new Promise(resolve => setTimeout(resolve, 1_200))
+    try {
+      await confirmTransactionSignature({ rpc }, signature, { timeoutMs: 108_000, pollIntervalMs: 1_200 })
+    } catch (cause) {
+      // The confirmation carries the cluster's own error as its cause.
+      const reason = cause instanceof Error && cause.cause ? cause.cause : cause
+      fail(`transaction ${signature} failed: ${describe(reason)}`)
     }
-    fail(`no confirmation for ${signature}`)
+    return signature
   }
 
   /**
@@ -273,14 +269,12 @@ async function main() {
       const signature = await rpc
         .sendTransaction(getBase64EncodedWireTransaction(await signTransactionMessageWithSigners(message)), { encoding: 'base64' })
         .send()
-      let confirmed = false
-      for (let attempt = 0; attempt < 90 && !confirmed; attempt++) {
-        const status = (await rpc.getSignatureStatuses([signature]).send()).value[0]
-        if (status?.err) fail(`${name} failed: ${describe(status.err)}`)
-        confirmed = Boolean(status && (status.confirmationStatus === 'confirmed' || status.confirmationStatus === 'finalized'))
-        if (!confirmed) await new Promise(resolve => setTimeout(resolve, 1_200))
+      try {
+        await confirmTransactionSignature({ rpc }, signature, { timeoutMs: 108_000, pollIntervalMs: 1_200 })
+      } catch (cause) {
+        const reason = cause instanceof Error && cause.cause ? cause.cause : cause
+        fail(`${name} failed: ${describe(reason)}`)
       }
-      if (!confirmed) fail(`${name} did not confirm: ${signature}`)
 
       const after = {
         buyer: await lamports(buyer.address),

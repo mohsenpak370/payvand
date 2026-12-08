@@ -6,6 +6,13 @@
  * module nor a gap. So the plate the mark sits on is cut on the code's own module
  * grid: it starts and ends between modules, which makes every dot either wholly
  * inside it (hidden) or wholly outside it (visible).
+ *
+ * `useSolanaQrCode().generate()` accepts a typed `logo` (with
+ * `logoBackgroundColor` and `logoMargin`) since @vue-solana/nuxt 4.12, and this
+ * module stays as well: the generator draws that logo at an arbitrary pixel
+ * offset without clearing the modules it covers, which is the half-covered dot
+ * this file exists to avoid. Only the clearing and the reveal tiles live here;
+ * the code's styling is the typed options the components pass to `generate`.
  */
 import { MARK_BACKGROUND } from './brand'
 

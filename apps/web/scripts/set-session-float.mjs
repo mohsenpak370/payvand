@@ -32,6 +32,7 @@ import {
   setTransactionMessageLifetimeUsingBlockhash,
   signTransactionMessageWithSigners
 } from '@vue-solana/nuxt/kit'
+import { confirmTransactionSignature, getClusterEndpoint } from '@vue-solana/nuxt/core'
 
 const INSTRUCTION = 'update_config'
 const SYSTEM_PROGRAM_ID = address('11111111111111111111111111111111')
@@ -61,18 +62,13 @@ function parseArgs(argv) {
   return args
 }
 
-function endpointFor(cluster) {
-  if (cluster === 'mainnet-beta' || cluster === 'mainnet') return 'https://api.mainnet-beta.solana.com'
-  if (cluster === 'devnet') return 'https://api.devnet.solana.com'
-  if (cluster === 'testnet') return 'https://api.testnet.solana.com'
-  return `https://api.${cluster}.solana.com`
-}
-
 async function main() {
   const args = parseArgs(process.argv.slice(2))
   const wanted = BigInt(args.float)
   if (wanted < MIN_FLOAT) fail(`${wanted} is below MIN_SESSION_FEE_FLOAT (${MIN_FLOAT}); the program would refuse it`)
-  const rpc = createSolanaRpc(args.rpc ?? endpointFor(args.cluster))
+  const endpoint = args.rpc ?? getClusterEndpoint(args.cluster)
+  if (!endpoint) fail(`--cluster ${args.cluster} has no public RPC: pass --rpc`)
+  const rpc = createSolanaRpc(endpoint)
 
   const idlPath = fileURLToPath(new URL('../app/assets/payvand.idl.json', import.meta.url))
   const idl = JSON.parse(await readFile(idlPath, 'utf8'))
@@ -126,21 +122,16 @@ async function main() {
     .sendTransaction(getBase64EncodedWireTransaction(await signTransactionMessageWithSigners(message)), { encoding: 'base64' })
     .send()
 
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const { value } = await rpc.getSignatureStatuses([signature]).send()
-    const status = value[0]
-    if (status?.err) fail(`the transaction failed: ${JSON.stringify(status.err)} (${signature})`)
-    if (status && (status.confirmationStatus === 'confirmed' || status.confirmationStatus === 'finalized')) {
-      const after = Uint8Array.from(atob((await rpc.getAccountInfo(config, { encoding: 'base64' }).send()).value.data[0]), c => c.charCodeAt(0))
-      const landed = new DataView(after.buffer, after.byteOffset, after.byteLength).getBigUint64(FLOAT_OFFSET, true)
-      console.log(`signature ${signature}`)
-      console.log(`config now holds float ${landed}`)
-      if (landed !== wanted) fail(`the write landed as ${landed}, expected ${wanted}`)
-      return
-    }
-    await new Promise(resolve => setTimeout(resolve, 1_200))
+  try {
+    await confirmTransactionSignature({ rpc }, signature, { timeoutMs: 48_000, pollIntervalMs: 1_200 })
+  } catch (cause) {
+    fail(`no confirmation for ${signature}: ${cause instanceof Error ? cause.message : String(cause)}`)
   }
-  fail(`no confirmation after a minute: check ${signature}`)
+  const after = Uint8Array.from(atob((await rpc.getAccountInfo(config, { encoding: 'base64' }).send()).value.data[0]), c => c.charCodeAt(0))
+  const landed = new DataView(after.buffer, after.byteOffset, after.byteLength).getBigUint64(FLOAT_OFFSET, true)
+  console.log(`signature ${signature}`)
+  console.log(`config now holds float ${landed}`)
+  if (landed !== wanted) fail(`the write landed as ${landed}, expected ${wanted}`)
 }
 
 await main()

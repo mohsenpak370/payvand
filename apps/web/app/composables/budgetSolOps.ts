@@ -1,3 +1,4 @@
+import type { SolanaClient } from '@vue-solana/nuxt'
 import type { Address } from '@vue-solana/nuxt/kit'
 import {
   buildInstruction,
@@ -10,7 +11,7 @@ import { BUDGET_SPACE, deriveBudgetPda, remainingThisMonth, type BudgetState } f
 import { submitWithSession } from './budgetTransactions'
 
 export function createSolBudgetOps(ctx: {
-  client: ReturnType<typeof useSolanaClient>['client']
+  client: SolanaClient
   feeConfig: { load: () => Promise<{ sessionFeeFloat: number }> }
   rentMinimum: (space: number) => Promise<number>
   loadBudget: (buyer: Address, options?: { force?: boolean }) => Promise<BudgetState | null>

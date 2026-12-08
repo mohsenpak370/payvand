@@ -1,3 +1,4 @@
+import type { SolanaClient } from '@vue-solana/nuxt'
 import { address, type Address, type Instruction } from '@vue-solana/nuxt/kit'
 import type { ComputedRef, Ref } from 'vue'
 import type { InvoiceCosts } from '~/utils/invoiceCost'
@@ -81,7 +82,7 @@ function unrentableRefusal(
  * they already have.
  */
 async function tokenBalance(
-  client: ReturnType<typeof useSolanaClient>['client'],
+  client: SolanaClient,
   owner: Address,
   mint: Address
 ): Promise<number> {
@@ -121,7 +122,7 @@ export function pausedMessage(who: 'anonymous' | 'account', until?: number | nul
 export function useCheckoutPayment(deps: {
   api: ReturnType<typeof usePaymentApi>
   budget: ReturnType<typeof useBudget>
-  client: ReturnType<typeof useSolanaClient>['client']
+  client: SolanaClient
   /** Starts the page's own minute of receipt reads over after a send. */
   restartChainReads: () => void
   execute: ReturnType<typeof useSolanaSignAndSendTransaction>['execute']

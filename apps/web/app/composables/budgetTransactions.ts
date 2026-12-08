@@ -1,3 +1,4 @@
+import type { SolanaClient } from '@vue-solana/nuxt'
 import {
   appendTransactionMessageInstruction,
   createTransactionMessage,
@@ -20,7 +21,7 @@ import { sweepableLamports, transferLamportsInstruction } from './budgetMath'
  * needed) and throws a user-facing message when it would fail.
  */
 export async function preflightBudgetTransaction(
-  client: ReturnType<typeof useSolanaClient>['client'],
+  client: SolanaClient,
   wire: Awaited<ReturnType<typeof compileWireTransaction>>
 ): Promise<void> {
   const simulation = await client.rpc
@@ -62,7 +63,7 @@ export async function preflightBudgetTransaction(
 
 /** Signs one instruction with the session key and waits for it to land. */
 export async function submitWithSession(
-  client: ReturnType<typeof useSolanaClient>['client'],
+  client: SolanaClient,
   session: KeyPairSigner,
   instruction: Instruction
 ): Promise<string> {
@@ -102,7 +103,7 @@ export async function submitWithSession(
 
 /** Lamports a sweep of this session key would hand back to the buyer. */
 export async function sweepableSessionFloat(
-  client: ReturnType<typeof useSolanaClient>['client'],
+  client: SolanaClient,
   sessionAddress: Address
 ): Promise<number> {
   const balance = Number(
@@ -116,7 +117,7 @@ export async function sweepableSessionFloat(
  * when there is nothing to send, and throws only when the float is still there.
  */
 export async function sweepSessionFloat(
-  client: ReturnType<typeof useSolanaClient>['client'],
+  client: SolanaClient,
   buyer: Address
 ): Promise<{ swept: number, signature: string | null }> {
   const session = await peekSessionSigner(buyer)
