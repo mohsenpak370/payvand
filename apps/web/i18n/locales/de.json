@@ -64,7 +64,8 @@
     },
     "tagline": "Ein QR-Code, mit einem Wallet gescannt. Das Geld geht direkt vom Kunden zum Verkäufer — nie über uns.",
     "copyright": "© {year} Payvand · Auf Solana gebaut · {version}",
-    "solanaDocs": "Solana-Dokumentation"
+    "solanaDocs": "Solana-Dokumentation",
+    "github": "GitHub"
   },
   "home": {
     "hero": {
@@ -130,7 +131,7 @@
       "q10": "Kann ich den Code drucken und auf den Tresen stellen?",
       "a10": "Ja. Ein dauerhafter Code kostet immer denselben Preis, er kann also auf einem Tresen oder in der Auslage stehen; die Shop-Seite speichert ihn als PDF zum Drucken oder als Bild für einen Aufkleber, und der Menücode eines Shops druckt genauso.",
       "q11": "Was, wenn ein Kunde den falschen Betrag zahlt oder Geld zurückwill?",
-      "a11": "Jeder Code verlangt genau einen Betrag: Ein anderer Betrag lässt ihn unbezahlt und wird nicht gezählt. Eine Rückerstattung ist eine normale Überweisung: Die Zahlungsliste zeigt das Wallet, das gezahlt hat, und du schickst es von deinem zurück. Wenn etwas hängt, schreib an hello@payvand.app.",
+      "a11": "Jeder Code verlangt genau einen Betrag: Ein anderer Betrag lässt ihn unbezahlt und wird nicht gezählt. Eine Rückerstattung ist eine normale Überweisung: Die Zahlungsliste zeigt das Wallet, das gezahlt hat, und du schickst es von deinem zurück. Wenn etwas hängt, schreib an hello{'@'}payvand.app.",
       "links": {
         "payvandVsWallet": "Was Payvand einer Wallet hinzufügt",
         "startHere": "Hier starten",

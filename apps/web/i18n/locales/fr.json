@@ -64,7 +64,8 @@
     },
     "tagline": "Un QR code, scanné avec un portefeuille. L'argent va directement du client au vendeur — jamais par nous.",
     "copyright": "© {year} Payvand · Construit sur Solana · {version}",
-    "solanaDocs": "Docs Solana"
+    "solanaDocs": "Docs Solana",
+    "github": "GitHub"
   },
   "home": {
     "hero": {
@@ -130,7 +131,7 @@
       "q10": "Puis-je imprimer le code et le poser sur le comptoir ?",
       "a10": "Oui. Un code permanent encaisse toujours le même prix, il peut donc rester sur un comptoir ou en vitrine ; la page boutique l’enregistre en PDF pour l’imprimer ou en image pour un autocollant, et le code du menu d’une boutique s’imprime de la même façon.",
       "q11": "Et si un client paie le mauvais montant, ou demande un remboursement ?",
-      "a11": "Chaque code demande un montant exact : un autre montant le laisse impayé et rien n’est compté. Un remboursement est un simple virement : la liste des paiements montre le portefeuille qui a payé, et vous renvoyez depuis le vôtre. Si quelque chose bloque, écrivez à hello@payvand.app.",
+      "a11": "Chaque code demande un montant exact : un autre montant le laisse impayé et rien n’est compté. Un remboursement est un simple virement : la liste des paiements montre le portefeuille qui a payé, et vous renvoyez depuis le vôtre. Si quelque chose bloque, écrivez à hello{'@'}payvand.app.",
       "links": {
         "payvandVsWallet": "Ce que Payvand ajoute à un portefeuille",
         "startHere": "Commencer ici",

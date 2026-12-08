@@ -64,7 +64,8 @@
     },
     "tagline": "One QR code, scanned with a wallet. The money goes straight from the customer to the seller — never through us.",
     "copyright": "© {year} Payvand · Built on Solana · {version}",
-    "solanaDocs": "Solana docs"
+    "solanaDocs": "Solana docs",
+    "github": "GitHub"
   },
   "home": {
     "hero": {
@@ -130,7 +131,7 @@
       "q10": "Can I print the code and put it on the counter?",
       "a10": "Yes. A permanent code always charges the same price, so it can sit on a counter or in a window; the shop page saves it as a PDF to print or an image for a sticker, and a shop’s menu code prints the same way.",
       "q11": "What if a customer pays the wrong amount, or wants a refund?",
-      "a11": "Each code asks for one exact amount, so a different amount leaves it unpaid and nothing is counted. A refund is a normal transfer back: your payment list shows the wallet that paid, and you send it from your own. If something is stuck, write to hello@payvand.app.",
+      "a11": "Each code asks for one exact amount, so a different amount leaves it unpaid and nothing is counted. A refund is a normal transfer back: your payment list shows the wallet that paid, and you send it from your own. If something is stuck, write to hello{'@'}payvand.app.",
       "links": {
         "payvandVsWallet": "What Payvand adds to a wallet",
         "startHere": "Start here",

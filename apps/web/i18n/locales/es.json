@@ -64,7 +64,8 @@
     },
     "tagline": "Un código QR, escaneado con una cartera. El dinero va directamente del cliente al vendedor — nunca pasa por nosotros.",
     "copyright": "© {year} Payvand · Construido sobre Solana · {version}",
-    "solanaDocs": "Documentación de Solana"
+    "solanaDocs": "Documentación de Solana",
+    "github": "GitHub"
   },
   "home": {
     "hero": {
@@ -130,7 +131,7 @@
       "q10": "¿Puedo imprimir el código y ponerlo en el mostrador?",
       "a10": "Sí. Un código permanente cobra siempre el mismo precio, así que puede quedarse en un mostrador o en el escaparate; la página de tienda lo guarda en PDF para imprimir o en imagen para una pegatina, y el código del menú de una tienda se imprime igual.",
       "q11": "¿Y si un cliente paga el importe equivocado o pide un reembolso?",
-      "a11": "Cada código pide un importe exacto: otro importe lo deja sin pagar y no se cuenta nada. Un reembolso es una transferencia normal: la lista de pagos muestra la cartera que pagó y tú devuelves desde la tuya. Si algo se atasca, escribe a hello@payvand.app.",
+      "a11": "Cada código pide un importe exacto: otro importe lo deja sin pagar y no se cuenta nada. Un reembolso es una transferencia normal: la lista de pagos muestra la cartera que pagó y tú devuelves desde la tuya. Si algo se atasca, escribe a hello{'@'}payvand.app.",
       "links": {
         "payvandVsWallet": "Lo que Payvand añade a una cartera",
         "startHere": "Empieza aquí",
