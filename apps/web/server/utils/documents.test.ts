@@ -85,8 +85,11 @@ describe('the FAQ in the Markdown', () => {
     return HOME_MARKDOWN.slice(start, HOME_MARKDOWN.indexOf('\n## ', start + 1))
   }
   // The document wraps its paragraphs; the answer is the same words whatever the
-  // line breaks.
-  const flat = (text: string) => text.replace(/\s+/g, ' ')
+  // line breaks. Vue I18n spells a character that would otherwise be syntax as
+  // `{'@'}`, so the locale file holds `hello{'@'}payvand.app` while the page and
+  // this document show `hello@payvand.app` — compare what a reader sees.
+  const flat = (text: string) =>
+    text.replace(/\{'(.)'\}/g, '$1').replace(/\s+/g, ' ')
 
   it('asks every question the page asks, with its answer word for word', () => {
     for (let index = 1; index <= 11; index++) {
