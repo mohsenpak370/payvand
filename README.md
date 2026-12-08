@@ -838,7 +838,17 @@ serverless cold start.
 
 ## License
 
-Payvand is source-available: the code is public so anyone can read and evaluate
-it, but it is not open source, and no permission to use, run, copy, modify or
-distribute it is granted. `LICENSE` has the terms. Third-party dependencies keep
-their own licences.
+Payvand is source-available under the [Business Source License 1.1][bsl]. You
+may read, copy, modify and redistribute the code, and make non-production use
+of it, without charge. Production use is allowed only as the Additional Use
+Grant in `LICENSE` permits: you may run Payvand to accept payments to which you
+or your own organization are a party, but you may not offer it, modified or
+not, as a competing hosted or managed payment, invoicing, checkout or
+payment-processing service. Any other production use needs a commercial
+licence from the copyright holder.
+
+Each version becomes available under the Apache License 2.0 four years after it
+is first publicly distributed. BSL is not an OSI-approved open source licence.
+`LICENSE` has the full terms. Third-party dependencies keep their own licences.
+
+[bsl]: https://mariadb.com/bsl11/

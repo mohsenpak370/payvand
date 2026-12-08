@@ -1,6 +1,7 @@
 {
   "name": "payvand",
   "version": "0.45.0",
+  "license": "BUSL-1.1",
   "type": "module",
   "pnpm": {
     "ignoredBuiltDependencies": [

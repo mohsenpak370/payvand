@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "On-chain payment records for Payvand QR payments"
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 
 [lib]
 crate-type = ["cdylib", "lib"]
