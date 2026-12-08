@@ -835,3 +835,10 @@ serverless cold start.
   only ever be settled for exactly the amount it was shown with, and the
   receipt's `settled_at` makes a second settlement fail with `AlreadySettled`.
   There is no close or reclaim instruction left to call.
+
+## License
+
+Payvand is source-available: the code is public so anyone can read and evaluate
+it, but it is not open source, and no permission to use, run, copy, modify or
+distribute it is granted. `LICENSE` has the terms. Third-party dependencies keep
+their own licences.
