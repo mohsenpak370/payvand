@@ -80,8 +80,8 @@ alert rule are still open — see the note under Task 5.2.
 and so are the rollout's program/data/client boxes. Two things did not close:
 the web job in CI has been red since `3a78675` because `/api/ready` reached the
 API's route table without a rule in the Nuxt dev proxy — fixed in the working
-tree, 396 web tests green, waiting on the CI run for the push — and `task
-verify` still cannot run here. What remains for the plan: deploy, the devnet
+tree, 396 web tests green, and CI run `48025591678` on `29741f9` is green — and
+`task verify` still cannot run here. What remains for the plan: deploy, the devnet
 smoke pass, a day of traffic for the p95 box, the rate-limiter decision review,
 then the archive move.
 
@@ -1591,13 +1591,15 @@ Estimated scope: Medium.
       the pin test fails if either side moves. Task 1.2's test is in the suite,
       which is green (286 passed), and the web proxy test reads the same route
       table through it.
-- [ ] After Phase 2: `cargo fmt --all --check` and
+- [x] After Phase 2: `cargo fmt --all --check` and
       `cargo clippy --all-targets -- -D warnings` run in CI and `task verify`, and
-      both pass on `main`. The api job passes (fmt, clippy, `cargo test`); the
-      web job has been red since `3a78675` on one gap — `/api/ready` was in the
-      route table but not in the Nuxt dev proxy — fixed in the working tree (51
-      files, 396 tests green) and waiting on the CI run for the push. `task
-      verify` still cannot run here: `task` is not installed.
+      both pass on `main`. Run `48025591678` on `29741f9` is green: the api job
+      (fmt, clippy, `cargo test`), contracts, and the web suite (51 files, 396
+      tests). The web job had been red since `3a78675` on one gap — `/api/ready`
+      was in the route table but not in the Nuxt dev proxy — and `29741f9` is the
+      commit that fixed it and the run it tested. `task verify` itself still
+      cannot run here (`task` is not installed), so the two commands were run
+      directly.
 - [x] After Phase 3: a second request to the Solana Pay path from one caller is
       paced, a 429 carries `Retry-After`, and no settle behaviour changed
       (`docs/payment-costs.md` reviewed, its tests green). Tasks 3.3 and 3.4 are
