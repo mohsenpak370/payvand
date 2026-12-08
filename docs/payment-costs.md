@@ -251,10 +251,13 @@ pay their own way through the fallback, which the program refunds the same
 way. Alert on its log line (`the relayer's daily loss limit is reached`), and
 raise it or investigate when it fires. The API also reports the stop to Sentry:
 `telemetry::report_emergency` sends an error event tagged `kind=emergency_stop`,
-so the rule matches a tag instead of the wording. Create it once per project —
-Alerts → issue alert, filter `kind:emergency_stop`, notify by email or Slack,
-throttled to one an hour; until it exists the stop is a log line and an unread
-issue.
+and the `payvand-api` project's **Emergency stop** alert matches that tag and
+emails the owner — it sits on the project's Issue Stream and fires on every
+event. Sentry's 30-minute frequency then holds it to one mail per issue: the
+throttle is recorded per workflow, action and issue, not per rule, so a second
+distinct issue still alerts. If it has to be recreated: Alerts → Create Alert,
+filter `kind` equals `emergency_stop`, notify by email. Without it the stop is a
+log line and an unread issue.
 
 **Sponsored allowance opens** are counted on their own, because their fee is a
 real spend: `SPONSOR_OPEN_DAILY_PER_WALLET` (default 3) and

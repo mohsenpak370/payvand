@@ -149,14 +149,15 @@ fn emergency_event(message: &str) -> sentry::protocol::Event<'static> {
 /// are a query (`plans/0020`, Task 5.2). They ride the DSN the process already
 /// has: every Sentry plan includes 5 GB of metrics, and no new key is needed.
 /// The attributes describe the request's shape, never its content — the route is
-/// the router's template, so an invoice address is not a value.
+/// the router's template, or `unmatched`, never a raw path, so an invoice
+/// address is not a value and a probe at random URLs is not a new series.
 pub fn record_request(route: &str, method: &str, status: u16, elapsed: std::time::Duration) {
-    let status = status.to_string();
+    let status = status as u64;
     sentry::metrics::distribution("api.latency", elapsed.as_secs_f64() * 1000.0)
         .unit(sentry::protocol::Unit::Millisecond)
         .attribute("http.route", route)
         .attribute("http.request.method", method)
-        .attribute("http.response.status_code", status.clone())
+        .attribute("http.response.status_code", status)
         .capture();
     sentry::metrics::counter("api.requests", 1)
         .attribute("http.route", route)

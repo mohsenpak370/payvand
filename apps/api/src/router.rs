@@ -187,10 +187,16 @@ const MAX_REQUEST_ID: usize = 64;
 async fn request_id(request: Request, next: Next) -> Response {
     let id = inbound_id(&request).unwrap_or_else(crate::auth::random_id);
     crate::telemetry::tag_request(&id);
-    let route = request
+    // The template when the router matched one, the raw path otherwise. The log
+    // keeps the raw path — a 404's own path is what you debug — but the metric
+    // uses a bounded label, so a probe at random paths does not become a new
+    // route in every series.
+    let matched = request
         .extensions()
         .get::<axum::extract::MatchedPath>()
-        .map(|matched| matched.as_str().to_owned())
+        .map(|matched| matched.as_str().to_owned());
+    let route = matched
+        .clone()
         .unwrap_or_else(|| request.uri().path().to_owned());
     let method = request.method().clone();
     let started = std::time::Instant::now();
@@ -207,7 +213,12 @@ async fn request_id(request: Request, next: Next) -> Response {
         elapsed_ms = elapsed.as_millis(),
         "request"
     );
-    crate::telemetry::record_request(&route, method.as_str(), status, elapsed);
+    crate::telemetry::record_request(
+        matched.as_deref().unwrap_or("unmatched"),
+        method.as_str(),
+        status,
+        elapsed,
+    );
     // A validated id is a header value by construction — ascii letters, digits,
     // `-` and `_`, at most 64 of them — so the insert cannot be the reason a
     // response goes out without the one header this exists to add.

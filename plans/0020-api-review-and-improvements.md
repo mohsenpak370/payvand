@@ -76,6 +76,27 @@ server: `/health` at 200 echoing a caller's `trace-route-check`,
 unchanged at 285 passed, 1 ignored; fmt and clippy clean. The destination and the
 alert rule are still open — see the note under Task 5.2.
 
+2026-12-08 (Task 5.2, the alert): the rule exists. The per-project issue alert
+API (`/api/0/projects/{org}/{project}/rules/`) now answers 404 and its own
+deprecation points at the organization workflow index, so the alert was created
+as workflow `1587214` "Emergency stop" through
+`POST /api/0/organizations/payvand/workflows/`: attached to the payvand-api
+Issue Stream detector (`2792734`, project `payvand-api`), trigger `every_event`,
+action filter `tagged_event` on `kind` = `emergency_stop`, action email to the
+owner, and Sentry's `frequency: 30` (minutes between notifications for one
+issue — `WorkflowActionGroupStatus` is unique on workflow, action and group, so
+the throttle is per issue and not per rule). Proved with events posted to the
+project's DSN: a tagged
+`kind=other_check` event left `lastTriggered` unchanged over 40 s — the 30-minute
+frequency is per issue, so the throttle cannot explain that — and a tagged
+`kind=emergency_stop` event moved it from `08:33:13Z` to `08:35:00Z` within ten
+seconds. Re-proved from the real code path the same day: a local debug build
+with `SPONSOR_DAILY_LOSS_LAMPORTS=0`, the real `SENTRY_DSN` and the sponsor
+keypair tripped `check_limits` on `GET /api/sponsor`, the event grouped as issue
+`166519076`, and `lastTriggered` moved `08:35:00Z → 08:44:00Z`. The synthetic
+issues and that trip's issue are resolved. Delivery to an inbox is the one link
+not observed here; the notification is Sentry's, to the account's own address.
+
 2026-12-07: Task 4.6 is done: the rate limiter counts in the database.
 `rate_limits(bucket, key, window_start, hits)` joins `SCHEMA` under version 2,
 and one `INSERT … ON CONFLICT … RETURNING hits` both counts and starts a new
@@ -1482,15 +1503,23 @@ turns the instruction into something that fires.
 
 Acceptance criteria:
 
-- [ ] The emergency stop produces an alert, not just a log line and a Sentry
-      error.
+- [x] The emergency stop produces an alert, not just a log line and a Sentry
+      error. Workflow `1587214` fired on a `kind=emergency_stop` event and stayed
+      quiet for a `kind=other_check` one.
 - [ ] A route's p95 and error rate are visible over a day.
-- [ ] `docs/payment-costs.md`'s alerting paragraph names the real alert.
+- [x] `docs/payment-costs.md`'s alerting paragraph names the real alert: the
+      **Emergency stop** rule in `payvand-api`, with the tag and throttle.
 
 Verification:
 
-- [ ] Manual: trip `SPONSOR_DAILY_LOSS_LAMPORTS=0` locally and see the alert
-      fire in the chosen tool.
+- [x] Manual: trip `SPONSOR_DAILY_LOSS_LAMPORTS=0` locally and see the alert
+      fire in the chosen tool. A local debug build with the real `SENTRY_DSN`,
+      the sponsor keypair and the cap at 0 answered `GET /api/sponsor` 200 with
+      `available: false`, logged `ERROR … the relayer's daily loss limit is
+      reached … lost=0 limit=0` at `08:43:48Z`, Sentry grouped the event as
+      issue `166519076`, and workflow `1587214` ("Emergency stop") moved
+      `lastTriggered` from `08:35:00Z` to `08:44:00Z` — about twelve seconds
+      after the line.
 
 Files likely touched:
 
@@ -1529,8 +1558,10 @@ with each response. A frozen Vercel instance sends its window on the next
 invocation, which is fine for a p95 trend over a day and no good for a metric
 alert; the stop alerts on an event, which is sent immediately.
 
-Still open: create the issue alert on `kind:emergency_stop` in the project, which
-is what the boxes below wait on. `docs/payment-costs.md` names that rule now.
+Created, 2026-12-08: the issue alert on `kind:emergency_stop` is workflow
+`1587214` "Emergency stop" in the `payvand-api` project — the Status entry above
+has the shape and the proof. `docs/payment-costs.md` names that rule now. The
+p95 box still waits on deploying this code and leaving a day of traffic on it.
 
 Plan check, 2026-12-07: the Vercel team is on Hobby, which keeps **one hour** of
 runtime logs and does not offer Drains at all. So a day of per-route log lines
