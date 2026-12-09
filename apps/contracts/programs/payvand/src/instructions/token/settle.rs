@@ -20,7 +20,9 @@ use super::split::token_split;
 use crate::constants::*;
 use crate::errors::PaymentError;
 use crate::events::PaymentSettled;
-use crate::helpers::{ensure_treasury_funded, mint_decimals, pay_from_treasury};
+use crate::helpers::{
+    ensure_priced_mint, ensure_treasury_funded, mint_decimals, pay_from_treasury,
+};
 use crate::state::{Config, PaymentReceipt, PaymentState, TokenPayment};
 
 #[derive(Accounts)]
@@ -138,6 +140,10 @@ pub fn settle_token_payment_handler<'info, 'ctx>(
         ctx.accounts.receipt.settled_at == 0,
         PaymentError::AlreadySettled
     );
+    // Before anything moves: a mint the policy cannot price has no floor, and a
+    // settlement without one hands the seller their whole price while the pool
+    // pays the record and the network fee.
+    ensure_priced_mint(&ctx.accounts.config, &ctx.accounts.mint.key())?;
 
     // Two signatures when a relayer signs as fee payer, one when the wallet is
     // its own sponsor: the seller is charged exactly what this path pays, and the

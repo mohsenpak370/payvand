@@ -47,8 +47,16 @@ pub const SESSION_FEE_FLOAT: u64 = 12_000_000;
 /// rent would strand the treasury short of what `ensure_treasury_funded`
 /// demands, and every token payment would be refused until someone topped it up.
 /// One settlement's refund is the floor that guard enforces, so the reserve
-/// leaves exactly one settlement's worth.
+/// leaves exactly one settlement's worth — at the largest refund a settle can
+/// draw, which is `MAX_SETTLE_SIGNATURES` signatures of network fee.
 pub const TREASURY_RESERVE_SETTLEMENTS: u64 = 1;
+
+/// The most signatures a settlement carries: a relayer-paid wallet payment has
+/// the buyer's and the relayer's. The treasury's reserve is sized from this, so
+/// a withdrawal cannot leave the pool short of what a sponsored refund asks for
+/// — `ensure_treasury_funded` refuses anything less, and the reserve is the
+/// only thing that keeps a drained treasury from blocking the next payment.
+pub const MAX_SETTLE_SIGNATURES: u64 = 2;
 
 /// One signature's base fee: what the runtime charges a transaction's fee payer.
 /// The client adds no priority fee, so this is the whole network cost of a

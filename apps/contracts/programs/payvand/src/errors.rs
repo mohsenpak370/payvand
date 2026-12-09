@@ -55,4 +55,7 @@ pub enum PaymentError {
     ShopPolicySellerMismatch,
     #[msg("The network fee is larger than this program allows a policy to name")]
     InvalidNetworkFee,
+    // Appended, never inserted: a code a client already matches must not move.
+    #[msg("This invoice's mint is not one the fee policy prices")]
+    MintNotPriced,
 }

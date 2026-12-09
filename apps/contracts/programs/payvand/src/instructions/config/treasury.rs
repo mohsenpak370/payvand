@@ -32,6 +32,12 @@ pub struct WithdrawTreasury<'info> {
 /// reserve is that refund plus the account's rent. It is a floor on the
 /// withdrawal, not on the treasury: a settlement may still spend it, and then
 /// the guard refuses the next one until the pool is refunded.
+///
+/// The network fee is counted at `MAX_SETTLE_SIGNATURES`, the most a settle can
+/// carry, not at one signature: a sponsored token settle refunds two, and a
+/// reserve sized for one left the pool short of that settlement's refund as soon
+/// as the policy's fee grew past the account's own rent — the same failure the
+/// reserve exists to prevent, at a policy the program allows.
 pub fn withdraw_treasury_handler(ctx: Context<WithdrawTreasury>, amount: u64) -> Result<()> {
     let treasury = ctx.accounts.treasury.to_account_info();
     let rent = Rent::get()?;
@@ -40,7 +46,13 @@ pub fn withdraw_treasury_handler(ctx: Context<WithdrawTreasury>, amount: u64) ->
     let settlement_refund = rent
         .minimum_balance(TOKEN_PAYMENT_SPACE)
         .saturating_add(rent.minimum_balance(PAYMENT_RECEIPT_SPACE))
-        .saturating_add(ctx.accounts.config.policy.network_fee_lamports);
+        .saturating_add(
+            ctx.accounts
+                .config
+                .policy
+                .network_fee_lamports
+                .saturating_mul(MAX_SETTLE_SIGNATURES),
+        );
     let reserve = settlement_refund
         .saturating_mul(TREASURY_RESERVE_SETTLEMENTS)
         .saturating_add(rent.minimum_balance(0));

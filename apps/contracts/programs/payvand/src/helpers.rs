@@ -6,10 +6,10 @@ use anchor_lang::prelude::*;
 use crate::constants::{
     MAX_NETWORK_FEE_BASE_UNITS, MAX_NETWORK_FEE_LAMPORTS, MAX_SOL_FEE_LAMPORTS,
     MAX_SOL_PRICE_MICROS, MAX_TOKEN_FEE_BASE_UNITS, MICROS, MINT_DECIMALS_OFFSET,
-    MIN_SESSION_FEE_FLOAT, PRICE_ANCHOR_BAND_BPS, TREASURY_SEED,
+    MIN_SESSION_FEE_FLOAT, PRICE_ANCHOR_BAND_BPS, SIGNATURE_FEE_LAMPORTS, TREASURY_SEED,
 };
 use crate::errors::PaymentError;
-use crate::state::{Config, FeePolicy};
+use crate::state::{Config, FeeMode, FeePolicy};
 
 /// `year * 12 + month` (month 1-based) for the current clock, so a monthly
 /// allowance resets on a real calendar-month boundary rather than every 30
@@ -147,6 +147,23 @@ pub fn fee_for_signatures(
     Ok(fee.min(ceiling).min(amount.saturating_sub(1)) as u64)
 }
 
+/// Refuses an invoice whose mint the policy does not price.
+///
+/// `fee_for_signatures` can only charge a record's cost in a currency the
+/// policy has a flat for, and only the two mints named there have one. Any other
+/// mint would settle with a floor of zero: the treasury would advance the
+/// marker's rent and the sponsor's network fee and charge the seller nothing for
+/// them, so every such settlement would be a payout from the pool. Nothing else
+/// restricts the mint a caller may name, so this is where it is restricted.
+pub fn ensure_priced_mint(config: &Config, mint: &Pubkey) -> Result<()> {
+    let policy = &config.policy;
+    require!(
+        *mint == policy.usdc_mint || *mint == policy.eurc_mint,
+        PaymentError::MintNotPriced
+    );
+    Ok(())
+}
+
 /// The decimals of the mint an invoice is priced in.
 ///
 /// Every token context keeps its mint an `UncheckedAccount`, so that an
@@ -188,6 +205,32 @@ pub fn validate_price(price_micros: u64) -> Result<()> {
     Ok(())
 }
 
+/// Refuses a price whose implied token floor would cross the fee ceiling.
+///
+/// The floor a token seller pays is `flat + network_fee_base_units * signatures`
+/// and the ceiling is `MAX_TOKEN_FEE_BASE_UNITS`; the fee is the smaller of the
+/// two, so once the floor passes the ceiling the seller is undercharged for the
+/// record the treasury forwarded and the difference comes out of the pool on
+/// every settlement. Both terms are priced from one SOL price, so bounding the
+/// sum is bounding the price: the caller passes the rent and the network fee it
+/// is about to re-peg, and this is the price past which the two no longer fit.
+///
+/// The bound is reached only at an implausible price — at the cluster's 6,960
+/// lamports a byte the cap allows a SOL worth thousands of dollars — so a refusal
+/// here is a unit mistake, the same class as `validate_price`'s own ceiling.
+pub fn validate_price_fits_ceiling(
+    receipt_rent: u64,
+    network_fee_lamports: u64,
+    price_micros: u64,
+) -> Result<()> {
+    let cost = receipt_rent.saturating_add(network_fee_lamports);
+    require!(
+        flat_for_rent(cost, price_micros)? <= MAX_TOKEN_FEE_BASE_UNITS,
+        PaymentError::InvalidFeePrice
+    );
+    Ok(())
+}
+
 /// Bounds a permissionless refresh against the admin's anchor price.
 ///
 /// The band is measured from `anchor_micros`, the price the admin wrote, and
@@ -210,6 +253,20 @@ pub fn ensure_anchor_band(anchor_micros: u64, price_micros: u64) -> Result<()> {
     Ok(())
 }
 
+/// Refuses a fee mode the settle paths do not implement.
+///
+/// `BuyerPays` is accepted by the enum but refused by every split function, so
+/// a config written with it could not settle a single payment. Refusing it where
+/// the policy is written makes the mistake fail in the admin's own transaction
+/// instead of in the first buyer's.
+pub fn validate_fee_mode(fee_mode: FeeMode) -> Result<()> {
+    require!(
+        fee_mode == FeeMode::SellerPays,
+        PaymentError::FeeModeUnsupported
+    );
+    Ok(())
+}
+
 /// Policy validation shared by `initialize_config`, `update_config` and
 /// `migrate_config`.
 pub fn validate_fee_policy(policy: &FeePolicy) -> Result<()> {
@@ -217,9 +274,16 @@ pub fn validate_fee_policy(policy: &FeePolicy) -> Result<()> {
         policy.fee_bps_below <= 10_000 && policy.fee_bps_above <= 10_000,
         PaymentError::InvalidFeeBps
     );
-    // The network fee is a cost we reimburse, so a policy cannot name one the
-    // pool would never recover. Both bounds are unit-mistake guards: a real fee
-    // is a signature's worth of lamports, not a fraction of a SOL.
+    // The network fee is a cost the sponsor pays and the settlement refunds, so
+    // a policy below one signature's base fee would refund less than the fee
+    // payer spent and every sponsored settle would lose the difference. The
+    // upper bound is the mirror guard against a mistyped unit; together they say
+    // the field is a signature's worth of lamports, not a fraction or a multiple
+    // of a SOL.
+    require!(
+        policy.network_fee_lamports >= SIGNATURE_FEE_LAMPORTS,
+        PaymentError::InvalidNetworkFee
+    );
     require!(
         policy.network_fee_lamports <= MAX_NETWORK_FEE_LAMPORTS
             && policy.network_fee_usdc_base_units <= MAX_NETWORK_FEE_BASE_UNITS

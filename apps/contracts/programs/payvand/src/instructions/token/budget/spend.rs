@@ -17,7 +17,8 @@ use crate::constants::*;
 use crate::errors::PaymentError;
 use crate::events::PaymentSettled;
 use crate::helpers::{
-    current_month_index, ensure_treasury_funded, mint_decimals, pay_from_treasury,
+    current_month_index, ensure_priced_mint, ensure_treasury_funded, mint_decimals,
+    pay_from_treasury,
 };
 use crate::instructions::token::payout::TokenPayout;
 use crate::instructions::token::split::token_split;
@@ -146,6 +147,9 @@ pub fn pay_from_token_budget_handler<'info, 'ctx>(
         ctx.accounts.receipt.settled_at == 0,
         PaymentError::AlreadySettled
     );
+    // As on the wallet path: a mint the policy does not price has no floor, so a
+    // budget in it could only drain the pool one settlement at a time.
+    ensure_priced_mint(&ctx.accounts.config, &ctx.accounts.mint.key())?;
 
     // Same pricing as `settle_token_payment`, at one signature: the session key
     // is the only signer.

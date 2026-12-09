@@ -2522,6 +2522,11 @@
       "code": 6023,
       "name": "InvalidNetworkFee",
       "msg": "The network fee is larger than this program allows a policy to name"
+    },
+    {
+      "code": 6024,
+      "name": "MintNotPriced",
+      "msg": "This invoice's mint is not one the fee policy prices"
     }
   ],
   "types": [

@@ -97,6 +97,18 @@ checkout refuses it before the wallet is asked to sign (invariant 11).
 spends on the permanent receipt and the network fee comes back to it in the
 token. A seller is never charged SOL, and needs none to be paid in a token.
 
+Only mints the fee policy prices may be settled: a token invoice in any other
+mint is refused with `MintNotPriced` before any transfer, so an invoice can
+never be printed in a currency whose floor the treasury cannot recover. The
+policy names the two mints (`usdc_mint`, `eurc_mint`); a mint that is not one
+of them has no flat and no network-fee equivalent, and therefore no floor.
+
+The fee ceiling (`MAX_TOKEN_FEE_BASE_UNITS`, 10 USDC/EURC) is never below the
+floor at a priced mint: `refresh_fee_price` and `set_fee_price_anchor` refuse a
+SOL price whose implied flat (`flat_for_rent(receipt_rent, price)`) would
+exceed the ceiling, so the seller is never undercharged for the record the pool
+forwarded. See `a_price_whose_floor_passes_the_token_ceiling_is_refused`.
+
 ### Self-paid fallback (no relayer available)
 
 When the relayer cannot pay (no `SPONSOR_KEYPAIR`, or a deployment-wide limit
@@ -288,9 +300,10 @@ for a wallet that never signed in.
 | 5a | The relayer signs nothing that fails its dry run | `dry_run` (`sponsor/handler.rs`) | needs a cluster: covered by the devnet run, not a unit test |
 | 6 | The self-paid fallback names a compute-unit limit, so the buyer's net stays `− amount` | `settleThroughRelayer`, `self_paid_solana_pay_settle` | `lets a funded wallet pay its own way behind a compute-unit limit`; `the_self_paid_solana_pay_settle_is_the_programs_settle` |
 | 7 | The sponsor is refunded both rents and `network × signatures` in the same instruction, and the refund goes to the sponsor, never to the payer | `settle_split`, `token_split` | `apps/contracts/programs/payvand/tests/settle.rs` |
+| 8b | A token invoice can only be settled in a mint the fee policy prices (USDC or EURC); any other mint is refused with `MintNotPriced` before any transfer | `ensure_priced_mint` (`helpers.rs`), both token settle paths and the budget spend path | `a_token_settle_in_an_unpriced_mint_is_refused`; `a_token_budget_cannot_spend_a_mint_the_policy_does_not_price` |
 | 8 | The seller is charged the permanent receipt's rent and the network fee (or the rate, if larger), never the invoice account's rent | `fee_for_signatures`, the two splits | `tests/settle.rs`; `invoiceCost.test.ts` |
 | 9 | Quotes assume the relayer's 2 signatures unless the path is known to carry 1 | `estimateInvoiceCosts` (default `2`), `useCheckoutCosts` | `useInvoiceCosts.test.ts` |
-| 10 | `network_fee_lamports` is at least one signature's base fee (5 000), so a refund covers what the fee payer paid | the policy on chain (`pnpm fee:anchor`) | `DEV.md` devnet runs |
+| 10 | `network_fee_lamports` is at least one signature's base fee (5 000), so a refund covers what the fee payer paid | `validate_fee_policy` (`helpers.rs`), shared by `initialize_config`, `update_config` and `migrate_config` | `initialize_config_refuses_a_sub_base_fee_policy`; `update_config_refuses_a_sub_base_fee_policy`; `migrate_config_refuses_a_sub_base_fee_policy` |
 | 11 | The buyer's wallet ends either empty or rent-exempt: a payment whose final balance would be dust is refused before the wallet prompt | `unrentableShortfall`, `useCheckoutPayment.ts` | `a wallet that would end unrentable` in `usePaymentCheckout.test.ts`; `walletBalance.test.ts` |
 
 ## Before you change this flow
@@ -303,9 +316,25 @@ for a wallet that never signed in.
   invariant 3's test together.
 - A new settle path needs a row in "The money, per path" and in the invariants
   table before it ships.
-- If `network_fee_lamports` is ever set below the base fee, or a path starts
-  paying a priority fee, the fee payer is no longer made whole. That is a cost
-  for whoever pays the fee, the buyer included on the fallback path.
+- Policy changes are immediate: `update_config` rewrites the rates, boundaries,
+  mints and network fee in one instruction, and `ConfigUpdated` is emitted only
+  after. A QR printed before the change settles under the new policy, so a
+  seller's proceeds can move by the whole difference of a rate change and a
+  buyer's checkout can quote one fee and settle another. The guarantee a seller
+  has when a QR is printed is therefore none beyond the moment it is scanned;
+  every client must re-quote after `ConfigUpdated` (the API already re-quotes on
+  its cache miss). A timelock was considered and rejected: the seller can lift a
+  stale quote by re-printing, and a delay would only slow an admin fixing a bad
+  price.
+- A policy can no longer set `network_fee_lamports` below the base fee:
+  `validate_fee_policy` refuses it in `initialize_config`, `update_config` and
+  `migrate_config`, so the fee payer is always made whole. The remaining risk is
+  a path that starts paying a priority fee, which nothing refunds.
+- `FeeMode::BuyerPays` is refused where the policy is written
+  (`initialize_config` and `update_config`) with `FeeModeUnsupported`, not only
+  at settle time. A migration carries the mode the old account already had, so
+  an upgrade is never blocked; a follow-up `update_config` fixes it. The settle
+  paths still refuse the mode too, so a config that carries it cannot settle.
 
 ## Not yet verified or still open
 
@@ -344,9 +373,14 @@ for a wallet that never signed in.
   the wallet's SOL. Zero is allowed — an empty account is purged, not rejected.
   The minimum is read from the invoice's cluster, never hard-coded, and an
   unanswerable cluster skips the check: unknown is not unsafe.
-- `withdraw_treasury`'s reserve is sized for a one-signature refund. A
-  relayer-paid token refund is one signature larger. The difference is 5 000
-  lamports per settlement, inside the reserve's margin.
+- `withdraw_treasury`'s reserve is `TOKEN_PAYMENT_SPACE rent + receipt rent +
+  network_fee_lamports × MAX_SETTLE_SIGNATURES (2)`, plus the treasury's own
+  rent-exempt minimum. The network fee is counted at the maximum signature
+  count a settle can carry, so the reserve can never be smaller than what
+  `ensure_treasury_funded` demands, at any allowed policy. The only margin on
+  top of that is the treasury's own rent-exempt minimum, which is why the
+  formula names it explicitly instead of relying on it implicitly. Pinned by
+  `a_withdrawal_to_the_reserve_still_funds_a_sponsored_settle_at_the_largest_fee`.
 - The profile's transaction detail shows the fee the program logged
   (`PaymentSettled.fee`, kept in `settled_payments.fee`). A settlement stored
   before that column existed has no logged fee, and is shown as an estimate at

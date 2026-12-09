@@ -6,7 +6,7 @@ use anchor_lang::solana_program::bpf_loader_upgradeable::{self, UpgradeableLoade
 use crate::constants::*;
 use crate::errors::PaymentError;
 use crate::events::ConfigUpdated;
-use crate::helpers::{validate_fee_policy, validate_session_float};
+use crate::helpers::{validate_fee_mode, validate_fee_policy, validate_session_float};
 use crate::state::{Config, FeeMode, FeePolicy};
 
 #[derive(Accounts)]
@@ -112,6 +112,7 @@ pub fn initialize_config_handler(
     }
 
     validate_fee_policy(&policy)?;
+    validate_fee_mode(fee_mode)?;
     validate_session_float(session_fee_float)?;
 
     let config = &mut ctx.accounts.config;
@@ -145,6 +146,7 @@ pub fn update_config_handler(
     session_fee_float: u64,
 ) -> Result<()> {
     validate_fee_policy(&policy)?;
+    validate_fee_mode(fee_mode)?;
     validate_session_float(session_fee_float)?;
 
     let config = &mut ctx.accounts.config;

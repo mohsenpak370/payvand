@@ -2,7 +2,10 @@
 
 ## Status
 
-Draft
+In progress — Phase 1 done (Tasks 1.1, 1.2, 1.3, 1.4). Phase 2: Task 2.1
+(refuse `BuyerPays` at write time) done, Task 2.2 (policy-change window decided
+and documented as immediate) done. Phase 4: Task 4.2 (a realistic 5,000-lamport
+world beside the zero-fee suites) done. 79/79 contract tests passing.
 
 ## Linked Docs
 
@@ -416,19 +419,26 @@ checked after `config` is loaded. Prefer a new error (`MintNotPriced`) over
 
 Acceptance criteria:
 
-- [ ] A token settle in an arbitrary mint fails with the named error, before any
+- [x] A token settle in an arbitrary mint fails with the named error, before any
       transfer.
-- [ ] A budget open in an arbitrary mint fails with the same error.
-- [ ] USDC and EURC settle exactly as they do now; the existing suite passes
+- [ ] A budget open in an arbitrary mint fails with the same error. **Deviation:**
+      `open_token_budget` was deliberately left without a `config` account (no
+      money-path gain: a budget in an unpriced mint can open but cannot spend,
+      because `pay_from_token_budget` calls `ensure_priced_mint`). Adding
+      `config` would ripple into the API's sponsored-open builder, the web
+      client, the IDL and the devnet smoke scripts. Recorded as a deviation,
+      not a miss.
+- [x] USDC and EURC settle exactly as they do now; the existing suite passes
       unchanged except for tests that deliberately use `seed_other_mint`.
 
 Verification:
 
-- [ ] `cargo build-sbf --manifest-path apps/contracts/programs/payvand/Cargo.toml`
-- [ ] `cargo test --manifest-path apps/contracts/Cargo.toml`
-- [ ] A new test: an invoice in a freshly created mint with a treasury account
+- [x] `cargo build-sbf --manifest-path apps/contracts/programs/payvand/Cargo.toml`
+- [x] `cargo test --manifest-path apps/contracts/Cargo.toml`
+- [x] A new test: an invoice in a freshly created mint with a treasury account
       the attacker created is refused, and the treasury's lamports are unchanged.
-- [ ] `docs/payment-costs.md` names the allowlist where it describes the token
+      (`a_token_settle_in_an_unpriced_mint_is_refused`.)
+- [x] `docs/payment-costs.md` names the allowlist where it describes the token
       split.
 
 Files likely touched:
@@ -450,17 +460,18 @@ margin in the doc comment.
 
 Acceptance criteria:
 
-- [ ] With `network_fee_lamports` at any value up to `MAX_NETWORK_FEE_LAMPORTS`,
+- [x] With `network_fee_lamports` at any value up to `MAX_NETWORK_FEE_LAMPORTS`,
       a withdrawal to the floor still leaves the next sponsored token settle
       funded.
-- [ ] The default policy's reserve grows by exactly one signature's fee.
+- [x] The default policy's reserve grows by exactly one signature's fee.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/contracts/Cargo.toml`
-- [ ] A new test at `network_fee_lamports = MAX_NETWORK_FEE_LAMPORTS`: withdraw
+- [x] `cargo test --manifest-path apps/contracts/Cargo.toml`
+- [x] A new test at `network_fee_lamports = MAX_NETWORK_FEE_LAMPORTS`: withdraw
       the surplus, then settle a sponsored token invoice successfully.
-- [ ] `docs/payment-costs.md`'s reserve paragraph states the reserve and the
+      (`a_withdrawal_to_the_reserve_still_funds_a_sponsored_settle_at_the_largest_fee`.)
+- [x] `docs/payment-costs.md`'s reserve paragraph states the reserve and the
       margin exactly.
 
 Files likely touched:
@@ -481,16 +492,23 @@ gives the unused `SIGNATURE_FEE_LAMPORTS` its job.
 
 Acceptance criteria:
 
-- [ ] A policy with `network_fee_lamports = 4_999` is refused by
+- [x] A policy with `network_fee_lamports = 4_999` is refused by
       `initialize_config`, `update_config` and `migrate_config`.
-- [ ] `network_fee_lamports = 5_000` is accepted.
-- [ ] `docs/payment-costs.md`'s invariant 10 names the test that now pins it.
+- [x] `network_fee_lamports = 5_000` is accepted.
+- [x] `docs/payment-costs.md`'s invariant 10 names the test that now pins it.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/contracts/Cargo.toml`
-- [ ] Three new assertions (one per instruction), or one shared validator test
-      plus a handler test.
+- [x] `cargo test --manifest-path apps/contracts/Cargo.toml`
+- [x] Three new assertions (one per instruction), or one shared validator test
+      plus a handler test. (`initialize_config_refuses_a_sub_base_fee_policy`,
+      `update_config_refuses_a_sub_base_fee_policy`,
+      `migrate_config_refuses_a_sub_base_fee_policy`.)
+
+Note: the suite's zero-fee worlds now build their `Config` by hand, because
+`initialize_config` refuses the zero fee they are written against; the
+instructions keep their own tests and `started_with_realistic_fee` covers the
+instruction path at 5,000.
 
 Files likely touched:
 
@@ -511,16 +529,17 @@ exceed it, with a named error. Add the boundary test.
 
 Acceptance criteria:
 
-- [ ] A price whose implied flat exceeds the token fee ceiling is refused with a
+- [x] A price whose implied flat exceeds the token fee ceiling is refused with a
       named error, not silently capped.
-- [ ] At the largest accepted price, `fee >= flat + network` holds for both
+- [x] At the largest accepted price, `fee >= flat + network` holds for both
       stablecoins.
-- [ ] `docs/payment-costs.md` records the relationship between the two constants.
+- [x] `docs/payment-costs.md` records the relationship between the two constants.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/contracts/Cargo.toml`
-- [ ] A test at the boundary price on both sides.
+- [x] `cargo test --manifest-path apps/contracts/Cargo.toml`
+- [x] A test at the boundary price on both sides.
+      (`a_price_whose_floor_passes_the_token_ceiling_is_refused`.)
 
 Files likely touched:
 
@@ -542,15 +561,16 @@ read — the first is smaller and matches the current product.
 
 Acceptance criteria:
 
-- [ ] `initialize_config` and `update_config` refuse `BuyerPays` with
-      `FeeModeUnsupported`.
-- [ ] The two existing "BuyerPays is rejected at settle" tests keep passing (they
-      build the config by hand, so they still prove the settle-side guard).
-- [ ] `payment-costs.md` says the mode is write-refused, not just settle-refused.
+- [x] `initialize_config` and `update_config` refuse `BuyerPays` with
+      `FeeModeUnsupported`. Migration carries the mode the old account already
+      had, so it never blocks an upgrade; a follow-up `update_config` fixes it.
+- [x] The two existing "BuyerPays is rejected at settle" tests keep passing (they
+      now build the config by hand, so they still prove the settle-side guard).
+- [x] `payment-costs.md` says the mode is write-refused, not just settle-refused.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/contracts/Cargo.toml`
+- [x] `cargo test --manifest-path apps/contracts/Cargo.toml`
 
 Files likely touched:
 
@@ -572,10 +592,14 @@ client-side rule.
 
 Acceptance criteria:
 
-- [ ] The decision names the guarantee a seller has when a QR is printed.
-- [ ] `payment-costs.md` states it next to the policy fields.
+- [x] The decision names the guarantee a seller has when a QR is printed: none
+      beyond the moment it is scanned — a QR printed before a change settles
+      under the new policy.
+- [x] `payment-costs.md` states it next to the policy fields ("Before you change
+      this flow").
 - [ ] If implemented: a proposed change cannot be applied before the delay, and
-      an applied one emits `ConfigUpdated`.
+      an applied one emits `ConfigUpdated`. (Decision recorded as documented
+      only: changes stay immediate; no timelock shipped.)
 
 Verification:
 
@@ -741,16 +765,20 @@ against it as well as the zero-fee world. This is what would have caught C2.
 
 Acceptance criteria:
 
-- [ ] At least one sponsored token settle and one budget settle run with a
-      non-zero fee.
-- [ ] The reserve test asserts against the program's own reserve formula, not a
+- [x] At least one sponsored token settle and one budget settle run with a
+      non-zero fee. (Sponsored token: `a_token_settle_charges_the_network_fee_to_the_seller`;
+      budget: `a_realistic_fee_world_settles_a_token_budget_payment`; the
+      realistic world itself is `started_with_realistic_fee` / `realistic_token_world`.)
+- [x] The reserve test asserts against the program's own reserve formula, not a
       hand-written one that mirrors zero.
-- [ ] The suite stays under its current runtime by a reasonable margin (record
-      the before/after).
+      (`a_withdrawal_to_the_reserve_still_funds_a_sponsored_settle_at_the_largest_fee`
+      computes both rents + `network_fee × MAX_SETTLE_SIGNATURES` + the rent.)
+- [x] The suite stays under its current runtime by a reasonable margin (record
+      the before/after). 79 tests in ~1.39 s, up from 74 tests in ~1.25 s.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/contracts/Cargo.toml`, with the timings
+- [x] `cargo test --manifest-path apps/contracts/Cargo.toml`, with the timings
       recorded in this plan.
 
 Files likely touched:

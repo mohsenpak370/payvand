@@ -185,6 +185,9 @@ pub fn migrate_config_handler(ctx: Context<MigrateConfig>, policy: FeePolicy) ->
         PaymentError::InvalidConfigAdmin
     );
     validate_session_float(session_fee_float)?;
+    // The fee mode is carried over from the old account, not chosen here: an
+    // upgrade must never be blocked by a mode the admin can fix afterwards with
+    // `update_config` on the new layout.
 
     // Grow first, then pay the rent the taller account needs. `realloc` keeps
     // the lamports the account already had, so only the difference is owed.

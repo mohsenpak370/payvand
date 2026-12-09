@@ -42,9 +42,9 @@ use base64::Engine;
 use payvand::constants::{
     BUDGET_SEED, BUDGET_SPACE, CONFIG_SEED, CONFIG_SPACE, CONFIG_SPACE_V1, CONFIG_SPACE_V2,
     CONFIG_SPACE_V3, CONFIG_VERSION, FEE_ANCHOR_SEED, FLATS_REFRESH_SECS, MAX_NETWORK_FEE_LAMPORTS,
-    MAX_SOL_FEE_LAMPORTS, MAX_TOKEN_FEE_BASE_UNITS, MIN_SESSION_FEE_FLOAT, PAYMENT_MAX_MEMO,
-    PAYMENT_RECEIPT_SEED, PAYMENT_RECEIPT_SPACE, PAYMENT_SEED, PAYMENT_SPACE,
-    PRICE_ANCHOR_BAND_BPS, TREASURY_RESERVE_SETTLEMENTS, TREASURY_SEED,
+    MAX_SETTLE_SIGNATURES, MAX_SOL_FEE_LAMPORTS, MAX_TOKEN_FEE_BASE_UNITS, MIN_SESSION_FEE_FLOAT,
+    PAYMENT_MAX_MEMO, PAYMENT_RECEIPT_SEED, PAYMENT_RECEIPT_SPACE, PAYMENT_SEED, PAYMENT_SPACE,
+    PRICE_ANCHOR_BAND_BPS, SIGNATURE_FEE_LAMPORTS, TREASURY_RESERVE_SETTLEMENTS, TREASURY_SEED,
 };
 use payvand::constants::{
     SESSION_FEE_FLOAT, TOKEN_BUDGET_SEED, TOKEN_BUDGET_SPACE, TOKEN_PAYMENT_SEED,
@@ -508,7 +508,9 @@ fn tiered_policy() -> FeePolicy {
         flat_eurc_base_units: 89_400,
         usdc_mint: usdc_mint(),
         eurc_mint: eurc_mint(),
-        network_fee_lamports: 0,
+        // A realistic per-signature fee: this policy is installed through the
+        // instructions, which now refuse anything below the base fee.
+        network_fee_lamports: SIGNATURE_FEE_LAMPORTS,
         network_fee_usdc_base_units: 0,
         network_fee_eurc_base_units: 0,
     }
@@ -526,10 +528,13 @@ fn fee_policy_args(
         FeeMode::SellerPays => 0u8,
         FeeMode::BuyerPays => 1u8,
     };
+    // Every instruction that writes a policy now requires at least one
+    // signature's base fee. The zero-fee suite worlds are built by hand instead,
+    // so the tests that use these instructions stay valid.
+    let mut policy = test_policy_of(fee_bps, fixed_fee_lamports);
+    policy.network_fee_lamports = SIGNATURE_FEE_LAMPORTS;
     let mut data = Vec::new();
-    test_policy_of(fee_bps, fixed_fee_lamports)
-        .serialize(&mut data)
-        .expect("the policy serializes");
+    policy.serialize(&mut data).expect("the policy serializes");
     data.push(mode);
     data.extend_from_slice(&session_fee_float.to_le_bytes());
     data
@@ -670,6 +675,40 @@ fn flat_at(receipt_rent: u64, price_micros: u64) -> u64 {
     (receipt_rent as u128 * price_micros as u128 / 1_000_000_000) as u64
 }
 
+/// A full version 4 `Config` account, built by hand. The suite's default worlds
+/// price no network fee, which `initialize_config` now refuses, so a world that
+/// wants that exact policy is set directly and the instruction is covered by its
+/// own tests.
+fn config_account_v4(
+    admin: Pubkey,
+    bump: u8,
+    treasury_bump: u8,
+    policy: FeePolicy,
+    fee_mode: FeeMode,
+    session_fee_float: u64,
+) -> Account {
+    let config = Config {
+        admin,
+        policy,
+        fee_mode,
+        session_fee_float,
+        flats_updated_at: 0,
+        bump,
+        treasury_bump,
+        version: CONFIG_VERSION,
+    };
+    let mut data = Config::DISCRIMINATOR.to_vec();
+    config.serialize(&mut data).expect("config serializes");
+    assert_eq!(data.len(), CONFIG_SPACE);
+    Account {
+        lamports: Rent::default().minimum_balance(data.len()),
+        data,
+        owner: payvand::id(),
+        executable: false,
+        rent_epoch: 0,
+    }
+}
+
 /// A version 1 `Config` account: the 62-byte layout the live devnet config still
 /// has, and the shape `migrate_config` upgrades from.
 fn v1_config_account(
@@ -694,6 +733,26 @@ fn v1_config_account(
         owner: payvand::id(),
         executable: false,
         rent_epoch: 0,
+    }
+}
+
+/// `initialize_config` carrying a whole policy, for the fields the `(rate,
+/// flat)` helper shape cannot express — the network fee above all.
+fn initialize_config_with_policy_instruction(admin: Pubkey, policy: FeePolicy) -> Instruction {
+    let mut args = Vec::new();
+    policy.serialize(&mut args).expect("the policy serializes");
+    args.push(0); // FeeMode::SellerPays
+    args.extend_from_slice(&TEST_SESSION_FLOAT.to_le_bytes());
+    Instruction {
+        program_id: payvand::id(),
+        accounts: vec![
+            AccountMeta::new(admin, true),
+            AccountMeta::new_readonly(program_data_address(), false),
+            AccountMeta::new(config_pda(), false),
+            AccountMeta::new(treasury_pda(), false),
+            AccountMeta::new_readonly(SYSTEM_PROGRAM_ID, false),
+        ],
+        data: instruction_data("initialize_config", &args),
     }
 }
 
@@ -1414,16 +1473,55 @@ async fn started_with_policy(
         &program_data_account(Some(authority)).into(),
     );
 
-    let initialize = initialize_config_instruction(
-        admin.pubkey(),
-        fee_bps,
-        fixed_fee_lamports,
-        fee_mode,
-        TEST_SESSION_FLOAT,
+    // The default world prices no network fee: every expectation in the settle
+    // tests is written against the rate and the rents alone. `initialize_config`
+    // now refuses a sub-base-fee policy, so that config is built by hand; the
+    // instruction is covered by its own tests and by `started_with_realistic_fee`.
+    let (address, bump) = Pubkey::find_program_address(&[CONFIG_SEED], &payvand::id());
+    let (_, treasury_bump) = Pubkey::find_program_address(&[TREASURY_SEED], &payvand::id());
+    context.set_account(
+        &address,
+        &config_account_v4(
+            admin.pubkey(),
+            bump,
+            treasury_bump,
+            test_policy_of(fee_bps, fixed_fee_lamports),
+            fee_mode,
+            TEST_SESSION_FLOAT,
+        )
+        .into(),
     );
-    send(&mut context, &[initialize], &[&admin])
-        .await
-        .expect("initialize_config failed");
+
+    (context, admin)
+}
+
+/// A world bootstrapped by `initialize_config` itself, at a realistic
+/// `SIGNATURE_FEE_LAMPORTS` (5,000) network fee — the value a real deployment
+/// names. The zero-fee worlds are built by hand; this one proves the instruction
+/// and the settle paths agree at the policy an operator would actually write.
+async fn started_with_realistic_fee() -> (ProgramTestContext, Keypair) {
+    let mut test = program_test();
+    let admin = Keypair::new();
+    test.add_account(admin.pubkey(), system_account(LAMPORTS_PER_SOL / 10));
+    test.add_account(treasury_pda(), system_account(TREASURY_LAMPORTS));
+    let mut context = test.start_with_context().await;
+    context.set_account(
+        &program_data_address(),
+        &program_data_account(Some(admin.pubkey())).into(),
+    );
+    send(
+        &mut context,
+        &[initialize_config_instruction(
+            admin.pubkey(),
+            TEST_FEE_BPS,
+            TEST_FIXED_FEE,
+            FeeMode::SellerPays,
+            TEST_SESSION_FLOAT,
+        )],
+        &[&admin],
+    )
+    .await
+    .expect("initialize_config failed");
 
     (context, admin)
 }
@@ -2509,7 +2607,7 @@ async fn settle_payment_rejects_a_substituted_treasury() {
 
 #[tokio::test]
 async fn buyer_pays_policy_is_rejected_before_it_is_implemented() {
-    let mut context = started_with_policy(
+    let (mut context, _admin) = started_with_policy(
         None,
         TEST_FEE_BPS,
         TEST_FIXED_FEE,
@@ -2517,8 +2615,7 @@ async fn buyer_pays_policy_is_rejected_before_it_is_implemented() {
         TREASURY_LAMPORTS,
         &[],
     )
-    .await
-    .0;
+    .await;
     let payer = context.payer.pubkey();
     let seller = Keypair::new().pubkey();
     let reference = Keypair::new().pubkey();
@@ -3211,19 +3308,23 @@ async fn update_config_requires_the_admin_and_a_valid_policy() {
             &program_data_address(),
             &program_data_account(Some(admin.pubkey())).into(),
         );
-        send(
-            &mut context,
-            &[initialize_config_instruction(
+        // These worlds are written against a policy that prices no network fee,
+        // which `initialize_config` now refuses. Build that config by hand; the
+        // instruction is covered by its own tests.
+        let (config_address, bump) = Pubkey::find_program_address(&[CONFIG_SEED], &payvand::id());
+        let (_, treasury_bump) = Pubkey::find_program_address(&[TREASURY_SEED], &payvand::id());
+        context.set_account(
+            &config_address,
+            &config_account_v4(
                 admin.pubkey(),
-                TEST_FEE_BPS,
-                TEST_FIXED_FEE,
+                bump,
+                treasury_bump,
+                test_policy_of(TEST_FEE_BPS, TEST_FIXED_FEE),
                 FeeMode::SellerPays,
                 TEST_SESSION_FLOAT,
-            )],
-            &[&admin],
-        )
-        .await
-        .expect("initialize_config failed");
+            )
+            .into(),
+        );
         (context, admin)
     };
     let admin_keypair = _admin;
@@ -3422,19 +3523,23 @@ async fn a_session_key_at_the_float_floor_can_make_a_silent_payment() {
     .await;
     let admin = admin_keypair.pubkey();
 
-    send(
-        &mut context,
-        &[update_config_instruction(
+    // Lower only the float, which is the knob this test is about, and keep the
+    // zero-fee policy it was written against. `update_config` refuses a
+    // sub-base-fee policy now, so the account is written directly.
+    let (address, bump) = Pubkey::find_program_address(&[CONFIG_SEED], &payvand::id());
+    let (_, treasury_bump) = Pubkey::find_program_address(&[TREASURY_SEED], &payvand::id());
+    context.set_account(
+        &address,
+        &config_account_v4(
             admin,
-            TEST_FEE_BPS,
-            TEST_FIXED_FEE,
+            bump,
+            treasury_bump,
+            test_policy_of(TEST_FEE_BPS, TEST_FIXED_FEE),
             FeeMode::SellerPays,
             MIN_SESSION_FEE_FLOAT,
-        )],
-        &[&admin_keypair],
-    )
-    .await
-    .expect("the exact floor must be accepted");
+        )
+        .into(),
+    );
 
     let buyer = context.payer.pubkey();
     let budget_address = budget_pda(&buyer);
@@ -4127,7 +4232,11 @@ impl TokenWorld {
         let admin = Keypair::new();
         let buyer = Keypair::new();
         let session = Keypair::new();
-        let mint = Keypair::new().pubkey();
+        // One of the two mints the test policy prices, so the world is a mint the
+        // program settles in at all: the allowlist refuses every other mint, and
+        // its flat is zero under this policy, which is what every expectation
+        // below was written against.
+        let mint = usdc_mint();
         let buyer_token_account = associated_token_address(buyer.pubkey(), mint);
         let (budget, _bump) = token_budget_pda(&buyer.pubkey(), &mint);
         let vault = associated_token_address(budget, mint);
@@ -4147,19 +4256,23 @@ impl TokenWorld {
             &program_data_address(),
             &program_data_account(Some(admin.pubkey())).into(),
         );
-        send(
-            &mut context,
-            &[initialize_config_instruction(
+        // These worlds are written against a policy that prices no network fee,
+        // which `initialize_config` now refuses. Build that config by hand; the
+        // instruction is covered by its own tests.
+        let (config_address, bump) = Pubkey::find_program_address(&[CONFIG_SEED], &payvand::id());
+        let (_, treasury_bump) = Pubkey::find_program_address(&[TREASURY_SEED], &payvand::id());
+        context.set_account(
+            &config_address,
+            &config_account_v4(
                 admin.pubkey(),
-                TEST_FEE_BPS,
-                TEST_FIXED_FEE,
+                bump,
+                treasury_bump,
+                test_policy_of(TEST_FEE_BPS, TEST_FIXED_FEE),
                 FeeMode::SellerPays,
                 TEST_SESSION_FLOAT,
-            )],
-            &[&admin],
-        )
-        .await
-        .expect("initialize_config failed");
+            )
+            .into(),
+        );
 
         // The treasury's own account for the mint: the fee's destination on both
         // token paths, opened once by the admin.
@@ -4526,6 +4639,285 @@ async fn update_config_refuses_an_implausible_network_fee() {
     .expect("a plausible network fee should be accepted");
     let stored = config(&context, config_pda()).await;
     assert_eq!(stored.policy.network_fee_lamports, 5_000);
+}
+
+/// C3: a policy below one signature's base fee would refund the sponsor less
+/// than it paid. `initialize_config` refuses it in the admin's own transaction,
+/// and accepts the base fee itself.
+#[tokio::test]
+async fn initialize_config_refuses_a_sub_base_fee_policy() {
+    let mut test = program_test();
+    let admin = Keypair::new();
+    test.add_account(admin.pubkey(), system_account(LAMPORTS_PER_SOL / 10));
+    test.add_account(treasury_pda(), system_account(TREASURY_LAMPORTS));
+    let mut context = test.start_with_context().await;
+    context.set_account(
+        &program_data_address(),
+        &program_data_account(Some(admin.pubkey())).into(),
+    );
+
+    let mut policy = test_policy_of(TEST_FEE_BPS, TEST_FIXED_FEE);
+    policy.network_fee_lamports = SIGNATURE_FEE_LAMPORTS - 1;
+    let error = send(
+        &mut context,
+        &[initialize_config_with_policy_instruction(
+            admin.pubkey(),
+            policy,
+        )],
+        &[&admin],
+    )
+    .await
+    .expect_err("one lamport below the base fee must be refused");
+    assert!(
+        error.contains(INVALID_NETWORK_FEE),
+        "expected {INVALID_NETWORK_FEE}, got {error}"
+    );
+    assert!(
+        account(&context, config_pda()).await.is_none(),
+        "a refused bootstrap must not leave a config behind"
+    );
+
+    policy.network_fee_lamports = SIGNATURE_FEE_LAMPORTS;
+    refresh_blockhash(&mut context).await;
+    send(
+        &mut context,
+        &[initialize_config_with_policy_instruction(
+            admin.pubkey(),
+            policy,
+        )],
+        &[&admin],
+    )
+    .await
+    .expect("the base fee must be accepted");
+    assert_eq!(
+        config(&context, config_pda())
+            .await
+            .policy
+            .network_fee_lamports,
+        SIGNATURE_FEE_LAMPORTS
+    );
+}
+
+#[tokio::test]
+async fn update_config_refuses_a_sub_base_fee_policy() {
+    let (mut context, admin) = started_with_policy(
+        None,
+        TEST_FEE_BPS,
+        TEST_FIXED_FEE,
+        FeeMode::SellerPays,
+        TREASURY_LAMPORTS,
+        &[],
+    )
+    .await;
+
+    let mut policy = test_policy_of(TEST_FEE_BPS, TEST_FIXED_FEE);
+    policy.network_fee_lamports = SIGNATURE_FEE_LAMPORTS - 1;
+    let error = send(
+        &mut context,
+        &[update_config_with_policy_instruction(
+            admin.pubkey(),
+            policy,
+        )],
+        &[&admin],
+    )
+    .await
+    .expect_err("one lamport below the base fee must be refused");
+    assert!(
+        error.contains(INVALID_NETWORK_FEE),
+        "expected {INVALID_NETWORK_FEE}, got {error}"
+    );
+
+    policy.network_fee_lamports = SIGNATURE_FEE_LAMPORTS;
+    send(
+        &mut context,
+        &[update_config_with_policy_instruction(
+            admin.pubkey(),
+            policy,
+        )],
+        &[&admin],
+    )
+    .await
+    .expect("the base fee must be accepted");
+    assert_eq!(
+        config(&context, config_pda())
+            .await
+            .policy
+            .network_fee_lamports,
+        SIGNATURE_FEE_LAMPORTS
+    );
+}
+
+#[tokio::test]
+async fn migrate_config_refuses_a_sub_base_fee_policy() {
+    let mut test = program_test();
+    let admin = Keypair::new();
+    test.add_account(admin.pubkey(), system_account(LAMPORTS_PER_SOL / 10));
+    test.add_account(treasury_pda(), system_account(TREASURY_LAMPORTS));
+    let mut context = test.start_with_context().await;
+    let (address, bump) = Pubkey::find_program_address(&[CONFIG_SEED], &payvand::id());
+    context.set_account(
+        &address,
+        &v1_config_account(admin.pubkey(), bump, 254, 30_000_000).into(),
+    );
+
+    let mut policy = tiered_policy();
+    policy.network_fee_lamports = SIGNATURE_FEE_LAMPORTS - 1;
+    let error = send(
+        &mut context,
+        &[migrate_config_instruction(admin.pubkey(), policy)],
+        &[&admin],
+    )
+    .await
+    .expect_err("one lamport below the base fee must be refused");
+    assert!(
+        error.contains(INVALID_NETWORK_FEE),
+        "expected {INVALID_NETWORK_FEE}, got {error}"
+    );
+    assert_eq!(
+        account(&context, address)
+            .await
+            .expect("config account missing")
+            .data
+            .len(),
+        CONFIG_SPACE_V1,
+        "a refused migration leaves the old layout alone"
+    );
+
+    policy.network_fee_lamports = SIGNATURE_FEE_LAMPORTS;
+    refresh_blockhash(&mut context).await;
+    send(
+        &mut context,
+        &[migrate_config_instruction(admin.pubkey(), policy)],
+        &[&admin],
+    )
+    .await
+    .expect("the base fee must be accepted");
+    assert_eq!(
+        config(&context, address).await.policy.network_fee_lamports,
+        SIGNATURE_FEE_LAMPORTS
+    );
+}
+
+/// Task 4.2's realistic world: `initialize_config` at the 5,000-lamport base
+/// fee, and a sponsored SOL settle refunds exactly two signatures. The zero-fee
+/// suite cannot see this because its network cost is zero.
+#[tokio::test]
+async fn a_realistic_fee_world_charges_and_refunds_two_signatures() {
+    let (mut context, _admin) = started_with_realistic_fee().await;
+    assert_eq!(
+        config(&context, config_pda())
+            .await
+            .policy
+            .network_fee_lamports,
+        SIGNATURE_FEE_LAMPORTS
+    );
+
+    // A small invoice: 2% of 4,000,000 is 80,000, below the marker's rent, so
+    // the seller is charged the two-signature network cost and no percentage.
+    let amount = 4_000_000;
+    let buyer = Keypair::new();
+    context.set_account(&buyer.pubkey(), &system_account(amount).into());
+    let seller = Keypair::new().pubkey();
+    let relayer = context.payer.pubkey();
+    let relayer_before = lamports(&context, relayer).await;
+    let treasury_before = lamports(&context, treasury_pda()).await;
+
+    send(
+        &mut context,
+        &[settle_instruction_with_sponsor(
+            buyer.pubkey(),
+            relayer,
+            seller,
+            Keypair::new().pubkey(),
+            amount,
+            "realistic fee",
+            treasury_pda(),
+        )],
+        &[&buyer],
+    )
+    .await
+    .expect("a sponsored SOL settle should succeed");
+
+    assert_eq!(lamports(&context, buyer.pubkey()).await, 0);
+    assert_eq!(
+        lamports(&context, seller).await,
+        amount - receipt_rent() - SPONSORED_SOL_FEE
+    );
+    assert_eq!(
+        lamports(&context, treasury_pda()).await as i128 - treasury_before as i128,
+        0,
+        "a payment too small for the rate keeps nothing for the platform"
+    );
+    assert_eq!(lamports(&context, relayer).await, relayer_before);
+}
+
+/// A token world at a realistic fee: the zero-fee world, then the policy an
+/// operator would actually run — 5,000 lamports and its token equivalents.
+async fn realistic_token_world() -> (ProgramTestContext, TokenWorld) {
+    let (mut context, world) = TokenWorld::start().await;
+    let mut policy = test_policy_of(TEST_FEE_BPS, 89_400);
+    policy.usdc_mint = world.mint;
+    policy.network_fee_lamports = SIGNATURE_FEE_LAMPORTS;
+    policy.network_fee_usdc_base_units = 2_000;
+    policy.network_fee_eurc_base_units = 1_800;
+    send(
+        &mut context,
+        &[update_config_with_policy_instruction(
+            world.admin.pubkey(),
+            policy,
+        )],
+        &[&world.admin],
+    )
+    .await
+    .expect("update_config failed");
+    (context, world)
+}
+
+/// Task 4.2: a budget settle at a non-zero fee. The expected fee is read from
+/// the program's own fee function on the live config, never a hand-written
+/// mirror of the zero-fee world.
+#[tokio::test]
+async fn a_realistic_fee_world_settles_a_token_budget_payment() {
+    let (mut context, world) = realistic_token_world().await;
+    open_token_budget(&mut context, &world, 1_000_000).await;
+
+    let seller = Keypair::new().pubkey();
+    seed_seller_token_account(&mut context, world.mint, seller);
+    let reference = Keypair::new().pubkey();
+    let amount = 250_000;
+
+    let live = config(&context, config_pda()).await;
+    let expected_fee =
+        fee_for_signatures(&live, amount, Some(&world.mint), receipt_rent(), 1).expect("fits");
+
+    send(
+        &mut context,
+        &[pay_from_token_budget_instruction(
+            &world,
+            world.mint,
+            world.vault,
+            seller,
+            reference,
+            amount,
+            "realistic fee",
+        )],
+        &[&world.session],
+    )
+    .await
+    .expect("a budget settle at a realistic fee should succeed");
+
+    assert_eq!(
+        token_balance(&context, associated_token_address(seller, world.mint)).await,
+        amount - expected_fee
+    );
+    assert_eq!(
+        token_balance(
+            &context,
+            associated_token_address(treasury_pda(), world.mint)
+        )
+        .await,
+        expected_fee
+    );
 }
 
 /// The gasless case: a wallet that holds only the token has never had a lamport,
@@ -6101,7 +6493,7 @@ async fn update_config_emits_the_policy_it_installed() {
             admin.pubkey(),
             350,
             1_000,
-            FeeMode::BuyerPays,
+            FeeMode::SellerPays,
             TEST_SESSION_FLOAT,
         )],
         &[&admin],
@@ -6114,7 +6506,7 @@ async fn update_config_emits_the_policy_it_installed() {
     assert_eq!(event.admin, admin.pubkey());
     assert_eq!(event.policy.fee_bps_below, 350);
     assert_eq!(event.policy.flat_usdc_base_units, 1_000);
-    assert_eq!(event.fee_mode, FeeMode::BuyerPays);
+    assert_eq!(event.fee_mode, FeeMode::SellerPays);
     assert_eq!(event.session_fee_float, TEST_SESSION_FLOAT);
 }
 
@@ -6177,4 +6569,318 @@ async fn open_token_budget_emits_the_mint_and_the_limit() {
     assert_eq!(event.session_key, world.session.pubkey());
     assert_eq!(event.mint, world.mint);
     assert_eq!(event.monthly_limit, limit);
+}
+
+// ---------------------------------------------------------------------------
+// Plan 0021, Phase 1: the money-path guards
+// ---------------------------------------------------------------------------
+
+/// `PaymentError::MintNotPriced`, appended after `InvalidNetworkFee` (6023) so
+/// no existing code moved.
+const MINT_NOT_PRICED: &str = "Custom(6024)";
+
+/// A mint the fee policy does not price has no floor to charge: the settlement
+/// would refund the record's rent and the sponsor's network fee out of the pool
+/// while the seller kept the whole price. Every account such a settle needs is
+/// here — a fresh mint, the treasury's own account for it (a PDA's account can
+/// be opened by anyone who pays its rent) and a seller ready to be paid — so the
+/// only thing left to refuse it is the policy.
+#[tokio::test]
+async fn a_token_settle_in_an_unpriced_mint_is_refused() {
+    let (mut context, world) = TokenWorld::start().await;
+
+    let (other_mint, _other_vault) = seed_other_mint(&mut context, &world, 0);
+    send(
+        &mut context,
+        &[open_treasury_token_account_instruction(
+            world.admin.pubkey(),
+            other_mint,
+        )],
+        &[&world.admin],
+    )
+    .await
+    .expect("open_treasury_token_account failed");
+
+    let buyer_account = associated_token_address(world.buyer.pubkey(), other_mint);
+    context.set_account(
+        &buyer_account,
+        &spl_token_account(other_mint, world.buyer.pubkey(), 900_000).into(),
+    );
+    let seller = Keypair::new().pubkey();
+    seed_seller_token_account(&mut context, other_mint, seller);
+
+    let treasury_before = lamports(&context, treasury_pda()).await;
+    refresh_blockhash(&mut context).await;
+
+    let error = send(
+        &mut context,
+        &[settle_token_payment_instruction(
+            world.buyer.pubkey(),
+            seller,
+            Keypair::new().pubkey(),
+            other_mint,
+            700_000,
+            "unpriced",
+        )],
+        &[&world.buyer],
+    )
+    .await
+    .expect_err("a mint the policy does not price must not settle");
+    assert!(
+        error.contains(MINT_NOT_PRICED),
+        "expected {MINT_NOT_PRICED}, got {error}"
+    );
+
+    // Nothing moved and nothing was left behind: the buyer's tokens, the
+    // seller's account and the pool are where they started.
+    assert_eq!(token_balance(&context, buyer_account).await, 900_000);
+    assert_eq!(
+        token_balance(&context, associated_token_address(seller, other_mint)).await,
+        0
+    );
+    assert_eq!(lamports(&context, treasury_pda()).await, treasury_before);
+}
+
+/// The same guard on the allowance path. The budget itself opens — it is the
+/// buyer's own tokens in their own vault, and opening it moves nothing — but a
+/// spend in that mint is refused before the vault pays anything.
+#[tokio::test]
+async fn a_token_budget_cannot_spend_a_mint_the_policy_does_not_price() {
+    let (mut context, world) = TokenWorld::start().await;
+
+    let (other_mint, _unused_vault) = seed_other_mint(&mut context, &world, 0);
+    let buyer_account = associated_token_address(world.buyer.pubkey(), other_mint);
+    context.set_account(
+        &buyer_account,
+        &spl_token_account(other_mint, world.buyer.pubkey(), 500_000).into(),
+    );
+    let (other_budget, _bump) = token_budget_pda(&world.buyer.pubkey(), &other_mint);
+    // The vault of the budget being opened — the canonical account for that PDA
+    // and this mint, which is what the instruction's ATA constraint checks.
+    let other_vault = associated_token_address(other_budget, other_mint);
+    send(
+        &mut context,
+        &[open_token_budget_instruction(
+            world.buyer.pubkey(),
+            other_budget,
+            other_mint,
+            buyer_account,
+            other_vault,
+            world.session.pubkey(),
+            400_000,
+        )],
+        &[&world.buyer],
+    )
+    .await
+    .expect("open_token_budget failed");
+
+    send(
+        &mut context,
+        &[open_treasury_token_account_instruction(
+            world.admin.pubkey(),
+            other_mint,
+        )],
+        &[&world.admin],
+    )
+    .await
+    .expect("open_treasury_token_account failed");
+
+    let seller = Keypair::new().pubkey();
+    seed_seller_token_account(&mut context, other_mint, seller);
+    let reference = Keypair::new().pubkey();
+    let invoice = token_payment_pda(&seller, &reference, &other_mint, 100_000);
+    let error = send(
+        &mut context,
+        &[Instruction {
+            program_id: payvand::id(),
+            accounts: vec![
+                AccountMeta::new(world.session.pubkey(), true),
+                AccountMeta::new(other_budget, false),
+                AccountMeta::new(other_vault, false),
+                AccountMeta::new_readonly(other_mint, false),
+                AccountMeta::new(seller, false),
+                AccountMeta::new(associated_token_address(seller, other_mint), false),
+                AccountMeta::new(invoice, false),
+                AccountMeta::new(receipt_pda(&invoice), false),
+                AccountMeta::new_readonly(reference, false),
+                AccountMeta::new_readonly(config_pda(), false),
+                AccountMeta::new(treasury_pda(), false),
+                AccountMeta::new(associated_token_address(treasury_pda(), other_mint), false),
+                AccountMeta::new_readonly(token_program(), false),
+                AccountMeta::new_readonly(associated_token_program(), false),
+                AccountMeta::new_readonly(SYSTEM_PROGRAM_ID, false),
+            ],
+            data: instruction_data("pay_from_token_budget", &amount_and_memo(100_000, "vault")),
+        }],
+        &[&world.session],
+    )
+    .await
+    .expect_err("a spend in an unpriced mint must be refused");
+    assert!(
+        error.contains(MINT_NOT_PRICED),
+        "expected {MINT_NOT_PRICED}, got {error}"
+    );
+
+    assert_eq!(token_balance(&context, other_vault).await, 400_000);
+}
+
+/// The treasury's reserve is what a withdrawal leaves behind, and at the largest
+/// network fee a policy may name it has to be two signatures deep: a sponsored
+/// token settle refunds both. A one-signature reserve left the pool short of
+/// that refund and refused every sponsored token payment until someone topped
+/// the treasury up — the failure the reserve exists to prevent.
+#[tokio::test]
+async fn a_withdrawal_to_the_reserve_still_funds_a_sponsored_settle_at_the_largest_fee() {
+    let (mut context, world) = TokenWorld::start().await;
+    let admin = world.admin.pubkey();
+
+    let mut policy = test_policy_of(TEST_FEE_BPS, 89_400);
+    policy.network_fee_lamports = MAX_NETWORK_FEE_LAMPORTS;
+    policy.network_fee_usdc_base_units = 100_000;
+    policy.network_fee_eurc_base_units = 100_000;
+    send(
+        &mut context,
+        &[update_config_with_policy_instruction(admin, policy)],
+        &[&world.admin],
+    )
+    .await
+    .expect("update_config failed");
+
+    // What the program itself must leave behind: both rents, two signatures of
+    // the policy's fee, and the empty account's own rent.
+    let refund = token_invoice_rent()
+        .saturating_add(receipt_rent())
+        .saturating_add(MAX_NETWORK_FEE_LAMPORTS.saturating_mul(MAX_SETTLE_SIGNATURES));
+    let reserve = refund.saturating_add(treasury_rent());
+    context.set_account(
+        &treasury_pda(),
+        &system_account(reserve + LAMPORTS_PER_SOL / 10).into(),
+    );
+    refresh_blockhash(&mut context).await;
+
+    let surplus = lamports(&context, treasury_pda()).await - reserve;
+    send(
+        &mut context,
+        &[withdraw_treasury_instruction(admin, surplus)],
+        &[&world.admin],
+    )
+    .await
+    .expect("withdrawing the surplus failed");
+    assert_eq!(lamports(&context, treasury_pda()).await, reserve);
+
+    // A relayer the buyer does not hold pays the transaction and fronts both
+    // records, which is the two-signature refund.
+    let relayer = Keypair::new();
+    context.set_account(
+        &relayer.pubkey(),
+        &system_account(LAMPORTS_PER_SOL / 10).into(),
+    );
+    let seller = Keypair::new().pubkey();
+    seed_seller_token_account(&mut context, world.mint, seller);
+    refresh_blockhash(&mut context).await;
+
+    send(
+        &mut context,
+        &[settle_token_payment_instruction_with_sponsor(
+            token_program(),
+            world.buyer.pubkey(),
+            relayer.pubkey(),
+            seller,
+            Keypair::new().pubkey(),
+            world.mint,
+            700_000,
+            "at the largest fee",
+        )],
+        &[&world.buyer, &relayer],
+    )
+    .await
+    .expect("a treasury at its reserve must still fund a sponsored settle");
+
+    // The pool paid the refund and took the invoice's rent back, so it is one
+    // receipt rent and the real network fee down. The point of the assertion is
+    // that the settle ran at all.
+    let after = lamports(&context, treasury_pda()).await;
+    assert_eq!(
+        after,
+        reserve - receipt_rent() - MAX_NETWORK_FEE_LAMPORTS * MAX_SETTLE_SIGNATURES
+    );
+    assert!(after > treasury_rent());
+}
+
+/// The fee a token seller pays is capped, and the floor it is compared with
+/// includes the network fee. A price whose floor would pass the cap is refused
+/// rather than written: the cap would then undercharge the seller for the record
+/// the pool forwarded, and the difference would come out of the pool on every
+/// settlement.
+#[tokio::test]
+async fn a_price_whose_floor_passes_the_token_ceiling_is_refused() {
+    let (mut context, admin_keypair) = started_with_policy(
+        None,
+        TEST_FEE_BPS,
+        TEST_FIXED_FEE,
+        FeeMode::SellerPays,
+        TREASURY_LAMPORTS,
+        &[],
+    )
+    .await;
+    let admin = admin_keypair.pubkey();
+
+    // The default policy names no network fee, so the floor is the receipt rent
+    // alone. `flat = cost * price / 1e9` is accepted while it stays at or under
+    // the cap, i.e. while `cost * price < (cap + 1) * 1e9`.
+    let cost = receipt_rent() as u128;
+    let ceiling = MAX_TOKEN_FEE_BASE_UNITS as u128;
+    let max_price = (((ceiling + 1) * 1_000_000_000) - 1)
+        .checked_div(cost)
+        .expect("a rent") as u64;
+
+    send(
+        &mut context,
+        &[set_fee_price_anchor_instruction(
+            admin, max_price, max_price,
+        )],
+        &[&admin_keypair],
+    )
+    .await
+    .expect("the largest price whose floor fits the cap should be accepted");
+    let pegged = config(&context, config_pda()).await;
+    assert!(pegged.policy.flat_usdc_base_units <= MAX_TOKEN_FEE_BASE_UNITS);
+    assert!(pegged.policy.flat_eurc_base_units <= MAX_TOKEN_FEE_BASE_UNITS);
+
+    // One micro above it the floor no longer fits, and the price is refused
+    // with the same error a unit-mistake price gets.
+    let error = send(
+        &mut context,
+        &[set_fee_price_anchor_instruction(
+            admin,
+            max_price + 1,
+            max_price + 1,
+        )],
+        &[&admin_keypair],
+    )
+    .await
+    .expect_err("a price whose floor passes the cap must be refused");
+    assert!(
+        error.contains(INVALID_FEE_PRICE),
+        "expected {INVALID_FEE_PRICE}, got {error}"
+    );
+
+    // The absolute ceiling `validate_price` used to allow on its own is past the
+    // point where the cap fits, so it is refused too — that is the case that
+    // silently capped the fee under a large anchor.
+    let error = send(
+        &mut context,
+        &[set_fee_price_anchor_instruction(
+            admin,
+            10_000_000_000,
+            10_000_000_000,
+        )],
+        &[&admin_keypair],
+    )
+    .await
+    .expect_err("a price at the old absolute ceiling has to be refused now");
+    assert!(
+        error.contains(INVALID_FEE_PRICE),
+        "expected {INVALID_FEE_PRICE}, got {error}"
+    );
 }

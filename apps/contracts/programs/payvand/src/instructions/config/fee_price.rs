@@ -5,7 +5,9 @@ use anchor_lang::prelude::*;
 use crate::constants::*;
 use crate::errors::PaymentError;
 use crate::events::ConfigUpdated;
-use crate::helpers::{ensure_anchor_band, flat_for_rent, validate_price};
+use crate::helpers::{
+    ensure_anchor_band, flat_for_rent, validate_price, validate_price_fits_ceiling,
+};
 use crate::state::{Config, FeeAnchor};
 
 /// Re-pegs the flats to a live price a permissionless caller supplies, within a
@@ -77,6 +79,12 @@ pub fn refresh_fee_price_handler(
     validate_price(sol_eur_micros)?;
 
     let receipt_rent = Rent::get()?.minimum_balance(PAYMENT_RECEIPT_SPACE);
+    // A price whose floor would pass the token fee ceiling is refused rather
+    // than capped: the cap would undercharge the seller for the record the pool
+    // forwarded, and the difference would come out of the pool every settle.
+    let network_fee = ctx.accounts.config.policy.network_fee_lamports;
+    validate_price_fits_ceiling(receipt_rent, network_fee, sol_usd_micros)?;
+    validate_price_fits_ceiling(receipt_rent, network_fee, sol_eur_micros)?;
     let now = Clock::get()?.unix_timestamp;
 
     let anchor = &ctx.accounts.anchor;
@@ -97,7 +105,6 @@ pub fn refresh_fee_price_handler(
     // The network fee is lamports, and a token seller is charged its equivalent
     // at this same price — the two costs a token payment carries move together,
     // so they are priced from one number.
-    let network_fee = config.policy.network_fee_lamports;
     config.policy.network_fee_usdc_base_units = flat_for_rent(network_fee, sol_usd_micros)?;
     config.policy.network_fee_eurc_base_units = flat_for_rent(network_fee, sol_eur_micros)?;
     config.flats_updated_at = now;
@@ -138,10 +145,12 @@ pub fn set_fee_price_anchor_handler(
     validate_price(sol_eur_micros)?;
 
     let receipt_rent = Rent::get()?.minimum_balance(PAYMENT_RECEIPT_SPACE);
+    let network_fee = ctx.accounts.config.policy.network_fee_lamports;
+    validate_price_fits_ceiling(receipt_rent, network_fee, sol_usd_micros)?;
+    validate_price_fits_ceiling(receipt_rent, network_fee, sol_eur_micros)?;
     let config = &mut ctx.accounts.config;
     config.policy.flat_usdc_base_units = flat_for_rent(receipt_rent, sol_usd_micros)?;
     config.policy.flat_eurc_base_units = flat_for_rent(receipt_rent, sol_eur_micros)?;
-    let network_fee = config.policy.network_fee_lamports;
     config.policy.network_fee_usdc_base_units = flat_for_rent(network_fee, sol_usd_micros)?;
     config.policy.network_fee_eurc_base_units = flat_for_rent(network_fee, sol_eur_micros)?;
     config.flats_updated_at = Clock::get()?.unix_timestamp;
