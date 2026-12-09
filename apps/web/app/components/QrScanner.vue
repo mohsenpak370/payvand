@@ -304,18 +304,39 @@ let rxingLoading: Promise<void> | null = null
  * Started without being awaited: on a phone the download is the slow part, and
  * blocking the scan loop on it would stall the native reader — which may still
  * be the one that finds the code — for as long as the module takes to arrive.
+ *
+ * A failed prefetch only clears the shared promise, so the real load can try
+ * again; only a load that was needed marks the reader unavailable.
  */
-function loadRxing() {
+function loadRxing(prefetch = false) {
   if (rxing || rxingUnavailable || rxingLoading) return
   rxingLoading = import('rxing-wasm').then(
     (module) => {
       rxing = module
     },
     () => {
-      // A browser that cannot start the module cannot be helped further.
-      rxingUnavailable = true
+      rxingLoading = null
+      if (!prefetch) rxingUnavailable = true
     }
   )
+}
+
+type NetworkInformation = {
+  saveData?: boolean
+  effectiveType?: string
+}
+
+/**
+ * Warm up the module while the buyer points the camera, but only when the link
+ * can afford it: the download is the slow part, and a metered or 2G link pays
+ * it later, only if the native decoder fails.
+ */
+function prefetchRxing() {
+  const connection = (navigator as Navigator & { connection?: NetworkInformation }).connection
+  const metered = connection?.saveData
+  const slow = connection?.effectiveType === 'slow-2g' || connection?.effectiveType === '2g'
+  if (metered || slow) return
+  loadRxing(true)
 }
 
 /**
@@ -394,7 +415,10 @@ function stop() {
   if (videoRef.value) videoRef.value.srcObject = null
 }
 
-onMounted(start)
+onMounted(() => {
+  prefetchRxing()
+  void start()
+})
 onBeforeUnmount(stop)
 
 defineExpose({ start, stop })

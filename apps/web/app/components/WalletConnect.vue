@@ -26,8 +26,12 @@ const RETRY_DELAYS_MS = [600, 3000]
 
 /**
  * Disconnecting is a choice the retries must respect: the library still holds
- * the persisted selection, so a retry would connect the wallet the user just
- * left. Picking a wallet again clears this.
+ * the selected wallet, so a retry would connect the wallet the user just left.
+ * Picking a wallet again clears this.
+ *
+ * The flag is in memory only: `disconnect()` persists the selection with
+ * `connected: false`, which `autoConnect` would restore on the next load, so
+ * `handleDisconnect` clears the selection instead of storing a second flag.
  */
 let userDisconnected = false
 
@@ -53,6 +57,8 @@ onUnmounted(() => {
 async function handleDisconnect() {
   userDisconnected = true
   await disconnect()
+  // Drop the persisted selection so a reload cannot restore it.
+  selectWallet(null)
 }
 
 async function pick(wallet: NonNullable<typeof selectedWallet.value>) {

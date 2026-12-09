@@ -300,13 +300,21 @@ change the task text did not anticipate.
   lands. A native detector that can read these codes answers on the first frame
   or two, so the shorter window only speeds up the phones whose own detector
   refuses them.
-- **`userDisconnected` does not survive a reload.** The library persists the
-  selected wallet with `connected: false` when the user disconnects, but with
-  `autoConnect: true` it still restores that selection on the next load and
-  connects silently, so the in-memory flag only covers the page it was set on.
-  Whether a silent reconnect after an explicit disconnect is acceptable (most
-  dapp browsers behave that way) is left to the manual test below rather than
-  fixed unasked.
+- **Connection-gated prefetch of rxing-wasm.** `QrScanner` owns the module, so
+  it prefetches it on mount — only when `navigator.connection` reports a usable
+  link (`saveData` unset, `effectiveType` not `slow-2g`/`2g`). A failed prefetch
+  does not mark the reader unavailable, so the real load still tries. Module
+  2,418,087 B raw, 888,964 B brotli in production. Join delay
+  `RXING_AFTER_MS = 1_500` ms unchanged, so a phone whose native decoder works
+  still pays no wasm CPU; the prefetch only moves the download off the critical
+  path for the phones that need it. Immutable HTTP caching makes a repeat visit
+  free.
+- **`userDisconnected` now survives a reload.** Fixed unasked after all:
+  disconnect clears the library's persisted selection (`selectWallet(null)`) on
+  the way out, so a reload has nothing for `autoConnect` to restore. The flag
+  stays in memory to stop the retry timers while the disconnect is in flight.
+  Picking a wallet clears it. This closes the explicit-disconnect criterion
+  rather than leaving it to the manual test.
 
 ## Checkpoints
 

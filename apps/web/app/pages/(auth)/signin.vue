@@ -63,6 +63,12 @@ async function submit() {
   }
 }
 
+async function handleDisconnect() {
+  await disconnect()
+  // Drop the persisted selection so a reload cannot restore it.
+  selectWallet(null)
+}
+
 /**
  * Passwordless: one click connects the wallet if needed, then it signs a
  * server-issued challenge. Only wallets already linked from the profile
@@ -189,7 +195,7 @@ async function submitWallet() {
         <button
           type="button"
           class="text-primary shrink-0 text-sm font-medium hover:underline"
-          @click="disconnect()"
+          @click="handleDisconnect()"
         >
           {{ $t('signin.disconnect') }}
         </button>
