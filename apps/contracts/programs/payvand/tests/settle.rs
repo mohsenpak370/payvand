@@ -1400,12 +1400,18 @@ fn fee(amount: u64) -> u64 {
         .min(MAX_SOL_FEE_LAMPORTS)
 }
 
+/// The token floor the test policy carries: the receipt's rent, as a production
+/// anchor writes it. A token settle must charge it, so a policy with a zero flat
+/// is refused — `TokenWorld` prices both mints for that reason.
+const TEST_TOKEN_FLAT: u64 = 89_400;
+
 /// The same under the token paths, where the record's rent is the currency's
 /// flat and the fee is the larger of it and the rate.
 fn token_fee(amount: u64) -> u64 {
     let proportional = (amount as u128 * TEST_FEE_BPS as u128 / 10_000) as u64;
-    // The token flat is zero under the test policy, so the rate is the fee.
-    proportional.min(MAX_TOKEN_FEE_BASE_UNITS).min(amount - 1)
+    proportional
+        .clamp(TEST_TOKEN_FLAT, MAX_TOKEN_FEE_BASE_UNITS)
+        .min(amount - 1)
 }
 
 /// A `Config` with the layout `initialize_config` writes and the given rate, for
@@ -3025,13 +3031,27 @@ async fn migrate_config_upgrades_the_v3_layout_and_keeps_its_network_fee() {
     policy.network_fee_usdc_base_units = 999_999;
     policy.network_fee_eurc_base_units = 999_999;
 
-    send(
+    let logs = send_with_logs(
         &mut context,
         &[migrate_config_instruction(admin.pubkey(), policy)],
         &[&admin],
     )
     .await
     .expect("a version 3 config should migrate");
+
+    // The upgrade is a policy write like any other, so it emits the policy it
+    // installed and the event history has no hole at the layout change.
+    let updates: Vec<ConfigUpdated> = events_of(&event_payloads(&logs));
+    assert_eq!(updates.len(), 1);
+    let event = &updates[0];
+    assert_eq!(event.admin, admin.pubkey());
+    assert_eq!(event.policy.network_fee_lamports, 5_000);
+    assert_eq!(
+        event.policy.flat_usdc_base_units, 0,
+        "the event carries the zeroed flats, not the argument's"
+    );
+    assert_eq!(event.fee_mode, FeeMode::SellerPays);
+    assert_eq!(event.session_fee_float, 30_000_000);
 
     let migrated = account(&context, address)
         .await
@@ -4234,8 +4254,7 @@ impl TokenWorld {
         let session = Keypair::new();
         // One of the two mints the test policy prices, so the world is a mint the
         // program settles in at all: the allowlist refuses every other mint, and
-        // its flat is zero under this policy, which is what every expectation
-        // below was written against.
+        // a named mint needs a non-zero flat for the same guard to pass.
         let mint = usdc_mint();
         let buyer_token_account = associated_token_address(buyer.pubkey(), mint);
         let (budget, _bump) = token_budget_pda(&buyer.pubkey(), &mint);
@@ -4267,7 +4286,7 @@ impl TokenWorld {
                 admin.pubkey(),
                 bump,
                 treasury_bump,
-                test_policy_of(TEST_FEE_BPS, TEST_FIXED_FEE),
+                test_policy_of(TEST_FEE_BPS, TEST_TOKEN_FLAT),
                 FeeMode::SellerPays,
                 TEST_SESSION_FLOAT,
             )
@@ -4855,7 +4874,7 @@ async fn a_realistic_fee_world_charges_and_refunds_two_signatures() {
 /// operator would actually run — 5,000 lamports and its token equivalents.
 async fn realistic_token_world() -> (ProgramTestContext, TokenWorld) {
     let (mut context, world) = TokenWorld::start().await;
-    let mut policy = test_policy_of(TEST_FEE_BPS, 89_400);
+    let mut policy = test_policy_of(TEST_FEE_BPS, TEST_TOKEN_FLAT);
     policy.usdc_mint = world.mint;
     policy.network_fee_lamports = SIGNATURE_FEE_LAMPORTS;
     policy.network_fee_usdc_base_units = 2_000;
@@ -5089,13 +5108,13 @@ async fn a_ten_thousand_bps_policy_leaves_the_token_seller_one_base_unit() {
     let (mut context, world) = TokenWorld::start().await;
 
     // Set the way an admin changes it, so this is a live `Config` and not a
-    // hand-built one.
+    // hand-built one. The flat stays priced: a zero one is refused.
     send(
         &mut context,
         &[update_config_instruction(
             world.admin.pubkey(),
             10_000,
-            0,
+            TEST_TOKEN_FLAT,
             FeeMode::SellerPays,
             TEST_SESSION_FLOAT,
         )],
@@ -5846,13 +5865,14 @@ async fn pay_from_token_budget_rejects_a_substituted_treasury() {
 async fn a_ten_thousand_bps_policy_leaves_the_budget_seller_one_base_unit() {
     let (mut context, world) = TokenWorld::start().await;
 
-    // Set the way an admin changes it, so this is a live `Config`.
+    // Set the way an admin changes it, so this is a live `Config`. The flat stays
+    // priced: a zero one is refused.
     send(
         &mut context,
         &[update_config_instruction(
             world.admin.pubkey(),
             10_000,
-            0,
+            TEST_TOKEN_FLAT,
             FeeMode::SellerPays,
             TEST_SESSION_FLOAT,
         )],
@@ -6079,28 +6099,15 @@ async fn a_decoy_vault_with_the_same_mint_and_authority_is_rejected() {
 
 /// Task 3.1's zero-fee case on the payer's token path, proved rather than
 /// described: a zero `transfer` is still a CPI, and the token program refuses a
-/// transfer into a frozen account even when it moves nothing. The treasury's
-/// account for the mint is frozen here, so a settlement that succeeds is one that
-/// skipped the fee transfer — and the control at the end shows the freeze is a
-/// real refusal and not a no-op.
+/// transfer into a frozen account even when it moves nothing. The fee is zero at
+/// the `amount - 1` cap — a one-base-unit invoice — because a priced flat is a
+/// floor the program will not settle below. The treasury's account for the mint
+/// is frozen here, so a settlement that succeeds is one that skipped the fee
+/// transfer — and the control at the end shows the freeze is a real refusal and
+/// not a no-op.
 #[tokio::test]
 async fn a_zero_fee_settle_token_payment_sends_no_fee_transfer() {
     let (mut context, world) = TokenWorld::start().await;
-
-    // A 0% policy with no fixed fee, set the way an admin changes one.
-    send(
-        &mut context,
-        &[update_config_instruction(
-            world.admin.pubkey(),
-            0,
-            0,
-            FeeMode::SellerPays,
-            TEST_SESSION_FLOAT,
-        )],
-        &[&world.admin],
-    )
-    .await
-    .expect("update_config failed");
 
     // The fee's destination, frozen: a transfer of any amount into it fails.
     let treasury_token_account = associated_token_address(treasury_pda(), world.mint);
@@ -6115,7 +6122,8 @@ async fn a_zero_fee_settle_token_payment_sends_no_fee_transfer() {
         &seller_token_account,
         &spl_token_account(world.mint, seller, 0).into(),
     );
-    let amount = 700_000;
+    // One base unit: `amount - 1` is zero, so the fee is too.
+    let amount = 1;
 
     send(
         &mut context,
@@ -6143,19 +6151,6 @@ async fn a_zero_fee_settle_token_payment_sends_no_fee_transfer() {
     // The control: the same frozen account, now with a fee to send, refuses the
     // payment — so the settlement above skipped a transfer that would have
     // failed.
-    send(
-        &mut context,
-        &[update_config_instruction(
-            world.admin.pubkey(),
-            TEST_FEE_BPS,
-            TEST_FIXED_FEE,
-            FeeMode::SellerPays,
-            TEST_SESSION_FLOAT,
-        )],
-        &[&world.admin],
-    )
-    .await
-    .expect("update_config failed");
     let refused_seller = Keypair::new().pubkey();
     let refused_token_account = associated_token_address(refused_seller, world.mint);
     context.set_account(
@@ -6194,24 +6189,11 @@ async fn a_zero_fee_settle_token_payment_sends_no_fee_transfer() {
 
 /// The same proof on the silent path: a zero fee means no fee CPI at all, so the
 /// budget pays a seller with the treasury's account frozen, and the control shows
-/// the frozen account would have refused a fee.
+/// the frozen account would have refused a fee. As on the wallet path, the fee is
+/// zero only at the `amount - 1` cap, so the invoice is one base unit.
 #[tokio::test]
 async fn a_zero_fee_budget_payment_sends_no_fee_transfer() {
     let (mut context, world) = TokenWorld::start().await;
-
-    send(
-        &mut context,
-        &[update_config_instruction(
-            world.admin.pubkey(),
-            0,
-            0,
-            FeeMode::SellerPays,
-            TEST_SESSION_FLOAT,
-        )],
-        &[&world.admin],
-    )
-    .await
-    .expect("update_config failed");
 
     let treasury_token_account = associated_token_address(treasury_pda(), world.mint);
     context.set_account(
@@ -6220,7 +6202,8 @@ async fn a_zero_fee_budget_payment_sends_no_fee_transfer() {
     );
 
     let limit = TEST_TOKEN_BALANCE;
-    let price = 200_000;
+    // One base unit: `amount - 1` is zero, so the fee is too.
+    let price = 1;
     open_token_budget(&mut context, &world, limit).await;
     let seller = Keypair::new().pubkey();
     pay_from_token_budget(&mut context, &world, seller, price).await;
@@ -6233,23 +6216,11 @@ async fn a_zero_fee_budget_payment_sends_no_fee_transfer() {
     assert_eq!(token_balance(&context, treasury_token_account).await, 0);
     assert_eq!(token_budget(&context, world.budget).await.spent, price);
 
-    // The control: 2% into the same frozen account refuses the payment, and the
-    // budget, the vault and the seller are as they were.
-    send(
-        &mut context,
-        &[update_config_instruction(
-            world.admin.pubkey(),
-            TEST_FEE_BPS,
-            TEST_FIXED_FEE,
-            FeeMode::SellerPays,
-            TEST_SESSION_FLOAT,
-        )],
-        &[&world.admin],
-    )
-    .await
-    .expect("update_config failed");
+    // The control: a real fee into the same frozen account refuses the payment,
+    // and the budget, the vault and the seller are as they were.
     let refused_seller = Keypair::new().pubkey();
     seed_seller_token_account(&mut context, world.mint, refused_seller);
+    let control_price = 200_000;
     let error = send_with_fee_payer(
         &mut context,
         &[pay_from_token_budget_instruction(
@@ -6258,7 +6229,7 @@ async fn a_zero_fee_budget_payment_sends_no_fee_transfer() {
             world.vault,
             refused_seller,
             Keypair::new().pubkey(),
-            price,
+            control_price,
             "fee",
         )],
         &world.session,
@@ -6312,20 +6283,25 @@ async fn simulated_events(
         .simulation_details
         .expect("the simulation returned no logs")
         .logs;
-    let payloads: Vec<Vec<u8>> = logs
-        .iter()
+    let payloads = event_payloads(&logs);
+    assert!(
+        !payloads.is_empty(),
+        "the simulated instruction logged no program data: {logs:?}"
+    );
+    payloads
+}
+
+/// The events in a transaction's log: `emit!` writes through `sol_log_data`,
+/// which the runtime logs as `Program data: <base64>`.
+fn event_payloads(logs: &[String]) -> Vec<Vec<u8>> {
+    logs.iter()
         .filter_map(|log| log.strip_prefix("Program data: "))
         .map(|encoded| {
             STANDARD
                 .decode(encoded)
                 .expect("a program data log is base64")
         })
-        .collect();
-    assert!(
-        !payloads.is_empty(),
-        "the simulated instruction logged no program data: {logs:?}"
-    );
-    payloads
+        .collect()
 }
 
 /// The payloads that are events of type `T`, decoded. An event is the type's
@@ -6578,6 +6554,8 @@ async fn open_token_budget_emits_the_mint_and_the_limit() {
 /// `PaymentError::MintNotPriced`, appended after `InvalidNetworkFee` (6023) so
 /// no existing code moved.
 const MINT_NOT_PRICED: &str = "Custom(6024)";
+/// `PaymentError::FeeNotPriced`, appended after `MintNotPriced` (6024).
+const FEE_NOT_PRICED: &str = "Custom(6025)";
 
 /// A mint the fee policy does not price has no floor to charge: the settlement
 /// would refund the record's rent and the sponsor's network fee out of the pool
@@ -6722,6 +6700,178 @@ async fn a_token_budget_cannot_spend_a_mint_the_policy_does_not_price() {
     );
 
     assert_eq!(token_balance(&context, other_vault).await, 400_000);
+}
+
+/// Task 2.3: a migration zeroes the price-derived fields, so a token settle in a
+/// named mint has no floor until the admin anchors a price. The settle is refused
+/// with `FeeNotPriced` rather than charged the percentage alone; after
+/// `set_fee_price_anchor` prices the flat, the same settle goes through.
+#[tokio::test]
+async fn a_migrated_config_refuses_a_token_settle_until_the_price_is_anchored() {
+    let (mut context, world) = TokenWorld::start().await;
+    let admin = world.admin.pubkey();
+    let (config_address, bump) = Pubkey::find_program_address(&[CONFIG_SEED], &payvand::id());
+    let (_, treasury_bump) = Pubkey::find_program_address(&[TREASURY_SEED], &payvand::id());
+
+    // A version 3 config stands in for the live account, as in the migration
+    // tests: the world's own config is replaced by the layout the migration reads.
+    let old = tiered_policy();
+    context.set_account(
+        &config_address,
+        &v3_config_account(admin, bump, treasury_bump, TEST_SESSION_FLOAT, &old).into(),
+    );
+    refresh_blockhash(&mut context).await;
+    send(
+        &mut context,
+        &[migrate_config_instruction(admin, old)],
+        &[&world.admin],
+    )
+    .await
+    .expect("migrate_config failed");
+    assert_eq!(
+        config(&context, config_address)
+            .await
+            .policy
+            .flat_usdc_base_units,
+        0,
+        "a migration zeroes the price-derived flats"
+    );
+
+    let seller = Keypair::new().pubkey();
+    seed_seller_token_account(&mut context, world.mint, seller);
+    let seller_account = associated_token_address(seller, world.mint);
+    let amount = 700_000;
+
+    // The treasury's account for the mint is already open, so the only thing left
+    // to refuse the settle is the missing floor.
+    refresh_blockhash(&mut context).await;
+    let error = send(
+        &mut context,
+        &[settle_token_payment_instruction(
+            world.buyer.pubkey(),
+            seller,
+            Keypair::new().pubkey(),
+            world.mint,
+            amount,
+            "unpriced",
+        )],
+        &[&world.buyer],
+    )
+    .await
+    .expect_err("a token settle with no floor must be refused");
+    assert!(
+        error.contains(FEE_NOT_PRICED),
+        "expected {FEE_NOT_PRICED}, got {error}"
+    );
+    assert_eq!(
+        token_balance(&context, seller_account).await,
+        0,
+        "the refused settle moves no tokens"
+    );
+
+    // One admin call prices the flats, and the same settle goes through.
+    refresh_blockhash(&mut context).await;
+    send(
+        &mut context,
+        &[set_fee_price_anchor_instruction(
+            admin, 67_000_000, 62_000_000,
+        )],
+        &[&world.admin],
+    )
+    .await
+    .expect("set_fee_price_anchor failed");
+    let priced = config(&context, config_address).await;
+    assert!(
+        priced.policy.flat_usdc_base_units > 0,
+        "the anchor prices the flat"
+    );
+
+    refresh_blockhash(&mut context).await;
+    send(
+        &mut context,
+        &[settle_token_payment_instruction(
+            world.buyer.pubkey(),
+            seller,
+            Keypair::new().pubkey(),
+            world.mint,
+            amount,
+            "priced",
+        )],
+        &[&world.buyer],
+    )
+    .await
+    .expect("a priced token settle should succeed");
+
+    // The payer is its own sponsor here, so the split carries one signature.
+    let fee = fee_for_signatures(&priced, amount, Some(&world.mint), receipt_rent(), 1)
+        .expect("the fee fits");
+    assert_eq!(token_balance(&context, seller_account).await, amount - fee);
+}
+
+/// The same zero-flat guard on the allowance path. `update_config` may write a
+/// policy with no flat at all — nothing validates the price-derived fields — so
+/// the spend is refused before the vault pays, exactly as on the wallet path.
+#[tokio::test]
+async fn a_token_budget_cannot_spend_without_a_priced_floor() {
+    let (mut context, world) = TokenWorld::start().await;
+
+    // A zeroed flat, set the way an admin writes a policy.
+    send(
+        &mut context,
+        &[update_config_instruction(
+            world.admin.pubkey(),
+            TEST_FEE_BPS,
+            0,
+            FeeMode::SellerPays,
+            TEST_SESSION_FLOAT,
+        )],
+        &[&world.admin],
+    )
+    .await
+    .expect("update_config failed");
+    assert_eq!(
+        config(&context, config_pda())
+            .await
+            .policy
+            .flat_usdc_base_units,
+        0
+    );
+
+    open_token_budget(&mut context, &world, TEST_TOKEN_BALANCE).await;
+    let seller = Keypair::new().pubkey();
+    seed_seller_token_account(&mut context, world.mint, seller);
+    let amount = 100_000;
+    let error = send_with_fee_payer(
+        &mut context,
+        &[pay_from_token_budget_instruction(
+            &world,
+            world.mint,
+            world.vault,
+            seller,
+            Keypair::new().pubkey(),
+            amount,
+            "unpriced",
+        )],
+        &world.session,
+    )
+    .await
+    .expect_err("a spend with no floor must be refused");
+    assert!(
+        error.contains(FEE_NOT_PRICED),
+        "expected {FEE_NOT_PRICED}, got {error}"
+    );
+
+    // Nothing moved: the vault still holds the pot, the seller has nothing, and
+    // the month's spend is untouched.
+    assert_eq!(
+        token_balance(&context, world.vault).await,
+        TEST_TOKEN_BALANCE
+    );
+    assert_eq!(
+        token_balance(&context, associated_token_address(seller, world.mint)).await,
+        0
+    );
+    assert_eq!(token_budget(&context, world.budget).await.spent, 0);
 }
 
 /// The treasury's reserve is what a withdrawal leaves behind, and at the largest

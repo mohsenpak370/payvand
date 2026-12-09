@@ -82,8 +82,17 @@ tasks:
   test:contracts:
     desc: Build the SBF program and run the contract suite
     cmds:
+      - cargo fmt --manifest-path apps/contracts/Cargo.toml --all --check
+      - cargo clippy --manifest-path apps/contracts/Cargo.toml --all-targets -- -D warnings
       - cargo build-sbf --manifest-path apps/contracts/programs/payvand/Cargo.toml
       - cargo test --manifest-path apps/contracts/Cargo.toml
+
+  idl:check:
+    desc: Fail when the committed web IDL differs from a fresh build
+    dir: apps/contracts
+    cmds:
+      - anchor idl build -o target/idl/payvand.json
+      - python3 scripts/check-idl.py
 
   verify:
     desc: Full local check — format, lint, typecheck, and all three test suites
@@ -95,6 +104,7 @@ tasks:
       - task: test:web
       - task: test:api
       - task: test:contracts
+      - task: idl:check
 
   anchor:test:
     desc: Anchor build (IDL) plus the SBF-backed contract test suite

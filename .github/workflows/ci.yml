@@ -50,6 +50,7 @@ jobs:
       # Pinned to the version the SBF artifact and the committed program were
       # built with; `stable` would silently change the toolchain between runs.
       SOLANA_VERSION: "3.1.10"
+      ANCHOR_VERSION: "1.2.1"
 
     steps:
       - name: Checkout
@@ -80,6 +81,34 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/contracts -> target
+
+      # The same two gates the API job runs, and the same order: the cheap checks
+      # fail before the SBF build and the suite do.
+      - name: Check the program's formatting
+        run: cargo fmt --manifest-path apps/contracts/Cargo.toml --all --check
+
+      - name: Lint the program
+        run: cargo clippy --manifest-path apps/contracts/Cargo.toml --all-targets -- -D warnings
+
+      # `anchor idl build` is the only thing that produces the IDL, so the
+      # drift check needs the CLI. The coral-xyz URL redirects to this fork, and
+      # the release ships the binary itself, not an archive.
+      - name: Install Anchor CLI ${{ env.ANCHOR_VERSION }}
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfL "https://github.com/otter-sec/anchor/releases/download/v${ANCHOR_VERSION}/anchor-${ANCHOR_VERSION}-x86_64-unknown-linux-gnu" \
+            -o "$HOME/.local/bin/anchor"
+          chmod +x "$HOME/.local/bin/anchor"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      # The web app reads the committed copy at apps/web/app/assets. A change to
+      # an instruction, account order or error list must not merge green with
+      # that copy stale, so the built document is compared to it.
+      - name: Check the committed web IDL
+        working-directory: apps/contracts
+        run: |
+          anchor idl build -o target/idl/payvand.json
+          python3 scripts/check-idl.py
 
       # The suite runs the deployable artifact inside `solana-program-test`,
       # so CI must build the same SBF program a deploy would upload.

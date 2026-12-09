@@ -133,8 +133,10 @@ Progress** at that audit and was cancelled and removed on 2026-11-27; `0007` was
 added to the active table —
 its program, relayer and checkout code plus the devnet runs are done, but the
 same deployment/copy/verification items and its archive step remain. A fresh
-`cargo build-sbf` followed by `cargo test --test settle` passes 74/74; the six
-test lints clippy reported were fixed on 2026-12-05. `0003` and `0006` were
+`cargo build-sbf` followed by `cargo test --test settle` passes 81/81; the six
+test lints clippy reported were fixed on 2026-12-05, and `cargo fmt --all
+--check` plus `cargo clippy --all-targets -- -D warnings` now gate the contracts
+job in CI and in `task verify` (plan 0021, task 4.3). `0003` and `0006` were
 moved to `plans/deferred/` as described below. Details and remaining
 checkboxes are in each plan and in
 [`REMAINING.md`](REMAINING.md).

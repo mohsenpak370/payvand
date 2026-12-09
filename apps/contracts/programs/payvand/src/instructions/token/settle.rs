@@ -140,7 +140,8 @@ pub fn settle_token_payment_handler<'info, 'ctx>(
         ctx.accounts.receipt.settled_at == 0,
         PaymentError::AlreadySettled
     );
-    // Before anything moves: a mint the policy cannot price has no floor, and a
+    // Before anything moves: a mint the policy does not name, or one whose flat
+    // is still zero (a fresh migration, a zeroed policy), has no floor, and a
     // settlement without one hands the seller their whole price while the pool
     // pays the record and the network fee.
     ensure_priced_mint(&ctx.accounts.config, &ctx.accounts.mint.key())?;

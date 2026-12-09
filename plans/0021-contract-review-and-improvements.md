@@ -4,8 +4,12 @@
 
 In progress — Phase 1 done (Tasks 1.1, 1.2, 1.3, 1.4). Phase 2: Task 2.1
 (refuse `BuyerPays` at write time) done, Task 2.2 (policy-change window decided
-and documented as immediate) done. Phase 4: Task 4.2 (a realistic 5,000-lamport
-world beside the zero-fee suites) done. 79/79 contract tests passing.
+and documented as immediate) done, Task 2.3 (refuse a token settle with no
+priced floor) done. Phase 3: Task 3.1 (CI fails on a stale web IDL) done, Task 3.3
+(`ConfigUpdated` from the migration) done. Phase 4: Task 4.1 (property tests for the fee
+arithmetic) done, Task 4.2 (a realistic 5,000-lamport world beside the zero-fee
+suites) done, Task 4.3 (fmt and clippy gates in CI and `task verify`) done.
+81/81 contract tests passing.
 
 ## Linked Docs
 
@@ -277,9 +281,10 @@ re-derive from `Config` at the block the payment landed in". But it carries
 `invoice` and `memo` — not `to_treasury`, not the sponsor, and not the signature
 count. So a reader still re-derives the treasury's share and the reimbursement
 from the policy, and a policy update in the same block can make that derivation
-wrong. Fix direction: add the missing fields in a versioned event (a new event
-type, or a trailing-field change the IDL bump records), and read them in the API
-instead of recomputing.
+wrong. Fix direction: append `to_treasury: u64`, `sponsor: Pubkey` and
+`signatures: u8` after `memo`, the existing fields keep their offsets, and the
+API reads the new ones instead of recomputing. Decision recorded 2026-12-09; see
+Task 3.2.
 
 ### C10 — `migrate_config` is the one policy write with no event (Low)
 
@@ -391,8 +396,16 @@ needed; keep the error variants and their rationale.
   - C6: a timelock on policy changes, or an explicit decision that they are
     immediate and the clients re-quote.
 - Technical decisions:
-  - C9: a new `PaymentSettledV2` event (clean, costs an IDL bump and an API
-    change) versus appending fields (crosses every reader at once).
+  - C9 (decided 2026-12-09): append three trailing fields to `PaymentSettled`,
+    not a new `PaymentSettledV2`. The body grows by 8 + 32 + 1 bytes and the
+    nine fields that exist today keep their offsets. The API decoder reads a
+    prefix of the body, so a reader that predates the change still decodes a
+    settle logged after it, and the API reads the three new fields as optional
+    trailing values, so history from before the upgrade still decodes too. One
+    log line per settle, no second event to emit and remove, and the IDL diff
+    is the event's entry, not a new name. Deployment order: the program first,
+    then the API (an old API keeps working against the new program; a new API
+    pushes the new fields only as `Option`s).
   - C11: `proptest` as a dev-dependency (deterministic seed in CI) versus a grid
     sweep written by hand.
 - Open questions: none that block Phase 1.
@@ -621,19 +634,31 @@ Description: Close the window C7 describes. Either take the anchor prices as
 arguments in `migrate_config` and write the flats in the same instruction, or
 refuse a token settle while the policy names a mint but its flat is zero
 (a `FeeNotPriced` guard on both token paths), which also protects any future
-re-peg.
+re-peg. Chosen: the guard, because it also covers `update_config` writing a zero
+flat and needs no change to the migration's arguments or the IDL. The guard sits
+in `ensure_priced_mint`, which both token paths already call, so the two settle
+instructions only gained a comment.
 
 Acceptance criteria:
 
-- [ ] A migrated deployment cannot settle a token invoice with no floor.
-- [ ] The error is named and explained in the doc.
-- [ ] The migration's own comment no longer relies on operator timing.
+- [x] A migrated deployment cannot settle a token invoice with no floor.
+- [x] The error is named and explained in the doc.
+- [x] The migration's own comment no longer relies on operator timing.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/contracts/Cargo.toml`
-- [ ] A test: migrate, then attempt a token settle before anchoring — refused with
+- [x] `cargo test --manifest-path apps/contracts/Cargo.toml`
+- [x] A test: migrate, then attempt a token settle before anchoring — refused with
       the named error; after anchoring — succeeds.
+      (`a_migrated_config_refuses_a_token_settle_until_the_price_is_anchored`.)
+- [x] The allowance path refuses a zero-flat policy too, so both token paths pin
+      the guard. (`a_token_budget_cannot_spend_without_a_priced_floor`.)
+
+Deviation: the zero-flat fixture had to become priced. `TokenWorld` now carries
+the 89,400 base-unit flat a production anchor writes, so every token test is a
+settle the guard admits. The two zero-fee transfer tests reach fee zero through
+the `amount - 1` cap (a one-base-unit invoice) instead of a 0% policy, which the
+guard now refuses.
 
 Files likely touched:
 
@@ -656,15 +681,24 @@ secrets.
 
 Acceptance criteria:
 
-- [ ] Changing an instruction argument without re-syncing fails the job, naming
+- [x] Changing an instruction argument without re-syncing fails the job, naming
       the file.
-- [ ] An unchanged program passes with no diff.
-- [ ] `README.md`'s `pnpm anchor:build` note says CI enforces the copy.
+- [x] An unchanged program passes with no diff.
+- [x] `README.md`'s `pnpm anchor:build` note says CI enforces the copy.
 
 Verification:
 
-- [ ] `task verify` passes; then, locally, edit a doc comment that does not reach
+- [x] `task verify` passes; then, locally, edit a doc comment that does not reach
       the IDL and confirm the step still passes.
+
+Implementation: `apps/contracts/scripts/check-idl.py` compares the two documents
+with the `metadata` block removed and names the sections that differ;
+`task idl:check` runs it after `anchor idl build`, and `verify` calls that task.
+CI installs the pinned Anchor CLI 1.2.1 binary and runs the same two commands.
+The check runs before the SBF build, so a stale copy fails the job early.
+Verified locally: the check passes on the committed copy; restoring the previous
+copy (without `FeeNotPriced`) fails with the file named; a `//` comment that does
+not reach the IDL keeps it passing.
 
 Files likely touched:
 
@@ -676,16 +710,26 @@ Estimated scope: Small.
 
 #### Task 3.2: Give `PaymentSettled` the numbers its docs promise
 
-Description: Add the treasury amount, the sponsor and the signature count to the
-event, as a new event type (`PaymentSettledV2`) so old readers keep decoding the
-old one, and emit both for one release. Update the API's decoder and the web
-types. This is the task that most needs the C9 decision recorded first.
+Description: Append three fields to `PaymentSettled` — `to_treasury: u64`,
+`sponsor: Pubkey`, `signatures: u8` — and emit them on all four settle paths.
+The C9 decision (under Dependencies) is to append, not to add a second event:
+the nine fields that exist today keep their offsets, so the API's prefix reader
+keeps working against either program version, and one log line per settle is
+enough. The wallet paths pass their `sponsor` account; the allowance paths pass
+the `session_key`, which is the fee payer there. `signatures` is 2 on a sponsored
+wallet settle and 1 otherwise — the number the split already charges and
+refunds. The API reads the three as optional trailing fields, so a settle logged
+before the upgrade still decodes, and stores them beside `seller_proceeds`
+instead of re-deriving the treasury's share from `Config`.
 
 Acceptance criteria:
 
-- [ ] The new event carries every amount a ledger needs, so no reader re-derives
-      from `Config`.
-- [ ] The old event is still emitted, and the API prefers the new one.
+- [ ] The event carries every amount a ledger needs (`to_treasury`, `sponsor`,
+      `signatures`), so no reader re-derives from `Config`.
+- [ ] A body written the old way (nine fields) still decodes in the API, and one
+      with the three fields decodes with them.
+- [ ] Every settle path tests the fields: 2 signatures on a sponsored wallet
+      settle, 1 on a self-paid one and on an allowance spend.
 - [ ] The web app's IDL copy is regenerated (Task 3.1 makes that mandatory).
 
 Verification:
@@ -699,7 +743,8 @@ Files likely touched:
 - `events.rs`, the four settle handlers, `tests/settle.rs`,
   `docs/payment-costs.md`, `apps/api/src/**` (decoder), `apps/web/app/assets/payvand.idl.json`
 
-Dependencies: Task 3.1 (so the IDL cannot drift), and the C9 decision.
+Dependencies: Task 3.1 (so the IDL cannot drift). The C9 decision is recorded in
+Dependencies and is no longer an open question.
 
 Estimated scope: Medium.
 
@@ -710,13 +755,20 @@ policy.
 
 Acceptance criteria:
 
-- [ ] A migration produces one `ConfigUpdated` with the policy it installed.
-- [ ] `payment-costs.md`'s event list (if any) stays accurate.
+- [x] A migration produces one `ConfigUpdated` with the policy it installed.
+- [x] `payment-costs.md`'s event list (if any) stays accurate.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/contracts/Cargo.toml`, with the migration
+- [x] `cargo test --manifest-path apps/contracts/Cargo.toml`, with the migration
       tests asserting the event.
+
+Implementation: `migrate_config` emits `ConfigUpdated` after its `msg!`, carrying
+the carried-over admin, mode and float and the policy it installed (including
+the zeroed price-derived fields). The v3 migration test now captures the real
+transaction's logs and decodes the event; the log-to-payload decoding is one
+helper shared with `simulated_events`. No IDL change: `ConfigUpdated` already
+had an entry.
 
 Files likely touched:
 
@@ -739,19 +791,33 @@ invariant `to_seller + to_sponsor + to_treasury == amount`.
 
 Acceptance criteria:
 
-- [ ] The suite runs in `cargo test` with no validator and no network.
-- [ ] A deliberately broken ceiling (e.g. `MAX_TOKEN_FEE_BASE_UNITS = 1`) fails it.
-- [ ] C1 and C4's cases are pinned by a property, not only by a named test.
+- [x] The suite runs in `cargo test` with no validator and no network.
+- [x] A deliberately broken ceiling (e.g. `MAX_TOKEN_FEE_BASE_UNITS = 1`) fails it.
+- [x] C1 and C4's cases are pinned by a property, not only by a named test.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/contracts/Cargo.toml`
-- [ ] Temporarily reverting the C4 bound makes the property fail (run locally,
+- [x] `cargo test --manifest-path apps/contracts/Cargo.toml`
+- [x] Temporarily reverting the C4 bound makes the property fail (run locally,
       then restore).
+
+Implementation: a deterministic grid (a small LCG, fixed seed) instead of a
+`proptest` dependency, so the lock file is unchanged and every failure
+reproduces. `src/fee_properties.rs` runs 40 policies × 2 signature counts over
+SOL amounts to 1,000 SOL, token amounts to the ceiling, and an unpriced mint.
+The ceilings are written out in the test as 0.1 SOL and 10 token units, not read
+from the constants, so the floor assertion catches a ceiling set too low (with
+`MAX_TOKEN_FEE_BASE_UNITS = 1` the property fails: "floor: case 0, 10000000 base
+units charged 1, floor 4820004"). To price the real split functions without the
+rent sysvar, each split gained a `*_with_rents` function and `token/mod.rs`
+re-exports the token one under `#[cfg(test)]`; no instruction or IDL change. The
+invariant is row 8d in `docs/payment-costs.md`. The suite now runs 82 tests in
+about 1.8 s (81 integration + the property test).
 
 Files likely touched:
 
-- new `tests/fee_properties.rs`, `programs/payvand/Cargo.toml` (dev-dependency)
+- new `programs/payvand/src/fee_properties.rs` (a unit test module, so no
+dev-dependency was added and `Cargo.lock` is unchanged)
 
 Dependencies: Task 1.4 (the property it pins).
 
@@ -798,15 +864,20 @@ fixed first.
 
 Acceptance criteria:
 
-- [ ] Both commands run in CI and in `task verify`.
-- [ ] Both pass on `main`.
-- [ ] `plans/README.md`'s note about six clippy lints is corrected or removed.
+- [x] Both commands run in CI and in `task verify`.
+- [x] Both pass on `main`.
+- [x] `plans/README.md`'s note about six clippy lints is corrected or removed.
 
 Verification:
 
-- [ ] `cargo fmt --all --check` exits 0 in `apps/contracts`.
-- [ ] `cargo clippy --all-targets -- -D warnings` exits 0.
-- [ ] `task verify` passes.
+- [x] `cargo fmt --all --check` exits 0 in `apps/contracts`.
+- [x] `cargo clippy --all-targets -- -D warnings` exits 0.
+- [x] `task verify` passes.
+
+Implementation: the `contracts` job runs the two commands after the Rust cache
+and before the IDL and SBF steps, and `test:contracts` runs them before
+`cargo build-sbf`, so `verify` picks them up with the suite. Both were already
+clean; no lint had to be fixed.
 
 Files likely touched:
 
@@ -949,7 +1020,7 @@ Estimated scope: Small.
 | The mint allowlist (C1) rejects a currency the product later wants | Medium | The allowlist is policy data (`usdc_mint`/`eurc_mint`), so adding a third currency is a policy change plus a treasury account, not a code change |
 | Raising the reserve (C2) strands more lamports in the treasury | Low | One signature's fee at the default policy; state the number in the doc and on the admin page |
 | The lower-bound check (C3) refuses a policy a devnet run depends on | Low | The devnet policy already sets 5,000; run `task idl:upload` and the devnet smoke after the change |
-| A new event (C9) breaks the API's decoder | Medium | Emit both events for a release, decode the new one first, and pin it with the API's existing event tests |
+| Appending fields (C9) breaks a strict reader | Low | The only reader in the repo reads a prefix; the API reads the new fields as optional trailing values, so old and new logs both decode, and the decoder tests pin both shapes |
 | Property tests slow CI | Low | Proptest cases are capped (e.g. 256) and the suite is pure arithmetic |
 | Clippy `-D warnings` blocks an urgent fix | Low | The gate lands green, in its own commit, before the rest of the plan |
 
@@ -961,11 +1032,13 @@ interface land together.
 - [ ] Program: `cargo build-sbf`, `anchor build`, `task idl:upload` (which
       verifies the on-chain IDL equals the built one), then the upgrade. The
       money-path fixes (Phase 1) and the config guards (Phase 2) can ship in one
-      upgrade; the event change (C9) is the one that needs the API deployed with
-      the program.
+      upgrade. The event change (C9) appends fields, so the API deploys after
+      the program: an old API still reads the nine fields, while a new API
+      reading the trailing ones from an old program would drop the settle.
 - [ ] API / data: no database change. The event decoder (C9) and the mint
-      allowlist's error message are the API-side edits; deploy the API before the
-      program if the decoder must understand both events.
+      allowlist's error message are the API-side edits. Deploy the API after the
+      program: the three new fields are trailing, so a decoder that predates
+      them keeps reading the prefix, and no old settle needs re-decoding.
 - [ ] Client: `pnpm anchor:build` regenerates `apps/web/app/assets/payvand.idl.json`;
       deploy the web app after the program so the IDL and the deployed code agree.
 - [ ] Smoke tests on devnet: a sponsored SOL settle, a sponsored USDC settle, a
@@ -990,8 +1063,10 @@ interface land together.
   third currency later.
 - C6: is a printed QR allowed to settle under a policy it was not priced with?
   If not, the two-step change is required, not optional.
-- C9: a new event type with both emitted for a release, or one trailing-field
-  change that crosses every reader at once?
+- ~~C9: a new event type with both emitted for a release, or one trailing-field
+  change that crosses every reader at once?~~ Decided 2026-12-09: append three
+  trailing fields to `PaymentSettled`; the API reads them as optional, so no
+  reader is left unable to decode a settle.
 - C16: do the transient invoice fields earn their compute as on-chain
   documentation, or should the account shrink to what the receipt and the event
   do not already carry?

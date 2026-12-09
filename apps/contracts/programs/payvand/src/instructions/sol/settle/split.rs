@@ -26,6 +26,21 @@ pub(crate) fn settle_split(
     amount: u64,
     signatures: u64,
 ) -> Result<SettlementSplit> {
+    let payment_rent = Rent::get()?.minimum_balance(PAYMENT_SPACE);
+    let receipt_rent = Rent::get()?.minimum_balance(PAYMENT_RECEIPT_SPACE);
+    settle_split_with_rents(config, amount, signatures, payment_rent, receipt_rent)
+}
+
+/// The same split with the two rents handed in rather than read from the rent
+/// sysvar, so the property tests in `fee_properties` can price a settlement
+/// without a program run.
+pub(crate) fn settle_split_with_rents(
+    config: &Config,
+    amount: u64,
+    signatures: u64,
+    payment_rent: u64,
+    receipt_rent: u64,
+) -> Result<SettlementSplit> {
     // Seller-pays is the only mode this release settles: the payer pays the
     // price, and the seller absorbs the permanent marker's rent plus whatever the
     // fee adds above it (nothing, while the rent is the larger of the two).
@@ -34,8 +49,6 @@ pub(crate) fn settle_split(
         PaymentError::FeeModeUnsupported
     );
 
-    let payment_rent = Rent::get()?.minimum_balance(PAYMENT_SPACE);
-    let receipt_rent = Rent::get()?.minimum_balance(PAYMENT_RECEIPT_SPACE);
     // The floor is the marker's rent plus the network fee, exactly as on the
     // token paths: this settlement's sponsor paid the signatures and advanced
     // both records, and the price is what pays it back. A relayer settlement

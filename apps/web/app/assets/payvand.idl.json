@@ -2527,6 +2527,11 @@
       "code": 6024,
       "name": "MintNotPriced",
       "msg": "This invoice's mint is not one the fee policy prices"
+    },
+    {
+      "code": 6025,
+      "name": "FeeNotPriced",
+      "msg": "The fee price for this mint is not set yet"
     }
   ],
   "types": [

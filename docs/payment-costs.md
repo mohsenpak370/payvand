@@ -103,6 +103,15 @@ never be printed in a currency whose floor the treasury cannot recover. The
 policy names the two mints (`usdc_mint`, `eurc_mint`); a mint that is not one
 of them has no flat and no network-fee equivalent, and therefore no floor.
 
+A mint the policy names but has not priced is refused with `FeeNotPriced` for
+the same reason. The flats are price-derived: `migrate_config` zeroes them until
+the admin anchors a price, and `update_config` writes whatever policy it is
+handed, so "named" is not the same as "priced". A settle in that window would
+be charged the percentage alone while the pool paid the record's rent and the
+network fee, so it is refused instead. `set_fee_price_anchor` prices the flats
+at the cluster's rent and the admin's SOL price; a later `update_config` that
+carries non-zero flats is the other way out.
+
 The fee ceiling (`MAX_TOKEN_FEE_BASE_UNITS`, 10 USDC/EURC) is never below the
 floor at a priced mint: `refresh_fee_price` and `set_fee_price_anchor` refuse a
 SOL price whose implied flat (`flat_for_rent(receipt_rent, price)`) would
@@ -301,6 +310,8 @@ for a wallet that never signed in.
 | 6 | The self-paid fallback names a compute-unit limit, so the buyer's net stays `− amount` | `settleThroughRelayer`, `self_paid_solana_pay_settle` | `lets a funded wallet pay its own way behind a compute-unit limit`; `the_self_paid_solana_pay_settle_is_the_programs_settle` |
 | 7 | The sponsor is refunded both rents and `network × signatures` in the same instruction, and the refund goes to the sponsor, never to the payer | `settle_split`, `token_split` | `apps/contracts/programs/payvand/tests/settle.rs` |
 | 8b | A token invoice can only be settled in a mint the fee policy prices (USDC or EURC); any other mint is refused with `MintNotPriced` before any transfer | `ensure_priced_mint` (`helpers.rs`), both token settle paths and the budget spend path | `a_token_settle_in_an_unpriced_mint_is_refused`; `a_token_budget_cannot_spend_a_mint_the_policy_does_not_price` |
+| 8c | A named mint whose flat is zero (a fresh migration, a zeroed policy) is refused with `FeeNotPriced`: a settle with no floor would charge the seller nothing for the record the pool pays | `ensure_priced_mint` (`helpers.rs`), both token paths | `a_migrated_config_refuses_a_token_settle_until_the_price_is_anchored`; `a_token_budget_cannot_spend_without_a_priced_floor` |
+| 8d | The fee arithmetic holds at every amount and policy: at most the ceiling (0.1 SOL, 10 USDC or 10 EURC) and at most `amount − 1`, at least a priced mint's floor wherever the price can carry it, never lower for a larger amount, and the SOL split hands out exactly the price | `fee_for_signatures`, `settle_split`, `token_split` | `fee_properties.rs` (a deterministic grid over amounts and policies) |
 | 8 | The seller is charged the permanent receipt's rent and the network fee (or the rate, if larger), never the invoice account's rent | `fee_for_signatures`, the two splits | `tests/settle.rs`; `invoiceCost.test.ts` |
 | 9 | Quotes assume the relayer's 2 signatures unless the path is known to carry 1 | `estimateInvoiceCosts` (default `2`), `useCheckoutCosts` | `useInvoiceCosts.test.ts` |
 | 10 | `network_fee_lamports` is at least one signature's base fee (5 000), so a refund covers what the fee payer paid | `validate_fee_policy` (`helpers.rs`), shared by `initialize_config`, `update_config` and `migrate_config` | `initialize_config_refuses_a_sub_base_fee_policy`; `update_config_refuses_a_sub_base_fee_policy`; `migrate_config_refuses_a_sub_base_fee_policy` |

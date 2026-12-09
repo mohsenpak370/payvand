@@ -4,6 +4,7 @@ use anchor_lang::prelude::*;
 
 use crate::constants::*;
 use crate::errors::PaymentError;
+use crate::events::ConfigUpdated;
 use crate::helpers::{validate_fee_policy, validate_session_float};
 use crate::state::{Config, FeeMode, FeePolicy};
 
@@ -115,11 +116,14 @@ struct ConfigV1 {
 /// A deployment migrated by this instruction has no price anchor yet — that
 /// account postdates the layouts this migration upgrades — so the admin's
 /// `set_fee_price_anchor` is required before any permissionless
-/// `refresh_fee_price` can run. Between the migration and that call a token
-/// settlement is charged the percentage alone, with no record floor, so anchor
-/// the price immediately afterwards, before taking a token payment. The account
-/// grows to `CONFIG_SPACE`, so the admin tops its rent up first — the runtime
-/// refuses a realloc that leaves an account below its rent-exempt minimum.
+/// `refresh_fee_price` can run. Until it runs, a token settlement in either named
+/// mint is refused with `FeeNotPriced`: a zeroed flat has no record floor, and a
+/// settle without one would hand the seller the whole price while the pool paid
+/// the record and the network fee. The unpriced window therefore closes token
+/// settles instead of mispricing them, and the migration needs no operator
+/// timing to be safe. The account grows to `CONFIG_SPACE`, so the admin tops its
+/// rent up first — the runtime refuses a realloc that leaves an account below its
+/// rent-exempt minimum.
 pub fn migrate_config_handler(ctx: Context<MigrateConfig>, policy: FeePolicy) -> Result<()> {
     validate_fee_policy(&policy)?;
     // The four price-derived fields are zeroed: whatever the old account or the
@@ -236,5 +240,14 @@ pub fn migrate_config_handler(ctx: Context<MigrateConfig>, policy: FeePolicy) ->
         policy.sol_tier_lamports,
         policy.token_tier_base_units
     );
+    // A migration installs a policy like `update_config` does, so it emits the
+    // same event: an indexer rebuilding the policy history has no hole at the
+    // layout change.
+    emit!(ConfigUpdated {
+        admin,
+        policy,
+        fee_mode,
+        session_fee_float,
+    });
     Ok(())
 }

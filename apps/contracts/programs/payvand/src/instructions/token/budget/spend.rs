@@ -147,8 +147,9 @@ pub fn pay_from_token_budget_handler<'info, 'ctx>(
         ctx.accounts.receipt.settled_at == 0,
         PaymentError::AlreadySettled
     );
-    // As on the wallet path: a mint the policy does not price has no floor, so a
-    // budget in it could only drain the pool one settlement at a time.
+    // As on the wallet path: a mint the policy does not name, or one whose flat
+    // is still zero, has no floor, so a budget in it could only drain the pool
+    // one settlement at a time.
     ensure_priced_mint(&ctx.accounts.config, &ctx.accounts.mint.key())?;
 
     // Same pricing as `settle_token_payment`, at one signature: the session key

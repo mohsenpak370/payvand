@@ -147,7 +147,7 @@ pub fn fee_for_signatures(
     Ok(fee.min(ceiling).min(amount.saturating_sub(1)) as u64)
 }
 
-/// Refuses an invoice whose mint the policy does not price.
+/// Refuses an invoice whose mint has no floor in the fee policy.
 ///
 /// `fee_for_signatures` can only charge a record's cost in a currency the
 /// policy has a flat for, and only the two mints named there have one. Any other
@@ -155,12 +155,22 @@ pub fn fee_for_signatures(
 /// marker's rent and the sponsor's network fee and charge the seller nothing for
 /// them, so every such settlement would be a payout from the pool. Nothing else
 /// restricts the mint a caller may name, so this is where it is restricted.
+///
+/// A named mint with a zero flat is refused for the same reason. The flats are
+/// price-derived: `migrate_config` zeroes them until the admin anchors a price,
+/// and `update_config` writes whatever policy it is handed, so "named" is not
+/// the same as "priced". The two errors stay apart because the fixes differ —
+/// an admin adds the mint, or anchors its price.
 pub fn ensure_priced_mint(config: &Config, mint: &Pubkey) -> Result<()> {
     let policy = &config.policy;
-    require!(
-        *mint == policy.usdc_mint || *mint == policy.eurc_mint,
-        PaymentError::MintNotPriced
-    );
+    let flat = if *mint == policy.usdc_mint {
+        policy.flat_usdc_base_units
+    } else if *mint == policy.eurc_mint {
+        policy.flat_eurc_base_units
+    } else {
+        return Err(PaymentError::MintNotPriced.into());
+    };
+    require!(flat > 0, PaymentError::FeeNotPriced);
     Ok(())
 }
 

@@ -34,14 +34,28 @@ pub(crate) fn token_split(
     mint: &Pubkey,
     signatures: u64,
 ) -> Result<TokenSplit> {
+    let payment_rent = Rent::get()?.minimum_balance(TOKEN_PAYMENT_SPACE);
+    let receipt_rent = Rent::get()?.minimum_balance(PAYMENT_RECEIPT_SPACE);
+    token_split_with_rents(config, amount, mint, signatures, payment_rent, receipt_rent)
+}
+
+/// The same split with the two rents handed in rather than read from the rent
+/// sysvar, so the property tests in `fee_properties` can price a settlement
+/// without a program run.
+pub(crate) fn token_split_with_rents(
+    config: &Config,
+    amount: u64,
+    mint: &Pubkey,
+    signatures: u64,
+    payment_rent: u64,
+    receipt_rent: u64,
+) -> Result<TokenSplit> {
     // Same policy as the SOL paths: nothing but `SellerPays` is settled.
     require!(
         config.fee_mode == FeeMode::SellerPays,
         PaymentError::FeeModeUnsupported
     );
 
-    let payment_rent = Rent::get()?.minimum_balance(TOKEN_PAYMENT_SPACE);
-    let receipt_rent = Rent::get()?.minimum_balance(PAYMENT_RECEIPT_SPACE);
     let fee = fee_for_signatures(config, amount, Some(mint), receipt_rent, signatures)?;
     // The seller must still receive something. The `amount - 1` cap in the fee
     // makes this hold at any `fee_bps`; the guard says so out loud.

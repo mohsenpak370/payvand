@@ -29,3 +29,8 @@ mod treasury;
 pub use budget::*;
 pub use settle::*;
 pub use treasury::*;
+
+// Only the property tests in `fee_properties` name this: it prices a settlement
+// without the rent sysvar.
+#[cfg(test)]
+pub(crate) use split::token_split_with_rents;

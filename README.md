@@ -69,7 +69,9 @@ pnpm anchor:deploy         # deploys to the cluster in Anchor.toml (devnet by de
 
 `pnpm anchor:build` copies `apps/contracts/target/idl/payvand.json` to
 `apps/web/app/assets/payvand.idl.json`; commit that copy — the browser reads the
-discriminators and program address from it.
+discriminators and program address from it. CI runs `anchor idl build` and fails
+when the committed copy differs (Anchor's `metadata` block is ignored), so a
+program change has to bring the copy with it.
 
 > The program keypair lives in `apps/contracts/target/deploy/payvand-keypair.json` and is
 > gitignored, like every Anchor project. Back it up or you lose upgrade rights

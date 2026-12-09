@@ -58,4 +58,6 @@ pub enum PaymentError {
     // Appended, never inserted: a code a client already matches must not move.
     #[msg("This invoice's mint is not one the fee policy prices")]
     MintNotPriced,
+    #[msg("The fee price for this mint is not set yet")]
+    FeeNotPriced,
 }

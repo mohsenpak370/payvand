@@ -16,6 +16,9 @@
 
 use anchor_lang::prelude::*;
 
+#[cfg(test)]
+mod fee_properties;
+
 pub mod constants;
 pub mod errors;
 pub mod events;
