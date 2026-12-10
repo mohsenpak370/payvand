@@ -50,7 +50,7 @@ jobs:
       # Pinned to the version the SBF artifact and the committed program were
       # built with; `stable` would silently change the toolchain between runs.
       SOLANA_VERSION: "3.1.10"
-      ANCHOR_VERSION: "1.2.1"
+      ANCHOR_VERSION: "1.2.2"
 
     steps:
       - name: Checkout

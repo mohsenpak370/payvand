@@ -22,7 +22,7 @@ account can later also sign in with a Solana wallet.
 | Frontend  | Nuxt 4, Nuxt UI v4, Tailwind CSS 4, [@vue-solana/nuxt][vs] |
 | QR        | `@vue-solana/nuxt` `useSolanaQrCode` (generate), `rxing-wasm` (camera scan) |
 | Backend   | Rust, Axum 0.8, `solana-rpc-client`, libSQL (`users`, `sessions`) |
-| Solana    | Anchor 1.2.1 program (`apps/contracts/programs/payvand`)   |
+| Solana    | Anchor 1.2.2 program (`apps/contracts/programs/payvand`)   |
 | Hosting   | Vercel (web project + API project)                         |
 
 [vs]: https://vue-solana-docs.vercel.app/packages/nuxt
@@ -53,7 +53,7 @@ the repo-root `package.json` only forwards the documented commands into it.
 
 - Node 20+ and pnpm
 - Rust (stable) and Cargo
-- [Solana CLI][solana] and [Anchor CLI 1.2.1][anchor]
+- [Solana CLI][solana] and [Anchor CLI 1.2.2][anchor]
 - A browser wallet (Phantom, Solflare, Backpack, …)
 
 [solana]: https://docs.solanalabs.com/cli/install
@@ -140,7 +140,7 @@ diff <(python3 -m json.tool /tmp/live.json) <(python3 -m json.tool target/idl/pa
 
 #### Why `anchor idl init` / `upgrade` are not the route
 
-Anchor 1.2.1 talks to the same Program Metadata program, but its IDL commands
+Anchor 1.2.2 talks to the same Program Metadata program, but its IDL commands
 build one multi-transaction plan and abort it when the public devnet RPC rate
 limits a later send: `create-buffer` lands the buffer's own transaction, then
 dies with `HTTP error (429): Too Many Requests` — or with the bare `The provided

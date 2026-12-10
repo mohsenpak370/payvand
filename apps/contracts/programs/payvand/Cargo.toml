@@ -29,11 +29,11 @@ custom-panic = []
 # `init_if_needed` is what boots a missing budget, marker or price anchor in
 # place. It is the only extra feature the program needs: no instruction takes
 # an optional account.
-anchor-lang = { version = "=1.2.1", features = ["init-if-needed"] }
+anchor-lang = { version = "=1.2.2", features = ["init-if-needed"] }
 # Token payments: the SPL transfer CPIs and the mint/token-account checks.
 # `anchor-spl/idl-build` belongs in the `idl-build` feature list above, not in
 # the default feature set (Anchor 1.2 warns about the latter).
-anchor-spl = { version = "=1.2.1", features = ["token"] }
+anchor-spl = { version = "=1.2.2", features = ["token"] }
 
 [dev-dependencies]
 # In-process test validator. The suite in `tests/` runs the program natively
