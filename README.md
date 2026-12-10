@@ -86,6 +86,29 @@ program change has to bring the copy with it.
 > A plain `pnpm anchor:deploy` or `solana program deploy` from 3.1.10 fails with
 > `Detected sbpf_version required by the executable which are not enabled`.
 
+> **If you make Agave 4.x your default CLI, keep the build tools.** Agave 4.x
+> releases ship no `cargo-build-sbf`, `cargo-test-sbf` or `platform-tools-sdk`,
+> so `cargo build-sbf` disappears from `PATH`. Copy them out of a 3.1.10 install
+> and link them from `~/.local/bin` (which is on `PATH` after the Solana one, so
+> a release that still has them still wins):
+>
+> ```bash
+> SRC=~/.local/share/solana/install/releases/3.1.10/solana-release/bin
+> DST=~/.local/share/payvand/sbf-tools
+> mkdir -p "$DST" ~/.local/bin
+> cp "$SRC/cargo-build-sbf" "$SRC/cargo-test-sbf" "$DST"
+> rm -rf "$DST/platform-tools-sdk"
+> cp -R "$SRC/platform-tools-sdk" "$DST"
+> for f in cargo-build-sbf cargo-test-sbf platform-tools-sdk; do
+>   ln -sfn "$DST/$f" ~/.local/bin/$f
+> done
+> cargo build-sbf --version   # solana-cargo-build-sbf 3.1.10
+> ```
+>
+> `platform-tools-sdk` must sit beside the name the binary is called by, not
+> beside the real file: without it a build stops at `Solana SDK path does not
+> exist`. Nothing needs this while 3.1.10 is the active CLI.
+
 ### Program and clusters
 
 | | |
