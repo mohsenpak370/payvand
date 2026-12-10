@@ -83,10 +83,10 @@ pub(crate) fn receipt_data(invoice: Pubkey, settled_at: i64) -> Vec<u8> {
     data
 }
 
-/// The `PaymentSettled` log line a settle transaction carries, built in the
-/// program's field order: amount, fee, seller_proceeds, payer, seller, mint,
+/// The nine fields a `PaymentSettled` body carried before contract plan 0021
+/// (task 3.2) appended three: amount, fee, seller_proceeds, payer, seller, mint,
 /// reference, invoice, memo.
-pub(crate) fn settled_log_line(invoice: Pubkey, mint: Pubkey, amount: u64, memo: &str) -> String {
+fn settled_body(invoice: Pubkey, mint: Pubkey, amount: u64, memo: &str) -> Vec<u8> {
     let mut body = event_discriminator_for("PaymentSettled").to_vec();
     body.extend_from_slice(&amount.to_le_bytes());
     body.extend_from_slice(&10u64.to_le_bytes()); // fee
@@ -98,6 +98,33 @@ pub(crate) fn settled_log_line(invoice: Pubkey, mint: Pubkey, amount: u64, memo:
     body.extend_from_slice(invoice.as_ref());
     body.extend_from_slice(&(memo.len() as u32).to_le_bytes());
     body.extend_from_slice(memo.as_bytes());
+    body
+}
+
+/// The `PaymentSettled` log line a settle logged before the event grew three
+/// trailing fields: nine fields and nothing after the memo.
+pub(crate) fn settled_log_line(invoice: Pubkey, mint: Pubkey, amount: u64, memo: &str) -> String {
+    format!(
+        "Program data: {}",
+        STANDARD.encode(settled_body(invoice, mint, amount, memo))
+    )
+}
+
+/// The same log line as a settle logs it now: the nine fields, then
+/// `to_treasury`, `sponsor` and `signatures`.
+pub(crate) fn settled_log_line_with_split(
+    invoice: Pubkey,
+    mint: Pubkey,
+    amount: u64,
+    memo: &str,
+    to_treasury: u64,
+    sponsor: Pubkey,
+    signatures: u8,
+) -> String {
+    let mut body = settled_body(invoice, mint, amount, memo);
+    body.extend_from_slice(&to_treasury.to_le_bytes());
+    body.extend_from_slice(sponsor.as_ref());
+    body.push(signatures);
     format!("Program data: {}", STANDARD.encode(body))
 }
 

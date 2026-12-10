@@ -22,6 +22,9 @@ async fn settlements_this_wallet_paid_are_listed_from_the_db() {
         settled_at: 20,
         fee: None,
         seller_proceeds: None,
+        to_treasury: None,
+        sponsor: None,
+        signatures: None,
     };
     let endpoint = "https://feed-test.invalid";
     store_settlement(&db, endpoint, &receipt).await;
@@ -160,6 +163,9 @@ async fn settlements_a_session_key_paid_are_listed_for_its_wallet() {
         settled_at,
         fee: None,
         seller_proceeds: None,
+        to_treasury: None,
+        sponsor: None,
+        signatures: None,
     };
     let direct = receipt([0x64u8; 32], wallet, 100, "direct");
     let silent = receipt([0x65u8; 32], session_key, 200, "silent");
@@ -209,6 +215,9 @@ async fn the_logged_fee_is_kept_and_never_forgotten() {
         settled_at: 20,
         fee,
         seller_proceeds: fee.map(|fee| 50_000_000 - fee),
+        to_treasury: None,
+        sponsor: None,
+        signatures: None,
     };
     store_settlements(
         &db,

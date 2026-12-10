@@ -74,10 +74,11 @@ describe('the token float', () => {
 /**
  * `open_token_budget` brings the budget account to its own rent on every call —
  * `wanted = budget_rent` in the handler — and nothing more, so the quote is the
- * rent the account is short. The session key's float is the program's
- * `SESSION_FEE_FLOAT`, which the client copies.
+ * rent the account is short. The session key's float is
+ * `Config::session_fee_float`, which the quote now passes in from the chain;
+ * the constant below is the value a deployment starts from.
  */
-describe('the floats the client copies', () => {
+describe('the floats the quote is given', () => {
   const constants = readFileSync(
     fileURLToPath(new URL('../../../contracts/programs/payvand/src/constants.rs', import.meta.url)),
     'utf8'
@@ -98,6 +99,7 @@ describe('the floats the client copies', () => {
       held: 0,
       budgetRent: 1_788_720,
       sessionHeld: 0,
+      float: rustConst('SESSION_FEE_FLOAT'),
       fee: 0
     })
 
@@ -110,7 +112,13 @@ describe('tokenOpenCost', () => {
   const RENT = (129 + 128) * 3_480 * 2 // 1,788,720 lamports
   const SESSION_FLOAT = 12_000_000 // SESSION_FEE_FLOAT
   const FEE = 10_000 // NETWORK_FEE_LAMPORTS
-  const held = (lamports: number) => ({ budgetRent: RENT, sessionHeld: SESSION_FLOAT, fee: FEE, held: lamports })
+  const held = (lamports: number) => ({
+    budgetRent: RENT,
+    sessionHeld: SESSION_FLOAT,
+    float: SESSION_FLOAT,
+    fee: FEE,
+    held: lamports
+  })
 
   it('prices a first open at the account rent and the session float', () => {
     // `init` leaves the new account holding exactly its rent, so the handler moves

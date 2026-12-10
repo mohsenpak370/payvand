@@ -26,8 +26,9 @@ import { rentMinimum as sharedRentMinimum } from './rents'
 /** Reads and interprets a buyer's budget straight from the cluster. */
 export function useBudget() {
   const { client } = useSolanaClient()
-  // `open_budget` tops the session key up to `Config::session_fee_float`, so
-  // the quote reads the same account the program will.
+  // Both open instructions top the session key up to
+  // `Config::session_fee_float`, so the quotes read the same account the
+  // program does.
   const feeConfig = useFeeConfig()
 
   const rentMinimum = (space: number) => sharedRentMinimum(client, space)
@@ -38,7 +39,7 @@ export function useBudget() {
     loadTokenBudgetAccount(client, buyer, mint, options)
 
   const sol = createSolBudgetOps({ client, feeConfig, rentMinimum, loadBudget })
-  const token = createTokenBudgetOps({ client, rentMinimum, loadTokenBudget })
+  const token = createTokenBudgetOps({ client, feeConfig, rentMinimum, loadTokenBudget })
 
   return {
     loadBudget,

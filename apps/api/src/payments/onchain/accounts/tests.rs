@@ -1,6 +1,8 @@
 use super::*;
 use crate::payments::onchain::records::marker_record;
-use crate::payments::test_support::{old_receipt_data, receipt_data};
+use crate::payments::test_support::{
+    old_receipt_data, receipt_data, settled_log_line, settled_log_line_with_split,
+};
 use crate::payments::PaymentStatus;
 
 #[test]
@@ -87,6 +89,52 @@ fn the_settle_event_discriminator_matches_the_idl() {
         discriminator_for("PaymentSettled"),
         "an event and an account of the same name are prefixed differently"
     );
+}
+
+/// The settle event grew three trailing fields in contract plan 0021 (task
+/// 3.2). Both shapes decode: a body written before the upgrade keeps the nine
+/// fields it always had and leaves the three unknown, and a body carrying them
+/// reports each one.
+#[test]
+fn the_settle_event_decodes_with_and_without_its_trailing_split() {
+    let invoice = Pubkey::from([0x44u8; 32]);
+    let sponsor = Pubkey::from([0x55u8; 32]);
+
+    let old = settled_event_in_log(&settled_log_line(invoice, Pubkey::default(), 42, "tip"))
+        .expect("an old body still decodes");
+    assert_eq!(old.amount, 42);
+    assert_eq!(old.fee, Some(10));
+    assert_eq!(old.seller_proceeds, Some(32));
+    assert_eq!(old.memo, "tip");
+    assert_eq!(old.to_treasury, None, "an old settle has no treasury share");
+    assert_eq!(old.sponsor, None);
+    assert_eq!(old.signatures, None);
+
+    let new = settled_event_in_log(&settled_log_line_with_split(
+        invoice,
+        Pubkey::default(),
+        42,
+        "tip",
+        7,
+        sponsor,
+        2,
+    ))
+    .expect("a new body decodes");
+    assert_eq!(new.amount, 42);
+    assert_eq!(new.seller_proceeds, Some(32), "the prefix did not move");
+    assert_eq!(new.to_treasury, Some(7));
+    assert_eq!(new.sponsor, Some(sponsor));
+    assert_eq!(new.signatures, Some(2));
+
+    // The three are read as one group: a body that stops inside them is an
+    // older shape, not three half-known numbers, and it still decodes.
+    let full = settled_log_line_with_split(invoice, Pubkey::default(), 42, "tip", 7, sponsor, 2);
+    let bytes = STANDARD
+        .decode(full.trim_start_matches("Program data: "))
+        .expect("base64");
+    let cut = decode_payment_settled(&bytes[..bytes.len() - 1]).expect("decodes");
+    assert_eq!(cut.amount, 42);
+    assert_eq!(cut.to_treasury, None);
 }
 
 #[test]

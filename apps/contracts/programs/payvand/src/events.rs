@@ -54,6 +54,23 @@ pub struct PaymentSettled {
     pub invoice: Pubkey,
     /// The invoice note, which used to live in the receipt.
     pub memo: String,
+    /// What the treasury kept, in the invoice's currency: on SOL the platform's
+    /// margin above the sponsor's refund, on a token the whole fee, because the
+    /// treasury's account for that mint receives it.
+    ///
+    /// Appended with the two fields below (plan 0021, task 3.2) rather than put
+    /// in a second event: the nine fields above keep their offsets, so a reader
+    /// that decodes a prefix of the body still works against either program
+    /// version, and there is one log line per settlement.
+    pub to_treasury: u64,
+    /// Who the treasury repaid for the record rents and the transaction fee: the
+    /// sponsor on a wallet settle, the session key on an allowance spend — the
+    /// fee payer on that path too.
+    pub sponsor: Pubkey,
+    /// How many signatures this settlement charged: 2 when a relayer sponsored a
+    /// wallet settle, 1 when the wallet paid for itself or a session key spent.
+    /// It is the count the fee and its refund were scaled by.
+    pub signatures: u8,
 }
 
 /// The fee policy as the admin just wrote it, so an indexer prices a settlement

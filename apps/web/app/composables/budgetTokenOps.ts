@@ -28,6 +28,8 @@ import { submitWithSession } from './budgetTransactions'
 
 export function createTokenBudgetOps(ctx: {
   client: SolanaClient
+  /** `session_fee_float` from `Config`, the field both open instructions read. */
+  feeConfig: { load: () => Promise<{ sessionFeeFloat: number }> }
   rentMinimum: (space: number) => Promise<number>
   loadTokenBudget: (
     buyer: Address,
@@ -35,7 +37,7 @@ export function createTokenBudgetOps(ctx: {
     options?: { force?: boolean }
   ) => Promise<TokenBudgetState | null>
 }) {
-  const { client, rentMinimum, loadTokenBudget } = ctx
+  const { client, feeConfig, rentMinimum, loadTokenBudget } = ctx
 
   /** Why a token invoice cannot ride this allowance, or `null` when it can. */
   async function tokenBudgetObstacle(
@@ -136,7 +138,7 @@ export function createTokenBudgetOps(ctx: {
     mint: Address,
     sessionAddress?: Address
   ): Promise<{ rent: number, feeFloat: number, fee: number, total: number }> {
-    const [existing, budgetRent, sessionLamports] = await Promise.all([
+    const [existing, budgetRent, sessionLamports, { sessionFeeFloat }] = await Promise.all([
       loadTokenBudget(buyer, mint),
       rentMinimum(TOKEN_BUDGET_SPACE),
       sessionAddress
@@ -144,13 +146,15 @@ export function createTokenBudgetOps(ctx: {
             .getBalance(sessionAddress, { commitment: 'confirmed' })
             .send()
             .then(({ value }: { value: bigint }) => Number(value))
-        : Promise.resolve(0)
+        : Promise.resolve(0),
+      feeConfig.load()
     ])
     return tokenOpenCost({
       exists: Boolean(existing),
       held: existing?.lamports ?? 0,
       budgetRent,
       sessionHeld: sessionLamports,
+      float: sessionFeeFloat,
       fee: NETWORK_FEE_LAMPORTS
     })
   }

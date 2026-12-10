@@ -106,7 +106,12 @@ jobs:
       # that copy stale, so the built document is compared to it.
       - name: Check the committed web IDL
         working-directory: apps/contracts
+        # `anchor idl build -o` does not create the output directory, and a
+        # fresh `target/` has no `target/idl`: it fails with `No such file or
+        # directory (os error 2)` after compiling, which reads like a program
+        # error. Make the directory first.
         run: |
+          mkdir -p target/idl
           anchor idl build -o target/idl/payvand.json
           python3 scripts/check-idl.py
 

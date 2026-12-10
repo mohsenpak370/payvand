@@ -117,12 +117,12 @@ pub fn settle_payment_handler<'info, 'ctx>(
     // A relayer settlement carries two signatures — the payer's and the
     // relayer's — and a wallet sponsoring itself carries one, so the charge and
     // the refund are scaled to what this path actually spends.
-    let signatures = if ctx.accounts.sponsor.key() != ctx.accounts.payer.key() {
+    let signatures: u8 = if ctx.accounts.sponsor.key() != ctx.accounts.payer.key() {
         2
     } else {
         1
     };
-    let split = split::settle_split(&ctx.accounts.config, amount, signatures)?;
+    let split = split::settle_split(&ctx.accounts.config, amount, u64::from(signatures))?;
 
     anchor_lang::system_program::transfer(
         CpiContext::new(
@@ -193,12 +193,13 @@ pub fn settle_payment_handler<'info, 'ctx>(
         .payment
         .close(ctx.accounts.seller.to_account_info())?;
 
+    let sponsor = ctx.accounts.sponsor.key();
     msg!(
         "payment settled: {} lamports from {}, fee {} to treasury, sponsor {} repaid {}",
         amount,
         payer,
         split.to_treasury,
-        ctx.accounts.sponsor.key(),
+        sponsor,
         split.to_sponsor
     );
     emit!(PaymentSettled {
@@ -211,6 +212,9 @@ pub fn settle_payment_handler<'info, 'ctx>(
         reference,
         invoice,
         memo,
+        to_treasury: split.to_treasury,
+        sponsor,
+        signatures,
     });
     Ok(())
 }

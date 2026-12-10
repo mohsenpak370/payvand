@@ -27,10 +27,11 @@ pub const BUDGET_SEED: &[u8] = b"budget";
 pub const BUDGET_SPACE: usize = 8 + 32 + 32 + 8 + 8 + 8 + 1;
 /// Default lamports parked on a session key so its silent transactions can pay
 /// their own network fees. `Config::session_fee_float` carries the live value;
-/// `open_budget` reads it from there, and `initialize_config` starts from this.
+/// `open_budget` and `open_token_budget` both read it from there, and
+/// `initialize_config` starts from this. Nothing funds a key from the constant
+/// itself, so an admin who raises the field reaches both paths.
 ///
-/// The token flows read this constant directly. One settlement fronts both of
-/// its records — 2,714,400 for the 262-byte token invoice and 1,224,960 for the
+/// One settlement fronts both of its records — 2,714,400 for the 262-byte token invoice and 1,224,960 for the
 /// 48-byte marker at mainnet's 6,960 lamports a byte — and the treasury refunds
 /// both in the same transaction, so the peak is 3,939,360 and only the signature
 /// is spent for good. This holds that peak with headroom. A seller's token

@@ -15,12 +15,6 @@ const TOKEN_BUDGET_SEED = new TextEncoder().encode('token-budget')
 
 /** Mirrors `BUDGET_SPACE` in the program: 8 + 32 + 32 + 8 + 8 + 8 + 1. */
 export const BUDGET_SPACE = 97
-/**
- * Mirrors the program's `SESSION_FEE_FLOAT`. `open_budget` reads the live value
- * from `Config` instead, so this only covers the token flows, which the program
- * still funds from its constant (Phase 3 moves them to `Config` too).
- */
-const TOKEN_SESSION_FEE_FLOAT = 12_000_000
 /** Mirrors `TOKEN_BUDGET_SPACE`: 8 + 32 + 32 + 32 + 8 + 8 + 8 + 1. */
 export const TOKEN_BUDGET_SPACE = 129
 
@@ -33,6 +27,11 @@ export interface TokenOpenCostInput {
   budgetRent: number
   /** Lamports on the session key that will sign; 0 for a key not made yet. */
   sessionHeld: number
+  /**
+   * `Config::session_fee_float`, which both open instructions read now: the
+   * quote passes the live value rather than a copy of the constant.
+   */
+  float: number
   /** The network fee the signature costs. */
   fee: number
 }
@@ -52,7 +51,7 @@ export function tokenOpenCost(
   input: TokenOpenCostInput
 ): { rent: number, feeFloat: number, fee: number, total: number } {
   const rent = Math.max(0, input.budgetRent - (input.exists ? input.held : 0))
-  const feeFloat = Math.max(0, TOKEN_SESSION_FEE_FLOAT - input.sessionHeld)
+  const feeFloat = Math.max(0, input.float - input.sessionHeld)
   return { rent, feeFloat, fee: input.fee, total: rent + feeFloat + input.fee }
 }
 

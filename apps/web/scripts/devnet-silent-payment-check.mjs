@@ -288,6 +288,7 @@ async function main() {
         buyer_token_account: buyerAta,
         vault,
         session_key: session.address,
+        config: configPda,
         token_program: TOKEN_PROGRAM_ID,
         associated_token_program: ASSOCIATED_TOKEN_PROGRAM_ID,
         system_program: SYSTEM_PROGRAM_ID

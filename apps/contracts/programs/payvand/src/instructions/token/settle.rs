@@ -149,7 +149,7 @@ pub fn settle_token_payment_handler<'info, 'ctx>(
     // Two signatures when a relayer signs as fee payer, one when the wallet is
     // its own sponsor: the seller is charged exactly what this path pays, and the
     // refund hands back exactly that.
-    let signatures = if ctx.accounts.sponsor.key() != ctx.accounts.payer.key() {
+    let signatures: u8 = if ctx.accounts.sponsor.key() != ctx.accounts.payer.key() {
         2
     } else {
         1
@@ -158,7 +158,7 @@ pub fn settle_token_payment_handler<'info, 'ctx>(
         &ctx.accounts.config,
         amount,
         &ctx.accounts.mint.key(),
-        signatures,
+        u64::from(signatures),
     )?;
     let (fee, refund) = (split.fee, split.refund);
     // Checked before any transfer so a settlement cannot start what the
@@ -223,10 +223,9 @@ pub fn settle_token_payment_handler<'info, 'ctx>(
         .payment
         .close(ctx.accounts.treasury.to_account_info())?;
 
-    // The sponsor is named in the log rather than in `PaymentSettled`: that
-    // event is shared with the SOL paths, whose settlements have no sponsor, and
-    // its shape is what the app and the watchers decode. The transaction's own
-    // fee payer is the same key on chain.
+    // The sponsor is named in the event now (plan 0021, task 3.2): on this path
+    // it is the only key the treasury repays, so a reader does not need the
+    // transaction's fee payer to know who funded the settlement.
     msg!(
         "token payment settled: {} of {}, fee {} to the treasury, sponsor {}",
         amount,
@@ -248,6 +247,11 @@ pub fn settle_token_payment_handler<'info, 'ctx>(
         reference,
         invoice,
         memo,
+        // The fee is the treasury's whole share in this mint: it receives the
+        // tokens, and the SOL refund it pays the sponsor is its own cost.
+        to_treasury: fee,
+        sponsor,
+        signatures,
     });
     Ok(())
 }

@@ -240,6 +240,11 @@ pub fn pay_from_budget_handler<'info, 'ctx>(
         reference,
         invoice,
         memo,
+        to_treasury,
+        // The session key is the one signer here, and the pot is what repaid
+        // it: one signature, as `pay_from_token_budget` charges.
+        sponsor: ctx.accounts.session_key.key(),
+        signatures: 1,
     });
     Ok(())
 }

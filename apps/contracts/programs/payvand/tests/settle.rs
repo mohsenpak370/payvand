@@ -47,8 +47,7 @@ use payvand::constants::{
     PRICE_ANCHOR_BAND_BPS, SIGNATURE_FEE_LAMPORTS, TREASURY_RESERVE_SETTLEMENTS, TREASURY_SEED,
 };
 use payvand::constants::{
-    SESSION_FEE_FLOAT, TOKEN_BUDGET_SEED, TOKEN_BUDGET_SPACE, TOKEN_PAYMENT_SEED,
-    TOKEN_PAYMENT_SPACE,
+    TOKEN_BUDGET_SEED, TOKEN_BUDGET_SPACE, TOKEN_PAYMENT_SEED, TOKEN_PAYMENT_SPACE,
 };
 use payvand::events::{BudgetOpened, ConfigUpdated, PaymentSettled};
 use payvand::helpers::{fee_for, fee_for_signatures};
@@ -925,6 +924,7 @@ fn open_token_budget_instruction(
             AccountMeta::new(buyer_token_account, false),
             AccountMeta::new(vault, false),
             AccountMeta::new(session, false),
+            AccountMeta::new_readonly(config_pda(), false),
             AccountMeta::new_readonly(token_program(), false),
             AccountMeta::new_readonly(associated_token_program(), false),
             AccountMeta::new_readonly(SYSTEM_PROGRAM_ID, false),
@@ -2457,6 +2457,40 @@ async fn open_token_budget_keeps_spent_until_the_month_changes() {
     let next_month = token_budget(&context, budget_address).await;
     assert_eq!(next_month.spent, 0);
     assert_eq!(next_month.month_index, opened.month_index);
+}
+
+/// C15: the token allowance reads `Config::session_fee_float` like the SOL one,
+/// so an admin's update reaches both. The key is funded from the policy the
+/// admin just wrote, not from the constant the path used to read.
+#[tokio::test]
+async fn an_updated_session_float_reaches_a_token_budget() {
+    let (mut context, world) = TokenWorld::start().await;
+    let raised = TEST_SESSION_FLOAT + 2_000_000;
+
+    send(
+        &mut context,
+        &[update_config_instruction(
+            world.admin.pubkey(),
+            TEST_FEE_BPS,
+            TEST_TOKEN_FLAT,
+            FeeMode::SellerPays,
+            raised,
+        )],
+        &[&world.admin],
+    )
+    .await
+    .expect("update_config failed");
+    assert_eq!(
+        config(&context, config_pda()).await.session_fee_float,
+        raised
+    );
+
+    open_token_budget(&mut context, &world, TEST_TOKEN_BALANCE).await;
+    assert_eq!(
+        lamports(&context, world.session.pubkey()).await,
+        raised,
+        "the token path must fund the key from Config, not the constant"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -5287,14 +5321,15 @@ async fn a_budget_payment_never_pays_a_sellers_account_rent() {
     let fee_t = token_fee(price);
     open_token_budget(&mut context, &world, limit).await;
     assert_eq!(token_balance(&context, world.vault).await, limit);
-    // `open_token_budget` puts the key's float on the session key, and nothing
-    // on the budget beyond its own rent.
+    // `open_token_budget` puts the key's float on the session key — the float
+    // this world's `Config` carries — and nothing on the budget beyond its own
+    // rent.
     let session_before = lamports(&context, world.session.pubkey()).await;
     let budget_before = lamports(&context, world.budget).await;
     let treasury_before = lamports(&context, treasury_pda()).await;
     assert_eq!(
-        session_before, SESSION_FEE_FLOAT,
-        "the session key opens with its float"
+        session_before, TEST_SESSION_FLOAT,
+        "the session key opens with the policy's float"
     );
     assert_eq!(
         budget_before,
@@ -6368,6 +6403,82 @@ async fn settle_payment_emits_the_split_it_paid() {
         "the event names the invoice the QR carried"
     );
     assert_eq!(event.memo, "coffee", "the note moved here from the receipt");
+    assert_eq!(
+        event.to_treasury,
+        fee(amount),
+        "the treasury keeps the fee above the sponsor's refund"
+    );
+    assert_eq!(event.sponsor, payer, "a self-paid settle sponsors itself");
+    assert_eq!(event.signatures, 1, "one key signed for itself");
+}
+
+/// A relayer settle carries two signatures, and the event says who the treasury
+/// repaid and how many signatures it charged: a reader needs neither the
+/// transaction's fee payer nor a re-derivation from `Config`.
+#[tokio::test]
+async fn a_sponsored_settle_emits_the_sponsor_and_two_signatures() {
+    let (mut context, admin) = started_with_policy(
+        None,
+        TEST_FEE_BPS,
+        0,
+        FeeMode::SellerPays,
+        TREASURY_LAMPORTS,
+        &[],
+    )
+    .await;
+    let mut policy = test_policy_of(TEST_FEE_BPS, 0);
+    policy.network_fee_lamports = SOL_SIGNATURE_FEE;
+    send(
+        &mut context,
+        &[update_config_with_policy_instruction(
+            admin.pubkey(),
+            policy,
+        )],
+        &[&admin],
+    )
+    .await
+    .expect("update_config failed");
+
+    // The rate covers the two signatures, so the treasury keeps the difference.
+    let amount = LAMPORTS_PER_SOL / 10;
+    let buyer = Keypair::new();
+    context.set_account(&buyer.pubkey(), &system_account(amount).into());
+    let seller = Keypair::new().pubkey();
+    let reference = Keypair::new().pubkey();
+    let relayer = context.payer.pubkey();
+
+    let payloads = simulated_events(
+        &mut context,
+        &[settle_instruction_with_sponsor(
+            buyer.pubkey(),
+            relayer,
+            seller,
+            reference,
+            amount,
+            "coffee",
+            treasury_pda(),
+        )],
+        &[&buyer],
+    )
+    .await;
+
+    let settled: Vec<PaymentSettled> = events_of(&payloads);
+    assert_eq!(settled.len(), 1);
+    let event = &settled[0];
+    assert_eq!(event.payer, buyer.pubkey());
+    assert_eq!(event.sponsor, relayer, "the relayer is who was repaid");
+    assert_eq!(event.signatures, 2, "a relayer adds a signature");
+    assert_eq!(event.fee, fee(amount));
+    assert_eq!(
+        event.to_treasury,
+        fee(amount) - SPONSORED_SOL_FEE,
+        "the treasury keeps the rate less the two signatures' fee"
+    );
+    assert_eq!(
+        event.to_treasury + SPONSORED_SOL_FEE,
+        event.fee,
+        "the fee is exactly the treasury's share plus the sponsor's refund"
+    );
 }
 
 /// The token path emits the same shape with the mint set, so an indexer reads
@@ -6409,6 +6520,17 @@ async fn settle_token_payment_emits_the_mint_beside_the_split() {
     assert_eq!(event.seller, seller);
     assert_eq!(event.mint, world.mint);
     assert_eq!(event.reference, reference);
+    assert_eq!(
+        event.to_treasury,
+        token_fee(amount),
+        "the treasury keeps the fee"
+    );
+    assert_eq!(
+        event.sponsor,
+        world.buyer.pubkey(),
+        "the wallet is its own sponsor"
+    );
+    assert_eq!(event.signatures, 1);
 }
 
 /// The allowance path pays from the session key, and the event says so: `payer`
@@ -6447,6 +6569,13 @@ async fn pay_from_token_budget_emits_the_session_key_as_the_payer() {
     assert_eq!(event.seller, seller);
     assert_eq!(event.mint, world.mint);
     assert_eq!(event.reference, reference);
+    assert_eq!(event.to_treasury, token_fee(amount));
+    assert_eq!(
+        event.sponsor,
+        world.session.pubkey(),
+        "the session key is the one signer the pool repaid"
+    );
+    assert_eq!(event.signatures, 1, "an allowance spend signs once");
 }
 
 /// The policy event carries what the admin installed, so a payment can be

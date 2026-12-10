@@ -133,6 +133,7 @@ fn rebuilds_the_token_allowance_message() {
             ata_for(&params.buyer, &mint),
             ata_for(&budget, &mint),
             params.session_key,
+            pda(&[b"config"], &program_id()),
             token_program(),
             ata_program(),
             system_program(),

@@ -88,6 +88,7 @@ fn open_token(params: &BudgetParams, mint: &Pubkey, program: &Pubkey) -> Instruc
             AccountMeta::new(ata_for(&params.buyer, mint), false),
             AccountMeta::new(ata_for(&budget, mint), false),
             AccountMeta::new(params.session_key, false),
+            AccountMeta::new_readonly(pda(&[b"config"], program), false),
             AccountMeta::new_readonly(token_program(), false),
             AccountMeta::new_readonly(ata_program(), false),
             AccountMeta::new_readonly(system_program(), false),

@@ -410,7 +410,9 @@ seller repays the costs that stay — the network fee and the permanent receipt'
 rent — out of what they receive; and the invoice account, which closes in the
 same transaction, costs nobody anything. The full money flow per path, the
 transaction flow and the rules that must not be broken are in
-[`docs/payment-costs.md`](docs/payment-costs.md).
+[`docs/payment-costs.md`](docs/payment-costs.md); the accounts, their seeds and
+sizes, the instruction table and who may call each are in
+[`docs/program.md`](docs/program.md).
 
 **The relayer pays for every wallet payment, SOL or token.** Its key
 (`SPONSOR_KEYPAIR`) is the fee payer and the program's `sponsor`; the API builds
@@ -471,7 +473,8 @@ inside the same transaction. In SOL the session key carries
 program's floor is one payment's two rents plus its signature, 3,721,640
 lamports, and devnet runs at that floor. In a token the budget account holds its
 own rent and nothing more: the session key fronts the invoice and receipt rents
-and the fee out of `SESSION_FEE_FLOAT` (12,000,000), and the treasury pool
+and the fee out of `Config::session_fee_float` (the same field and the same
+12,000,000 default as the SOL path), and the treasury pool
 refunds the two records in the same transaction, so a payment costs the float
 its signature and the peak it has to front is 3,939,360 lamports plus that fee.
 The seller's token account is not part of it: a seller who has not opened one is

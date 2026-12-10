@@ -328,6 +328,7 @@ async function main() {
     })
     const vaultA = await ataFor(budget, mintA)
     token('create-account', mintA, '--owner', budget)
+    const [configPda] = await getProgramDerivedAddress({ programAddress: program, seeds: seeds.config() })
     const limit = 500_000
     const before = Number((await rpc.getBalance(admin.address).send()).value)
     const open = await must('open_token_budget', admin, [
@@ -338,6 +339,7 @@ async function main() {
         buyer_token_account: buyerA,
         vault: vaultA,
         session_key: session.address,
+        config: configPda,
         token_program: TOKEN_PROGRAM_ID,
         associated_token_program: ASSOCIATED_TOKEN_PROGRAM_ID,
         system_program: SYSTEM_PROGRAM_ID
@@ -346,16 +348,15 @@ async function main() {
     console.log(`budget    ${budget}`)
     console.log(`signature open_token_budget   ${open}`)
 
-    // The floats the budget opens with are the deployed program's constants.
+    // The float the budget opens with is the policy's `session_fee_float`.
     const sessionLamports = Number((await rpc.getBalance(session.address).send()).value)
     const budgetLamports = Number((await rpc.getBalance(budget).send()).value)
     const budgetFloat = budgetLamports - (await rent(TOKEN_BUDGET_SPACE))
     console.log(`float     session ${sessionLamports}  budget ${budgetFloat}`)
 
-    // The policy and the pool, then the treasury's own account for mint A: since
-    // the budget path charges the fee, every mint it settles in needs that
-    // destination opened once, as a deployment does.
-    const [configPda] = await getProgramDerivedAddress({ programAddress: program, seeds: seeds.config() })
+    // The pool, then the treasury's own account for mint A: since the budget
+    // path charges the fee, every mint it settles in needs that destination
+    // opened once, as a deployment does.
     const [treasury] = await getProgramDerivedAddress({ programAddress: program, seeds: seeds.treasury() })
     const treasuryAta = await ataFor(treasury, mintA)
     if (!(await rpc.getAccountInfo(treasuryAta, { encoding: 'base64' }).send()).value) {

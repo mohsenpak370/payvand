@@ -32,8 +32,8 @@ export function useBudgetQuote(deps: {
 
   /**
    * The SOL cost of the signature that would apply this limit, row by row. The
-   * session-key float comes from `session_fee_float` on chain (the token flows
-   * still read the program's constant), so a policy change moves this too.
+   * session-key float comes from `session_fee_float` on chain for both
+   * currencies, so a policy change moves this too.
    */
   const openCost = ref<BudgetOpenCost | null>(null)
   const openCostLoading = ref(false)

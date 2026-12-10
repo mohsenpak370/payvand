@@ -17,7 +17,7 @@ use crate::constants::*;
 use crate::errors::PaymentError;
 use crate::events::BudgetOpened;
 use crate::helpers::{current_month_index, mint_decimals};
-use crate::state::TokenBudget;
+use crate::state::{Config, TokenBudget};
 
 #[derive(Accounts)]
 pub struct OpenTokenBudget<'info> {
@@ -61,6 +61,12 @@ pub struct OpenTokenBudget<'info> {
     #[account(mut)]
     pub session_key: UncheckedAccount<'info>,
 
+    /// Supplies the session float, the same field `open_budget` reads: an admin
+    /// who raises `session_fee_float` reaches both budgets, not just the SOL
+    /// one. The token path used to read the constant and silently ignored it.
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Account<'info, Config>,
+
     pub token_program: Interface<'info, TokenInterface>,
     pub associated_token_program: Program<'info, AssociatedToken>,
     pub system_program: Program<'info, System>,
@@ -80,8 +86,13 @@ pub fn open_token_budget_handler<'info, 'ctx>(
     require_keys_neq!(session, Pubkey::default(), PaymentError::InvalidSessionKey);
 
     // The session key pays the network fee of every silent payment, so it
-    // keeps a float just like it does for SOL.
-    let float_gap = SESSION_FEE_FLOAT.saturating_sub(ctx.accounts.session_key.lamports());
+    // keeps a float just like it does for SOL — from the same `Config` field,
+    // so one policy change reaches both paths.
+    let float_gap = ctx
+        .accounts
+        .config
+        .session_fee_float
+        .saturating_sub(ctx.accounts.session_key.lamports());
     if float_gap > 0 {
         anchor_lang::system_program::transfer(
             CpiContext::new(

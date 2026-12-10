@@ -281,7 +281,8 @@ export function useBudgetApply(deps: {
               mint,
               buyer_token_account: await deriveAssociatedTokenAddress(buyer, mint),
               vault: await deriveAssociatedTokenAddress(budgetAddress, mint),
-              session_key: session.address
+              session_key: session.address,
+              config: await deriveConfigPda()
             }
           )
         : buildInstruction(

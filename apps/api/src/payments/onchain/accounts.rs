@@ -115,6 +115,24 @@ pub(crate) struct OnchainReceipt {
     /// This is the number the wallet's totals need: `amount - fee` is short by
     /// the receipt rent on SOL, and the app cannot derive that rent.
     pub(crate) seller_proceeds: Option<u64>,
+    /// The treasury's share, as `PaymentSettled` logged it since contract plan
+    /// 0021 (task 3.2). `None` on a settle logged before the event grew: the
+    /// three fields below are trailing, so history from either program version
+    /// decodes.
+    ///
+    /// Read by the decoder's tests. No reader below asks for them yet, so the
+    /// lint is told so rather than the fields dropped: they are what a ledger
+    /// needs beside `seller_proceeds`, not a re-derivation from `Config`.
+    #[allow(dead_code)]
+    pub(crate) to_treasury: Option<u64>,
+    /// Who the treasury repaid for the rents and the transaction fee: the
+    /// sponsor on a wallet settle, the session key on an allowance spend.
+    #[allow(dead_code)]
+    pub(crate) sponsor: Option<Pubkey>,
+    /// How many signatures the settlement charged and refunded: 2 on a sponsoring
+    /// relayer's wallet settle, 1 otherwise.
+    #[allow(dead_code)]
+    pub(crate) signatures: Option<u8>,
 }
 
 /// The marker's exact size: discriminator, invoice, `settled_at` — 48 bytes,
@@ -145,7 +163,12 @@ pub(crate) fn decode_receipt_marker(data: &[u8]) -> Option<ReceiptMarker> {
 }
 
 /// Borsh body of the `PaymentSettled` event, as the program emits it:
-/// `amount, fee, seller_proceeds, payer, seller, mint, reference, invoice, memo`.
+/// `amount, fee, seller_proceeds, payer, seller, mint, reference, invoice, memo`,
+/// then — since plan 0021, task 3.2 — `to_treasury, sponsor, signatures`.
+///
+/// The three trailing fields are read only when the body carries all of them. A
+/// settle logged before they existed stops after its memo, so it decodes with
+/// them unknown instead of being refused.
 pub(crate) fn decode_payment_settled(data: &[u8]) -> Option<OnchainReceipt> {
     let mut reader = Reader::new(data);
 
@@ -163,6 +186,15 @@ pub(crate) fn decode_payment_settled(data: &[u8]) -> Option<OnchainReceipt> {
     let invoice = reader.pubkey()?;
     let memo = reader.string()?;
 
+    // Read as one group, so a body cut short of them is an older shape rather
+    // than three half-known numbers.
+    const TRAILING_BYTES: usize = 8 + 32 + 1;
+    let (to_treasury, sponsor, signatures) = if reader.remaining() >= TRAILING_BYTES {
+        (reader.u64(), reader.pubkey(), reader.u8())
+    } else {
+        (None, None, None)
+    };
+
     Some(OnchainReceipt {
         invoice,
         seller,
@@ -176,6 +208,9 @@ pub(crate) fn decode_payment_settled(data: &[u8]) -> Option<OnchainReceipt> {
         settled_at: 0,
         fee: Some(fee),
         seller_proceeds: Some(seller_proceeds),
+        to_treasury,
+        sponsor,
+        signatures,
     })
 }
 

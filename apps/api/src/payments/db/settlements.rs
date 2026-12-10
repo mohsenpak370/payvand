@@ -165,6 +165,10 @@ async fn records_from(
                 settled_at,
                 fee,
                 seller_proceeds,
+                // A row keeps no trailing event fields, so they are unknown.
+                to_treasury: None,
+                sponsor: None,
+                signatures: None,
             },
             cluster.to_string(),
             endpoint.to_string(),
@@ -268,6 +272,9 @@ fn receipt_from_row(row: &libsql::Row, invoice: Pubkey) -> Option<OnchainReceipt
         settled_at: row.get::<i64>(8).ok()?,
         fee: stored_fee(row),
         seller_proceeds: stored_seller_proceeds(row),
+        to_treasury: None,
+        sponsor: None,
+        signatures: None,
     })
 }
 

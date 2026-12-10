@@ -742,6 +742,29 @@
           "writable": true
         },
         {
+          "name": "config",
+          "docs": [
+            "Supplies the session float, the same field `open_budget` reads: an admin",
+            "who raises `session_fee_float` reaches both budgets, not just the SOL",
+            "one. The token path used to read the constant and silently ignored it."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
           "name": "token_program"
         },
         {
@@ -3125,6 +3148,38 @@
               "The invoice note, which used to live in the receipt."
             ],
             "type": "string"
+          },
+          {
+            "name": "to_treasury",
+            "docs": [
+              "What the treasury kept, in the invoice's currency: on SOL the platform's",
+              "margin above the sponsor's refund, on a token the whole fee, because the",
+              "treasury's account for that mint receives it.",
+              "",
+              "Appended with the two fields below (plan 0021, task 3.2) rather than put",
+              "in a second event: the nine fields above keep their offsets, so a reader",
+              "that decodes a prefix of the body still works against either program",
+              "version, and there is one log line per settlement."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "sponsor",
+            "docs": [
+              "Who the treasury repaid for the record rents and the transaction fee: the",
+              "sponsor on a wallet settle, the session key on an allowance spend — the",
+              "fee payer on that path too."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "signatures",
+            "docs": [
+              "How many signatures this settlement charged: 2 when a relayer sponsored a",
+              "wallet settle, 1 when the wallet paid for itself or a session key spent.",
+              "It is the count the fee and its refund were scaled by."
+            ],
+            "type": "u8"
           }
         ]
       }

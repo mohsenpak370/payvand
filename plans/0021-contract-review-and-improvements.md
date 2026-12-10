@@ -6,10 +6,16 @@ In progress — Phase 1 done (Tasks 1.1, 1.2, 1.3, 1.4). Phase 2: Task 2.1
 (refuse `BuyerPays` at write time) done, Task 2.2 (policy-change window decided
 and documented as immediate) done, Task 2.3 (refuse a token settle with no
 priced floor) done. Phase 3: Task 3.1 (CI fails on a stale web IDL) done, Task 3.3
-(`ConfigUpdated` from the migration) done. Phase 4: Task 4.1 (property tests for the fee
+(`ConfigUpdated` from the migration) done. Phase 3: Task 3.2 (`PaymentSettled`
+carries the treasury's share, the sponsor and the signature count) done.
+Phase 4: Task 4.1 (property tests for the fee
 arithmetic) done, Task 4.2 (a realistic 5,000-lamport world beside the zero-fee
-suites) done, Task 4.3 (fmt and clippy gates in CI and `task verify`) done.
-81/81 contract tests passing.
+suites) done, Task 4.3 (fmt and clippy gates in CI and `task verify`) done,
+Task 4.4 (`docs/program.md` and the refreshed money doc) done. Phase 5: Task 5.1
+(the token allowance reads `Config::session_fee_float`) done, Task 5.3 (the
+stale `allow-missing-optionals` flag retired) done. Task 5.2 (the transient
+invoice fields) still open.
+84/84 contract tests passing.
 
 ## Linked Docs
 
@@ -440,7 +446,9 @@ Acceptance criteria:
       because `pay_from_token_budget` calls `ensure_priced_mint`). Adding
       `config` would ripple into the API's sponsored-open builder, the web
       client, the IDL and the devnet smoke scripts. Recorded as a deviation,
-      not a miss.
+      not a miss. Task 5.1 added that account later, for the session float; the
+      budget still cannot spend an unpriced mint, because the spend path keeps
+      its own `ensure_priced_mint` guard.
 - [x] USDC and EURC settle exactly as they do now; the existing suite passes
       unchanged except for tests that deliberately use `seed_other_mint`.
 
@@ -724,19 +732,35 @@ instead of re-deriving the treasury's share from `Config`.
 
 Acceptance criteria:
 
-- [ ] The event carries every amount a ledger needs (`to_treasury`, `sponsor`,
+- [x] The event carries every amount a ledger needs (`to_treasury`, `sponsor`,
       `signatures`), so no reader re-derives from `Config`.
-- [ ] A body written the old way (nine fields) still decodes in the API, and one
+- [x] A body written the old way (nine fields) still decodes in the API, and one
       with the three fields decodes with them.
-- [ ] Every settle path tests the fields: 2 signatures on a sponsored wallet
+- [x] Every settle path tests the fields: 2 signatures on a sponsored wallet
       settle, 1 on a self-paid one and on an allowance spend.
-- [ ] The web app's IDL copy is regenerated (Task 3.1 makes that mandatory).
+- [x] The web app's IDL copy is regenerated (Task 3.1 makes that mandatory).
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/contracts/Cargo.toml` including the event
+- [x] `cargo test --manifest-path apps/contracts/Cargo.toml` including the event
       tests in `simulated_events`.
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml` (the decoder).
+- [x] `cargo test --manifest-path apps/api/Cargo.toml` (the decoder).
+
+Implementation: the three fields sit after `memo`, so the nine that exist today
+keep their offsets. `to_treasury` is in the invoice's currency — the margin above
+the sponsor's refund on SOL, the whole fee on a token, because the treasury's own
+account for the mint receives it. `sponsor` is the sponsor account on a wallet
+settle and the session key on an allowance spend, and `signatures` is a `u8`: 2
+when `sponsor != payer` on a wallet settle, 1 otherwise. The API's
+`OnchainReceipt` gained three `Option`s, read as one group when at least 41 bytes
+remain after the memo, so a pre-upgrade body decodes with them unknown and one
+cut short of them is treated as the older shape rather than three half-known
+numbers. No database column: a row read back from `settled_payments` reports
+them unknown, and the fields are marked `dead_code` because the response does not
+carry them yet. The two shapes are pinned by
+`the_settle_event_decodes_with_and_without_its_trailing_split`; the contract side
+by the three existing event tests plus
+`a_sponsored_settle_emits_the_sponsor_and_two_signatures`.
 
 Files likely touched:
 
@@ -898,16 +922,31 @@ remove closed items from "Not yet verified", correct the reserve paragraph
 
 Acceptance criteria:
 
-- [ ] A reviewer can answer "what is this PDA" and "who can call this" from one
+- [x] A reviewer can answer "what is this PDA" and "who can call this" from one
       page.
-- [ ] Every invariant row names a test that exists.
-- [ ] No claim in `payment-costs.md` contradicts the code.
+- [x] Every invariant row names a test that exists.
+- [x] No claim in `payment-costs.md` contradicts the code.
 
 Verification:
 
-- [ ] Cross-check each invariant's named test by running the suite and grepping
+- [x] Cross-check each invariant's named test by running the suite and grepping
       the test name.
-- [ ] Manual: `docs/program.md`'s seed list matches `constants.rs` line for line.
+- [x] Manual: `docs/program.md`'s seed list matches `constants.rs` line for line.
+
+Implementation: `docs/program.md` has the authorities (upgrade authority →
+admin, with the note that nothing moves `admin`), a seeds-and-size table for
+every account the program owns, the three accounts it requires but does not own,
+the fifteen-instruction table with signers and who may call each, the invoice
+lifecycle, and the three events. `payment-costs.md` lost the three closed
+"Not yet verified" items (provider refusal, wallet preview, rent-exempt final
+balance), kept the two limits that are still true (an old row's fee estimate at
+2 signatures, the money-in fallbacks) under `## Open items`, and moved the
+reserve formula under "Who is the platform" and the event's trailing fields into
+a new `## The record: one event and one marker`. Every invariant row was checked
+against the source: each named test or `describe` exists in
+`apps/contracts/programs/payvand/tests/settle.rs`, `apps/api/src/sponsor/**`,
+`apps/api/src/payments/onchain/**` or `apps/web/app/**`. `README.md`'s fee section
+links the new page next to `payment-costs.md`.
 
 Files likely touched:
 
@@ -926,21 +965,35 @@ Description: `open_token_budget` reads `Config::session_fee_float` like
 
 Acceptance criteria:
 
-- [ ] `update_config`'s float reaches a token budget opened afterwards.
-- [ ] `open_budget` and `open_token_budget` read the same field.
+- [x] `update_config`'s float reaches a token budget opened afterwards.
+- [x] `open_budget` and `open_token_budget` read the same field.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/contracts/Cargo.toml` with a test that
+- [x] `cargo test --manifest-path apps/contracts/Cargo.toml` with a test that
       updates the float and opens both budgets.
+      (`an_updated_session_float_reaches_a_token_budget`: `update_config` raises
+      the field, then the token open funds the key from it.)
+
+Implementation: `OpenTokenBudget` gained a `Config` account after
+`session_key`, and the handler reads `config.session_fee_float` where it read the
+constant. The account-list change rippled, as expected: the API's
+`open_token` builder (`sponsor/budget_message.rs`), its message test, the web
+client (`useBudgetApply.ts`), both devnet scripts
+(`devnet-silent-payment-check.mjs`, `devnet-token-guard-smoke.mjs`) and the
+IDL copy. The web quote no longer copies the constant: `tokenOpenCost` takes a
+`float`, and `createTokenBudgetOps` reads it from `useFeeConfig` the way the SOL
+quote already did. `SESSION_FEE_FLOAT` stays as the value `initialize_config`
+starts from, and its doc says nothing funds a key from it any more.
 
 Files likely touched:
 
-- `instructions/token/budget/open.rs`, `tests/settle.rs`
+- `instructions/token/budget/open.rs`, `tests/settle.rs`, the API builder, the
+  web client, both devnet scripts, `constants.rs`, `README.md`, `docs/program.md`
 
 Dependencies: none.
 
-Estimated scope: Small.
+Estimated scope: Small in the program, with the expected cross-client ripple.
 
 #### Task 5.2: Stop writing what nothing reads
 
@@ -979,14 +1032,22 @@ variants.
 
 Acceptance criteria:
 
-- [ ] The program builds and the whole suite passes without the flag.
-- [ ] `Cargo.toml`'s comment no longer mentions shop accounts.
-- [ ] `errors.rs` still lists the retired variants with their reason.
+- [x] The program builds and the whole suite passes without the flag.
+- [x] `Cargo.toml`'s comment no longer mentions shop accounts.
+- [x] `errors.rs` still lists the retired variants with their reason.
 
 Verification:
 
-- [ ] `cargo build-sbf --manifest-path apps/contracts/programs/payvand/Cargo.toml`
-- [ ] `cargo test --manifest-path apps/contracts/Cargo.toml`
+- [x] `cargo build-sbf --manifest-path apps/contracts/programs/payvand/Cargo.toml`
+- [x] `cargo test --manifest-path apps/contracts/Cargo.toml`
+
+Implementation: `anchor-lang` now asks only for `init-if-needed`, and the
+comment says what that feature does for the settle paths and that no
+instruction takes an optional account — there is none left to drop, which is
+why removing the flag changes no instruction, no IDL entry and no test. The two
+`Retired:` variants in `errors.rs` stay, with their date and reason, so the
+error codes after them do not shift. `Cargo.lock` is unchanged: a feature
+removal moves no version.
 
 Files likely touched:
 

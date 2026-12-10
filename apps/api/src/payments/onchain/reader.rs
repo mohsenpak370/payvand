@@ -66,6 +66,13 @@ impl<'a> Reader<'a> {
         Some(self.take(1)?[0])
     }
 
+    /// How many bytes are left unread, so a decoder can read a field only when
+    /// the body carries it: `PaymentSettled` gained trailing fields, and a
+    /// settle logged before then stops after its memo.
+    pub(crate) fn remaining(&self) -> usize {
+        self.data.len().saturating_sub(self.pos)
+    }
+
     pub(crate) fn string(&mut self) -> Option<String> {
         let len = usize::try_from(self.u32()?).ok()?;
         String::from_utf8(self.take(len)?.to_vec()).ok()

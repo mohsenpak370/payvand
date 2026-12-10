@@ -90,7 +90,9 @@ tasks:
   idl:check:
     desc: Fail when the committed web IDL differs from a fresh build
     dir: apps/contracts
+    # `anchor idl build -o` does not create the output directory.
     cmds:
+      - mkdir -p target/idl
       - anchor idl build -o target/idl/payvand.json
       - python3 scripts/check-idl.py
 
@@ -141,6 +143,7 @@ tasks:
         set -e
         solana_bin="$HOME/.local/share/solana/install/active_release/bin"
         if [ -d "$solana_bin" ]; then PATH="$solana_bin:$PATH"; fi
+        mkdir -p target/idl
         anchor idl build -o target/idl/payvand.json
         # The metadata account is not part of the program, so this is the step a
         # deploy does not do. The anchor idl buffer commands (`create-buffer`

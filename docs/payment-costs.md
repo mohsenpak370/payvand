@@ -51,6 +51,15 @@ Two accounts, with different jobs:
   the platform's revenue. On a token payment it also refunds the relayer's SOL
   advances, and it receives the equivalent in the token.
 
+`withdraw_treasury`'s reserve is `TOKEN_PAYMENT_SPACE rent + receipt rent +
+network_fee_lamports × MAX_SETTLE_SIGNATURES (2)`, plus the treasury's own
+rent-exempt minimum. The network fee is counted at the maximum signature count a
+settle can carry, so the reserve can never be smaller than what
+`ensure_treasury_funded` demands, at any allowed policy. The only margin on top
+of that is the treasury's own rent-exempt minimum, which is why the formula
+names it explicitly instead of relying on it implicitly. Pinned by
+`a_withdrawal_to_the_reserve_still_funds_a_sponsored_settle_at_the_largest_fee`.
+
 ## The money, per path
 
 `invoice rent` and `receipt rent` are `Rent::minimum_balance` of the invoice and
@@ -161,6 +170,24 @@ nothing for the platform to buy.
 relayer as fee payer (`sponsor::solana_pay_settle`), and the wallet signs and
 sends it. The money is the SOL table above. When no relayer is available, the
 wallet gets the self-paid fallback instead (`sponsor::self_paid_solana_pay_settle`).
+
+## The record: one event and one marker
+
+The settle transaction logs one `PaymentSettled` event and leaves one
+`PaymentReceipt` account; the invoice account itself is closed. The event
+carries every amount a ledger needs, including the other side of the split:
+`to_treasury`, `sponsor` and `signatures`, appended after `memo` (plan 0021,
+task 3.2), so a ledger reads the treasury's share and who the treasury repaid
+without re-deriving either from `Config` at the block the payment landed in. The
+nine fields before them keep their offsets, so a settle logged before the append
+still decodes, with the three unknown. `to_treasury` is in the invoice's
+currency: the margin above the refund on SOL, the whole fee on a token, because
+the treasury's account for the mint receives it. `sponsor` is the sponsor on a
+wallet settle and the session key on an allowance spend, and `signatures` is the
+count the fee and its refund were scaled by — 2 when a relayer sponsored a
+wallet settle, 1 otherwise. Pinned by
+`a_sponsored_settle_emits_the_sponsor_and_two_signatures` and
+`the_settle_event_decodes_with_and_without_its_trailing_split`.
 
 ## The transaction flow: the relayer signs first
 
@@ -347,51 +374,8 @@ for a wallet that never signed in.
   an upgrade is never blocked; a follow-up `update_config` fixes it. The settle
   paths still refuse the mode too, so a config that carries it cannot settle.
 
-## Not yet verified or still open
+## Open items
 
-- **A provider refusal during a settle, closed.** Since plan 0013 every read
-  behind a settle (`getMinimumBalanceForRentExemption`, the invoice account, the
-  fee policy, the blockhash, the dry run) goes through the cluster's configured
-  RPC provider, and a provider-level refusal — a 429, a 403, a spent month of
-  compute units, a connection that never opened — is answered by that cluster's
-  public endpoint instead. The identity stays the configured endpoint, so a
-  cache key and a `settled_payments` row do not fork. The sponsored send
-  resends the identical signed bytes on the fallback, and `already processed`
-  counts as accepted, so a refusal there can neither double-pay nor fail the
-  payment. Verified on 2026-12-02 against a local API whose devnet endpoint was
-  a refused key: a relayer-paid SOL invoice was built, dry-run and settled
-  through the public endpoint while its record kept the refused URL, and the
-  buyer spent exactly the price (plan 0013, task 4.1).
-
-- **Wallet preview, closed.** This flow rests on wallets previewing a
-  transaction the relayer has already signed, and leaving it unchanged.
-  Phantom on Android does: it previewed a relayer-signed SOL settle and the
-  transaction landed paying exactly the price. Its *estimate* on that screen
-  was wrong (`−0.0055 SOL` on a 1 SOL invoice: a fee-payer-shaped preview with
-  the rents and a priority price in it) while the chain moved exactly `−1 SOL`;
-  the estimate is display-only. The balance the app reads and the transaction
-  it builds were simulated on devnet in all three shapes (self-sponsored,
-  relayer-sponsored, unsigned fee payer) and each pays exactly the price. The
-  details are in `DEV.md`.
-- **Rent-exempt final balance, closed.** A wallet payment leaves the buyer's
-  wallet with `balance − amount`. Solana refuses an account holding more than
-  zero and less than the rent-exempt minimum (about 0.00089 SOL), and says
-  nothing a buyer could act on, so the checkout asks first and refuses before
-  any signature (`unrentableShortfall` in `apps/web/app/utils/walletBalance.ts`).
-  The rule is per path and about the **final** balance: relayer SOL `held −
-  amount`, self-paid `held − amount − one signature's fee` (or `held − fee` for
-  a token), and no check on a relayer-paid token payment, which spends none of
-  the wallet's SOL. Zero is allowed — an empty account is purged, not rejected.
-  The minimum is read from the invoice's cluster, never hard-coded, and an
-  unanswerable cluster skips the check: unknown is not unsafe.
-- `withdraw_treasury`'s reserve is `TOKEN_PAYMENT_SPACE rent + receipt rent +
-  network_fee_lamports × MAX_SETTLE_SIGNATURES (2)`, plus the treasury's own
-  rent-exempt minimum. The network fee is counted at the maximum signature
-  count a settle can carry, so the reserve can never be smaller than what
-  `ensure_treasury_funded` demands, at any allowed policy. The only margin on
-  top of that is the treasury's own rent-exempt minimum, which is why the
-  formula names it explicitly instead of relying on it implicitly. Pinned by
-  `a_withdrawal_to_the_reserve_still_funds_a_sponsored_settle_at_the_largest_fee`.
 - The profile's transaction detail shows the fee the program logged
   (`PaymentSettled.fee`, kept in `settled_payments.fee`). A settlement stored
   before that column existed has no logged fee, and is shown as an estimate at

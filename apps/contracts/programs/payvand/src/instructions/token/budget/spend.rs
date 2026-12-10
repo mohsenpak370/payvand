@@ -263,6 +263,11 @@ pub fn pay_from_token_budget_handler<'info, 'ctx>(
         reference,
         invoice,
         memo,
+        // The treasury's own account for this mint receives the whole fee, and
+        // the session key is the one signer whose refund the pool paid.
+        to_treasury: fee,
+        sponsor: ctx.accounts.session_key.key(),
+        signatures: 1,
     });
     Ok(())
 }
