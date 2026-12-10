@@ -128,6 +128,12 @@ tasks:
     cmds:
       - pnpm anchor:deploy
 
+  deploy:program:
+    desc: Upgrade the program with a SBPFv3 build and a CLI that matches the cluster
+    dir: apps/contracts
+    cmds:
+      - bash scripts/deploy-program.sh {{.CLI_ARGS}}
+
   anchor:keys:
     desc: Show the program ids Anchor has on disk
     cmds:
