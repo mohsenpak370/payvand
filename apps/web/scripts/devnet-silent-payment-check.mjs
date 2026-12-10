@@ -1,20 +1,20 @@
 #!/usr/bin/env node
-// One real silent token payment against the deployed program: a throwaway mint,
-// a token budget for the admin's wallet, a session key that signs alone, and a
-// seller that holds no SOL. It checks the split revision 12 decided — the seller
-// receives `amount - fee_t` and no lamports, the treasury's own account for the
-// mint gains exactly `fee_t`, and the budget's `spent` rises by `amount`.
+// One real silent token payment against the deployed program: the policy's USDC
+// mint, a token budget for the admin's wallet, a session key that signs alone,
+// and a seller that holds no SOL. It checks the split revision 12 decided — the
+// seller receives `amount - fee_t` and no lamports, the treasury's own account
+// for the mint gains exactly `fee_t`, and the budget's `spent` rises by `amount`.
 //
 //   node scripts/devnet-silent-payment-check.mjs
 //   node scripts/devnet-silent-payment-check.mjs --cluster devnet --keypair ~/.config/solana/id.json
-//   node scripts/devnet-silent-payment-check.mjs --mint 4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU
+//   node scripts/devnet-silent-payment-check.mjs --mint <EURC mint from Config>
 //
-// `--mint` spends the wallet's own balance of that token instead of minting a
-// throwaway one. That is how the policy's per-currency flat is exercised on
-// chain: the mint has to be the one `Config` names, and only a real USDC/EURC
-// mint is.
+// The mint is the one `Config` names, so the per-currency flat the policy
+// charges is the one exercised on chain. The script spends the wallet's own
+// balance of it; a mint the policy does not price has no flat, and the program
+// refuses it with `MintNotPriced` before any transfer, so it cannot fund a run.
 //
-// Needs the `spl-token` CLI for the mint and the buyer's account, and a funded
+// Needs the `spl-token` CLI for the seller's token account and a funded
 // keypair (devnet only, by default). The policy is read from the on-chain
 // `Config`, so the fee it checks is the fee the deployed program charges. The
 // session key's float is swept home and the budget is closed on the way out, so
@@ -54,6 +54,23 @@ const addresses = getAddressDecoder()
 function fail(message) {
   console.error(`error: ${message}`)
   process.exit(1)
+}
+
+/**
+ * Runs `attempt` until it works, waiting out the public RPC's 429s first. This
+ * endpoint answers a burst of calls with 429, and a retry is what an operator
+ * would do by hand, so the run does not fail on it.
+ */
+async function retrying(label, attempt) {
+  for (let tries = 1; ; tries += 1) {
+    try {
+      return await attempt()
+    } catch (cause) {
+      if (!/429|Too Many Requests/.test(describe(cause)) || tries === 4) throw cause
+      console.log(`  rate limited on ${label}, retrying in ${tries * 15}s`)
+      await new Promise(resolve => setTimeout(resolve, tries * 15_000))
+    }
+  }
 }
 
 function parseArgs(argv) {
@@ -184,20 +201,24 @@ async function main() {
   }
 
   async function send(signer, instructions) {
-    const { value: lifetime } = await rpc.getLatestBlockhash().send()
-    const message = pipe(
-      createTransactionMessage({ version: 0 }),
-      m => setTransactionMessageFeePayerSigner(signer, m),
-      m => setTransactionMessageLifetimeUsingBlockhash(lifetime, m),
-      m => appendTransactionMessageInstructions(instructions, m)
-    )
-    const signature = await rpc
-      .sendTransaction(getBase64EncodedWireTransaction(await signTransactionMessageWithSigners(message)), {
-        encoding: 'base64'
-      })
-      .send()
+    const signature = await retrying('send', async () => {
+      const { value: lifetime } = await rpc.getLatestBlockhash().send()
+      const message = pipe(
+        createTransactionMessage({ version: 0 }),
+        m => setTransactionMessageFeePayerSigner(signer, m),
+        m => setTransactionMessageLifetimeUsingBlockhash(lifetime, m),
+        m => appendTransactionMessageInstructions(instructions, m)
+      )
+      return await rpc
+        .sendTransaction(getBase64EncodedWireTransaction(await signTransactionMessageWithSigners(message)), {
+          encoding: 'base64'
+        })
+        .send()
+    })
     try {
-      await confirmTransactionSignature({ rpc }, signature, { timeoutMs: 108_000, pollIntervalMs: 1_200 })
+      await retrying('confirmation', () =>
+        confirmTransactionSignature({ rpc }, signature, { timeoutMs: 108_000, pollIntervalMs: 1_200 })
+      )
     } catch (cause) {
       // The confirmation carries the cluster's own error as its cause.
       const reason = cause instanceof Error && cause.cause ? cause.cause : cause
@@ -225,31 +246,32 @@ async function main() {
     const flatEurc = Number(view.getBigUint64(68, true))
     const usdcMint = addresses.decode(config.subarray(76, 108))
     const eurcMint = addresses.decode(config.subarray(108, 140))
-    const feeMode = config[140] === 1 ? 'buyer' : 'seller'
+    // Version 4: the network fee in lamports and in each token, then the mode.
+    const networkFeeUsdc = Number(view.getBigUint64(148, true))
+    const networkFeeEurc = Number(view.getBigUint64(156, true))
+    const feeMode = config[164] === 1 ? 'buyer' : 'seller'
     console.log(
       `config    ${configPda}  fee ${feeBpsBelow}/${feeBpsAbove} bps at ${solTier} lamports`
-      + ` and ${tokenTier} base units, mode ${feeMode}`
+      + ` and ${tokenTier} base units, network ${networkFeeUsdc}/${networkFeeEurc} base units,`
+      + ` mode ${feeMode}`
     )
     if (feeMode !== 'seller') fail('the budget path only settles a seller-paid policy')
 
-    // A throwaway mint, with the buyer's own account funded. `--mint` runs the
-    // same flow against a token the policy names instead, spending the wallet's
-    // existing balance rather than minting a token no policy could charge a flat
-    // on.
+    // The run spends the policy's USDC, or the `--mint` a caller names. A mint
+    // the policy does not price has no flat, so the program refuses it before
+    // any transfer and there would be nothing to charge: it cannot fund a
+    // run.
     const limit = 500_000
-    const mint = args.mint ? address(args.mint) : token('create-token', '--decimals', '6').commandOutput.address
-    const buyerAta = await ataFor(admin.address, mint)
-    if (args.mint) {
-      const buyerAccount = (await rpc.getAccountInfo(buyerAta, { encoding: 'base64' }).send()).value
-      if (!buyerAccount) fail(`no token account ${buyerAta} for ${mint} to spend from`)
-      const funded = await tokenBalance(buyerAta)
-      if (funded < limit) fail(`the budget needs ${limit} base units, ${buyerAta} holds ${funded}`)
-      console.log(`mint      ${mint}  (existing, buyer holds ${funded} base units)`)
-    } else {
-      token('create-account', mint, '--owner', admin.address)
-      token('mint', mint, String(limit), buyerAta)
-      console.log(`mint      ${mint}`)
+    const mint = args.mint ? address(args.mint) : usdcMint
+    if (mint !== usdcMint && mint !== eurcMint) {
+      fail(`${mint} is not a mint the fee policy prices (USDC or EURC)`)
     }
+    const buyerAta = await ataFor(admin.address, mint)
+    const buyerAccount = (await rpc.getAccountInfo(buyerAta, { encoding: 'base64' }).send()).value
+    if (!buyerAccount) fail(`no token account ${buyerAta} for ${mint} to spend from`)
+    const funded = await tokenBalance(buyerAta)
+    if (funded < limit) fail(`the budget needs ${limit} base units, ${buyerAta} holds ${funded}`)
+    console.log(`mint      ${mint}  (buyer holds ${funded} base units)`)
 
     // The treasury's account for this mint: opened by the admin if it is the
     // first invoice in this mint, which is also the account the fee lands in.
@@ -280,6 +302,24 @@ async function main() {
       seeds: [encoder.encode('token-budget'), bytes.encode(admin.address), bytes.encode(mint)]
     })
     const vault = await ataFor(budget, mint)
+    // A run that failed before its own close leaves the budget and its counter
+    // behind. Close it, so this run starts at zero; adding up the difference
+    // would instead creep toward the monthly limit with each failed attempt.
+    const leftover = (await rpc.getAccountInfo(budget, { encoding: 'base64' }).send()).value
+    if (leftover) {
+      const closedLeftover = await send(admin, [
+        programInstruction(idl, 'close_token_budget', {
+          buyer: admin.address,
+          budget,
+          mint,
+          vault,
+          buyer_token_account: buyerAta,
+          token_program: TOKEN_PROGRAM_ID
+        })
+      ])
+      console.log(`signature close left-over budget ${closedLeftover}`)
+    }
+    // `TokenBudget`: buyer, session key, mint, monthly limit, `spent` at 112.
     const opened = await send(admin, [
       programInstruction(idl, 'open_token_budget', {
         buyer: admin.address,
@@ -298,20 +338,25 @@ async function main() {
     const sessionLamports = await lamports(session.address)
     console.log(`float     session ${sessionLamports} lamports`)
 
-    // A seller that holds nothing at all: no SOL, no token account.
+    // A seller that holds no SOL at all. Its token account has to exist before
+    // the payment: no settle path opens one, because its rent would be the
+    // buyer's money spent on a cost nobody refunds. The seller opens it here,
+    // as they would in the app, and the admin's key pays the rent, so the
+    // seller still holds no lamports before or after.
     const seller = await freshSigner()
     const sellerAta = await ataFor(seller.address, mint)
+    token('create-account', mint, '--owner', seller.address)
     const sellerLamportsBefore = await lamports(seller.address)
 
     const amount = 100_000
-    // `fee_for`: the part at or below the token boundary at one rate, the rest
-    // at the other, plus this mint's flat if the policy names it.
+    // `token_fee`: the part at or below the token boundary at one rate, the rest
+    // at the other; the larger of that and this mint's floor, which is its flat
+    // plus one signature's network fee (an allowance spend carries one).
     const flat = mint === usdcMint ? flatUsdc : mint === eurcMint ? flatEurc : 0
+    const network = mint === usdcMint ? networkFeeUsdc : mint === eurcMint ? networkFeeEurc : 0
     const below = Math.min(amount, tokenTier)
-    const fee = Math.min(
-      Math.floor((below * feeBpsBelow + (amount - below) * feeBpsAbove) / 10_000) + flat,
-      amount - 1
-    )
+    const rate = Math.floor((below * feeBpsBelow + (amount - below) * feeBpsAbove) / 10_000)
+    const fee = Math.min(Math.max(rate, flat + network), amount - 1)
     const reference = (await freshSigner()).address
     const [payment] = await getProgramDerivedAddress({
       programAddress: program,

@@ -80,6 +80,23 @@ function fail(message) {
   process.exit(1)
 }
 
+/**
+ * Runs `attempt` until it works, waiting out the public RPC's 429s first. A
+ * rate limit says nothing about the transaction, so the run waits instead of
+ * reading it as a refusal.
+ */
+async function retrying(label, attempt) {
+  for (let tries = 1; ; tries += 1) {
+    try {
+      return await attempt()
+    } catch (cause) {
+      if (!/429|Too Many Requests/.test(describe(cause)) || tries === 4) throw cause
+      console.log(`  rate limited on ${label}, retrying in ${tries * 15}s`)
+      await new Promise(resolve => setTimeout(resolve, tries * 15_000))
+    }
+  }
+}
+
 /** A rejection in words: the message, plus any logs the node attached. */
 function describe(rejection) {
   if (!rejection) return 'no reason given'
@@ -253,26 +270,31 @@ async function main() {
   }
 
   async function send(signer, instructions, { skipPreflight = false } = {}) {
-    const { value: lifetime } = await rpc.getLatestBlockhash().send()
-    const message = pipe(
-      createTransactionMessage({ version: 0 }),
-      m => setTransactionMessageFeePayerSigner(signer, m),
-      m => setTransactionMessageLifetimeUsingBlockhash(lifetime, m),
-      m => appendTransactionMessageInstructions(instructions, m)
-    )
     let signature
     try {
-      signature = await rpc
-        .sendTransaction(getBase64EncodedWireTransaction(await signTransactionMessageWithSigners(message)), {
-          encoding: 'base64',
-          skipPreflight
-        })
-        .send()
+      // Signed afresh on each retry, so a slow one keeps a current blockhash.
+      signature = await retrying('send', async () => {
+        const { value: lifetime } = await rpc.getLatestBlockhash().send()
+        const message = pipe(
+          createTransactionMessage({ version: 0 }),
+          m => setTransactionMessageFeePayerSigner(signer, m),
+          m => setTransactionMessageLifetimeUsingBlockhash(lifetime, m),
+          m => appendTransactionMessageInstructions(instructions, m)
+        )
+        return await rpc
+          .sendTransaction(getBase64EncodedWireTransaction(await signTransactionMessageWithSigners(message)), {
+            encoding: 'base64',
+            skipPreflight
+          })
+          .send()
+      })
     } catch (cause) {
       return { signature: null, rejected: cause }
     }
     try {
-      await confirmTransactionSignature({ rpc }, signature, { timeoutMs: 108_000, pollIntervalMs: 1_200 })
+      await retrying('confirmation', () =>
+        confirmTransactionSignature({ rpc }, signature, { timeoutMs: 108_000, pollIntervalMs: 1_200 })
+      )
     } catch (cause) {
       // A refusal is data here: the guards below read the program's own code
       // out of the failed status rather than treating it as a broken run.
