@@ -4,7 +4,9 @@ use sha2::{Digest, Sha256};
 use solana_pubkey::Pubkey;
 
 /// `sha256("account:<Name>")[..8]`, the discriminator Anchor prefixes to
-/// every `#[account]`.
+/// every `#[account]`. Only the tests need it now: no reader decodes an invoice
+/// account any more, because none survives its settle.
+#[cfg(test)]
 pub(crate) fn account_discriminator() -> [u8; 8] {
     discriminator_for("Payment")
 }

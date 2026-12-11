@@ -14,11 +14,6 @@ use super::{
     status::InvoiceReader,
 };
 
-/// Accounts one `getMultipleAccounts` request may name, a JSON-RPC limit. Each
-/// watched invoice consumes two keys (invoice and receipt), so the watch read
-/// batches at half of this.
-const MAX_ACCOUNTS_PER_RPC: usize = 100;
-
 /// `POST /api/payments/watch`: several payment addresses in one round trip.
 #[derive(Debug, Deserialize)]
 pub struct WatchRequest {
@@ -29,8 +24,8 @@ pub struct WatchRequest {
 
 /// Reads many payment accounts in a single RPC round trip so the seller's
 /// screen can watch the invoice address and every discounted variant at once.
-/// Addresses with no receipt and no invoice account come back as `Pending`,
-/// the normal state of a QR nobody has paid yet. A cluster that does not answer
+/// Addresses with no marker come back as `Pending`, the normal state of a QR
+/// nobody has paid yet. A cluster that does not answer
 /// is an error, not a status, so the seller's screen keeps its last known one.
 pub async fn fetch_many(
     request: WatchRequest,
@@ -89,14 +84,15 @@ pub(crate) async fn fetch_many_at(
         pubkeys.len(),
     );
 
-    // Two accounts per invoice (the invoice and its receipt), and JSON-RPC caps
-    // one `getMultipleAccounts` call at 100 keys, so batch the addresses.
-    for batch in unresolved.chunks(MAX_WATCH_PDAS.min(MAX_ACCOUNTS_PER_RPC / 2)) {
-        let mut keys = Vec::with_capacity(batch.len() * 2);
-        for invoice in batch {
-            keys.push(*invoice);
-            keys.push(receipt_pda(&program, invoice));
-        }
+    // One account per invoice: the marker a settle leaves. The invoice account
+    // itself is created and closed inside the settle, so there is nothing to ask
+    // for it. JSON-RPC caps one `getMultipleAccounts` call at 100 keys and a
+    // request may name `MAX_WATCH_PDAS`, so batch at that.
+    for batch in unresolved.chunks(MAX_WATCH_PDAS) {
+        let keys: Vec<Pubkey> = batch
+            .iter()
+            .map(|invoice| receipt_pda(&program, invoice))
+            .collect();
 
         let accounts = match with_fallback(cluster, endpoint, |url| {
             let keys = keys.clone();
@@ -114,15 +110,11 @@ pub(crate) async fn fetch_many_at(
         };
 
         for (index, invoice) in batch.iter().enumerate() {
-            let invoice_data = accounts
-                .get(index * 2)
-                .and_then(|account| account.as_ref())
-                .map(|account| account.data.as_slice());
             let receipt_data = accounts
-                .get(index * 2 + 1)
+                .get(index)
                 .and_then(|account| account.as_ref())
                 .map(|account| account.data.as_slice());
-            let record = reader.record(*invoice, invoice_data, receipt_data).await;
+            let record = reader.record(*invoice, receipt_data).await;
             remember_pending(endpoint, *invoice, &record);
             answered.insert(*invoice, record);
         }

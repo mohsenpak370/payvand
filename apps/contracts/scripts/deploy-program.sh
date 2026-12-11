@@ -61,11 +61,31 @@ esac
 
 cli_dir="${XDG_CACHE_HOME:-$HOME/.cache}/payvand/agave-$cluster_version"
 cli="$cli_dir/solana-release/bin/solana"
+# A cluster can report a version with no published release: devnet ran 4.5.0
+# while Anza published only v4.5.0-rc.1, so the exact tag 404s. A cached CLI of
+# the same minor version speaks the same protocol, so it sends the upgrade too.
+if [ ! -x "$cli" ]; then
+  for candidate in "$(dirname "$cli_dir")"/agave-"$cluster_version"-*/solana-release/bin/solana; do
+    [ -x "$candidate" ] || continue
+    got="$("$candidate" --version | awk '{print $2}')"
+    case "$got" in
+      "$cluster_version" | "$cluster_version"-*)
+        echo "no release asset for Agave $cluster_version; using the cached $got CLI"
+        cli="$candidate"
+        break
+        ;;
+    esac
+  done
+fi
 if [ ! -x "$cli" ]; then
   echo "downloading the Agave $cluster_version CLI into $cli_dir"
   mkdir -p "$cli_dir"
   url="https://release.anza.xyz/v$cluster_version/solana-release-$arch_part-$os_part.tar.bz2"
-  curl -sSfL "$url" -o "$cli_dir/release.tar.bz2"
+  if ! curl -sSfL "$url" -o "$cli_dir/release.tar.bz2"; then
+    rm -f "$cli_dir/release.tar.bz2"
+    echo "$url is not published, and no cached CLI matches Agave $cluster_version; cannot deploy" >&2
+    exit 1
+  fi
   tar -xjf "$cli_dir/release.tar.bz2" -C "$cli_dir"
   rm -f "$cli_dir/release.tar.bz2"
 fi

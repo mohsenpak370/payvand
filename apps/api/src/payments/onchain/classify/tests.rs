@@ -1,9 +1,7 @@
 use super::*;
-use crate::payments::onchain::accounts::{decode_payment, decode_token_payment};
 use crate::payments::onchain::reader::discriminator_for;
 use crate::payments::test_support::{config_data, receipt_data};
-use crate::payments::{receipt_pda, PAYVAND_PROGRAM_ID};
-use std::str::FromStr;
+use solana_pubkey::Pubkey;
 
 #[test]
 fn the_program_scan_skips_the_config_account() {
@@ -12,18 +10,11 @@ fn the_program_scan_skips_the_config_account() {
     assert_eq!(data.len(), 184);
 
     // No decoder mistakes it for something the scan keeps.
-    assert!(decode_payment(&data).is_none());
-    assert!(decode_token_payment(&data).is_none());
     assert!(decode_receipt_marker(&data).is_none());
     assert!(decode_budget(&data).is_none());
 
     // And classification returns “nothing to keep” rather than panicking.
-    let classified = classify_program_account(
-        Pubkey::from([8u8; 32]),
-        &data,
-        "devnet".into(),
-        "https://api.devnet.solana.com".into(),
-    );
+    let classified = classify_program_account(&data);
     assert!(
         classified.is_none(),
         "Config must not become a payment or budget"
@@ -35,12 +26,7 @@ fn the_program_scan_skips_the_config_account() {
 #[test]
 fn the_program_scan_still_classifies_receipts_and_budgets() {
     let invoice = Pubkey::from([4u8; 32]);
-    let marker = classify_program_account(
-        receipt_pda(&Pubkey::from_str(PAYVAND_PROGRAM_ID).unwrap(), &invoice),
-        &receipt_data(invoice, 200),
-        "devnet".into(),
-        "https://example".into(),
-    );
+    let marker = classify_program_account(&receipt_data(invoice, 200));
     assert!(
         matches!(
             marker,
@@ -57,12 +43,7 @@ fn the_program_scan_still_classifies_receipts_and_budgets() {
     budget.extend_from_slice(&0u64.to_le_bytes());
     budget.extend_from_slice(&1u64.to_le_bytes());
     budget.push(255);
-    let classified = classify_program_account(
-        Pubkey::from([3u8; 32]),
-        &budget,
-        "devnet".into(),
-        "https://example".into(),
-    );
+    let classified = classify_program_account(&budget);
     assert!(matches!(classified, Some(ScannedAccount::Budget(_))));
 }
 
@@ -80,12 +61,7 @@ fn the_program_scan_classifies_token_budgets() {
     budget.extend_from_slice(&1u64.to_le_bytes());
     budget.push(255);
 
-    match classify_program_account(
-        Pubkey::from([3u8; 32]),
-        &budget,
-        "devnet".into(),
-        "https://example".into(),
-    ) {
+    match classify_program_account(&budget) {
         Some(ScannedAccount::Budget(found)) => {
             assert_eq!(found.buyer, Pubkey::from([1u8; 32]));
             assert_eq!(found.session_key, Pubkey::from([2u8; 32]));

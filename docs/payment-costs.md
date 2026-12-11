@@ -174,7 +174,27 @@ wallet gets the self-paid fallback instead (`sponsor::self_paid_solana_pay_settl
 ## The record: one event and one marker
 
 The settle transaction logs one `PaymentSettled` event and leaves one
-`PaymentReceipt` account; the invoice account itself is closed. The event
+`PaymentReceipt` account; the invoice account itself is closed.
+
+That invoice account is not written either: it is created and closed inside the
+same instruction, so no reader can see its fields (plan 0021 task 5.2). Since
+task 6.1 the struct has no fields either and the account is its 8-byte
+discriminator, so the rent the payer fronts is 8 bytes; the close still refunds
+it, and the record of the payment stays the event and the marker above.
+
+**Decision: no decoder for that account.** The API used to carry one
+(`decode_payment` / `decode_token_payment` in `payments/onchain/accounts.rs`),
+reading a 230-byte SOL invoice or a 262-byte token invoice. It is deleted, not
+kept as documentation. A decoder says "this account holds this layout", and no
+account does: the account is 8 bytes, and an 8-byte account has nothing to read.
+A decoder that can only ever answer `None` is also a trap, because the next
+reader may trust it. The history stays in two places where it costs nothing: the
+doc comment on `Payment`/`TokenPayment` in `state.rs`, which names the fields
+the account used to carry, and this page. What the API decodes instead is the
+marker and the `PaymentSettled` event, which are the things that exist after a
+settle, so a scan or a status read asks for the marker only.
+
+The event
 carries every amount a ledger needs, including the other side of the split:
 `to_treasury`, `sponsor` and `signatures`, appended after `memo` (plan 0021,
 task 3.2), so a ledger reads the treasury's share and who the treasury repaid

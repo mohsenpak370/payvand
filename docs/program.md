@@ -33,8 +33,8 @@ included.
 | --- | --- | --- | --- |
 | `Config` | `["config"]` | 184 | Forever. One per deployment; version 4 |
 | `FeeAnchor` | `["fee-anchor"]` | 25 | Forever. Created on the first `set_fee_price_anchor` |
-| `Payment` | `["payment", seller, reference, amount_le]` | 230 | One transaction: created and closed by the settle that pays it |
-| `TokenPayment` | `["token-payment", seller, reference, mint, amount_le]` | 262 | One transaction, same as `Payment` |
+| `Payment` | `["payment", seller, reference, amount_le]` | 8 | One transaction: created and closed by the settle that pays it. Only its discriminator is allocated (plan 0021 task 6.1) |
+| `TokenPayment` | `["token-payment", seller, reference, mint, amount_le]` | 8 | One transaction, same as `Payment` |
 | `PaymentReceipt` | `["payment-receipt", invoice]` | 48 | Forever. The replay guard |
 | `Budget` | `["budget", buyer]` | 97 | Until the buyer closes it |
 | `TokenBudget` | `["token-budget", buyer, mint]` | 129 | Until the buyer closes it |

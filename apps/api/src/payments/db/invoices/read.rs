@@ -50,8 +50,9 @@ pub async fn invoice_created_at(db: &libsql::Database, invoice: &str) -> Option<
 /// one is listed from the load that finds it.
 ///
 /// `amount > 0` is the line between an invoice this API recorded and a row from
-/// before it did: those carry only a name and were filled from the program scan,
-/// so they keep the scan as their answer until it backfills them.
+/// before it did: those carry only a name, and there is nothing left to fill them
+/// from — the invoice account they once stood for is created and closed inside
+/// the settle — so the program scan is their only answer.
 pub async fn recorded_invoices(
     db: &libsql::Database,
     wallet: &str,

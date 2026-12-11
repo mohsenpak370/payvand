@@ -72,7 +72,6 @@ sequential filename. Templates live in `plans/templates/`.
 | ---- | ---- | -------- |
 | 0014 | [Vue Solana 4.14 adoption and integration cleanup](0014-vue-solana-4-10-adoption.md) | In Progress |
 | 0020 | [API review and improvements](0020-api-review-and-improvements.md) | Draft |
-| 0021 | [Contract review and improvements](0021-contract-review-and-improvements.md) | Draft |
 
 The 2026-11-09 contract review originally lived in one plan. It was split on
 2026-11-12: `0001` ships the theft, replay, and status fixes, and `0002` builds
@@ -188,3 +187,4 @@ to be reopened for it.
 | 0017 | [A picture for a shop and for its products](archive/0017-shop-and-product-images.md) | Completed |
 | 0018 | [Pictures, shelves and order on the shop menu](archive/0018-menu-pictures-shelves-and-sort.md) | Completed |
 | 0019 | [Retire saving invoice codes to a shop](archive/0019-retire-saved-invoice-codes.md) | Completed |
+| 0021 | [Contract review and improvements](archive/0021-contract-review-and-improvements.md) | Completed |

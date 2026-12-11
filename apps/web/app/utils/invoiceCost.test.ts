@@ -87,12 +87,14 @@ const settles = (
 
 describe('rents', () => {
   it('matches the plan table on mainnet and the lower devnet rent', () => {
-    expect(SOL_RENT).toBe(2_491_680)
-    expect(TOKEN_RENT).toBe(2_714_400)
+    // Both invoice accounts are the 8-byte discriminator since plan 0021 task
+    // 6.1, so the two rents are the same size now.
+    expect(SOL_RENT).toBe(946_560)
+    expect(TOKEN_RENT).toBe(946_560)
     // The marker is 48 bytes: the invoice pointer and the `settled_at` guard.
     expect(RECEIPT_RENT).toBe(1_224_960)
     expect(TOKEN_ACCOUNT_RENT).toBe(2_039_280)
-    expect(MINIMUM_BALANCE(PAYMENT_SPACE, DEVNET)).toBe(1_818_640)
+    expect(MINIMUM_BALANCE(PAYMENT_SPACE, DEVNET)).toBe(690_880)
   })
 })
 
@@ -219,19 +221,19 @@ describe('minimumPayable', () => {
     // The SOL fee is the rate less the marker's rent, which the seller pays
     // separately — so a small invoice owes no fee and the floor is the invoice
     // rent plus one lamport.
-    ['SOL at 2% on mainnet', sellerPays(200), SOL_RENT, 2_491_681, undefined],
+    ['SOL at 2% on mainnet', sellerPays(200), SOL_RENT, 946_561, undefined],
     // Same policy, devnet rent: the floor follows the cluster, not a constant.
-    ['SOL at 2% on devnet', sellerPays(200), MINIMUM_BALANCE(PAYMENT_SPACE, DEVNET), 1_818_641, undefined],
+    ['SOL at 2% on devnet', sellerPays(200), MINIMUM_BALANCE(PAYMENT_SPACE, DEVNET), 690_881, undefined],
     // No flat: the fee is the rate alone, so the door is the rent plus one.
-    ['a token invoice at 2%', sellerPays(200), TOKEN_RENT, 2_714_401, undefined],
+    ['a token invoice at 2%', sellerPays(200), TOKEN_RENT, 946_561, undefined],
     // A SOL invoice pays no flat, so the token flat does not move its floor.
-    ['SOL at 2% beside a token flat', sellerPays(200, 1_000_000), SOL_RENT, 2_491_681, undefined],
+    ['SOL at 2% beside a token flat', sellerPays(200, 1_000_000), SOL_RENT, 946_561, undefined],
     // A token settle only asks that the seller receive something, and the
     // `amount - 1` cap makes one base unit settle with no fee at all — the flat
     // is a floor under a fee, not a deposit.
     ['a USDC invoice at 2% plus the marker flat', sellerPays(200, 89_400), 0, 1, USDC],
-    ['a free policy', sellerPays(0), SOL_RENT, 2_491_681, undefined],
-    ['a 10% policy', sellerPays(1_000), SOL_RENT, 2_491_681, undefined]
+    ['a free policy', sellerPays(0), SOL_RENT, 946_561, undefined],
+    ['a 10% policy', sellerPays(1_000), SOL_RENT, 946_561, undefined]
   ])('finds the floor for %s', (_name, policy, rent, expected, mint) => {
     const floor = minimumPayable(policy, rent, mint, RECEIPT_RENT)
     expect(floor).toBe(expected)
@@ -241,18 +243,17 @@ describe('minimumPayable', () => {
     expect(settles(policy, rent, floor - 1, mint, RECEIPT_RENT)).toBe(false)
   })
 
-  it('finds a floor at 10,000 bps only because the fee has a ceiling', () => {
-    // A whole-invoice rate would take `amount - 1`, and no payment could pass the
-    // guard. The 0.1 SOL ceiling stops the fee at 100,000,000, so the door is the
-    // rent plus that plus one lamport.
+  it('needs one lamport over the rent at 10,000 bps, because the marker costs more', () => {
+    // A whole-invoice rate would take the price less the marker's rent, and no
+    // payment could pass the guard — except that the invoice's rent is now below
+    // the marker's (8 bytes against 48), so the door opens one lamport in. The
+    // ceiling never comes into it.
     const policy = sellerPays(10_000)
     const floor = minimumPayable(policy, SOL_RENT, undefined, RECEIPT_RENT)
-    expect(floor).toBe(SOL_RENT + MAX_SOL_FEE_LAMPORTS + 1)
+    expect(floor).toBe(SOL_RENT + 1)
     expect(settles(policy, SOL_RENT, floor, undefined, RECEIPT_RENT)).toBe(true)
     expect(settles(policy, SOL_RENT, floor - 1, undefined, RECEIPT_RENT)).toBe(false)
-    // Below the ceiling the rate still takes nearly the whole invoice, so a
-    // small price admits nothing: three million lamports pays 1,775,040.
-    expect(settles(policy, SOL_RENT, 3_000_000, undefined, RECEIPT_RENT)).toBe(false)
+    expect(settles(policy, SOL_RENT, 1_000_000_000, undefined, RECEIPT_RENT)).toBe(true)
   })
 })
 
@@ -312,7 +313,7 @@ describe('invoiceCosts', () => {
     expect(costs.sellerTokenAccountRent).toBe(0)
     // The floor clears both rents, as `settle_payment` requires, and at that
     // size the fee is nothing.
-    expect(costs.minPayable).toBe(3_716_641)
+    expect(costs.minPayable).toBe(2_171_521)
   })
 
   it('takes no rent into a token invoice floor, which is the fee alone', () => {

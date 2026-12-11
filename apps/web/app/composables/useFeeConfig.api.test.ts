@@ -47,16 +47,16 @@ function apiConfig() {
     },
     mints: { usdc: mint, eurc: mint },
     spaces: {
-      payment: 230,
-      token_payment: 262,
+      payment: 8,
+      token_payment: 8,
       payment_receipt: 48,
       token_account: 165,
       budget: 97,
       token_budget: 129
     },
     rent: {
-      payment: 230_000,
-      token_payment: 262_000,
+      payment: 8_000,
+      token_payment: 8_000,
       payment_receipt: 48_000,
       token_account: 165_000,
       budget: 97_000,
@@ -143,7 +143,7 @@ describe('a quote priced from /api/config', () => {
     expect(getConfig).toHaveBeenCalledWith('devnet')
     // The API's 2% policy, and its rents rather than the stub's per-byte ones.
     expect(sol.fee).toBe(152_000)
-    expect(sol.invoiceRent).toBe(230_000)
+    expect(sol.invoiceRent).toBe(8_000)
     expect(sol.receiptRent).toBe(48_000)
     expect(accountReads).toEqual([])
     expect(rentReads).toBe(0)
@@ -155,7 +155,7 @@ describe('a quote priced from /api/config', () => {
       .estimateInvoiceCosts(10_000_000, 'sol', { cluster: 'devnet' })
 
     expect(getConfig).toHaveBeenCalledTimes(1)
-    expect(second.invoiceRent).toBe(230_000)
+    expect(second.invoiceRent).toBe(8_000)
     expect(rentReads).toBe(0)
   })
 
@@ -169,7 +169,7 @@ describe('a quote priced from /api/config', () => {
 
     expect(getConfig).toHaveBeenLastCalledWith('mainnet-beta')
     // Priced again, not answered from devnet's minute-old policy.
-    expect(mainnet.invoiceRent).toBe(230_000)
+    expect(mainnet.invoiceRent).toBe(8_000)
     expect(getConfig).toHaveBeenCalledTimes(2)
   })
 
@@ -185,7 +185,7 @@ describe('a quote priced from /api/config', () => {
     // 200,000 of fee, less the 96,000 of marker rent the chain's rent implies.
     expect(sol.fee).toBe(104_000)
     // A zero rent is not an answer: the quote asks the cluster instead.
-    expect(sol.invoiceRent).toBe(460_000)
+    expect(sol.invoiceRent).toBe(16_000)
     expect(rentReads).toBe(2)
   })
 
@@ -198,7 +198,7 @@ describe('a quote priced from /api/config', () => {
     // 10,000,000 is 100,000, less the 96,000 marker rent the seller pays out of
     // the price directly.
     expect(sol.fee).toBe(4_000)
-    expect(sol.invoiceRent).toBe(460_000)
+    expect(sol.invoiceRent).toBe(16_000)
     expect(accountReads).toEqual([await deriveConfigPda()])
   })
 

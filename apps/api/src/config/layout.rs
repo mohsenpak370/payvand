@@ -14,8 +14,11 @@ pub(super) const CONFIG_SPACE: usize = 184;
 
 /// The account sizes a quote asks the cluster's rent for. The names are the
 /// ones the response and the client both use, so a size is never guessed twice.
-pub(super) const PAYMENT_SPACE: u64 = 230;
-pub(super) const TOKEN_PAYMENT_SPACE: u64 = 262;
+/// The invoice accounts hold their discriminator and nothing else: a settle
+/// creates, closes and refunds them inside one instruction (plan 0021 tasks 5.2
+/// and 6.1), so the rent a quote asks for is 8 bytes, not 230 or 262.
+pub(super) const PAYMENT_SPACE: u64 = 8;
+pub(super) const TOKEN_PAYMENT_SPACE: u64 = 8;
 pub(super) const PAYMENT_RECEIPT_SPACE: u64 = 48;
 pub(super) const TOKEN_ACCOUNT_SPACE: u64 = 165;
 pub(super) const BUDGET_SPACE: u64 = 97;

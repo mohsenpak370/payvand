@@ -34,12 +34,6 @@ pub async fn transactions(
     let cluster = payments::default_cluster();
     let endpoint = payments::resolve_endpoint(None, &cluster)?;
 
-    // A row from before this API kept amounts cannot be listed — it has nothing
-    // to show and no currency to say — so a seller returning to such a history
-    // would fall back to the program scan on every load. Filling the page from
-    // the chain once ends that: the rows then answer like any other.
-    payments::backfill_invoice_rows(&state.db, &wallet, &cluster, &endpoint).await;
-
     // Our own rows answer most of this: the invoices this wallet made, and the
     // settlements it paid. The cluster is asked only what a row cannot say —
     // whether each invoice has settled — and that is one batched read for the
@@ -106,8 +100,8 @@ pub async fn transactions(
 
     // The fallback: the program scan, for anything we did not record — a code
     // another client made, an invoice from before this API kept rows, or a
-    // payment from an allowance it has no invoice for. It also backfills what it
-    // finds, so this is the cold path rather than the usual one.
+    // payment from an allowance it has no invoice for. It reads markers only, so
+    // this is the cold path rather than the usual one.
     //
     // An allowance that was just found is scanned for once: its payments are not
     // ours to have rows for until a scan has read them.

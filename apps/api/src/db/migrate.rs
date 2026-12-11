@@ -13,7 +13,7 @@ use super::error::DbError;
 use super::schema::{self, SCHEMA};
 use super::upgrades::{
     has_column, migrate_invoice_columns, migrate_settlements_to_wallets, migrate_shop_currency,
-    migrate_shops_to_a_list, retire_saved_payments,
+    migrate_shops_to_a_list, retire_invoice_backfill, retire_saved_payments,
 };
 
 /// Idempotent, so every serverless cold start is safe.
@@ -41,6 +41,9 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
     // Saving an invoice code under a shop is retired: its rows are copies of
     // links the seller still holds, and a paid one is dead. Its table goes.
     retire_saved_payments(connection).await?;
+    // The invoice-fill step is retired with the decoder it read: its table held
+    // only the ids the chain never answered, and nothing reads it.
+    retire_invoice_backfill(connection).await?;
     migrate_settlements_to_wallets(connection).await?;
     migrate_invoice_columns(connection).await?;
     // The receipt lines an invoice was priced from. Additive: an invoice made

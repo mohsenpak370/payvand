@@ -6,74 +6,8 @@ use solana_pubkey::Pubkey;
 
 use super::{
     super::model::BudgetAccount,
-    reader::{account_discriminator, discriminator_for, event_discriminator_for, Reader},
+    reader::{discriminator_for, event_discriminator_for, Reader},
 };
-
-pub(crate) struct OnchainPayment {
-    pub(crate) seller: Pubkey,
-    pub(crate) reference: Pubkey,
-    pub(crate) amount: u64,
-    pub(crate) memo: String,
-    pub(crate) state: u8,
-    pub(crate) payer: Pubkey,
-    pub(crate) created_at: i64,
-    pub(crate) settled_at: i64,
-}
-
-/// Borsh layout of the `Payment` account: 8 byte discriminator, then the
-/// struct fields in declaration order.
-pub(crate) fn decode_payment(data: &[u8]) -> Option<OnchainPayment> {
-    let mut reader = Reader::new(data);
-
-    if reader.take(8)? != account_discriminator() {
-        return None;
-    }
-
-    Some(OnchainPayment {
-        seller: reader.pubkey()?,
-        reference: reader.pubkey()?,
-        amount: reader.u64()?,
-        memo: reader.string()?,
-        state: reader.u8()?,
-        payer: reader.pubkey()?,
-        created_at: reader.i64()?,
-        settled_at: reader.i64()?,
-    })
-}
-
-pub(crate) struct OnchainTokenPayment {
-    pub(crate) seller: Pubkey,
-    pub(crate) reference: Pubkey,
-    pub(crate) mint: Pubkey,
-    pub(crate) amount: u64,
-    pub(crate) memo: String,
-    pub(crate) state: u8,
-    pub(crate) payer: Pubkey,
-    pub(crate) created_at: i64,
-    pub(crate) settled_at: i64,
-}
-
-/// Borsh layout of the `TokenPayment` account: discriminator, then the fields
-/// in declaration order — the mint sits between the reference and the amount.
-pub(crate) fn decode_token_payment(data: &[u8]) -> Option<OnchainTokenPayment> {
-    let mut reader = Reader::new(data);
-
-    if reader.take(8)? != discriminator_for("TokenPayment") {
-        return None;
-    }
-
-    Some(OnchainTokenPayment {
-        seller: reader.pubkey()?,
-        reference: reader.pubkey()?,
-        mint: reader.pubkey()?,
-        amount: reader.u64()?,
-        memo: reader.string()?,
-        state: reader.u8()?,
-        payer: reader.pubkey()?,
-        created_at: reader.i64()?,
-        settled_at: reader.i64()?,
-    })
-}
 
 /// The permanent `PaymentReceipt` account as it now exists: the invoice it
 /// closed and the `settled_at` replay guard, nothing more. The payment's own

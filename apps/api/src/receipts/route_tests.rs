@@ -38,7 +38,7 @@ async fn stub_cluster(settled: bool, invoice: &str) -> String {
     let (endpoint, _hits) = crate::payments::test_support::stub_rpc(move |call| {
         let id = call.get("id").cloned().unwrap_or_default();
         let value = if settled {
-            serde_json::json!([null, {
+            serde_json::json!([{
                 "data": [marker, "base64"],
                 "owner": "4grKZpw6G2zmxv62iKzr8vCJU2g3oAArpcJEeTFimq3J",
                 "lamports": 1,
@@ -46,7 +46,7 @@ async fn stub_cluster(settled: bool, invoice: &str) -> String {
                 "rentEpoch": 0
             }])
         } else {
-            serde_json::json!([null, null])
+            serde_json::json!([null])
         };
         serde_json::json!({
             "jsonrpc": "2.0",

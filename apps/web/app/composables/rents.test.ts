@@ -67,11 +67,11 @@ describe('rent quotes', () => {
   it('keeps one answer per size, not one answer per quote', async () => {
     const client = fakeClient()
 
-    await rentMinimum(client, 230)
-    await rentMinimum(client, 262)
-    await rentMinimum(client, 230)
+    await rentMinimum(client, 8)
+    await rentMinimum(client, 165)
+    await rentMinimum(client, 8)
 
-    expect(rentCalls).toEqual([230, 262])
+    expect(rentCalls).toEqual([8, 165])
   })
 
   it('asks again once the minute is up', async () => {

@@ -1,34 +1,7 @@
-use super::super::accounts::decode_receipt_marker;
-use super::super::reader::account_discriminator;
 use super::*;
 use crate::payments::onchain::accounts::settled_event_in_log;
-use crate::payments::test_support::{receipt_data, settled_log_line};
+use crate::payments::test_support::settled_log_line;
 use crate::payments::{mint_for, PaymentStatus, STABLE_DECIMALS};
-
-#[test]
-fn a_marker_wins_over_a_leftover_invoice_account() {
-    let invoice = Pubkey::from([4u8; 32]);
-
-    // An old-program invoice account still sitting on chain. A marker in the
-    // same read is the answer, whichever transaction left the invoice there:
-    // the read branches on the marker before it looks at invoice data.
-    let mut stale = account_discriminator().to_vec();
-    stale.extend_from_slice(&[7u8; 32]); // seller
-    stale.extend_from_slice(&[9u8; 32]); // reference
-    stale.extend_from_slice(&42u64.to_le_bytes());
-    stale.extend_from_slice(&3u32.to_le_bytes());
-    stale.extend_from_slice(b"tip");
-    stale.push(0); // pending
-    stale.extend_from_slice(&[0u8; 32]); // payer
-    stale.extend_from_slice(&100i64.to_le_bytes());
-    stale.extend_from_slice(&0i64.to_le_bytes());
-    assert!(record_for(invoice, &stale, "devnet".into(), "https://example".into()).is_some());
-
-    let marker = decode_receipt_marker(&receipt_data(invoice, 200)).expect("decodes");
-    let record = marker_record(marker, "devnet".into(), "https://example".into());
-    assert_eq!(record.status, PaymentStatus::Settled);
-    assert_eq!(record.settled_at_unix, 200);
-}
 
 #[test]
 fn a_sol_settle_event_reads_back_as_a_settled_invoice() {

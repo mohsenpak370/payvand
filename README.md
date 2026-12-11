@@ -495,20 +495,21 @@ On a token invoice the relayer's SOL comes back from the treasury:
 `settle_token_payment` refunds the sponsor both rents and the network fee, and
 the treasury takes the same costs back in the token through `fee_t`. The refund
 goes to the sponsor and never to the buyer on purpose: a sponsor that funded the
-buyer's wallet would leave it holding both rents, 3,939,360 lamports per
+buyer's wallet would leave it holding both rents, 2,171,520 lamports per
 settlement at mainnet's rate, which is a faucet.
 
 A budget payment is the same ledger with the pot in place of the wallet: the pot
 pays exactly the price, and a float fronts the temporary rents and is reimbursed
 inside the same transaction. In SOL the session key carries
 `Config::session_fee_float`, set by the admin with `pnpm config:float`; the
-program's floor is one payment's two rents plus its signature, 3,721,640
-lamports, and devnet runs at that floor. In a token the budget account holds its
+program's floor is one payment's two rents plus its signature, 2,176,520
+lamports; devnet still carries the older 3,721,640 until the admin lowers it
+with `update_config`. In a token the budget account holds its
 own rent and nothing more: the session key fronts the invoice and receipt rents
 and the fee out of `Config::session_fee_float` (the same field and the same
 12,000,000 default as the SOL path), and the treasury pool
 refunds the two records in the same transaction, so a payment costs the float
-its signature and the peak it has to front is 3,939,360 lamports plus that fee.
+its signature and the peak it has to front is 2,171,520 lamports plus that fee.
 The seller's token account is not part of it: a seller who has not opened one is
 refused, exactly as on the wallet path, and the buyer tops the key up only when
 it is short of that peak.

@@ -2953,62 +2953,22 @@
     },
     {
       "name": "Payment",
+      "docs": [
+        "The invoice a settle instruction is given. It exists for the length of that",
+        "instruction: created with `init`, closed at the end, its rent refunded to the",
+        "seller. No reader can ever see the data, so no instruction writes it (plan",
+        "0021 task 5.2), and since task 6.1 it has no fields at all: the account is the",
+        "8-byte discriminator, and the IDL carries the type with an empty field list.",
+        "",
+        "The fields it used to carry (`seller`, `reference`, `amount`, `memo`, `state`,",
+        "`payer`, `created_at`, `settled_at`, `bump`) are in the `PaymentSettled` event",
+        "and in the marker. An empty struct is what lets the type stay an `Account`,",
+        "so Anchor's `close` still does the work; a raw account would have to re-do",
+        "the lamport transfer, the owner change and the resize by hand."
+      ],
       "type": {
         "kind": "struct",
-        "fields": [
-          {
-            "name": "seller",
-            "type": "pubkey"
-          },
-          {
-            "name": "reference",
-            "docs": [
-              "Free-form lookup key chosen when the invoice was opened."
-            ],
-            "type": "pubkey"
-          },
-          {
-            "name": "amount",
-            "docs": [
-              "Price in lamports."
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "memo",
-            "docs": [
-              "Human readable invoice note."
-            ],
-            "type": "string"
-          },
-          {
-            "name": "state",
-            "type": {
-              "defined": {
-                "name": "PaymentState"
-              }
-            }
-          },
-          {
-            "name": "payer",
-            "docs": [
-              "Set once the invoice has been settled."
-            ],
-            "type": "pubkey"
-          },
-          {
-            "name": "created_at",
-            "type": "i64"
-          },
-          {
-            "name": "settled_at",
-            "type": "i64"
-          },
-          {
-            "name": "bump",
-            "type": "u8"
-          }
-        ]
+        "fields": []
       }
     },
     {
@@ -3185,20 +3145,6 @@
       }
     },
     {
-      "name": "PaymentState",
-      "type": {
-        "kind": "enum",
-        "variants": [
-          {
-            "name": "Pending"
-          },
-          {
-            "name": "Settled"
-          }
-        ]
-      }
-    },
-    {
       "name": "TokenBudget",
       "docs": [
         "A buyer's monthly spending pot for one token: the vault holds the tokens",
@@ -3259,73 +3205,12 @@
     {
       "name": "TokenPayment",
       "docs": [
-        "An invoice paid in an SPL token. A separate account type from `Payment`",
-        "because it records the mint, and keeping it separate leaves every SOL",
-        "invoice already on chain readable."
+        "An invoice paid in an SPL token: the same rules as `Payment`, with its own",
+        "type because the invoice PDA's seeds name the mint."
       ],
       "type": {
         "kind": "struct",
-        "fields": [
-          {
-            "name": "seller",
-            "type": "pubkey"
-          },
-          {
-            "name": "reference",
-            "docs": [
-              "Free-form lookup key chosen when the invoice was opened."
-            ],
-            "type": "pubkey"
-          },
-          {
-            "name": "mint",
-            "docs": [
-              "The token this invoice is priced in."
-            ],
-            "type": "pubkey"
-          },
-          {
-            "name": "amount",
-            "docs": [
-              "Price in the mint's base units."
-            ],
-            "type": "u64"
-          },
-          {
-            "name": "memo",
-            "docs": [
-              "Human readable invoice note."
-            ],
-            "type": "string"
-          },
-          {
-            "name": "state",
-            "type": {
-              "defined": {
-                "name": "PaymentState"
-              }
-            }
-          },
-          {
-            "name": "payer",
-            "docs": [
-              "Set once the invoice has been settled."
-            ],
-            "type": "pubkey"
-          },
-          {
-            "name": "created_at",
-            "type": "i64"
-          },
-          {
-            "name": "settled_at",
-            "type": "i64"
-          },
-          {
-            "name": "bump",
-            "type": "u8"
-          }
-        ]
+        "fields": []
       }
     }
   ]

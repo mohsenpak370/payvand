@@ -22,7 +22,7 @@ use crate::helpers::{
 };
 use crate::instructions::token::payout::TokenPayout;
 use crate::instructions::token::split::token_split;
-use crate::state::{Config, PaymentReceipt, PaymentState, TokenBudget, TokenPayment};
+use crate::state::{Config, PaymentReceipt, TokenBudget, TokenPayment};
 
 #[derive(Accounts)]
 #[instruction(amount: u64)]
@@ -213,19 +213,10 @@ pub fn pay_from_token_budget_handler<'info, 'ctx>(
     let reference = ctx.accounts.reference.key();
     let invoice = ctx.accounts.payment.key();
 
-    {
-        let payment = &mut ctx.accounts.payment;
-        payment.seller = seller;
-        payment.reference = reference;
-        payment.mint = mint;
-        payment.amount = amount;
-        payment.memo = memo.clone();
-        payment.state = PaymentState::Settled;
-        payment.payer = payer;
-        payment.created_at = now_ts;
-        payment.settled_at = now_ts;
-        payment.bump = ctx.bumps.payment;
-    }
+    // The invoice account is not written: it is created, closed and its rent
+    // refunded inside this one instruction, so nothing can read what it held.
+    // Writing the fields bought nothing (plan 0021 task 5.2), and since task 6.1
+    // the account allocates only its discriminator, so it has no field to read.
 
     {
         let receipt = &mut ctx.accounts.receipt;

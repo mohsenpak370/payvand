@@ -232,16 +232,11 @@ pub async fn detect_allowance(
     };
 
     let mut session_keys = Vec::new();
-    for (address, account) in addresses.iter().zip(accounts) {
+    for account in accounts {
         let Some(account) = account else {
             continue;
         };
-        let Some(ScannedAccount::Budget(budget)) = classify_program_account(
-            *address,
-            &account.data,
-            cluster.to_owned(),
-            endpoint.to_owned(),
-        ) else {
+        let Some(ScannedAccount::Budget(budget)) = classify_program_account(&account.data) else {
             continue;
         };
         // The address was derived from this buyer, so a different one in the

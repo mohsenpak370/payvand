@@ -55,8 +55,8 @@ async fn reads_the_policy_and_every_rent_from_the_cluster() {
         .expect("the cluster answered");
 
     assert_eq!(config.fees.fee_bps_below, 200);
-    assert_eq!(config.rent.payment, 230_000);
-    assert_eq!(config.rent.token_payment, 262_000);
+    assert_eq!(config.rent.payment, 8_000);
+    assert_eq!(config.rent.token_payment, 8_000);
     assert_eq!(config.rent.payment_receipt, 48_000);
     assert_eq!(config.rent.token_account, 165_000);
     assert_eq!(config.rent.budget, 97_000);

@@ -193,8 +193,8 @@ describe('estimateInvoiceCosts against the program math', () => {
     expect(token.sellerReceives).toBe(1_470_000)
     // Seller-pays: the buyer is charged the price and nothing else.
     expect(token.payerPays).toBe(1_500_000)
-    // 262 and 48 bytes at the stub's 1,000 lamports per byte.
-    expect(token.invoiceRent).toBe(262_000)
+    // 8 and 48 bytes at the stub's 1,000 lamports per byte.
+    expect(token.invoiceRent).toBe(8_000)
     expect(token.receiptRent).toBe(48_000)
     // A token settle refunds the rents and asks only `amount > fee`.
     expect(token.minPayable).toBe(1)
@@ -203,7 +203,7 @@ describe('estimateInvoiceCosts against the program math', () => {
   it('quotes the SOL floor from `amount > invoice rent + marker rent + fee`', async () => {
     const sol = await quote.estimateInvoiceCosts(10_000_000, 'sol')
 
-    expect(sol.invoiceRent).toBe(230_000)
+    expect(sol.invoiceRent).toBe(8_000)
     expect(sol.receiptRent).toBe(48_000)
     // 2% of 10,000,000 is 200,000, less the 48,000 of marker rent the seller
     // pays out of the price directly.
@@ -211,7 +211,7 @@ describe('estimateInvoiceCosts against the program math', () => {
     // The smallest amount that clears the program's `InvoiceTooSmall` guard. At
     // this size the rent is the larger of the two, so no fee is charged and the
     // door is the two rents plus one lamport.
-    expect(sol.minPayable).toBe(278_001)
+    expect(sol.minPayable).toBe(56_001)
 
     const settles = (amount: number) =>
       amount > sol.invoiceRent + sol.receiptRent + feeOn(policy, amount, undefined, sol.receiptRent)
@@ -225,13 +225,13 @@ describe('estimateInvoiceCosts against the program math', () => {
 
   it('quotes a price the program will actually settle', async () => {
     // At the floor the program's own numbers are tight: no fee, and the 48,000
-    // of marker rent leaves the seller one lamport over the 230,000 invoice
-    // rent, which is the rent they get back when the invoice closes.
-    const sol = await quote.estimateInvoiceCosts(278_001, 'sol')
+    // of marker rent leaves the seller one lamport over the 8,000 invoice rent,
+    // which is the rent they get back when the invoice closes.
+    const sol = await quote.estimateInvoiceCosts(56_001, 'sol')
 
     expect(sol.minPayable).toBeLessThanOrEqual(sol.amount)
     expect(sol.fee).toBe(0)
     expect(sol.feeIsFloor).toBe(true)
-    expect(sol.sellerReceives).toBe(230_001)
+    expect(sol.sellerReceives).toBe(8_001)
   })
 })

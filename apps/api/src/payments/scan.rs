@@ -20,7 +20,7 @@ use super::{
     settlement::{settlements_from_history, HistoryBudget},
 };
 
-/// Every payment account the cluster holds for this program, undecodable
+/// Every settled payment the cluster still holds a marker for, undecodable
 /// accounts skipped.
 pub struct AllPayments {
     pub records: Vec<PaymentRecord>,
@@ -28,8 +28,8 @@ pub struct AllPayments {
     pub endpoint: String,
 }
 
-/// The two account kinds the program owns that a scan must tell apart:
-/// invoices, and the monthly budgets that can pay them.
+/// The two account kinds the program owns that a scan must tell apart: the
+/// markers a settle leaves, and the monthly budgets that can pay them.
 pub struct ProgramScan {
     pub payments: Vec<PaymentRecord>,
     pub budgets: Vec<BudgetAccount>,
@@ -37,8 +37,9 @@ pub struct ProgramScan {
     pub endpoint: String,
 }
 
-/// Invoices live only on chain — the API keeps no copy — so listing them
-/// means asking the program for its accounts (`get_program_accounts`).
+/// A settled invoice leaves one marker on chain and the API keeps no copy of
+/// the invoice itself, so listing payments means asking the program for its
+/// accounts (`get_program_accounts`).
 /// That scan is fine while the platform is small; revisit if the account
 /// count ever grows into the thousands.
 ///
@@ -105,9 +106,8 @@ pub(crate) async fn program_scan_at(
     // budget has to go to the newest settlements, and the account order a scan
     // returns is arbitrary.
     let mut markers = Vec::new();
-    for (pubkey, data) in accounts {
-        match classify_program_account(pubkey, &data, cluster.to_owned(), endpoint.to_owned()) {
-            Some(ScannedAccount::Payment(record)) => payments.push(*record),
+    for (_address, data) in accounts {
+        match classify_program_account(&data) {
             Some(ScannedAccount::Settled(marker)) => markers.push(marker),
             Some(ScannedAccount::Budget(budget)) => budgets.push(budget),
             None => {}

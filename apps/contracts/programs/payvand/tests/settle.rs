@@ -43,7 +43,7 @@ use payvand::constants::{
     BUDGET_SEED, BUDGET_SPACE, CONFIG_SEED, CONFIG_SPACE, CONFIG_SPACE_V1, CONFIG_SPACE_V2,
     CONFIG_SPACE_V3, CONFIG_VERSION, FEE_ANCHOR_SEED, FLATS_REFRESH_SECS, MAX_NETWORK_FEE_LAMPORTS,
     MAX_SETTLE_SIGNATURES, MAX_SOL_FEE_LAMPORTS, MAX_TOKEN_FEE_BASE_UNITS, MIN_SESSION_FEE_FLOAT,
-    PAYMENT_MAX_MEMO, PAYMENT_RECEIPT_SEED, PAYMENT_RECEIPT_SPACE, PAYMENT_SEED, PAYMENT_SPACE,
+    PAYMENT_RECEIPT_SEED, PAYMENT_RECEIPT_SPACE, PAYMENT_SEED, PAYMENT_SPACE,
     PRICE_ANCHOR_BAND_BPS, SIGNATURE_FEE_LAMPORTS, TREASURY_RESERVE_SETTLEMENTS, TREASURY_SEED,
 };
 use payvand::constants::{
@@ -52,8 +52,7 @@ use payvand::constants::{
 use payvand::events::{BudgetOpened, ConfigUpdated, PaymentSettled};
 use payvand::helpers::{fee_for, fee_for_signatures};
 use payvand::state::{
-    Budget, Config, FeeMode, FeePolicy, Payment, PaymentReceipt, PaymentState, TokenBudget,
-    TokenPayment,
+    Budget, Config, FeeMode, FeePolicy, Payment, PaymentReceipt, TokenBudget, TokenPayment,
 };
 use sha2::{Digest, Sha256};
 use solana_account::Account;
@@ -4088,38 +4087,13 @@ fn borsh_len<T: anchor_lang::AnchorSerialize>(value: &T) -> usize {
 #[test]
 fn serialized_accounts_fit_their_space_constants() {
     let key = [7u8; 32];
-    // A memo at the maximum length: the space reserves all 96 bytes, so a short
-    // memo would serialise smaller and prove nothing.
-    let memo = "m".repeat(PAYMENT_MAX_MEMO);
-    let payment = Payment {
-        seller: Pubkey::from(key),
-        reference: Pubkey::from(key),
-        amount: 1,
-        memo: memo.clone(),
-        state: PaymentState::Pending,
-        payer: Pubkey::from(key),
-        created_at: 1,
-        settled_at: 0,
-        bump: 255,
-    };
-    assert_eq!(borsh_len(&payment) + 8, PAYMENT_SPACE);
-
-    let token_payment = TokenPayment {
-        seller: Pubkey::from(key),
-        reference: Pubkey::from(key),
-        mint: Pubkey::from(key),
-        amount: 1,
-        memo: memo.clone(),
-        state: PaymentState::Pending,
-        payer: Pubkey::from(key),
-        created_at: 1,
-        settled_at: 0,
-        bump: 255,
-    };
-    assert_eq!(
-        borsh_len(&token_payment) + 8,
-        payvand::constants::TOKEN_PAYMENT_SPACE
-    );
+    // The invoice has no fields since task 6.1: its account is the 8-byte
+    // discriminator, which is the `space` the IDL publishes. The structs stay
+    // zero-field so `Account<Payment>` and Anchor's `close` still fit.
+    assert_eq!(borsh_len(&Payment {}), 0);
+    assert_eq!(PAYMENT_SPACE, 8);
+    assert_eq!(borsh_len(&TokenPayment {}), 0);
+    assert_eq!(payvand::constants::TOKEN_PAYMENT_SPACE, 8);
 
     let receipt = PaymentReceipt {
         invoice: Pubkey::from(key),
@@ -4166,13 +4140,22 @@ fn serialized_accounts_fit_their_space_constants() {
 // struct that the constant was not updated for.
 #[test]
 fn account_spaces_match_the_sizes_used_by_the_program() {
-    assert_eq!(PAYMENT_SPACE, 230);
+    assert_eq!(PAYMENT_SPACE, 8);
     // buyer, session key, limit, spent, month index, bump.
     assert_eq!(BUDGET_SPACE, 8 + 32 + 32 + 8 + 8 + 8 + 1);
     assert_eq!(BUDGET_SPACE, 97);
 
-    // seller, reference, mint, amount, memo, state, payer, two timestamps, bump.
-    assert_eq!(TOKEN_PAYMENT_SPACE, 262);
+    // The same discriminator-only account on the token path.
+    assert_eq!(TOKEN_PAYMENT_SPACE, 8);
+
+    // Task 6.1's figures, at mainnet rent: the invoice is the discriminator and
+    // nothing else, so both rents are one account of 8 bytes.
+    assert_eq!(invoice_rent(), 946_560);
+    assert_eq!(token_invoice_rent(), 946_560);
+    assert_eq!(MIN_SESSION_FEE_FLOAT, 946_560 + 1_224_960 + 5_000);
+    assert_eq!(MIN_SESSION_FEE_FLOAT, 2_176_520);
+    assert_eq!(treasury_reserve(), 946_560 + 1_224_960 + 890_880);
+    assert_eq!(treasury_reserve(), 3_062_400);
     // buyer, session key, mint, limit, spent, month index, bump.
     assert_eq!(TOKEN_BUDGET_SPACE, 8 + 32 + 32 + 32 + 8 + 8 + 8 + 1);
     assert_eq!(TOKEN_BUDGET_SPACE, 129);

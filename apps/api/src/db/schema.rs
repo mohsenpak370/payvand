@@ -5,7 +5,7 @@
 /// row, `key = 'version'`) — not in `PRAGMA user_version`, which Turso refuses.
 /// Bump it in the same change as any statement here or in `upgrades.rs`: a
 /// database already at this version skips the whole pass.
-pub(super) const VERSION: i64 = 2;
+pub(super) const VERSION: i64 = 3;
 
 pub(super) const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS users (
@@ -210,11 +210,6 @@ pub(super) const SCHEMA: &[&str] = &[
     // When this wallet's allowances were last looked up on chain. A wallet with
     // none would otherwise ask the cluster to confirm that on every feed load.
     "CREATE TABLE IF NOT EXISTS allowance_checks (\n        wallet     TEXT NOT NULL,\n        endpoint   TEXT NOT NULL,\n        cluster    TEXT NOT NULL,\n        checked_at INTEGER NOT NULL,\n        PRIMARY KEY (wallet, endpoint, cluster)\n    )",
-    // An invoice row written before rows carried an amount is filled from the
-    // chain once, the first time its seller opens the feed. This records the ids
-    // the chain had nothing to say about, so a dead testnet invoice is not asked
-    // about on every load afterwards.
-    "CREATE TABLE IF NOT EXISTS invoice_backfill (\n        id       TEXT PRIMARY KEY,\n        endpoint TEXT NOT NULL,\n        tried_at INTEGER NOT NULL\n    )",
     // The rate limiter's counts, which used to be a map per isolate — multiplied
     // by every warm instance and forgotten on every cold start. One row per
     // bucket per caller: `key` is `sha256(bucket:caller)`, so the table holds no

@@ -240,3 +240,50 @@ async fn upgrades_invoices_to_keep_their_shop() {
 
     let _ = std::fs::remove_file(path);
 }
+
+/// The invoice-fill step is gone, and the table it filled is dropped with it.
+/// A database stamped at the version before this one carries the table, so the
+/// pass has to reach it — the drop is not conditional on a fresh schema.
+#[tokio::test]
+async fn retires_the_invoice_backfill_table() {
+    let path = std::env::temp_dir().join(format!(
+        "payvand-backfill-migrate-test-{}.db",
+        crate::auth::random_id()
+    ));
+    let db = Builder::new_local(&path).build().await.expect("temp db");
+    let connection = db.connect().expect("connect");
+    connection
+        .execute_batch(
+            "CREATE TABLE schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);\n             INSERT INTO schema_meta (key, value) VALUES ('version', '2');\n             CREATE TABLE invoice_backfill (\n                id       TEXT PRIMARY KEY,\n                endpoint TEXT NOT NULL,\n                tried_at INTEGER NOT NULL\n            );\n             INSERT INTO invoice_backfill (id, endpoint, tried_at)\n                VALUES ('invoice-1', 'https://example', 1);",
+        )
+        .await
+        .expect("a database from before the drop");
+
+    migrate_connection(&connection).await.expect("migrated");
+
+    assert!(table_names(&connection)
+        .await
+        .iter()
+        .all(|name| name != "invoice_backfill"));
+    assert_eq!(
+        crate::db::migrate::schema_version(&connection)
+            .await
+            .expect("version"),
+        crate::db::schema::VERSION
+    );
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// Every table the database holds, so a test can say one is gone.
+async fn table_names(connection: &libsql::Connection) -> Vec<String> {
+    let mut rows = connection
+        .query("SELECT name FROM sqlite_master WHERE type = 'table'", ())
+        .await
+        .expect("read");
+    let mut names = Vec::new();
+    while let Some(row) = rows.next().await.expect("row") {
+        names.push(row.get::<String>(0).expect("name"));
+    }
+    names
+}

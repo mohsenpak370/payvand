@@ -12,7 +12,7 @@ import { tokenFloatNeed, tokenFloatTopUp, tokenOpenCost } from './budgetMath'
  */
 describe('the token float', () => {
   /** The harness's rent at 6,960 lamports a byte, to the lamport. */
-  const rents = { invoice: 2_714_400, receipt: 1_224_960 }
+  const rents = { invoice: 946_560, receipt: 1_224_960 }
   const fee = 5_000
 
   it('asks nothing of the budget and one payment\'s advance of the session key', () => {
@@ -29,7 +29,7 @@ describe('the token float', () => {
     // fee — it has to front before the refund comes back. The budget is never
     // part of a refill, however little it holds.
     expect(tokenFloatTopUp(tokenFloatNeed(rents, fee), { budget: 0, session: 1_000_000 }))
-      .toEqual({ budget: 0, session: 2_944_360, total: 2_944_360 })
+      .toEqual({ budget: 0, session: 1_176_520, total: 1_176_520 })
   })
 
   it('is the same rule the contract harness applies, from the shared vectors', () => {
@@ -66,8 +66,8 @@ describe('the token float', () => {
     expect(tokenFloatTopUp(tokenFloatNeed(rents, fee), { budget: 10_000_000, session: 10_000_000 }))
       .toEqual({ budget: 0, session: 0, total: 0 })
     // And nothing for the side that is short of nothing, even if the other is.
-    expect(tokenFloatTopUp(tokenFloatNeed(rents, fee), { budget: 3_939_360, session: 1_000 }))
-      .toEqual({ budget: 0, session: 3_943_360, total: 3_943_360 })
+    expect(tokenFloatTopUp(tokenFloatNeed(rents, fee), { budget: 2_171_520, session: 1_000 }))
+      .toEqual({ budget: 0, session: 2_175_520, total: 2_175_520 })
   })
 })
 

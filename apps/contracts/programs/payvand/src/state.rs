@@ -21,46 +21,26 @@ pub struct Budget {
     pub bump: u8,
 }
 
+/// The invoice a settle instruction is given. It exists for the length of that
+/// instruction: created with `init`, closed at the end, its rent refunded to the
+/// seller. No reader can ever see the data, so no instruction writes it (plan
+/// 0021 task 5.2), and since task 6.1 it has no fields at all: the account is the
+/// 8-byte discriminator, and the IDL carries the type with an empty field list.
+///
+/// The fields it used to carry (`seller`, `reference`, `amount`, `memo`, `state`,
+/// `payer`, `created_at`, `settled_at`, `bump`) are in the `PaymentSettled` event
+/// and in the marker. An empty struct is what lets the type stay an `Account`,
+/// so Anchor's `close` still does the work; a raw account would have to re-do
+/// the lamport transfer, the owner change and the resize by hand.
 #[account]
 #[derive(Debug)]
-pub struct Payment {
-    pub seller: Pubkey,
-    /// Free-form lookup key chosen when the invoice was opened.
-    pub reference: Pubkey,
-    /// Price in lamports.
-    pub amount: u64,
-    /// Human readable invoice note.
-    pub memo: String,
-    pub state: PaymentState,
-    /// Set once the invoice has been settled.
-    pub payer: Pubkey,
-    pub created_at: i64,
-    pub settled_at: i64,
-    pub bump: u8,
-}
+pub struct Payment {}
 
-/// An invoice paid in an SPL token. A separate account type from `Payment`
-/// because it records the mint, and keeping it separate leaves every SOL
-/// invoice already on chain readable.
+/// An invoice paid in an SPL token: the same rules as `Payment`, with its own
+/// type because the invoice PDA's seeds name the mint.
 #[account]
 #[derive(Debug)]
-pub struct TokenPayment {
-    pub seller: Pubkey,
-    /// Free-form lookup key chosen when the invoice was opened.
-    pub reference: Pubkey,
-    /// The token this invoice is priced in.
-    pub mint: Pubkey,
-    /// Price in the mint's base units.
-    pub amount: u64,
-    /// Human readable invoice note.
-    pub memo: String,
-    pub state: PaymentState,
-    /// Set once the invoice has been settled.
-    pub payer: Pubkey,
-    pub created_at: i64,
-    pub settled_at: i64,
-    pub bump: u8,
-}
+pub struct TokenPayment {}
 
 /// The permanent marker of a settled invoice — SOL or token.
 ///
@@ -114,12 +94,6 @@ pub struct TokenBudget {
     /// `year * 12 + month` that `spent` belongs to.
     pub month_index: u64,
     pub bump: u8,
-}
-
-#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PaymentState {
-    Pending,
-    Settled,
 }
 
 /// The fee policy a `Config` carries: two marginal rates, the boundary they meet

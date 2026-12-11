@@ -9,7 +9,7 @@ async fn an_unpaid_invoice_is_pending_not_missing() {
     let invoice = Pubkey::from([4u8; 32]);
     let rpc = RpcClient::new("https://example.invalid".into());
     let mut reader = InvoiceReader::new(&rpc, &db, "devnet".into(), "https://example".into(), 1);
-    let record = reader.record(invoice, None, None).await;
+    let record = reader.record(invoice, None).await;
     assert_eq!(record.status, PaymentStatus::Pending);
     assert_eq!(record.payment_pda, invoice.to_string());
     assert_eq!(record.amount_lamports, 0);

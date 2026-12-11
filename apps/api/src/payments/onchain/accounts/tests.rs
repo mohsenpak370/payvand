@@ -1,59 +1,10 @@
 use super::*;
+use crate::payments::onchain::reader::account_discriminator;
 use crate::payments::onchain::records::marker_record;
 use crate::payments::test_support::{
     old_receipt_data, receipt_data, settled_log_line, settled_log_line_with_split,
 };
 use crate::payments::PaymentStatus;
-
-#[test]
-fn decodes_a_payment_account() {
-    // discriminator + seller + reference + amount + memo + state + payer
-    // + created_at + settled_at + bump
-    let mut data = account_discriminator().to_vec();
-    data.extend_from_slice(&[7u8; 32]); // seller
-    data.extend_from_slice(&[9u8; 32]); // reference
-    data.extend_from_slice(&42u64.to_le_bytes());
-    data.extend_from_slice(&3u32.to_le_bytes());
-    data.extend_from_slice(b"tip");
-    data.push(0); // pending
-    data.extend_from_slice(&[0u8; 32]); // payer
-    data.extend_from_slice(&100i64.to_le_bytes());
-    data.extend_from_slice(&0i64.to_le_bytes());
-
-    let payment = decode_payment(&data).expect("decodes");
-    assert_eq!(payment.amount, 42);
-    assert_eq!(payment.memo, "tip");
-    assert_eq!(payment.state, 0);
-    assert_eq!(payment.created_at, 100);
-}
-
-#[test]
-fn rejects_a_foreign_account() {
-    assert!(decode_payment(&[0u8; 100]).is_none());
-}
-
-#[test]
-fn decodes_a_token_payment_account() {
-    let mut data = discriminator_for("TokenPayment").to_vec();
-    data.extend_from_slice(&[7u8; 32]); // seller
-    data.extend_from_slice(&[9u8; 32]); // reference
-    data.extend_from_slice(&[3u8; 32]); // mint
-    data.extend_from_slice(&42u64.to_le_bytes());
-    data.extend_from_slice(&2u32.to_le_bytes());
-    data.extend_from_slice(b"hi");
-    data.push(1); // settled
-    data.extend_from_slice(&[5u8; 32]); // payer
-    data.extend_from_slice(&100i64.to_le_bytes());
-    data.extend_from_slice(&200i64.to_le_bytes());
-
-    let payment = decode_token_payment(&data).expect("decodes");
-    assert_eq!(payment.amount, 42);
-    assert_eq!(payment.state, 1);
-    assert_eq!(payment.settled_at, 200);
-
-    // A SOL invoice must not decode as a token invoice and vice versa.
-    assert!(decode_payment(&data).is_none());
-}
 
 #[test]
 fn the_marker_is_only_the_guard_and_the_invoice() {
@@ -140,7 +91,9 @@ fn the_settle_event_decodes_with_and_without_its_trailing_split() {
 #[test]
 fn refuses_to_read_a_receipt_out_of_a_foreign_account() {
     assert!(decode_receipt_marker(&[0u8; 48]).is_none());
-    // An invoice account is not a receipt either.
+    // An invoice account is not a receipt either: it is its discriminator and
+    // nothing more since plan 0021 task 6.1, so 56 bytes of it must not read as a
+    // 48-byte marker.
     let mut invoice = account_discriminator().to_vec();
     invoice.extend_from_slice(&[0u8; 48]);
     assert!(decode_receipt_marker(&invoice).is_none());

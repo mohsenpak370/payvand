@@ -4,6 +4,9 @@ Active and deferred plans keep their own checkboxes; this file is the short
 cross-plan index. An **archived** plan is not reopened to see what it still owes:
 its design and code have shipped, and what remains is checking, not building.
 
+Re-audited 2026-12-10: `0021` archived, and its remaining deployment items are
+the first section below.
+
 Re-audited 2026-12-03. `0004` and `0007` archived on 2026-12-01; their remaining
 items are folded into the section below. The six contract test lints are fixed,
 so `cargo clippy -p payvand --all-targets -- -D warnings` exits 0 and
@@ -13,6 +16,84 @@ suite and the API suite beside lint, typecheck and the contract tests.
 
 `0013` archived on 2026-12-03 as well; its remaining items are the first section
 below.
+
+## Follow-up from `0021` — the invoice account is 8 bytes (deployed to devnet)
+
+Task 6.1 of the archived plan
+([archive/0021-contract-review-and-improvements.md](archive/0021-contract-review-and-improvements.md))
+is done in code: `PAYMENT_SPACE` and `TOKEN_PAYMENT_SPACE` are 8, the invoice rent
+is 946,560 (was 2,491,680/2,714,400), `MIN_SESSION_FEE_FLOAT` is 2,176,520 (was
+3,721,640) and the treasury reserve is 3,062,400 (was 4,830,240). `Payment` and
+`TokenPayment` are now zero-field structs, so the account is the discriminator,
+`Account<Payment>` still deserializes, and Anchor's `close` still does the
+refund; the IDL keeps both types with an empty field list (Anchor 1.2.2 publishes
+no `space` for any account). `task verify` passes (web 396, API 287, contracts
+84).
+
+The devnet fee price was re-anchored on 2026-12-10, because the token flats had
+been priced from an older rent: they read 62,782 USDC / 57,346 EURC base units,
+which is the 48-byte marker at 894,080 lamports ($70.22 a SOL). Devnet's rent is
+2,575 lamports a byte today, so the marker is 453,200: `set_fee_price_anchor` at
+$59.88 / €55.10 rewrote both flats to 27,137 / 24,971 and the network-fee
+equivalents to 299 / 275 (signature `5kCAsUFgMQEp3Ny9Gfpf3k4TRxfM7CAmEFArt1AT3XiSFHmvzCeQhW1XU2hH9JeFS1nuXxhCg2M4cyzpRD5AN2aK`).
+The admin path was needed, not `refresh_fee_price`: the price had also moved
+14.7% below the anchor, outside the refresh's 10% band.
+
+Still owed, on the chain:
+
+- [x] `task deploy:program` with the new build (2026-12-11, slot 531837124, data
+      length 491,984; the on-chain IDL was republished and verified in the same
+      pass).
+- [ ] `update_config` to lower the live `session_fee_float` (3,721,640 on devnet)
+      to the new minimum, so a session key is not parked 1,545,120 lamports high.
+- [ ] The two token smoke scripts and the sponsored SOL and token runs, then the
+      settle's compute measured (minimum of eight simulations) and recorded in
+      the plan.
+
+## Archived `0021` — Contract review and improvements
+
+Archived 2026-12-10 ([archive/0021-contract-review-and-improvements.md](archive/0021-contract-review-and-improvements.md)).
+All 15 tasks shipped, the program is upgraded on devnet (slot 531522371, built
+with Anchor 1.2.2), the IDL is uploaded and verified, and `task verify` passes
+(84 contract tests). What is left is deployment and two chain runs:
+
+- [ ] Deploy the API after the program, so the event decoder ships beside the
+      build that logs the trailing `to_treasury`/`sponsor`/`signatures`.
+- [ ] Deploy the web app after the program, so its IDL copy and the deployed
+      code agree.
+- [x] One devnet token settle in a mint the policy does not price, refused with
+      `MintNotPriced` on chain.
+- [x] `withdraw_treasury` down to its reserve, followed by a sponsored token
+      settle that still succeeds (C2's acceptance, on the real chain).
+
+Both ran on 2026-12-10 with
+`node apps/web/scripts/devnet-reserve-and-unpriced-check.mjs --cluster devnet`
+(that run now puts the withdrawn lamports back into the treasury before it ends,
+and prints the `solana transfer` line for doing it by hand; it reads the
+invoice's size from the deployed program: it ran on the 262-byte build before the
+6.1 deploy and, on 2026-12-11, on the 8-byte one after it — reserve 1,143,000
+(350,200 invoice + 453,200 marker + 10,000 network × 2 + 329,600 own rent), a
+withdrawal to that figure, a refusal one lamport past it with `TreasuryUnderfunded`
+and a top-up back to 51,333,850),
+then `node apps/web/scripts/devnet-token-fee-check.mjs --cluster devnet --relayer
+../../.secrets/sponsor.json --skip-self`. Devnet's rents are **2,575 lamports a
+byte** today, not the 6,960 the docs quote for mainnet, so the figures below are
+lower than the ones in `docs/payment-costs.md`. The table is the 2026-12-10 run
+on the 262-byte build; the 2026-12-11 run repeated the same four checks on the
+8-byte build at a reserve of 1,143,000:
+
+| Step | Figure |
+| --- | --- |
+| throwaway mint (not in the policy) | `BWjjGj7B…xY7n` |
+| settle in that mint | refused `{"Custom":"6024"}` (`MintNotPriced`), simulated, no tokens moved |
+| reserve the program kept | 1,797,050 = 1,004,250 (token invoice) + 453,200 (marker) + 10,000 (network × 2) + 329,600 (own rent) |
+| withdrawal | 50,000,000 lamports, balance 51,797,050 → 1,797,050 (`oqMfR5fn…EGT8`) |
+| one lamport more | refused `{"Custom":"6014"}` (`TreasuryUnderfunded`) |
+| sponsored token settle after the drain | payer −5,000,000 tokens, seller +4,936,516, treasury token account +63,484, payer lamports 0, relayer 0 (`2aJj6nWz…9Yja`) |
+
+That settle draws the reserve the withdrawal left, so the treasury now sits near
+its own rent; it was topped up with 0.05 SOL straight afterwards (51,333,850
+lamports) so the next token payment is not blocked.
 
 ## Archived `0013` — Alchemy as the RPC provider
 

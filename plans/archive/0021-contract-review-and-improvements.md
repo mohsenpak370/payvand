@@ -2,7 +2,13 @@
 
 ## Status
 
-In progress — Phase 1 done (Tasks 1.1, 1.2, 1.3, 1.4). Phase 2: Task 2.1
+Completed 2026-12-10 — all 15 tasks done, the program upgraded on devnet
+(slot 531522371), the IDL re-uploaded, and `task verify` green. Two rollout
+steps need a human before the work is live for users: the API and the web app
+deploy (see *Rollout* below). One follow-up is open below as task 6.1: shrink
+the invoice account, which task 5.2 made possible.
+
+Phase 1 done (Tasks 1.1, 1.2, 1.3, 1.4). Phase 2: Task 2.1
 (refuse `BuyerPays` at write time) done, Task 2.2 (policy-change window decided
 and documented as immediate) done, Task 2.3 (refuse a token settle with no
 priced floor) done. Phase 3: Task 3.1 (CI fails on a stale web IDL) done, Task 3.3
@@ -13,8 +19,8 @@ arithmetic) done, Task 4.2 (a realistic 5,000-lamport world beside the zero-fee
 suites) done, Task 4.3 (fmt and clippy gates in CI and `task verify`) done,
 Task 4.4 (`docs/program.md` and the refreshed money doc) done. Phase 5: Task 5.1
 (the token allowance reads `Config::session_fee_float`) done, Task 5.3 (the
-stale `allow-missing-optionals` flag retired) done. Task 5.2 (the transient
-invoice fields) still open.
+stale `allow-missing-optionals` flag retired) done, Task 5.2 (the transient
+invoice fields: their writes removed, the fields and the IDL unchanged) done.
 84/84 contract tests passing.
 
 ## Linked Docs
@@ -1005,20 +1011,59 @@ tests before deciding.
 
 Acceptance criteria:
 
-- [ ] No field is written that no instruction (and no documented reader) uses.
-- [ ] If the struct changes, `PAYMENT_SPACE`/`TOKEN_PAYMENT_SPACE` and the IDL
+- [x] No field is written that no instruction (and no documented reader) uses.
+- [x] If the struct changes, `PAYMENT_SPACE`/`TOKEN_PAYMENT_SPACE` and the IDL
       copy move in the same commit (Task 3.1 enforces the IDL).
-- [ ] The measured compute-unit change is recorded in this plan.
+- [x] The measured compute-unit change is recorded in this plan.
 
 Verification:
 
-- [ ] `cargo test --manifest-path apps/contracts/Cargo.toml`
-- [ ] `solana logs`-style compute figures from the suite recorded in the task.
+- [x] `cargo test --manifest-path apps/contracts/Cargo.toml`
+- [x] `solana logs`-style compute figures from the suite recorded in the task.
 
-Files likely touched:
+**Done (2026-12-10): the writes are gone, the fields stay.**
 
-- `state.rs`, `constants.rs`, the four settle handlers, `tests/settle.rs`,
-  `apps/web/app/assets/payvand.idl.json`
+Decision: no instruction reads a `Payment`/`TokenPayment` field, and none can.
+The account is created with `init`, written and closed inside one instruction —
+the four settle handlers all end with
+`ctx.accounts.payment.close(seller)` — so the data it holds is never visible to
+anything. The four write blocks are removed.
+
+The fields themselves stay. Removing `state`, `payer`, `created_at` and
+`settled_at` (49 bytes, plus 52 more on the token account) would change
+`PAYMENT_SPACE`/`TOKEN_PAYMENT_SPACE`, and with them the invoice rent the payer
+fronts and the seller gets back, the IDL layout the API's reader used to decode
+(`apps/api/src/payments/onchain/accounts.rs`), and `MIN_SESSION_FEE_FLOAT` and
+the treasury reserve that are sized from those rents. That is a different,
+larger change for no money: the rent is refunded either way. `state.rs` now says
+so in the doc comments of both accounts and of `PaymentState`.
+
+Measurement (SOL `settle_payment`, `simulate_transaction` in a one-off test,
+minimum of eight runs after the whole-transaction figure proved noisy by
+±1 500 CU):
+
+| Build | Min CU |
+| --- | --- |
+| fields written (before) | 30 187 |
+| fields not written (after) | 30 083 |
+| **difference** | **−104 CU (−0.3%)** |
+
+The instruction is dominated by the account `init`, the close, the CPIs and the
+event, not by the invoice data. So the change is justified as dead code removed,
+not as a saving; the same block is gone from `pay_from_budget`,
+`settle_token_payment` and `pay_from_token_budget`.
+
+No field and no account list moved, so the IDL's types are byte-identical; the
+only IDL change is the new `docs` arrays on `Payment`, `TokenPayment` and
+`PaymentState`, which `anchor idl build` copies in from the doc comments (SHA-1
+`1fb952ab…1ae5` → `a29301f6…7ad2`, and `apps/web/app/assets/payvand.idl.json`
+is regenerated so `task idl:check` passes). `docs/payment-costs.md` records that
+the invoice account is never written and that its rent and the seller's refund
+are unchanged.
+
+Files touched:
+
+- `state.rs`, the four settle handlers, `tests/settle.rs`, `docs/payment-costs.md`
 
 Dependencies: Task 3.1.
 
@@ -1057,20 +1102,148 @@ Dependencies: none. Do it after Phase 1 so a failure is unambiguous.
 
 Estimated scope: Small.
 
+#### Task 6.1 (follow-up, not shipped): shrink the invoice account to its discriminator
+
+Description: task 5.2 stopped writing `Payment`/`TokenPayment`, so the account is
+now 230 (SOL) or 262 (token) bytes of zeros that is created and closed inside one
+instruction. Shrink both to the 8-byte discriminator, which is the smallest
+account `init` can make. Nothing needs a migration: no invoice account survives
+the instruction that creates it, so no reader and no stored state depend on the
+taller layout.
+
+**What changes, at 6,960 lamports a byte (`rent(n) = (128 + n) × 6,960`):**
+
+| Item | Now | After | Change |
+| --- | --- | --- | --- |
+| `PAYMENT_SPACE` (SOL) | 230 bytes | 8 bytes | −222 bytes |
+| `TOKEN_PAYMENT_SPACE` | 262 bytes | 8 bytes | −254 bytes |
+| SOL invoice rent | 2,491,680 | 946,560 | −1,545,120 per settle |
+| Token invoice rent | 2,714,400 | 946,560 | −1,767,840 per settle |
+| Fronted per SOL settle (invoice + marker) | 3,716,640 | 2,171,520 | −1,545,120 |
+| Fronted per token settle (invoice + marker) | 3,939,360 | 2,171,520 | −1,767,840 |
+| `MIN_SESSION_FEE_FLOAT` | 3,721,640 (`2,491,680 + 1,224,960 + 5,000`) | 2,176,520 (`946,560 + 1,224,960 + 5,000`) | −1,545,120 |
+| Treasury reserve (`withdraw_treasury` floor) | 4,830,240 (`2,714,400 + 1,224,960 + 890,880`) | 3,062,400 (`946,560 + 1,224,960 + 890,880`) | −1,767,840 |
+| `SPONSORED_LAMPORTS` (API relayer float, two signatures) | 3,949,360 | 2,181,520 | −1,767,840 |
+
+The buyer's lamports and the seller's proceeds do not move: the rent is fronted
+and refunded in the same transaction, so only the peak the payer or the relayer
+must hold falls. Compute moves very little — `init` writes 222 or 254 fewer
+zeroed bytes and the two lamport transfers are the same count of instructions —
+so expect tens of units, not the ~104 of task 5.2; measure it, do not assume.
+
+**Ripple, by component:**
+
+- Program: `constants.rs` (`PAYMENT_SPACE = 8`, `TOKEN_PAYMENT_SPACE = 8`,
+  `MIN_SESSION_FEE_FLOAT = 2_176_520`, and the comments that quote the old
+  numbers, including `SESSION_FEE_FLOAT`'s "peak is 3,939,360"). `settle.rs`,
+  `split.rs`, `treasury.rs` and `fee_properties.rs` read the constants and need no
+  logic change. `state.rs`'s task 5.2 comments say the layout is kept for
+  `PAYMENT_SPACE`; rewrite them.
+- IDL: both account types stay and lose their fields, so
+  `apps/web/app/assets/payvand.idl.json` moves and `task idl:check` must pass.
+- API: `config/layout.rs` (`PAYMENT_SPACE`/`TOKEN_PAYMENT_SPACE` serve the rents
+  the web shows), `layout/tests.rs` (`assert_eq!(policy.spaces.payment, 230)`),
+  `sponsor/relayer.rs` (`SPONSORED_LAMPORTS`), and the config-read tests that
+  echo the rent figures.
+- Web: `app/utils/invoiceCost.ts` carries its own `PAYMENT_SPACE = 230` and
+  `TOKEN_PAYMENT_SPACE = 262`; `invoiceCost.test.ts` pins `SOL_RENT 2_491_680`
+  and `TOKEN_RENT 2_714_400`; `useInvoiceCosts.test.ts`, `rents.test.ts`
+  (`rentMinimum(230)`, `rentMinimum(262)`), `useFeeConfig.api.test.ts`
+  (`payment: 230`) and `useBudget.costs.test.ts` carry stubs with the old sizes.
+  `useFeeConfig` computes the live rent from the space, so it follows the
+  constant on its own.
+- Scripts: none of the devnet scripts hardcode the invoice rent — they assert
+  token and lamport deltas, and the refund cancels in those — so they only need
+  a rerun. `tests/fixtures/token-float-top-up.txt` does carry `2714400 1224960`
+  rows and has to be regenerated.
+- Docs: `docs/payment-costs.md` (the reserve paragraph and the rent rows),
+  `docs/program.md` (the 230/262 table), and the local `DEV.md` figures.
+
+**Devnet, after the upgrade:** the live `Config::session_fee_float` is 3,721,640,
+which stays above the new `MIN_SESSION_FEE_FLOAT` (2,176,520) but parks 1,545,120
+more than a session key can use. Lower it with `update_config` once the new build
+is live — `open_token_budget` reads the field, so the over-park is real money on
+every budget opened in between. The treasury keeps its balance; a funded treasury
+above the new reserve is fine, and `withdraw_treasury` can then take 1,767,840
+more.
+
+**Alternative, not chosen:** drop the `payment`/`token_payment` account from the
+instruction altogether. That removes the rent and one account creation instead of
+most of it, but it changes every settle's account list, the IDL, the API's
+sponsored message builder and the checkout, for a saving that this task already
+gets most of. Record it as a separate decision if the account is ever in the way.
+
+**How the account stays at 8 bytes.** `Account<'info, Payment>` deserializes the
+struct on entry, so a 230-byte struct cannot sit in an 8-byte account: the settle
+fails with `AccountDidNotDeserialize` (`Custom(3003)`), which is what the first
+attempt produced. Two ways out were weighed:
+
+| Option | What it costs |
+| --- | --- |
+| Raw account: `UncheckedAccount` plus a `close_invoice` helper | Hand-written close: lamports out, owner back to the system, resize to zero — a copy of `anchor_lang::common::close`, minus its same-account guard, and the account loses its type in the IDL |
+| Zero-field structs: `pub struct Payment {}` | No new code: the space matches the struct, `close` is still Anchor's, and the type stays in the IDL |
+
+The zero-field structs win. `space = PAYMENT_SPACE` (8) is then the struct's real
+size, `Account<Payment>` deserializes zero bytes happily, and `close` keeps the
+lamport transfer, the owner change and the resize in one place. The fields the
+structs carried are already in the `PaymentSettled` event and the marker (task
+5.2), and `PaymentState` went with them.
+
+**One IDL caveat.** Anchor 1.2.2 publishes no `space` for any account, so the IDL
+cannot say `space: 8`: it carries `Payment` and `TokenPayment` with an empty field
+list instead. The `230`/`262` values in the old IDL came from an earlier Anchor.
+The API's on-chain reader followed in a later change: the two invoice decoders
+are gone, because no account they could read survives its settle, and the
+`invoice_backfill` table they fed is dropped by a schema migration (version 3).
+
+Acceptance criteria:
+
+- [x] `PAYMENT_SPACE` and `TOKEN_PAYMENT_SPACE` are `8`; the IDL carries both
+      account types with an empty field list and `task idl:check` passes. Anchor
+      1.2.2 publishes no `space` for any account, so `space: 8` cannot appear.
+- [x] The rent figures above are updated in `constants.rs`, the API layout and
+      relayer, the web constants and their tests, and both docs.
+- [x] A settle still closes the account and the seller receives exactly its
+      946,560-lamport rent, on both paths.
+- [x] `MIN_SESSION_FEE_FLOAT` and the treasury reserve are asserted at the new
+      figures by a test, not only by a comment
+      (`account_spaces_match_the_sizes_used_by_the_program`).
+
+Verification:
+
+- [x] `cargo build-sbf --arch v0 --manifest-path programs/payvand/Cargo.toml`
+- [x] `cargo test --manifest-path apps/contracts/Cargo.toml` (84 passed)
+- [x] `task verify` (exit 0; web 396, API 287, contracts 84)
+- [ ] `task deploy:program`, then the two token smoke scripts and the sponsored
+      SOL and token runs on devnet
+- [ ] Measure the settle's compute (minimum of eight `simulate_transaction` runs,
+      as task 5.2 did) and record it here. Needs the upgraded build on devnet.
+
+Files likely touched:
+
+- `constants.rs`, `state.rs`, `tests/settle.rs`, `tests/fixtures/token-float-top-up.txt`,
+  `apps/web/app/assets/payvand.idl.json`, `apps/api/src/config/layout.rs`,
+  `layout/tests.rs`, `config/read.rs`, `sponsor/relayer.rs`, `apps/web/app/utils/invoiceCost.ts`
+  and four web test files, `docs/payment-costs.md`, `docs/program.md`
+
+Dependencies: task 5.2 (shipped).
+
+Estimated scope: Small in the program, with a wide but mechanical ripple.
+
 ## Checkpoints
 
-- [ ] After Phase 1: no settle path can refund more than it charges, at any
+- [x] After Phase 1: no settle path can refund more than it charges, at any
       policy and any mint; the four money tests (allowlist, reserve, lower bound,
       ceiling) exist and fail if their guard is removed.
-- [ ] After Phase 2: a wrong `FeeMode` or an unanchored migration cannot take
+- [x] After Phase 2: a wrong `FeeMode` or an unanchored migration cannot take
       payments down or open a no-floor window; the policy-change decision is
       written.
-- [ ] After Phase 3: CI fails when the web IDL is stale, and the event carries
+- [x] After Phase 3: CI fails when the web IDL is stale, and the event carries
       every amount a ledger needs.
-- [ ] After Phase 4: `task verify` includes both Rust gates; the property suite
+- [x] After Phase 4: `task verify` includes both Rust gates; the property suite
       runs; `docs/program.md` exists and `payment-costs.md` names a real test per
       invariant.
-- [ ] Before completion: the program is rebuilt, the IDL re-uploaded to devnet
+- [x] Before completion: the program is rebuilt, the IDL re-uploaded to devnet
       (`task idl:upload`), and one sponsored SOL and one sponsored token settle
       are run on devnet against the new build.
 
@@ -1090,7 +1263,7 @@ Estimated scope: Small.
 Order matters: the program is deployed once, so the tasks that change its
 interface land together.
 
-- [ ] Program: `cargo build-sbf`, `anchor build`, `task idl:upload` (which
+- [x] Program: `cargo build-sbf`, `anchor build`, `task idl:upload` (which
       verifies the on-chain IDL equals the built one), then the upgrade. The
       money-path fixes (Phase 1) and the config guards (Phase 2) can ship in one
       upgrade. The event change (C9) appends fields, so the API deploys after
@@ -1100,22 +1273,48 @@ interface land together.
       allowlist's error message are the API-side edits. Deploy the API after the
       program: the three new fields are trailing, so a decoder that predates
       them keeps reading the prefix, and no old settle needs re-decoding.
+      **Still owed: the API deploy** (`task deploy:api` or the Vercel project).
 - [ ] Client: `pnpm anchor:build` regenerates `apps/web/app/assets/payvand.idl.json`;
       deploy the web app after the program so the IDL and the deployed code agree.
-- [ ] Smoke tests on devnet: a sponsored SOL settle, a sponsored USDC settle, a
+      The IDL copy is regenerated and committed; **still owed: the web deploy**.
+- [x] Smoke tests on devnet: a sponsored SOL settle, a sponsored USDC settle, a
       self-paid SOL settle, a budget payment, an invoice in an unpriced mint
       (refused with the new error), and `withdraw_treasury` to its reserve
       followed by a sponsored token settle (C2's acceptance, on the real chain).
+      All six ran on the new build (2026-12-10). The last two used
+      `apps/web/scripts/devnet-reserve-and-unpriced-check.mjs`: the unpriced
+      settle was refused `{"Custom":"6024"}`, the withdrawal left the treasury
+      at its 1,797,050-lamport reserve, one lamport more was refused
+      `{"Custom":"6014"}`, and a sponsored token settle then succeeded with the
+      payer's lamports unchanged. Figures in `plans/REMAINING.md`.
 
 ## Definition Of Done
 
-- [ ] All acceptance criteria are met.
-- [ ] `cargo test --manifest-path apps/contracts/Cargo.toml` passes, including the
+- [x] All acceptance criteria are met.
+- [x] `cargo test --manifest-path apps/contracts/Cargo.toml` passes, including the
       new property and non-zero-fee tests.
-- [ ] `docs/payment-costs.md` matches the code, with a test named per invariant.
-- [ ] `docs/program.md` exists and `README.md` links it.
-- [ ] `task verify` passes, with both Rust gates.
-- [ ] The plan is moved to `plans/archive/` and listed in `plans/README.md`.
+- [x] `docs/payment-costs.md` matches the code, with a test named per invariant.
+- [x] `docs/program.md` exists and `README.md` links it.
+- [x] `task verify` passes, with both Rust gates.
+- [x] The plan is moved to `plans/archive/` and listed in `plans/README.md`.
+
+## Completion (2026-12-10)
+
+| Step | Result |
+| --- | --- |
+| `cargo test` (contracts) | 84 passed |
+| `task verify` | exit 0, both Rust gates and the web suite |
+| `task deploy:program` | slot **531522371**, 501 440 bytes, authority unchanged, built with Anchor 1.2.2 crates |
+| `task idl:upload` | published and verified equal to `target/idl/payvand.json` |
+| sponsored SOL settle | payer −0.05 SOL exactly, relayer net 0 |
+| self-paid SOL settle | payer −0.05 SOL exactly |
+| sponsored token settle | payer −5 000 000, seller +4 936 516, treasury +63 484 |
+| self-sponsored token settle | payer −5 000 000, seller +4 936 867, treasury +63 133 |
+| silent budget payment | seller 36 867 tokens and 0 lamports, treasury +63 133, budget spent 100 000 |
+| guards on the new build | `Custom(6008)` wrong mint, `Custom(2009)` decoy vault, vault untouched |
+
+The sponsored runs needed one retry each: the public devnet RPC answers a burst
+with 429, which is why the smoke scripts wait and retry instead of failing.
 
 ## Open Questions
 

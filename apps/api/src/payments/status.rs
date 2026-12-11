@@ -12,7 +12,7 @@ use super::{
     model::{PaymentRecord, PaymentStatus, INVOICE_EXPIRY_SECONDS},
     onchain::{
         accounts::{decode_receipt_marker, ReceiptMarker},
-        records::{pending_record, record_for},
+        records::pending_record,
     },
     pda::receipt_pda,
     provider::with_fallback,
@@ -59,14 +59,15 @@ pub(crate) async fn fetch_payment_at(
     let program = program_id()?;
     let receipt_address = receipt_pda(&program, &pubkey);
 
-    // The invoice and its receipt are two different addresses, and only one of
-    // them exists at a time, so ask for both in one round trip.
+    // Only the marker can exist: the invoice account is created and closed
+    // inside the settle, so there is nothing to ask for it.
     let rpc = payment_rpc(endpoint.to_owned());
     // The fallback answers; the endpoint stays the record's identity, so the
     // cache key and the `settled_payments` row are still the configured one.
-    let addresses = [pubkey, receipt_address];
     let accounts = match with_fallback(cluster, endpoint, |url| async move {
-        payment_rpc(url).get_multiple_accounts(&addresses).await
+        payment_rpc(url)
+            .get_multiple_accounts(&[receipt_address])
+            .await
     })
     .await
     {
@@ -80,19 +81,15 @@ pub(crate) async fn fetch_payment_at(
             ));
         }
     };
-    let invoice_data = accounts
-        .first()
-        .and_then(|account| account.as_ref())
-        .map(|account| account.data.as_slice());
     let receipt_data = accounts
-        .get(1)
+        .first()
         .and_then(|account| account.as_ref())
         .map(|account| account.data.as_slice());
 
     // One address is one invoice, so one history read is the whole need: a
     // settled invoice the cache has not seen yet is read once, here.
     let mut reader = InvoiceReader::new(&rpc, db, cluster.to_owned(), endpoint.to_owned(), 1);
-    let record = reader.record(pubkey, invoice_data, receipt_data).await;
+    let record = reader.record(pubkey, receipt_data).await;
     // A failure above returned already, so what is remembered here is always a
     // status: settled goes to the cache that never expires, and anything else
     // gets the short window.
@@ -100,10 +97,6 @@ pub(crate) async fn fetch_payment_at(
     Ok(record)
 }
 
-/// The best record for one invoice address: the settlement behind its marker if
-/// it was paid, the invoice account itself if it still exists, and otherwise the
-/// placeholder a watcher reads as "not paid yet".
-///
 /// Everything one request's invoice reads share: the cluster to ask, the cache
 /// behind the chain, and the history this request may still spend. `fetch_many`
 /// holds one across a whole batch, so its budget covers the poll rather than
@@ -141,7 +134,7 @@ impl<'a> InvoiceReader<'a> {
     /// database nor history can answer, the marker's own answer (settled, and
     /// which invoice it closed) is still returned: the cluster settled it, and a
     /// flaky node must not turn that back into "pending".
-    pub(crate) async fn settled(&mut self, marker: ReceiptMarker) -> PaymentRecord {
+    async fn settled(&mut self, marker: ReceiptMarker) -> PaymentRecord {
         settled_record(
             self.rpc,
             self.db,
@@ -154,24 +147,21 @@ impl<'a> InvoiceReader<'a> {
     }
 
     /// The best record for one invoice address: the settlement behind its marker
-    /// if it was paid, the invoice account itself if it still exists, and
-    /// otherwise the placeholder a watcher reads as "not paid yet" — dated, and
-    /// expired once its window has passed.
+    /// if it was paid, and otherwise the placeholder a watcher reads as "not paid
+    /// yet" — dated, and expired once its window has passed.
+    ///
+    /// There is no third case. The invoice account is created and closed inside
+    /// the settle transaction (and holds only its discriminator since contract
+    /// plan 0021 tasks 5.2 and 6.1), so an unpaid invoice has no account to read
+    /// and a paid one is its marker.
     pub(crate) async fn record(
         &mut self,
         invoice: Pubkey,
-        invoice_data: Option<&[u8]>,
         receipt_data: Option<&[u8]>,
     ) -> PaymentRecord {
-        let record = if let Some(marker) = receipt_data.and_then(decode_receipt_marker) {
-            self.settled(marker).await
-        } else {
-            match invoice_data.and_then(|data| {
-                record_for(invoice, data, self.cluster.clone(), self.endpoint.clone())
-            }) {
-                Some(record) => record,
-                None => pending_record(invoice, self.cluster.clone(), self.endpoint.clone()),
-            }
+        let record = match receipt_data.and_then(decode_receipt_marker) {
+            Some(marker) => self.settled(marker).await,
+            None => pending_record(invoice, self.cluster.clone(), self.endpoint.clone()),
         };
         self.expire(record).await
     }

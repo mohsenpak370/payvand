@@ -24,7 +24,7 @@ fn decodes_the_policy_the_program_writes() {
         "the mint the account names"
     );
     assert_eq!(policy.mints.eurc, Pubkey::from([5u8; 32]).to_string());
-    assert_eq!(policy.spaces.payment, 230);
+    assert_eq!(policy.spaces.payment, 8);
     assert_eq!(policy.spaces.token_budget, 129);
     assert_eq!(policy.cluster, "devnet");
     assert_eq!(policy.program_id, payments::PAYVAND_PROGRAM_ID);

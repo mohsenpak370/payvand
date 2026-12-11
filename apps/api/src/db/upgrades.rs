@@ -140,6 +140,38 @@ pub(super) async fn retire_saved_payments(connection: &libsql::Connection) -> Re
     Ok(())
 }
 
+/// The invoice-fill step is gone. It read an invoice account from the chain once
+/// to complete a row written before this API kept amounts, and no such account
+/// survives a settle (contract plan 0021 tasks 5.2 and 6.1): the decoders and the
+/// fill step went with it, and all this table ever held was which ids the chain
+/// had never answered. Nothing reads it, so it goes too. Guarded, so it is a
+/// no-op on a fresh database and on every start after the first.
+pub(super) async fn retire_invoice_backfill(
+    connection: &libsql::Connection,
+) -> Result<(), DbError> {
+    // The cursor is finished and dropped before any DDL runs: an open read on
+    // sqlite_master keeps the schema locked on this connection.
+    let exists: Option<String> = {
+        let mut rows = connection
+            .query(
+                "SELECT name FROM sqlite_master \
+                 WHERE type = 'table' AND name = 'invoice_backfill'",
+                (),
+            )
+            .await?;
+        match rows.next().await? {
+            Some(row) => row.get(0).ok(),
+            None => None,
+        }
+    };
+    if exists.is_some() {
+        connection
+            .execute("DROP TABLE IF EXISTS invoice_backfill", ())
+            .await?;
+    }
+    Ok(())
+}
+
 /// A sponsored settlement used to belong to an account: the row carried a
 /// `NOT NULL REFERENCES users` column, so anything paid by a buyer without one
 /// could not be recorded at all. The cap is keyed by the wallet now, and the

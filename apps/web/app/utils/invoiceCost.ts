@@ -9,10 +9,14 @@ import type { SupportedCurrency } from '../composables/usePaymentApi'
  * the `InvoiceTooSmall` guard in `instructions/sol/settle.rs`) without a validator.
  */
 
-/** `PAYMENT_SPACE`: the temporary account an invoice is created in. */
-export const PAYMENT_SPACE = 230
-/** `TOKEN_PAYMENT_SPACE`: its token counterpart. */
-export const TOKEN_PAYMENT_SPACE = 262
+/**
+ * `PAYMENT_SPACE`: the temporary account an invoice is created in. The program
+ * allocates only its discriminator — it is created and closed inside one
+ * instruction, so it holds no fields.
+ */
+export const PAYMENT_SPACE = 8
+/** `TOKEN_PAYMENT_SPACE`: its token counterpart, also just the discriminator. */
+export const TOKEN_PAYMENT_SPACE = 8
 /**
  * `PAYMENT_RECEIPT_SPACE`: the permanent marker of a settled invoice — the
  * invoice it points at plus the `settled_at` replay guard. The payment's own

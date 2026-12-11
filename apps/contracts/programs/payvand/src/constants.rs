@@ -31,9 +31,10 @@ pub const BUDGET_SPACE: usize = 8 + 32 + 32 + 8 + 8 + 8 + 1;
 /// `initialize_config` starts from this. Nothing funds a key from the constant
 /// itself, so an admin who raises the field reaches both paths.
 ///
-/// One settlement fronts both of its records — 2,714,400 for the 262-byte token invoice and 1,224,960 for the
-/// 48-byte marker at mainnet's 6,960 lamports a byte — and the treasury refunds
-/// both in the same transaction, so the peak is 3,939,360 and only the signature
+/// One settlement fronts both of its records — 946,560 for the 8-byte token
+/// invoice and 1,224,960 for the 48-byte marker at mainnet's 6,960 lamports a
+/// byte — and the treasury refunds
+/// both in the same transaction, so the peak is 2,171,520 and only the signature
 /// is spent for good. This holds that peak with headroom. A seller's token
 /// account is never opened here: the float is the buyer's money, so that rent is
 /// the seller's own setup cost, not a line on the buyer's bill.
@@ -65,12 +66,12 @@ pub const MAX_SETTLE_SIGNATURES: u64 = 2;
 pub const SIGNATURE_FEE_LAMPORTS: u64 = 5_000;
 
 /// Lower bound `update_config` accepts for `session_fee_float`: enough to front
-/// the invoice and receipt rents of one SOL payment (`R_p + R_r`, 2,491,680 +
+/// the invoice and receipt rents of one SOL payment (`R_p + R_r`, 946,560 +
 /// 1,224,960 with the 48-byte marker) plus that payment's own signature. The
 /// signature is not part of the instruction, but the runtime reserves it from the
 /// fee payer before anything runs, so a float of the rents alone leaves the key
 /// 5,000 lamports short at the second account creation.
-pub const MIN_SESSION_FEE_FLOAT: u64 = 3_721_640;
+pub const MIN_SESSION_FEE_FLOAT: u64 = 2_176_520;
 
 /// Seed of the singleton fee policy account.
 pub const CONFIG_SEED: &[u8] = b"config";
@@ -174,8 +175,12 @@ pub const CONFIG_SPACE_V1: usize = 8 + 32 + 2 + 8 + 1 + 8 + 1 + 1 + 1;
 /// lamports out of it only by signing with these seeds.
 pub const TREASURY_SEED: &[u8] = b"treasury";
 
-/// `8` (discriminator) + `32 + 32 + 8 + 4 + 96 + 1 + 32 + 8 + 8 + 1`.
-pub const PAYMENT_SPACE: usize = 8 + 32 + 32 + 8 + 4 + PAYMENT_MAX_MEMO + 1 + 32 + 8 + 8 + 1;
+/// The discriminator and nothing else: a settle creates this account, closes it
+/// and refunds its rent inside one instruction, so no instruction and no reader
+/// ever sees its fields (plan 0021 task 5.2), and the account was 230 bytes of
+/// zeros until task 6.1. The struct is empty and the IDL publishes it with an
+/// empty field list, so nothing allocates or decodes the old layout.
+pub const PAYMENT_SPACE: usize = 8;
 
 /// The SPL Token mint layout: authority, supply, decimals, initialization flag
 /// and the optional freeze authority. Every mint the program accepts is exactly
@@ -194,10 +199,9 @@ pub const MINT_DECIMALS_OFFSET: usize = 44;
 /// differs, and keeping it apart leaves every SOL invoice already on chain
 /// readable by the old code path.
 pub const TOKEN_PAYMENT_SEED: &[u8] = b"token-payment";
-/// `8` + `32 (seller) + 32 (reference) + 32 (mint) + 8 (amount) + 4 + 96
-/// (memo) + 1 (state) + 32 (payer) + 8 + 8 + 1 (bump)`.
-pub const TOKEN_PAYMENT_SPACE: usize =
-    8 + 32 + 32 + 32 + 8 + 4 + PAYMENT_MAX_MEMO + 1 + 32 + 8 + 8 + 1;
+/// The token counterpart of `PAYMENT_SPACE`, and the same 8 bytes: the invoice
+/// account is transient and unwritten, so only its discriminator is allocated.
+pub const TOKEN_PAYMENT_SPACE: usize = 8;
 
 /// Seed prefix for a buyer's monthly token budget — one per buyer per mint.
 pub const TOKEN_BUDGET_SEED: &[u8] = b"token-budget";
