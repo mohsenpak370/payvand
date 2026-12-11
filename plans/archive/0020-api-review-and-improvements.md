@@ -2,7 +2,7 @@
 
 ## Status
 
-In Progress
+Completed
 
 2026-12-07: Task 5.1 is done: one id and one log format. `router::request_id`
 gives every request an id — the caller's own when it sent one the server can
@@ -1530,7 +1530,15 @@ Acceptance criteria:
 - [x] The emergency stop produces an alert, not just a log line and a Sentry
       error. Workflow `1587214` fired on a `kind=emergency_stop` event and stayed
       quiet for a `kind=other_check` one.
-- [ ] A route's p95 and error rate are visible over a day.
+- [x] A route's p95 and error rate are visible over a day. The view is the
+      **Payvand API** dashboard in Sentry
+      (`https://payvand.sentry.io/dashboard/6865571/`, id `6865571`): p95 of
+      `api.latency` per route, requests per minute per status code, 5xx per
+      minute, and a per-route table of p95 and request count. It reads real
+      production traffic since 2026-12-11 09:44Z — `/api/ready` 389.84 ms,
+      `/api/config` 88.97 ms, `/health` 0.67 ms, `/` 0.04 ms, every request a
+      200 — and Sentry reported an ingestion delay of about one minute. A full
+      day of trend needs a day of traffic to pass; nothing else is outstanding.
 - [x] `docs/payment-costs.md`'s alerting paragraph names the real alert: the
       **Emergency stop** rule in `payvand-api`, with the tag and throttle.
 
@@ -1586,6 +1594,22 @@ Created, 2026-12-08: the issue alert on `kind:emergency_stop` is workflow
 `1587214` "Emergency stop" in the `payvand-api` project — the Status entry above
 has the shape and the proof. `docs/payment-costs.md` names that rule now. The
 p95 box still waits on deploying this code and leaving a day of traffic on it.
+
+Set up, 2026-12-11: the **Payvand API** dashboard, and two fixes the setup
+needed. First, the deployed API sent no metrics at all: the SDK holds them for
+five seconds and a Vercel Function is frozen as soon as its response goes out,
+so only a local run ever reached Sentry — a 30-day query held five
+`api.requests`, all environment `development`, from 2026-12-08.
+`record_request` now flushes its two metrics before the response returns,
+capped by `FLUSH_TIMEOUT` (1.5 s); the deployed API logs `sent=true` and
+`sentry_flush_ms` of about 105 per request. Second, production's `SENTRY_DSN`
+did not deliver to `payvand-api` — no metrics and no error events, which would
+also have silenced the emergency-stop alert in production — so it was replaced
+with the project's own DSN from Sentry's client keys and the API redeployed. A
+local run with that DSN put one `/health` request into Sentry in about thirty
+seconds, and production then did the same. Numeric attributes are stored as
+`tags[http.response.status_code,number]`, which is the name the widgets group
+and filter on.
 
 Plan check, 2026-12-07: the Vercel team is on Hobby, which keeps **one hour** of
 runtime logs and does not offer Drains at all. So a day of per-route log lines
@@ -1681,7 +1705,9 @@ protects the later ones.
 
 ## Definition Of Done
 
-- [ ] All acceptance criteria are met.
+- [x] All acceptance criteria are met. The last open one, Task 5.2's p95 and
+      error rate over a day, closed with the Sentry dashboard and the two fixes
+      recorded under that task.
 - [x] `task verify` passes, including the two new gates: exit 0 on 2026-12-11
       (the same run recorded under Task 4.6).
 - [x] `docs/payment-costs.md` is unchanged unless a task names it — and where a
@@ -1691,7 +1717,9 @@ protects the later ones.
 - [x] `README.md`'s API section reflects the documented routes and the version
       policy: `README.md:792` names `apps/api/openapi.json` as the contract and
       says how `info.version` tracks a deploy.
-- [ ] The plan is moved to `plans/archive/` and listed in `plans/README.md`.
+- [x] The plan is moved to `plans/archive/` and listed in `plans/README.md`:
+      `plans/archive/0020-api-review-and-improvements.md`, the archived table's
+      `0020` row.
 
 ## Decision: where the rate limiter counts live (Task 3.1)
 

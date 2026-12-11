@@ -33,7 +33,7 @@ invoice fields: their writes removed, the fields and the IDL unchanged) done.
   artifact)
 - `plans/0001-contract-security-hardening.md`, `plans/0002-fee-model-and-treasury.md`
   (archived; the audits this review builds on)
-- `plans/0020-api-review-and-improvements.md` (the API half of the same review)
+- `plans/archive/0020-api-review-and-improvements.md` (the API half of the same review)
 
 ## Objective
 

@@ -56,11 +56,15 @@ pub fn init() -> Option<sentry::ClientInitGuard> {
     // expression with `..Default::default()` is not allowed outside the crate.
     let mut options = sentry::ClientOptions::default();
     options.release = Some(release);
-    options.environment = Some(Cow::Owned(environment));
+    options.environment = Some(Cow::Owned(environment.clone()));
     // A body or a header can carry a wallet, an invoice or a session.
     options.send_default_pii = false;
     options.before_send = Some(std::sync::Arc::new(strip_credentials));
 
+    tracing::info!(
+        environment = %environment,
+        "sentry: reporting is on"
+    );
     Some(sentry::init((dsn.to_string(), options)))
 }
 
@@ -164,6 +168,33 @@ pub fn record_request(route: &str, method: &str, status: u16, elapsed: std::time
         .attribute("http.request.method", method)
         .attribute("http.response.status_code", status)
         .capture();
+    flush_metrics();
+}
+
+/// The longest a request waits for what it just recorded to reach Sentry.
+const FLUSH_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(1500);
+
+/// Sends what `record_request` has buffered.
+///
+/// The SDK holds metrics for five seconds and sends them from a worker thread.
+/// A Vercel Function is suspended as soon as its response goes out, so that
+/// worker never runs: on 2026-12-11 the deployed API's requests never reached
+/// the metrics store, and the only `api.requests` ever seen came from a local
+/// run. Flushing here costs one POST to Sentry before the response returns,
+/// capped by `FLUSH_TIMEOUT`, so a slow or unreachable vendor adds a bounded
+/// worst case to the answer and no more. Without a DSN there is no client and
+/// this is a no-op, which is every test run.
+fn flush_metrics() {
+    let Some(client) = sentry::Hub::current().client() else {
+        return;
+    };
+    let started = std::time::Instant::now();
+    let sent = client.flush(Some(FLUSH_TIMEOUT));
+    tracing::info!(
+        sentry_flush_ms = started.elapsed().as_millis(),
+        sent,
+        "sentry: flushed the request's metrics"
+    );
 }
 
 #[cfg(test)]

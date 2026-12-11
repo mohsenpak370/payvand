@@ -1,3 +1,22 @@
+## Sentry: use the CLI, the token is already stored
+
+The Sentry token is not in this repo. It lives in the `sentry` CLI's own store
+(`~/.config/sentry/cli.db`), so `sentry auth status` says who you are and every
+`sentry` command is authenticated already. To read the token itself —
+`sentry auth token`. It expires, but `sentry auth refresh` and any API call renew
+it as long as the refresh token is good.
+
+Useful calls for this project (org `payvand`, API project `payvand-api`):
+
+- `sentry dashboard list payvand` and `sentry dashboard view payvand/<id>`
+- `sentry explore payvand/payvand-api --dataset metrics -m api.requests --agg sum`
+- `sentry issue list payvand/payvand-api`
+- `sentry api organizations/payvand/...` for anything the CLI does not wrap
+
+Never put the token value in a file, a commit or a chat message. If it is gone,
+ask the user for a new one (Settings > Auth Tokens, scopes `org:read` and
+`org:write`) and run `sentry auth login --token <value>`.
+
 ## Payment costs: read before touching a settle path
 
 Who pays for a payment is product policy, and it has been broken before by a
@@ -9,28 +28,3 @@ and the tests that pin them are in `docs/payment-costs.md`. Read it before
 changing the program's settle instructions, `apps/api/src/sponsor*`,
 `useCheckoutPayment.ts`, `usePaymentProgram.ts` or `invoiceCost.ts`, and update
 it in the same change.
-
-<!-- VERCEL BEST PRACTICES START -->
-## Best practices for developing on Vercel
-
-These defaults are optimized for AI coding agents (and humans) working on apps that deploy to Vercel.
-
-- Treat Vercel Functions as stateless + ephemeral (no durable RAM/FS, no background daemons), use Blob or marketplace integrations for preserving state
-- Edge Functions (standalone) are deprecated; prefer Vercel Functions
-- Don't start new projects on Vercel KV/Postgres (both discontinued); use Marketplace Redis/Postgres instead
-- Store secrets in Vercel Env Variables; not in git or `NEXT_PUBLIC_*`
-- Provision Marketplace native integrations with `vercel integration add` (CI/agent-friendly)
-- Sync env + project settings with `vercel env pull` / `vercel pull` when you need local/offline parity
-- Use `waitUntil` for post-response work; avoid the deprecated Function `context` parameter
-- Set Function regions near your primary data source; avoid cross-region DB/service roundtrips
-- Tune Fluid Compute knobs (e.g., `maxDuration`, memory/CPU) for long I/O-heavy calls (LLMs, APIs)
-- Use Runtime Cache for fast **regional** caching + tag invalidation (don't treat it as global KV)
-- Use Cron Jobs for schedules; cron runs in UTC and triggers your production URL via HTTP GET
-- Use Vercel Blob for uploads/media; Use Edge Config for small, globally-read config
-- If a deployment URL returns a Vercel Deployment Protection 401/403, retry the same URL with `vercel curl <url>`; don't disable protection or manage bypass secrets manually
-- Add OpenTelemetry via `@vercel/otel` on Node; don't expect OTEL support on the Edge runtime
-- Enable Web Analytics + Speed Insights early
-- Use AI Gateway for model routing, set AI_GATEWAY_API_KEY, using a model string (e.g. 'anthropic/claude-sonnet-4.6'), Gateway is already default in AI SDK
-  needed. Always curl https://ai-gateway.vercel.sh/v1/models first; never trust model IDs from memory
-- For durable agent loops or untrusted code: use Workflow (pause/resume/state) + Sandbox; use Vercel MCP for secure infra access
-<!-- VERCEL BEST PRACTICES END -->
