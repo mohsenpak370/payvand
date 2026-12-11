@@ -190,7 +190,10 @@ fn flush_metrics() {
     };
     let started = std::time::Instant::now();
     let sent = client.flush(Some(FLUSH_TIMEOUT));
-    tracing::info!(
+    // `debug`, so a normal run keeps its one line per request: the timing is
+    // read with `RUST_LOG=debug` while the flush is new, and the request's own
+    // `INFO` line is what a log query counts.
+    tracing::debug!(
         sentry_flush_ms = started.elapsed().as_millis(),
         sent,
         "sentry: flushed the request's metrics"

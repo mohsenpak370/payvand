@@ -4,6 +4,16 @@
 
 In Progress — all five phases are implemented and every check that does not need a wallet account or a phone passes (2026-12-08): lint, typecheck, test and build; every app route loads in a dev server and in the production build with no plugin, `ws` or CJS error; the prerendered pages render; a QR renders from the production build; and the ops-script flags and the new endpoint behavior were re-checked. Only the wallet and camera smoke checks remain, listed under Manual Checks Left (Wallet And Camera) at the end of this file.
 
+2026-12-11: the automated half was run again on `main` after plans 0020 and 0021
+landed, and it is still green — `eslint .` 0 errors and 2 warnings, `nuxt
+typecheck` clean, vitest 51 files and 396 tests passed, `nuxt build` clean, and
+the built server answered 200 on `/`, `/learn`, `/signin`, `/pay`, `/shops` and
+`/scan` with no `ws`/`require`/CJS line in its log. Two rollout rows that only
+needed checking are now ticked: no program or migration change, and no API or
+data change (`cca5efc` touches neither `apps/contracts` nor `apps/api`). The rest
+of the plan, and the web deploy that follows it, waits on the wallet and camera
+checks below.
+
 ## Linked Docs
 
 - `../vue-solana/plans/archived/payvand-integration-improvements.md` (library-side work; archived 2026-12-07)
@@ -204,7 +214,7 @@ Verification:
 
 - [x] `pnpm --filter payvand dev` smoke
 - [x] `pnpm --filter payvand build`
-- [ ] Hard refresh a prerendered route and a QR page; confirm no server 500 and no `ws`/`require` error in logs. (Prerendered routes verified 2026-12-08 in the dev server and production build; the checkout QR page needs a signed-in seller, so it is in the manual checklist.)
+- [ ] Hard refresh a prerendered route and a QR page; confirm no server 500 and no `ws`/`require` error in logs. (Prerendered routes verified 2026-12-08 in the dev server and production build; the checkout QR page needs a signed-in seller, so it is in the manual checklist.) Re-checked 2026-12-11 from a fresh `nuxt build` served by `nuxt preview` on 127.0.0.1:3061: a plain GET (what a hard refresh sends) answered 200 on `/`, `/learn`, `/signin`, `/pay`, `/shops` and `/scan`, and the server log held no `ws`, `require` or CJS line. The QR page itself still needs a seller session.
 
 Files likely touched:
 
@@ -335,8 +345,10 @@ change the task text did not anticipate.
 
 ## Rollout / Deployment
 
-- [ ] Program / migration: none.
-- [ ] API / data: none.
+- [x] Program / migration: none. The plan's one commit, `cca5efc`, touched
+      nothing under `apps/contracts` (0 files in its stat).
+- [x] API / data: none. It touched nothing under `apps/api` either, and there is
+      no migration in it.
 - [ ] Client: deploy web app after lint/typecheck/test/build and manual smoke.
 - [ ] Smoke tests: wallet connect (including delayed injection), signin message, payment QR render/scan, checkout pay, allowance open, shops page load.
 

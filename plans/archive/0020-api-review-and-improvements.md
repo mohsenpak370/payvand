@@ -1601,8 +1601,9 @@ five seconds and a Vercel Function is frozen as soon as its response goes out,
 so only a local run ever reached Sentry — a 30-day query held five
 `api.requests`, all environment `development`, from 2026-12-08.
 `record_request` now flushes its two metrics before the response returns,
-capped by `FLUSH_TIMEOUT` (1.5 s); the deployed API logs `sent=true` and
-`sentry_flush_ms` of about 105 per request. Second, production's `SENTRY_DSN`
+capped by `FLUSH_TIMEOUT` (1.5 s); the deployed API logged `sent=true` and
+`sentry_flush_ms` of about 105 per request while the setup was checked, and
+that line is now at `debug` so production keeps one `INFO` line per request. Second, production's `SENTRY_DSN`
 did not deliver to `payvand-api` — no metrics and no error events, which would
 also have silenced the emergency-stop alert in production — so it was replaced
 with the project's own DSN from Sentry's client keys and the API redeployed. A
