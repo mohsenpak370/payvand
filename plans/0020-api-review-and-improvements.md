@@ -1660,17 +1660,24 @@ protects the later ones.
       `https://payvand-app.vercel.app` and `http://localhost:3000` get an
       `access-control-allow-origin`, a stranger origin gets none, and
       `CORS_ALLOW_ANY` is unset in the API project's environment.
-- [ ] Smoke tests: `/api/config`, one create-payment, one sponsored SOL settle on
+- [x] Smoke tests: `/api/config`, one create-payment, one sponsored SOL settle on
       devnet, one shop menu read, `/api/docs` rendering, a 429 with
-      `Retry-After`. The read-only half ran on 2026-12-11 against
-      `https://payvand-api.vercel.app`: `/api/config` 200 (`cluster: devnet`,
-      `session_fee_float: 2176520`, `spaces` payment 8, token_payment 8, receipt
-      48); `/api/shops/ec7e5f32…ceb7/menu` 200 (shop “Mason Fashion”, 4 products,
-      `currency: usdc`); `/api/docs` 200 `text/html`, the Swagger UI page
-      (`<title>Payvand API</title>`); `/api/openapi.json` 200, `info.version`
-      1.2.0, 58 paths. Still open: create-payment and the sponsored SOL settle
-      (they write to the live API and move devnet funds), and the 429 probe
-      (about thirty-one requests at the live route).
+      `Retry-After`. All six ran on 2026-12-11 against
+      `https://payvand-api.vercel.app`:
+      - `/api/config` 200 (`cluster: devnet`, `session_fee_float: 2176520`,
+        `spaces` payment 8, token_payment 8, receipt 48).
+      - create-payment: `payment-matrix.mjs --only relayer --amount 10000000`
+        created invoice `4BKvEvxg5HfprVUbgLbR2LyLS6RjJ8WMAAFjDaSFYSbw` on
+        `solana-devnet.g.alchemy.com`, and the sponsored settle of it answered
+        signature `d4w8jno2Ga2NAHBP48ZyD5NUbdR7FyYDzUv2EDcPmiR1Kk3if6vfDSEtc5UNPCq4LxQfaseuxXpj7PBkBv7MrC2`:
+        the buyer spent exactly 0.01 SOL and the relayer ended whole.
+      - shop menu read: `/api/shops/ec7e5f32…ceb7/menu` 200 (shop “Mason
+        Fashion”, 4 products, `currency: usdc`).
+      - `/api/docs` 200 `text/html`, the Swagger UI page (`<title>Payvand
+        API</title>`); `/api/openapi.json` 200, `info.version` 1.2.0, 58 paths.
+      - 429: thirty `POST /api/solana-pay/abc` answered 400, the thirty-first
+        answered 429 `{"error":"Too many attempts. Wait a minute and try again."}`
+        with `retry-after: 60`.
 
 ## Definition Of Done
 
