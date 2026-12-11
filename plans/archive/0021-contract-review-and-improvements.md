@@ -1214,10 +1214,32 @@ Verification:
 - [x] `cargo build-sbf --arch v0 --manifest-path programs/payvand/Cargo.toml`
 - [x] `cargo test --manifest-path apps/contracts/Cargo.toml` (84 passed)
 - [x] `task verify` (exit 0; web 396, API 287, contracts 84)
-- [ ] `task deploy:program`, then the two token smoke scripts and the sponsored
-      SOL and token runs on devnet
-- [ ] Measure the settle's compute (minimum of eight `simulate_transaction` runs,
-      as task 5.2 did) and record it here. Needs the upgraded build on devnet.
+- [x] `task deploy:program`, then the two token smoke scripts and the sponsored
+      SOL and token runs on devnet. Deployed 2026-12-11 (slot 531837124); the
+      smoke runs below all passed on that build.
+- [x] Measure the settle's compute (minimum of eight `simulate_transaction` runs,
+      as task 5.2 did) and record it here. **44,457 CU**, the minimum of eight
+      devnet simulations of a sponsored SOL `settle_payment` (2 signatures):
+      every run reported the same figure. Task 5.2's 30,083 was the local
+      harness before 6.1, so the two numbers are not the same measurement.
+
+**Devnet runs on the 8-byte build (2026-12-11), all exit 0:**
+
+- `devnet-token-guard-smoke.mjs`: `close_token_budget` against a wrong mint
+  refused `Custom(6008)`; `pay_from_token_budget` and `close_token_budget`
+  against a decoy vault refused `Custom(2009)`; vault intact, budget open, session
+  float swept home (2,166,520 lamports).
+- `devnet-silent-payment-check.mjs`: one silent token payment through a session
+  key — seller 72,564 tokens and 0 lamports, treasury +27,436, budget `spent`
+  100,000; float swept home.
+- `devnet-fee-model-check.mjs --relayer …`: sponsored SOL settle
+  `2z1JmzbuvrWspPDFMDai8zbYz7GHpVbWNRthTP8RLnqPM6xt8KGLPxbbt6ZgG1Tz8157CHsjGE7zw1pBHSi1ijDg`
+  and the self-sponsored one
+  `jrzD177SUU15W7T3RPQaTYZjwNarD5NyeCzp9NGAX5zX5WG8SGzzPqC4PgUJrkZktLSeHwzj81VeiSrZAjZtGoC`;
+  all eight checks held (payer down exactly the price, relayer whole, seller
+  `price − marker rent − fee`).
+- `devnet-token-fee-check.mjs --relayer …`: self-sponsored and sponsored token
+  settles (`2xRoNZ7h…2Ss` for the sponsored one); all ten checks held.
 
 Files likely touched:
 

@@ -5,12 +5,12 @@
 // `update_config` takes the whole policy, so this resends the bytes the account
 // already holds — the rates, tiers, flats, mints and network fees are untouched
 // — and changes only the float. A config cannot go below the program's
-// `MIN_SESSION_FEE_FLOAT` (3,716,640): one SOL payment's invoice and receipt
-// rents, which a key at the floor fronts and the pot refunds in the same
-// transaction.
+// `MIN_SESSION_FEE_FLOAT` (2,176,520): one SOL payment's invoice and receipt
+// rents plus its signature, which a key at the floor fronts and the pot refunds
+// in the same transaction.
 //
-//   pnpm config:float --float 3716640 --cluster devnet
-//   node scripts/set-session-float.mjs --float 3000000          # refused on chain
+//   pnpm config:float --float 2176520 --cluster devnet
+//   node scripts/set-session-float.mjs --float 2000000          # refused on chain
 //
 // Only the config's admin may send this, so the keypair must be the upgrade
 // authority that initialized it. The write also stamps `flats_updated_at`, which
@@ -43,7 +43,7 @@ const POLICY_LEN = 2 + 2 + 8 + 8 + 8 + 8 + 32 + 32 + 8 + 8 + 8
 const FEE_MODE_OFFSET = POLICY_OFFSET + POLICY_LEN
 const FLOAT_OFFSET = FEE_MODE_OFFSET + 1
 /** What the program accepts: `MIN_SESSION_FEE_FLOAT`. */
-const MIN_FLOAT = 3_716_640n
+const MIN_FLOAT = 2_176_520n
 
 function fail(message) {
   console.error(`error: ${message}`)
@@ -58,7 +58,7 @@ function parseArgs(argv) {
     if (!value || !flag.startsWith('--')) fail(`unexpected argument ${flag}; use --float, --cluster, --keypair, --rpc`)
     args[flag.slice(2)] = value
   }
-  if (!args.float || !/^\d+$/.test(args.float)) fail('--float is the lamport value to set, e.g. --float 3716640')
+  if (!args.float || !/^\d+$/.test(args.float)) fail('--float is the lamport value to set, e.g. --float 2176520')
   return args
 }
 

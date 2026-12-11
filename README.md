@@ -503,8 +503,7 @@ pays exactly the price, and a float fronts the temporary rents and is reimbursed
 inside the same transaction. In SOL the session key carries
 `Config::session_fee_float`, set by the admin with `pnpm config:float`; the
 program's floor is one payment's two rents plus its signature, 2,176,520
-lamports; devnet still carries the older 3,721,640 until the admin lowers it
-with `update_config`. In a token the budget account holds its
+lamports, and devnet runs at it. In a token the budget account holds its
 own rent and nothing more: the session key fronts the invoice and receipt rents
 and the fee out of `Config::session_fee_float` (the same field and the same
 12,000,000 default as the SOL path), and the treasury pool

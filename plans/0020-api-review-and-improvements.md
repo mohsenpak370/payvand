@@ -1430,9 +1430,11 @@ Verification:
 - [x] `cargo test --manifest-path apps/api/Cargo.toml` passes: 280 passed, 1
       ignored. `cargo fmt --all --check` and `cargo clippy --all-targets -- -D
       warnings` are clean.
-- [ ] `task verify` passes. (Task 4.6) Not run: `task` is not installed on this machine.
-      The API half was run directly — the three commands above — and is clean;
-      the web and contract halves do not cover this change and were not run.
+- [x] `task verify` passes. (Task 4.6) Run on 2026-12-11, exit 0: lint,
+      typecheck, `cargo fmt --all --check`, `cargo clippy --all-targets -- -D
+      warnings`, web 396 tests, API 281 passed / 1 ignored, contracts 83, and the
+      IDL check. `task` is installed on this machine now, so the earlier note
+      that it was missing no longer applies.
 - [x] Manual against a local server: ten signin attempts answered 400 and the
       eleventh 429 `Too many attempts. Wait 15 minutes and try again.` — the
       count `signin-email` has always refused at; the table held
@@ -1660,12 +1662,21 @@ protects the later ones.
       `CORS_ALLOW_ANY` is unset in the API project's environment.
 - [ ] Smoke tests: `/api/config`, one create-payment, one sponsored SOL settle on
       devnet, one shop menu read, `/api/docs` rendering, a 429 with
-      `Retry-After`.
+      `Retry-After`. The read-only half ran on 2026-12-11 against
+      `https://payvand-api.vercel.app`: `/api/config` 200 (`cluster: devnet`,
+      `session_fee_float: 2176520`, `spaces` payment 8, token_payment 8, receipt
+      48); `/api/shops/ec7e5f32…ceb7/menu` 200 (shop “Mason Fashion”, 4 products,
+      `currency: usdc`); `/api/docs` 200 `text/html`, the Swagger UI page
+      (`<title>Payvand API</title>`); `/api/openapi.json` 200, `info.version`
+      1.2.0, 58 paths. Still open: create-payment and the sponsored SOL settle
+      (they write to the live API and move devnet funds), and the 429 probe
+      (about thirty-one requests at the live route).
 
 ## Definition Of Done
 
 - [ ] All acceptance criteria are met.
-- [ ] `task verify` passes, including the two new gates.
+- [x] `task verify` passes, including the two new gates: exit 0 on 2026-12-11
+      (the same run recorded under Task 4.6).
 - [x] `docs/payment-costs.md` is unchanged unless a task names it — and where a
       task does, the change is reviewed against its invariants. Task 3.4 (the
       limiter) and Task 5.2 (the alert) name it; both changes were read against

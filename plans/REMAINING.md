@@ -44,11 +44,18 @@ Still owed, on the chain:
 - [x] `task deploy:program` with the new build (2026-12-11, slot 531837124, data
       length 491,984; the on-chain IDL was republished and verified in the same
       pass).
-- [ ] `update_config` to lower the live `session_fee_float` (3,721,640 on devnet)
-      to the new minimum, so a session key is not parked 1,545,120 lamports high.
-- [ ] The two token smoke scripts and the sponsored SOL and token runs, then the
-      settle's compute measured (minimum of eight simulations) and recorded in
-      the plan.
+- [x] `update_config` to lower the live `session_fee_float` from 3,721,640 to
+      the new minimum, 2,176,520 (2026-12-11, signature
+      `327WzqeqStDvPQR2WHdSNuaMy92BnHzCuiPGjFuL4zcjkb4qMev5AwCfo2y25oNjaXELFykMkTdwaS8q3Kyx4Eft`;
+      the policy, flats and mints went back unchanged).
+- [x] The two token smoke scripts and the sponsored SOL and token runs (all four
+      passed on the 8-byte build, 2026-12-11), and the settle's compute measured:
+      44,457 CU, the minimum of eight devnet simulations, recorded in the plan's
+      task 6.1.
+- [x] A budget payment at the new 2,176,520 floor: `payment-matrix.mjs --only
+      allowance` opened a SOL allowance through the API, paid an invoice with the
+      session key signing alone (`4nWf4j7i…ZyBZ9h`), and swept 2,171,520 lamports
+      of float home — the floor less the one signature it kept.
 
 ## Archived `0021` — Contract review and improvements
 
