@@ -823,6 +823,12 @@ Vercel projects** pointing at the same repo. Both work on the Hobby plan.
   same Axum router through `vercel_runtime`'s `VercelLayer`. The local dev
   server is the separate `src/bin/server.rs` bin (`pnpm api`). The Rust
   runtime is currently in beta on all plans.
+- `apps/api/vercel.json` sets `"regions": ["fra1"]` (Frankfurt). The Turso
+  database is in `aws-eu-central-1`, so running the function next to it cut the
+  cold-start query from 1.31 s to 189 ms. Keep that line in the deploy tree: a
+  deploy without it puts the function back in the project default (`iad1`) and
+  the query crosses the Atlantic again. After a deploy, check
+  `x-vercel-id: fra1::fra1::…` in a response header from `/health`.
 - Redeploy the web project after the API has a URL so it picks up
   `NUXT_PUBLIC_API_BASE`.
 

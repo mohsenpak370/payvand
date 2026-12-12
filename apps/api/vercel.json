@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "ignoreCommand": "sh ../../scripts/vercel-ignore.sh . ../../rust-toolchain.toml",
+  "regions": ["fra1"],
   "rewrites": [
     {
       "source": "/(.*)",
