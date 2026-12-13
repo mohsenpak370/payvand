@@ -483,6 +483,12 @@
     "refill": "Auf {amount} auffüllen",
     "saveLimit": "Limit speichern / auffüllen",
     "closeBudget": "{currency}-Budget schließen & Geld zurückholen",
+    "closeAll": "Alle {count} Budgets schließen",
+    "closeAllConfirm": {
+      "title": "Alle {count} Budgets schließen?",
+      "body": "Das schließt die Budgets {currencies} nacheinander. Jedes Schließen gibt den Rest dieses Budgets an deine Wallet zurück und stoppt stille Zahlungen dafür. Deine Wallet fragt {count} Mal nach einer Signatur. Du kannst jederzeit ein neues Budget anlegen.",
+      "confirm": "Alle schließen"
+    },
     "killSwitch": {
       "title": "Das Budget zu schließen ist der Notaus.",
       "body": "Es entzieht den Sitzungsschlüssel auf jedem Gerät, gibt den Topf an dein Wallet zurück und stoppt stille Zahlungen sofort — ein neues Limit kannst du setzen, wann immer du bereit bist."
@@ -512,6 +518,9 @@
       "tokenBody": "Dieses Wallet hält {held}, aber das bewegt {needed} in den Topf, um {limit} zu erreichen. Senk das Limit oder hol dir kostenlose Test-Token von https://faucet.circle.com und versuch es erneut.",
       "readFailure": "Dein Budget konnte nicht gelesen werden.",
       "noBudgetToClose": "Es gibt noch kein Budget zum Schließen.",
+      "closeAllTitle": "Nicht alle Budgets wurden geschlossen",
+      "closeAllPartial": "Geschlossen: {closed}. Nicht geschlossen: {failed} — {reason}. Versuche es für die noch offenen erneut.",
+      "closeAllNone": "Kein Budget wurde geschlossen — {reason}. Es hat sich nichts bewegt; du kannst es erneut versuchen.",
       "floatNotRecovered": "Budget geschlossen, Restbetrag nicht zurückgeholt",
       "floatUnsweptBody": "{reason} Der Topf ist zurück in deinem Wallet, aber {amount} SOL liegen noch auf dem Schlüssel dieses Geräts — hol sie unten zurück.",
       "preparedMismatch": "Payvand hat eine Budgettransaktion zurückgegeben, die nicht der auf dieser Seite erstellten entspricht, deshalb wurde sie nicht an deine Wallet geschickt. Lade die Seite neu und versuche es erneut."
@@ -524,6 +533,8 @@
       "enabled": "{currency}-Budget aktiviert. Die Token liegen in einem aus deinem Wallet abgeleiteten Konto, das nur deine privaten Schlüssel kontrollieren — Zahlungen innerhalb des Limits brauchen keine Bestätigung, und „Budget schließen“ gibt alles Verbliebene jederzeit zurück.",
       "closed": "{currency}-Budget geschlossen — alles, was darin lag, ist zurück in deinem Wallet.",
       "closedFloatElsewhere": "{currency}-Budget geschlossen — der Topf ist zurück, aber {amount} SOL des Sitzungsschlüssel-Restbetrags liegen noch auf dem Sitzungsschlüssel, den dieses Gerät nicht hat. Nur ein Gerät, das ihn hält, kann sie zurückschicken.",
+      "closedAll": "Alle {count} Budgets sind geschlossen — alles, was in {currencies} lag, ist zurück in deiner Wallet.",
+      "closedAllFloatElsewhere": "{currencies} geschlossen — die Töpfe sind zurück, aber {amount} SOL des Sitzungsschlüssel-Restbetrags liegen noch auf dem Sitzungsschlüssel, den dieses Gerät nicht hat. Nur ein Gerät, das ihn hält, kann sie zurückschicken.",
       "floatRecovered": "{amount} SOL vom Sitzungsschlüssel zurückgeholt."
     },
     "cost": {

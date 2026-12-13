@@ -483,6 +483,12 @@
     "refill": "Rellenar hasta {amount}",
     "saveLimit": "Guardar límite / rellenar",
     "closeBudget": "Cerrar el presupuesto de {currency} y recuperar los fondos",
+    "closeAll": "Cerrar los {count} presupuestos",
+    "closeAllConfirm": {
+      "title": "¿Cerrar los {count} presupuestos?",
+      "body": "Esto cierra los presupuestos {currencies} uno tras otro. Cada cierre devuelve a tu cartera lo que queda en ese presupuesto y detiene los pagos silenciosos para esa moneda. Tu cartera te pedirá firmar {count} veces. Puedes crear un presupuesto nuevo cuando quieras.",
+      "confirm": "Cerrar todos"
+    },
     "killSwitch": {
       "title": "Cerrar el presupuesto es el botón de emergencia.",
       "body": "Revoca la clave de sesión en todos los dispositivos, devuelve la reserva a tu cartera y detiene los pagos silenciosos al instante — después puedes fijar un límite nuevo cuando quieras."
@@ -512,6 +518,9 @@
       "tokenBody": "Esta cartera tiene {held}, pero esto mueve {needed} a la reserva para llegar a {limit}. Baja el límite u obtén tokens de prueba gratis en https://faucet.circle.com y vuelve a intentarlo.",
       "readFailure": "No se pudo leer tu presupuesto.",
       "noBudgetToClose": "Todavía no hay ningún presupuesto que cerrar.",
+      "closeAllTitle": "No se cerraron todos los presupuestos",
+      "closeAllPartial": "Cerrados: {closed}. No cerrados: {failed} — {reason}. Inténtalo otra vez con los que siguen abiertos.",
+      "closeAllNone": "Ningún presupuesto se cerró — {reason}. No se movió nada; puedes intentarlo otra vez.",
       "floatNotRecovered": "Presupuesto cerrado, saldo no recuperado",
       "floatUnsweptBody": "{reason} La reserva ha vuelto a tu cartera, pero {amount} SOL siguen en la clave de este dispositivo — recupéralos abajo.",
       "preparedMismatch": "Payvand devolvió una transacción de presupuesto que no es la que construyó esta página, así que no se envió a tu cartera. Recarga la página e inténtalo de nuevo."
@@ -524,6 +533,8 @@
       "enabled": "Presupuesto de {currency} activado. Los tokens están en una cuenta derivada de tu cartera que solo controlan tus claves privadas — los pagos dentro del límite no necesitan aprobación, y «Cerrar el presupuesto» devuelve todo lo que quede en cualquier momento.",
       "closed": "Presupuesto de {currency} cerrado — todo lo que quedaba en él ha vuelto a tu cartera.",
       "closedFloatElsewhere": "Presupuesto de {currency} cerrado — la reserva ha vuelto, pero {amount} SOL del saldo de la clave de sesión siguen en la clave de sesión, que este dispositivo no tiene. Solo un dispositivo que la tenga puede devolverlos.",
+      "closedAll": "Los {count} presupuestos están cerrados — todo lo que quedaba en {currencies} volvió a tu cartera.",
+      "closedAllFloatElsewhere": "{currencies} cerrados — las reservas han vuelto, pero {amount} SOL del saldo de la clave de sesión siguen en la clave de sesión, que este dispositivo no tiene. Solo un dispositivo que la tenga puede devolverlos.",
       "floatRecovered": "Recuperados {amount} SOL de la clave de sesión."
     },
     "cost": {

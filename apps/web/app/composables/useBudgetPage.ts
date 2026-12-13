@@ -29,8 +29,8 @@ export function useBudgetPage() {
   } = state
 
   const {
-    activeMint, tokenBudget, view, foreignDevice, liveSessionKeys, refillNeeded,
-    refresh, refreshRecoverableFloat
+    activeMint, tokenBudget, view, foreignDevice, liveSessionKeys, openCurrencies,
+    refillNeeded, refresh, refreshRecoverableFloat
   } = useBudgetAllowances({ state, budgetApi, publicKey })
 
   const { unitLabel, amountLabel, toBaseUnits, defaultLimits } = useBudgetLimit(state)
@@ -61,15 +61,15 @@ export function useBudgetPage() {
     unitLabel
   })
 
-  const { closeBudget, recoverFloat } = useBudgetReclaim({
+  const { closeBudget, closeAll, recoverFloat } = useBudgetReclaim({
     state,
     messages,
     budgetApi,
     client,
     execute,
     publicKey,
-    activeMint,
     view,
+    openCurrencies,
     liveSessionKeys,
     refresh,
     refreshRecoverableFloat,
@@ -97,10 +97,12 @@ export function useBudgetPage() {
     openCostMissing,
     openFeeReason,
     budgetsRead,
+    openCurrencies,
     saveLimit,
     rotateToThisDevice,
     refill,
     closeBudget,
+    closeAll,
     recoverFloat
   }
 }

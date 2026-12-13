@@ -483,6 +483,12 @@
     "refill": "Refill to {amount}",
     "saveLimit": "Save limit / top up",
     "closeBudget": "Close {currency} budget & reclaim funds",
+    "closeAll": "Close all {count} allowances",
+    "closeAllConfirm": {
+      "title": "Close all {count} allowances?",
+      "body": "This closes the {currencies} allowances one after another. Each close returns what is left in that allowance to your wallet and stops silent payments for it. Your wallet asks you to sign {count} times. You can set a new allowance at any time.",
+      "confirm": "Close all"
+    },
     "killSwitch": {
       "title": "Closing the budget is the kill switch.",
       "body": "It revokes the session key on every device, returns the pot to your wallet, and stops silent payments at once — then a new limit can be set whenever you are ready."
@@ -512,6 +518,9 @@
       "tokenBody": "This wallet holds {held}, but this moves {needed} into the pot to reach {limit}. Lower the limit, or get free test tokens from https://faucet.circle.com and try again.",
       "readFailure": "Could not read your budget.",
       "noBudgetToClose": "There is no budget to close yet.",
+      "closeAllTitle": "Not every allowance closed",
+      "closeAllPartial": "Closed: {closed}. Not closed: {failed} — {reason}. Try again for the ones still open.",
+      "closeAllNone": "No allowance closed — {reason}. Nothing moved; you can try again.",
       "floatNotRecovered": "Budget closed, float not recovered",
       "floatUnsweptBody": "{reason} The pot is back in your wallet, but {amount} SOL is still on this device's key — recover it below.",
       "preparedMismatch": "Payvand returned an allowance transaction that is not the one this page built, so it was not sent to your wallet. Reload the page and try again."
@@ -524,6 +533,8 @@
       "enabled": "{currency} allowance enabled. The tokens sit in an account derived from your wallet that only your private keys control — payments inside the limit need no approval, and \"Close budget\" returns everything left at any time.",
       "closed": "{currency} budget closed — everything left in it went back to your wallet.",
       "closedFloatElsewhere": "{currency} budget closed — the pot came back, but {amount} SOL of session-key float is still on the session key, which this device does not hold. Only a device that holds it can send it back.",
+      "closedAll": "All {count} allowances closed — everything left in {currencies} went back to your wallet.",
+      "closedAllFloatElsewhere": "{currencies} closed — the pots came back, but {amount} SOL of session-key float is still on the session key, which this device does not hold. Only a device that holds it can send it back.",
       "floatRecovered": "Recovered {amount} SOL from the session key."
     },
     "cost": {

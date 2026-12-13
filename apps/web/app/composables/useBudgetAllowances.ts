@@ -2,6 +2,7 @@ import type { Address } from '@vue-solana/nuxt/kit'
 import type { ComputedRef, Ref } from 'vue'
 import type { TokenBudgetState } from './budgetMath'
 import { potNeedsTopUp } from './budgetMath'
+import type { SupportedCurrency } from './usePaymentApi'
 import { mintForCurrency } from './usePaymentProgram'
 import { peekSessionSigner } from './useSessionKey'
 import type { BudgetPageState } from './useBudgetPageState'
@@ -43,6 +44,8 @@ export function useBudgetAllowances(deps: {
   view: ComputedRef<BudgetAllowanceView | null>
   foreignDevice: ComputedRef<boolean>
   liveSessionKeys: ComputedRef<Address[]>
+  /** The currencies with an allowance open now, in the switch's order. */
+  openCurrencies: ComputedRef<SupportedCurrency[]>
   refillNeeded: ComputedRef<number>
   refresh: () => Promise<void>
   refreshRecoverableFloat: () => Promise<void>
@@ -126,6 +129,16 @@ export function useBudgetAllowances(deps: {
       .filter((key): key is Address => Boolean(key))
   )
 
+  /**
+   * The currencies that have an allowance open now. More than one means the
+   * card can offer to close them all in one go.
+   */
+  const openCurrencies = computed(() =>
+    currencies.filter(currency =>
+      currency === 'sol' ? Boolean(budget.value) : Boolean(tokenBudgets.value[currency])
+    )
+  )
+
   /** What it would take to put the pot back to the full monthly limit. */
   const refillNeeded = computed(() => {
     const current = view.value
@@ -186,6 +199,7 @@ export function useBudgetAllowances(deps: {
     view,
     foreignDevice,
     liveSessionKeys,
+    openCurrencies,
     refillNeeded,
     refresh,
     refreshRecoverableFloat

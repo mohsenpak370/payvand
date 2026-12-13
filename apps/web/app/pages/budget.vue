@@ -28,10 +28,12 @@ const {
   openCostMissing,
   openFeeReason,
   budgetsRead,
+  openCurrencies,
   saveLimit,
   rotateToThisDevice,
   refill,
   closeBudget,
+  closeAll,
   recoverFloat
 } = useBudgetPage()
 
@@ -128,9 +130,11 @@ const refillLabel = computed(() =>
             :limit="view.limit"
             :refill-needed="refillNeeded"
             :busy="working"
+            :open-currencies="openCurrencies"
             @refill="refill"
             @save="saveLimit"
             @close="closeBudget"
+            @close-all="closeAll"
           />
 
           <p class="text-sm text-muted">

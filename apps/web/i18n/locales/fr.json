@@ -483,6 +483,12 @@
     "refill": "Recharger à {amount}",
     "saveLimit": "Enregistrer la limite / recharger",
     "closeBudget": "Fermer le budget {currency} et récupérer les fonds",
+    "closeAll": "Fermer les {count} budgets",
+    "closeAllConfirm": {
+      "title": "Fermer les {count} budgets ?",
+      "body": "Cela ferme les budgets {currencies} l'un après l'autre. Chaque fermeture renvoie le reste de ce budget dans ton portefeuille et arrête les paiements silencieux pour cette devise. Ton portefeuille te demande de signer {count} fois. Tu peux créer un nouveau budget à tout moment.",
+      "confirm": "Tout fermer"
+    },
     "killSwitch": {
       "title": "Fermer le budget, c'est le coupe-circuit.",
       "body": "Cela révoque la clé de session sur tous les appareils, rend la cagnotte à votre portefeuille et arrête aussitôt les paiements silencieux — puis une nouvelle limite peut être fixée quand vous le souhaitez."
@@ -512,6 +518,9 @@
       "tokenBody": "Ce portefeuille contient {held}, mais cette opération déplace {needed} dans la cagnotte pour atteindre {limit}. Baissez la limite, ou obtenez des jetons de test gratuits sur https://faucet.circle.com et réessayez.",
       "readFailure": "Impossible de lire votre budget.",
       "noBudgetToClose": "Il n'y a pas encore de budget à fermer.",
+      "closeAllTitle": "Les budgets ne sont pas tous fermés",
+      "closeAllPartial": "Fermés : {closed}. Non fermés : {failed} — {reason}. Réessaie pour ceux qui restent ouverts.",
+      "closeAllNone": "Aucun budget n'est fermé — {reason}. Rien n'a bougé ; tu peux réessayer.",
       "floatNotRecovered": "Budget fermé, solde non récupéré",
       "floatUnsweptBody": "{reason} La cagnotte est revenue dans votre portefeuille, mais {amount} SOL restent sur la clé de cet appareil — récupérez-les ci-dessous.",
       "preparedMismatch": "Payvand a renvoyé une transaction de budget différente de celle construite par cette page ; elle n'a donc pas été envoyée à votre portefeuille. Rechargez la page et réessayez."
@@ -524,6 +533,8 @@
       "enabled": "{currency} activé. Les jetons se trouvent dans un compte dérivé de votre portefeuille que seules vos clés privées contrôlent — les paiements dans la limite ne demandent aucune validation, et « Fermer le budget » rend tout ce qui reste à tout moment.",
       "closed": "Budget {currency} fermé — tout ce qu’il contenait est revenu dans votre portefeuille.",
       "closedFloatElsewhere": "Budget {currency} fermé — la cagnotte est revenue, mais {amount} SOL du solde de la clé de session restent sur la clé de session, que cet appareil ne détient pas. Seul un appareil qui la détient peut les renvoyer.",
+      "closedAll": "Les {count} budgets sont fermés — tout ce qui restait en {currencies} est revenu dans ton portefeuille.",
+      "closedAllFloatElsewhere": "{currencies} fermés — les cagnottes sont revenues, mais {amount} SOL du solde de la clé de session restent sur la clé de session, que cet appareil ne détient pas. Seul un appareil qui la détient peut les renvoyer.",
       "floatRecovered": "{amount} SOL récupérés depuis la clé de session."
     },
     "cost": {
