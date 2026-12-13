@@ -958,6 +958,7 @@
     "referenceCodeLabel": "کد مرجع",
     "referencePlaceholder": "کدی که مشتری گفته است",
     "filters": "فیلتر",
+    "pageSize": "تعداد ردیف در صفحه",
     "from": "از",
     "to": "تا",
     "linkToSeeTx": "برای دیدن تراکنش‌ها کیف پول را وصل کنید",

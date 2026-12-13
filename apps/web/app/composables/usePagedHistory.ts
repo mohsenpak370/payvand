@@ -32,6 +32,8 @@ export function usePagedHistory({ enabled, fetchPage, failureText }: PagedHistor
    * there, or it is deeper than one read reaches; `truncated` tells them apart.
    */
   const exhausted = ref(false)
+  /** How many rows one read asks for; the reader may change it. */
+  const pageSize = ref(TRANSACTIONS_PAGE)
 
   /** How many payments the whole history holds, as a plain number. */
   const total = computed(() => history.value?.total ?? 0)
@@ -68,7 +70,7 @@ export function usePagedHistory({ enabled, fetchPage, failureText }: PagedHistor
     try {
       history.value = addTransactionsPage(
         null,
-        await fetchPage({ limit: TRANSACTIONS_PAGE, offset: 0, scan })
+        await fetchPage({ limit: pageSize.value, offset: 0, scan })
       )
     } catch (error) {
       failure.value = apiErrorMessage(error, failureText())
@@ -88,7 +90,7 @@ export function usePagedHistory({ enabled, fetchPage, failureText }: PagedHistor
     moreFailure.value = ''
     try {
       const next = await fetchPage({
-        limit: TRANSACTIONS_PAGE,
+        limit: pageSize.value,
         offset: current.items.length,
         scan: false
       })
@@ -104,6 +106,17 @@ export function usePagedHistory({ enabled, fetchPage, failureText }: PagedHistor
     }
   }
 
+  /**
+   * A new page size reads the first page again at that size. The rows already
+   * read cannot stay: the first read is the only one that carries the count and
+   * the figures, and a shorter page has to end where the reader chose.
+   */
+  function setPageSize(size: number) {
+    if (size === pageSize.value) return
+    pageSize.value = size
+    void reload()
+  }
+
   return {
     history,
     loading,
@@ -114,6 +127,8 @@ export function usePagedHistory({ enabled, fetchPage, failureText }: PagedHistor
     totals,
     hasMore,
     truncated,
+    pageSize,
+    setPageSize,
     reload,
     loadMore
   }

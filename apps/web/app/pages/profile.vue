@@ -44,6 +44,8 @@ const {
   txFailure,
   txMoreFailure,
   txHasMore,
+  txPageSize,
+  setTxPageSize,
   refreshTransactions,
   loadMoreTransactions
 } = useProfilePage()
@@ -131,6 +133,8 @@ function openBudget() {
         :more-failure="txMoreFailure"
         :has-more="txHasMore"
         :truncated="txTruncated"
+        :page-size="txPageSize"
+        @page-size="setTxPageSize"
         @refresh="() => refreshTransactions(true)"
         @load-more="loadMoreTransactions"
       />

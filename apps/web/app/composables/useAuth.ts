@@ -115,8 +115,12 @@ export function addTransactionsPage(
   }
 }
 
-/** The page size both histories ask for, so two reads are one screen apart. */
-export const TRANSACTIONS_PAGE = 50
+/**
+ * The page size both histories ask for, so two reads are one screen apart.
+ * Ten rows fill one screen without burying the rest of the page; "load more"
+ * asks for the next ten.
+ */
+export const TRANSACTIONS_PAGE = 10
 
 const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 

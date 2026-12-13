@@ -958,6 +958,7 @@
     "referenceCodeLabel": "Código de referencia",
     "referencePlaceholder": "El código que leyó el cliente",
     "filters": "Filtros",
+    "pageSize": "Filas por página",
     "from": "Desde",
     "to": "Hasta",
     "linkToSeeTx": "Vincula tu cartera para ver transacciones",

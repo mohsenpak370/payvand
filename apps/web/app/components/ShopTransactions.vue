@@ -26,6 +26,8 @@ const {
   totals,
   hasMore,
   truncated,
+  pageSize,
+  setPageSize,
   reload,
   loadMore
 } = usePagedHistory({
@@ -160,6 +162,8 @@ watch(linkedWallet, () => reload())
       :loading-more="loadingMore"
       :more-failure="moreFailure"
       :truncated="truncated"
+      :page-size="pageSize"
+      @page-size="setPageSize"
       @refresh="reload"
       @load-more="loadMore"
     />

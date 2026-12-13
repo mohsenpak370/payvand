@@ -958,6 +958,7 @@
     "referenceCodeLabel": "Referenzcode",
     "referencePlaceholder": "Der Code, den der Kunde vorgelesen hat",
     "filters": "Filter",
+    "pageSize": "Zeilen pro Seite",
     "from": "Von",
     "to": "Bis",
     "linkToSeeTx": "Verknüpfe dein Wallet, um Transaktionen zu sehen",

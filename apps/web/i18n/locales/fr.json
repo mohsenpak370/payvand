@@ -958,6 +958,7 @@
     "referenceCodeLabel": "Code de référence",
     "referencePlaceholder": "Le code lu par le client",
     "filters": "Filtres",
+    "pageSize": "Lignes par page",
     "from": "Du",
     "to": "Au",
     "linkToSeeTx": "Associez votre portefeuille pour voir les transactions",

@@ -39,6 +39,8 @@ export function useProfileTransactions({
     txMoreFailure: history.moreFailure,
     txHasMore: history.hasMore,
     txTruncated: history.truncated,
+    txPageSize: history.pageSize,
+    setTxPageSize: history.setPageSize,
     txTotal: history.total,
     txTotals: history.totals,
     refreshTransactions: history.reload,

@@ -144,4 +144,19 @@ describe('usePagedHistory', () => {
     expect(history.totals.value.received.sol).toBe(10_000)
     expect(history.history.value?.items).toHaveLength(2)
   })
+
+  it('reads the first page again at the chosen size', async () => {
+    const { history, fetchPage } = historyWith([
+      page({ items: [item('a')], total: 3 }),
+      page({ items: [item('b'), item('c')], total: 3 })
+    ])
+
+    await history.reload()
+    history.setPageSize(25)
+    await vi.waitFor(() => expect(fetchPage).toHaveBeenCalledTimes(2))
+
+    expect(fetchPage).toHaveBeenLastCalledWith({ limit: 25, offset: 0, scan: false })
+    expect(history.pageSize.value).toBe(25)
+    expect(history.history.value?.items.map(row => row.id)).toEqual(['b', 'c'])
+  })
 })

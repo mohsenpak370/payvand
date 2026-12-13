@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { MyTransaction, TransactionsResponse } from '~/composables/useAuth'
+import { TRANSACTIONS_PAGE } from '~/composables/useAuth'
 import { useCurrencyPreference, useSolRates } from '~/composables/useFiat'
 import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
 import type { TxCoin, TxSort } from '~/utils/profileTxFilter'
@@ -40,9 +41,11 @@ const props = defineProps<{
    * there are more, so the header says which rows these are.
    */
   truncated?: boolean
+  /** How many rows one read asks for; the reader picks it in the filters. */
+  pageSize?: number
 }>()
 
-const emit = defineEmits<{ refresh: [], loadMore: [] }>()
+const emit = defineEmits<{ refresh: [], loadMore: [], pageSize: [number] }>()
 
 const { t } = useI18n()
 
@@ -62,6 +65,14 @@ const filtersOpen = ref(false)
 const txSort = ref<TxSort>('newest')
 const txCoin = ref<TxCoin>('all')
 const hideShopPayments = ref(false)
+
+// The page size is read, not filtered: choosing one reads the newest rows again
+// at that size, so the list never mixes two lengths.
+const pageSizeItems = [10, 25, 50].map(size => ({ label: String(size), value: size }))
+const pageSizeChoice = computed({
+  get: () => props.pageSize ?? TRANSACTIONS_PAGE,
+  set: (size: number) => emit('pageSize', size)
+})
 
 const sortItems = computed(() => [
   { label: t('profile.sortNewest'), value: 'newest' },
@@ -347,6 +358,13 @@ function paymentCount(count: number, shown?: number) {
           />
           <template #content>
             <div class="flex w-72 flex-col gap-3 p-4">
+              <UFormField :label="$t('profile.pageSize')">
+                <USelect
+                  v-model="pageSizeChoice"
+                  :items="pageSizeItems"
+                  class="w-full"
+                />
+              </UFormField>
               <UFormField :label="$t('profile.sort')">
                 <USelect
                   v-model="txSort"
