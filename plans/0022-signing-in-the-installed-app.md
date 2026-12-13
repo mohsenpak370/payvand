@@ -251,17 +251,17 @@ decrypt it, and shape the result the app already uses.
 
 Acceptance criteria:
 
-- [ ] The URL builder and the answer reader are pure functions with a recorded
+- [x] The URL builder and the answer reader are pure functions with a recorded
       fixture per wallet (Phantom, Solflare, Backpack).
-- [ ] The pending request is written to `localStorage` and cleared once the
+- [x] The pending request is written to `localStorage` and cleared once the
       answer is applied.
-- [ ] Errors from the wallet (`errorCode`, `errorMessage`) become the same
+- [x] Errors from the wallet (`errorCode`, `errorMessage`) become the same
       messages the app shows today.
 
 Verification:
 
-- [ ] `npx vitest run app/utils/walletLink.test.ts` with the fixtures.
-- [ ] A test proves an expired pending request is refused.
+- [x] `npx vitest run app/utils/walletLink.test.ts` with the fixtures.
+- [x] A test proves an expired pending request is refused.
 
 Files likely touched: `app/utils/walletLink.ts`, `.test.ts`.
 
@@ -275,14 +275,14 @@ one failure message.
 
 Acceptance criteria:
 
-- [ ] The app finishes a request started before it was closed and reopened.
-- [ ] Polling stops on success, on expiry and on cancel; no timer runs when no
+- [x] The app finishes a request started before it was closed and reopened.
+- [x] Polling stops on success, on expiry and on cancel; no timer runs when no
       request is open.
 - [ ] On every platform without an injected wallet this is the path used.
 
 Verification:
 
-- [ ] Unit tests with a fake fetch for the three stops.
+- [x] Unit tests with a fake fetch for the three stops.
 - [ ] Manual check on Android: the answer returns to the same tab and the poll
       also succeeds.
 
