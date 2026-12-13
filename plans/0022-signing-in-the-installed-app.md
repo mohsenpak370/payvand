@@ -147,6 +147,9 @@ What is in place (2026-12-13), all of it marked for deletion:
 - `POST/GET /api/wallet/probe` — one in-memory slot, one read, ten minutes,
   16 KB cap (`apps/api/src/wallet/probe.rs`, `router.rs`, and a filter in
   `handlers/meta.rs` so the throwaway stays out of the published route list).
+  Mounted under `#[cfg(debug_assertions)]`, module and route both, so a release
+  build has neither and a production deploy cannot expose it; a router test
+  holds that in both builds.
 - `/wallet/return` — posts `location.search` to that slot from whatever browser
   opened it, and needs no session (`app/pages/wallet/return.vue`).
 - `/wallet/probe` — starts a real connect for Phantom, Solflare or Backpack,
@@ -167,9 +170,13 @@ app, so this needs a tunnel or a preview deploy, not `localhost`.
 The probe is a road test, not a feature. It goes as soon as it has answered.
 
 - [ ] Delete `apps/api/src/wallet/probe.rs`.
-- [ ] `apps/api/src/wallet.rs`: remove `pub mod probe;` and its comment.
-- [ ] `apps/api/src/router.rs`: remove the `/api/wallet/probe` route and its
-      comment from `auth_routes`.
+- [ ] `apps/api/src/wallet.rs`: remove `#[cfg(debug_assertions)] pub mod probe;`
+      and its comment.
+- [ ] `apps/api/src/router.rs`: remove the `#[cfg(debug_assertions)]` block that
+      mounts `/api/wallet/probe` and its comment from `auth_routes`, and put the
+      chain back into one expression (it now builds `let routes` first).
+- [ ] `apps/api/src/router.rs`, tests: remove
+      `the_probe_route_exists_only_in_a_development_build`.
 - [ ] `apps/api/src/handlers/meta.rs`: remove the `from_router.retain(...)` filter
       and its comment.
 - [ ] Delete `apps/web/app/pages/wallet/probe.vue`,

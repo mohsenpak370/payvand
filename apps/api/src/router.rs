@@ -359,7 +359,7 @@ fn meta_routes() -> Router<AppState> {
 }
 
 fn auth_routes() -> Router<AppState> {
-    Router::<AppState>::new()
+    let routes = Router::<AppState>::new()
         .route("/api/auth/signup", post(auth::signup))
         .route("/api/auth/signin", post(auth::signin))
         .route("/api/auth/forgot-password", post(auth::forgot_password))
@@ -375,13 +375,6 @@ fn auth_routes() -> Router<AppState> {
         )
         .route("/api/auth/wallet/signin", post(wallet::signin))
         .route("/api/auth/wallet/unlink", post(wallet::unlink))
-        // Plan 0022, Phase 1: a throwaway slot that proves a wallet's answer,
-        // posted in the browser the wallet opened, reaches the app. Delete with
-        // `apps/api/src/wallet/probe.rs`.
-        .route(
-            "/api/wallet/probe",
-            get(wallet::probe::get_answer).post(wallet::probe::post_answer),
-        )
         .route("/api/me/transactions", get(wallet::transactions))
         // Plan 0022: the answer a wallet gives in one browser, waiting for the
         // app in another. The app keeps the key; only digests and the sealed
@@ -391,7 +384,17 @@ fn auth_routes() -> Router<AppState> {
         .route(
             "/api/wallet/sessions/{id}/answer",
             post(wallet::session_answer),
-        )
+        );
+    // Plan 0022, Phase 1: a throwaway slot that proves a wallet's answer, posted
+    // in the browser the wallet opened, reaches the app. A release build has no
+    // handler to mount, so no production deploy can expose it. Delete this block
+    // and `apps/api/src/wallet/probe.rs`.
+    #[cfg(debug_assertions)]
+    let routes = routes.route(
+        "/api/wallet/probe",
+        get(wallet::probe::get_answer).post(wallet::probe::post_answer),
+    );
+    routes
 }
 
 fn quote_routes() -> Router<AppState> {
@@ -739,6 +742,21 @@ mod tests {
             "a value that is not an id reached the header: {replaced}"
         );
 
+        std::fs::remove_file(path).expect("cleanup");
+    }
+
+    /// The probe is a development tool: it answers here, where the tests run in
+    /// a debug build, and a release build mounts no such route.
+    #[tokio::test]
+    async fn the_probe_route_exists_only_in_a_development_build() {
+        let (app, path) = test_app().await;
+        let response = get(&app, "/api/wallet/probe", None).await;
+        let expected = if cfg!(debug_assertions) {
+            StatusCode::OK
+        } else {
+            StatusCode::NOT_FOUND
+        };
+        assert_eq!(response.status(), expected);
         std::fs::remove_file(path).expect("cleanup");
     }
 

@@ -31,11 +31,14 @@
 
 mod account;
 mod challenge;
-mod sessions;
-// Plan 0022, Phase 1: throwaway probe. Delete with `probe.rs`.
 mod matching;
 mod meta;
 mod model;
+mod sessions;
+// Plan 0022, Phase 1: throwaway probe, in a development build only. A release
+// build has no module and no route, so a production deploy cannot expose it.
+// Delete with `probe.rs`.
+#[cfg(debug_assertions)]
 pub mod probe;
 mod shop_export;
 mod shop_transactions;
