@@ -31,6 +31,7 @@
 
 mod account;
 mod challenge;
+mod sessions;
 // Plan 0022, Phase 1: throwaway probe. Delete with `probe.rs`.
 mod matching;
 mod meta;
@@ -40,6 +41,8 @@ mod shop_export;
 mod shop_transactions;
 mod ticket;
 mod transactions;
+
+pub use sessions::{answer as session_answer, create as session_create, poll as session_poll};
 
 #[cfg(test)]
 mod fixtures;

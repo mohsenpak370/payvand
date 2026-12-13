@@ -161,6 +161,42 @@ pub struct FeedQuery {
     pub offset: Option<usize>,
 }
 
+/// `POST /api/wallet/sessions` — where to bring a wallet's answer, and the two
+/// secrets that let the app and the return page prove who they are.
+#[derive(Debug, Serialize)]
+pub struct SessionCreated {
+    pub id: String,
+    /// The app polls with this. Stored only as a digest.
+    pub poll_token: String,
+    /// The return page carries this. Stored only as a digest.
+    pub answer_key: String,
+    pub expires_at: i64,
+}
+
+/// `POST /api/wallet/sessions/{id}/answer` — what the wallet opened with.
+#[derive(Debug, Deserialize)]
+pub struct SessionAnswerRequest {
+    pub key: String,
+    /// The query string, as the return page saw it.
+    pub answer: String,
+}
+
+/// `POST /api/wallet/sessions/{id}/answer` — the answer is stored.
+#[derive(Debug, Serialize)]
+pub struct SessionAccepted {
+    pub stored: bool,
+}
+
+/// `GET /api/wallet/sessions/{id}` — the app's poll.
+#[derive(Debug, Serialize)]
+pub struct SessionPoll {
+    /// `pending` or `answered`; a consumed session answers 409 instead.
+    pub state: &'static str,
+    /// Present once, on the read that answers it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub answer: Option<String>,
+}
+
 impl FeedQuery {
     /// The page this request reads, as `(limit, offset)`. `None` is an offset
     /// past the deepest page there is: answering it with the last rows would

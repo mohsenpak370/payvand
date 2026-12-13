@@ -483,6 +483,94 @@
         "responses": { "200": { "description": "The account without a wallet" }, "409": { "description": "The wallet still has a monthly allowance" } }
       }
     },
+    "/api/wallet/sessions": {
+      "post": {
+        "tags": ["wallet"],
+        "summary": "Start a wallet session the app can finish in another browser",
+        "description": "The app keeps the encryption key, so the server stores only the digests of the three secrets it returns. Signed in, the session is tied to the account; a connect happens before any account, so an anonymous session is allowed. The session lives ten minutes.",
+        "responses": {
+          "200": {
+            "description": "The session id, the poll token, the answer key and the expiry"
+          }
+        }
+      }
+    },
+    "/api/wallet/sessions/{id}": {
+      "get": {
+        "tags": ["wallet"],
+        "summary": "Read the wallet's answer once",
+        "description": "Send the poll token in `x-poll-token`. The answer is returned once; asking again answers 409. A missing or wrong token, an expired session and an unknown id all answer 404, so the session's existence is not a caller's business.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "x-poll-token",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`pending`, or the answer once"
+          },
+          "404": {
+            "description": "Unknown, expired, or the wrong token"
+          },
+          "409": {
+            "description": "The answer was already read"
+          }
+        }
+      }
+    },
+    "/api/wallet/sessions/{id}/answer": {
+      "post": {
+        "tags": ["wallet"],
+        "summary": "Post the answer the wallet opened with",
+        "description": "Called by the return page in whichever browser the wallet chose. The answer key is the proof it is that page. The body is the query string exactly as the wallet sent it; nothing here reads it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["key", "answer"],
+                "properties": {
+                  "key": { "type": "string" },
+                  "answer": {
+                    "type": "string",
+                    "description": "The query string the wallet opened, at most 16 KB"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer is stored"
+          },
+          "404": {
+            "description": "Unknown, expired, or the wrong answer key"
+          },
+          "409": {
+            "description": "That session already has its answer"
+          }
+        }
+      }
+    },
     "/api/me/transactions": {
       "get": {
         "tags": ["wallet"],

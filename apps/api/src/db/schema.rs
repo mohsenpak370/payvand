@@ -5,7 +5,7 @@
 /// row, `key = 'version'`) — not in `PRAGMA user_version`, which Turso refuses.
 /// Bump it in the same change as any statement here or in `upgrades.rs`: a
 /// database already at this version skips the whole pass.
-pub(super) const VERSION: i64 = 3;
+pub(super) const VERSION: i64 = 4;
 
 pub(super) const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS users (
@@ -114,6 +114,12 @@ pub(super) const SCHEMA: &[&str] = &[
     // attach it to. Single use, ten minutes, and worth nothing without a
     // signature from the wallet itself.
     "CREATE TABLE IF NOT EXISTS wallet_link_tickets (\n        ticket     TEXT PRIMARY KEY,\n        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n        created_at INTEGER NOT NULL,\n        used_at    INTEGER\n    )",
+    // Plan 0022: a wallet's answer is posted in one browser and read in another,
+    // so it waits here for ten minutes. The two secrets are stored as digests,
+    // the answer is sealed to the app's own key, and the row cannot be turned
+    // back into a wallet. Single use, and swept when it expires.
+    "CREATE TABLE IF NOT EXISTS wallet_sessions (\n        id          TEXT PRIMARY KEY,\n        poll_hash   TEXT NOT NULL,\n        answer_hash TEXT NOT NULL,\n        user_id     TEXT,\n        state       TEXT NOT NULL,\n        answer      TEXT,\n        created_at  INTEGER NOT NULL,\n        expires_at  INTEGER NOT NULL,\n        answered_at INTEGER\n    )",
+    "CREATE INDEX IF NOT EXISTS wallet_sessions_expires_at_idx ON wallet_sessions(expires_at)",
     // A settled invoice's facts, copied off its settle transaction once. The
     // chain keeps the only authoritative record — the marker — and this is a
     // cache: losing every row costs one history read, never correctness, which

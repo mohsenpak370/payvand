@@ -41,6 +41,9 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/auth/wallet/signin",
     "/api/auth/wallet/unlink",
     "/api/me/transactions",
+    "/api/wallet/sessions",
+    "/api/wallet/sessions/{id}",
+    "/api/wallet/sessions/{id}/answer",
     "/api/config",
     "/api/payments",
     "/api/payments/watch",
@@ -275,7 +278,14 @@ fn cors_layer() -> CorsLayer {
         // PATCH is how a shop and a product are edited, so it has to be here or
         // the browser refuses the request before it is sent.
         .allow_methods([Method::GET, Method::POST, Method::PATCH, Method::DELETE])
-        .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION])
+        // `x-poll-token` is how the app reads a wallet session's answer
+        // (plan 0022); without it here the browser drops the header and every
+        // poll looks like an unknown session.
+        .allow_headers([
+            header::CONTENT_TYPE,
+            header::AUTHORIZATION,
+            header::HeaderName::from_static("x-poll-token"),
+        ])
         // A cross-origin export needs both to reach the page: the file name a
         // browser saves under, and whether the range was cut.
         .expose_headers([
@@ -373,6 +383,15 @@ fn auth_routes() -> Router<AppState> {
             get(wallet::probe::get_answer).post(wallet::probe::post_answer),
         )
         .route("/api/me/transactions", get(wallet::transactions))
+        // Plan 0022: the answer a wallet gives in one browser, waiting for the
+        // app in another. The app keeps the key; only digests and the sealed
+        // answer live here.
+        .route("/api/wallet/sessions", post(wallet::session_create))
+        .route("/api/wallet/sessions/{id}", get(wallet::session_poll))
+        .route(
+            "/api/wallet/sessions/{id}/answer",
+            post(wallet::session_answer),
+        )
 }
 
 fn quote_routes() -> Router<AppState> {

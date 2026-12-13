@@ -36,6 +36,17 @@ const THROTTLED: &[(&str, &str, u32, u64)] = &[
     // rather than by guessing, and it is cheap to answer either way.
     ("/api/discounts/use", "discount-use", 30, MINUTE),
     ("/api/waitlist", "waitlist", 10, HOUR),
+    // Starting a wallet session is cheap and anonymous, but one person needs a
+    // handful a day: a script has no reason to open more.
+    ("/api/wallet/sessions", "wallet-session", 30, MINUTE),
+    // The answer key is worth 32 random bytes, so this only stops a flood of
+    // guesses at an id that is equally random.
+    (
+        "/api/wallet/sessions/{id}/answer",
+        "wallet-answer",
+        30,
+        MINUTE,
+    ),
     // The relayer signs a settle for anyone who names an invoice, before any
     // wallet has signed, so the only protection in front of that signature
     // is a caller's pace and the deployment's daily cap. This bounds each

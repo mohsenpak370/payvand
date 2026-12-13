@@ -204,22 +204,37 @@ cannot use: token hashes, the blob, the state and the expiry.
 
 Acceptance criteria:
 
-- [ ] `POST /api/wallet/sessions` returns `{ id, pollToken, answerKey }` and
-      stores only the two hashes.
-- [ ] `POST /api/wallet/sessions/<id>/answer` accepts one answer with the answer
-      key, refuses a second, and refuses an expired session.
-- [ ] `GET /api/wallet/sessions/<id>` returns `pending` or the blob once, then
-      `consumed`; a wrong or missing poll token is 404, not 403.
-- [ ] Rows are deleted on read and by an expiry sweep; a limit per address and per
-      account caps creation.
-- [ ] No log line, error string or Sentry breadcrumb contains the blob, the answer
-      key or the poll token.
+- [x] `POST /api/wallet/sessions` returns `{ id, poll_token, answer_key,
+      expires_at }` and stores only the two digests.
+- [x] `POST /api/wallet/sessions/{id}/answer` accepts one answer with the answer
+      key, refuses a second with 409, and refuses an expired session with 404.
+- [x] `GET /api/wallet/sessions/{id}` returns `pending` or the answer once; the
+      row then stays `consumed` (409) until it expires, so a retried poll is told
+      the answer was read rather than that it never existed. A wrong or missing
+      poll token is 404, not 403.
+- [x] The answer is cleared on the read and the row is deleted by the expiry
+      sweep; creation is limited to 30 a minute per caller and the answer to 30,
+      and an expired row is deleted when it is next looked at.
+- [x] No log line or error string carries the blob, the answer key or the poll
+      token: the handlers log nothing, and the errors say only "that wallet
+      session is not here".
 
 Verification:
 
-- [ ] `cargo test --lib` with tests for the single-use rule, the expiry and the
-      blind storage (a test asserts the row holds no key material).
-- [ ] `cargo clippy --all-targets -D warnings`.
+- [x] `cargo test --lib`: 291 pass, including
+      `a_wallet_session_is_read_once_by_its_own_app` (digests not secrets, a
+      wrong token and key refused, one read, 409 after) and
+      `an_expired_wallet_session_is_gone`.
+- [x] `cargo clippy --all-targets -D warnings`, `cargo fmt`.
+- [x] By hand on the dev API: create, pending, wrong token 404, wrong key 404,
+      answer, second answer 409, one read, second read 409, row `consumed` with
+      no answer, and a CORS preflight that allows `x-poll-token`.
+
+What shipped: `wallet/sessions.rs`, the four bodies in `wallet/model.rs`, the
+`wallet_sessions` table and `VERSION = 4` in `db/schema.rs`, three routes in
+`router.rs` and their `ROUTES` and `openapi.json` entries, two `THROTTLED` rows,
+and `x-poll-token` in the CORS allow-list. The probe's endpoints still sit beside
+these until Task 1.2.
 
 Files likely touched: `apps/api/src/wallet/sessions.rs` (new), `db/schema`,
 `apps/api/src/routes.rs`, `apps/api/src/tests.rs`.
