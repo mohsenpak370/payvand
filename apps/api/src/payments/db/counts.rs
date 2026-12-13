@@ -187,8 +187,11 @@ fn currency_of(mint: &str, cluster: &str) -> &'static str {
         .unwrap_or("sol")
 }
 
-/// One row per mint: the mint, then the numbers the statement summed. Columns
-/// the statement does not have read as zero, so one reader serves both.
+/// One row per mint: the mint, then the numbers the statement summed. Only the
+/// columns the statement has are read, and the callers take a missing one as
+/// zero, so one reader serves both. Reading past the last column is not an
+/// error everywhere: the local driver returns one, but the remote (Hrana) row
+/// unwraps and panics, which drops the response with no CORS headers.
 async fn sum_rows(
     db: &libsql::Database,
     sql: &str,
@@ -211,7 +214,7 @@ async fn sum_rows(
     let mut sums = Vec::new();
     while let Ok(Some(row)) = rows.next().await {
         let mint = row.get::<String>(0).unwrap_or_default();
-        let numbers = (1..=3)
+        let numbers = (1..row.column_count())
             .map(|index| row.get::<i64>(index).unwrap_or(0).max(0) as u64)
             .collect();
         sums.push((mint, numbers));
