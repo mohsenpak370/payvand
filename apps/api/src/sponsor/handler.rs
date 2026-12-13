@@ -1105,6 +1105,11 @@ pub async fn settle_budget_close(
     )
     .await?;
 
+    // The budget is gone on chain now: forget its session key so an unlink or
+    // a history load no longer treats this wallet as still having an allowance.
+    let _ = crate::payments::detect_allowance(&state.db, &endpoint, &fields.cluster, &params.buyer)
+        .await;
+
     Ok(Json(CloseSettleResponse {
         signature: sent.to_string(),
     }))

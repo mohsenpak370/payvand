@@ -90,7 +90,7 @@ function openBudget() {
         :unlinking="unlinking"
         :unlink-block="unlinkBlock"
         @link="linkWalletNow"
-        @unlink="unlinkWalletNow"
+        @disconnect="unlinkWalletNow"
         @wallet-picked="noteWalletPick"
         @open-in-wallet="openInWalletNow"
       />

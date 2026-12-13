@@ -247,6 +247,24 @@ pub async fn detect_allowance(
         session_keys.push(budget.session_key);
     }
 
+    // Forget any session key no longer backed by an on-chain budget, so a closed
+    // allowance stops being treated as open. Done before remembering the ones
+    // that are still there, so a stale row never outlives its budget.
+    let forget = async {
+        let connection = db.connect()?;
+        connection
+            .execute(
+                "DELETE FROM session_keys WHERE wallet = ?1 AND cluster = ?2 AND endpoint = ?3",
+                libsql::params![buyer.to_string(), cluster.to_string(), endpoint.to_string()],
+            )
+            .await?;
+        Ok::<(), crate::db::DbError>(())
+    }
+    .await;
+    if let Err(error) = forget {
+        tracing::info!(%error, "session keys were not cleared");
+    }
+
     let budgets: Vec<BudgetAccount> = session_keys
         .iter()
         .map(|session_key| BudgetAccount {

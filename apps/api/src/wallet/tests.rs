@@ -240,12 +240,8 @@ async fn wallet_link_signin_and_gates() {
     };
     assert!(matches!(old_still_works, Err(ApiError::BadRequest(_))));
 
-    // 11. Unlink detaches the wallet; anonymous callers cannot. The allowance
-    // read is cached, so this wallet is marked as looked at with none found and
-    // the unlink asks no cluster.
-    let cluster = crate::payments::default_cluster();
-    let endpoint = crate::payments::resolve_endpoint(None, &cluster).expect("endpoint");
-    crate::payments::mark_allowance_checked(&state.db, &address, &cluster, &endpoint).await;
+    // 11. Unlink detaches the wallet; anonymous callers cannot. The wallet has
+    // no allowance, so the on-chain check passes and the unlink goes through.
 
     let anon_unlink = unlink(StateExtractor(state.clone()), HeaderMap::new()).await;
     assert!(matches!(anon_unlink, Err(ApiError::Unauthorized)));
@@ -354,11 +350,10 @@ async fn a_wallet_linked_to_another_account_is_a_conflict() {
     let _ = std::fs::remove_file(path);
 }
 
-/// A wallet whose allowance is known cannot be detached, even when the request
-/// does not come from the profile page. The stored session key answers this
-/// without asking the cluster.
+/// A wallet whose allowance was closed can be detached: a stored session key
+/// no longer blocks once the cluster shows no budget for it.
 #[tokio::test]
-async fn a_wallet_with_an_allowance_cannot_be_unlinked() {
+async fn a_wallet_whose_allowance_was_closed_can_be_unlinked() {
     let (state, path) = test_state().await;
     let token = signup(&state, "allowance-owner@example.com").await;
     let headers = bearer(&token);
@@ -391,14 +386,11 @@ async fn a_wallet_with_an_allowance_cannot_be_unlinked() {
     crate::payments::remember_session_key(&state.db, &session_key, &address, &cluster, &endpoint)
         .await;
 
-    match unlink(StateExtractor(state.clone()), headers.clone()).await {
-        Err(ApiError::Conflict(message)) => {
-            assert_eq!(message, crate::wallet::account::UNLINK_BLOCKED)
-        }
-        other => panic!("expected a refusal, got {other:?}"),
-    }
+    let removed = unlink(StateExtractor(state.clone()), headers.clone())
+        .await
+        .expect("unlink");
+    assert!(removed.0["user"]["wallet"].is_null());
 
-    // The wallet stays attached, so the person can still sign in and close it.
     let connection = state.db.connect().expect("connect");
     let mut rows = connection
         .query(
@@ -408,8 +400,8 @@ async fn a_wallet_with_an_allowance_cannot_be_unlinked() {
         .await
         .expect("read");
     assert!(
-        rows.next().await.expect("row").is_some(),
-        "a refused unlink leaves the wallet linked"
+        rows.next().await.expect("row").is_none(),
+        "an allowed unlink detaches the wallet"
     );
 
     let _ = std::fs::remove_file(path);

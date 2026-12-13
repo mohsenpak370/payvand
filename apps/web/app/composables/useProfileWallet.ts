@@ -18,10 +18,15 @@ export function useProfileWallet({
 }: UseProfileWalletOptions) {
   const { t } = useI18n()
   const route = useRoute()
-  const { walletChallenge, linkWallet, walletLinkTicket, unlinkWallet } = useAuth()
+  const { walletChallenge, linkWallet, walletLinkTicket } = useAuth()
   const { publicKey, connected, connecting, canSignMessage } = useSolanaWallet()
   const { execute: signMessage, loading: signing } = useSolanaSignMessage()
   const { selectedWallet } = useSolanaWallets()
+  const {
+    disconnecting: unlinking,
+    failure: unlinkFailure,
+    disconnectNow
+  } = useWalletDisconnect()
 
   /** The wallet that is connected, as the page names it. */
   const walletName = computed(() => selectedWallet.value?.name ?? '')
@@ -145,23 +150,15 @@ export function useProfileWallet({
     void linkAfterPick()
   }
 
-  const unlinking = ref(false)
-  const unlinkFailure = ref('')
-
+  /**
+   * The profile's own control: it removes the account's linked wallet, then
+   * ends this browser's connection. The shared action keeps one confirm and one
+   * allowance check for every page.
+   */
   async function unlinkWalletNow() {
-    const confirmed = window.confirm(t('profile.unlinkConfirm'))
-    if (!confirmed) return
-
-    unlinkFailure.value = ''
-    unlinking.value = true
-    try {
-      await unlinkWallet()
-      await onWalletChanged()
-    } catch (error) {
-      unlinkFailure.value = apiErrorMessage(error, t('profile.unlinkFailure'))
-    } finally {
-      unlinking.value = false
-    }
+    const wasLinked = !!linkedWallet.value
+    await disconnectNow({ unlinkLinked: true })
+    if (wasLinked && !linkedWallet.value) await onWalletChanged()
   }
 
   return {

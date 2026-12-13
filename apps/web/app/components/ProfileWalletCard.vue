@@ -33,7 +33,7 @@ defineProps<{
 
 const emit = defineEmits<{
   link: []
-  unlink: []
+  disconnect: []
   walletPicked: []
   openInWallet: []
 }>()
@@ -71,7 +71,13 @@ const emit = defineEmits<{
         :description="$t('profile.welcomeDescription')"
       />
 
-      <WalletConnect @picked="emit('walletPicked')" />
+      <!-- A linked wallet has one action here: disconnect, which also removes it
+           from the account. The plain disconnect in WalletConnect would hide
+           that second step, so it is off and the button below does both. -->
+      <WalletConnect
+        :hide-disconnect="!!linkedWallet"
+        @picked="emit('walletPicked')"
+      />
 
       <UAlert
         v-if="linkedWallet"
@@ -200,14 +206,14 @@ const emit = defineEmits<{
           {{ $t('profile.unlinkHint') }}
         </p>
         <UButton
-          :label="$t('profile.unlink')"
-          icon="i-lucide-unlink"
+          :label="$t('wallet.disconnect')"
+          icon="i-lucide-unplug"
           color="neutral"
           variant="soft"
           size="sm"
           :loading="unlinking"
           :disabled="unlinkBlock !== 'allowed'"
-          @click="emit('unlink')"
+          @click="emit('disconnect')"
         />
       </div>
     </div>

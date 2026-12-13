@@ -1,14 +1,23 @@
 <script setup lang="ts">
-const { wallets, selectedWallet, selectWallet } = useSolanaWallets()
+const props = defineProps<{
+  /** The page offers its own disconnect action, so hide this one. */
+  hideDisconnect?: boolean
+}>()
+
+const {
+  wallets, selectedWallet, selectWallet
+} = useSolanaWallets()
 const {
   publicKey,
   connected,
   connecting,
   connect,
-  disconnect,
   canConnect,
   retryAutoConnect
 } = useSolanaWallet()
+
+/** Disconnecting the linked wallet also removes it from the account. */
+const { disconnecting, failure, disconnectNow } = useWalletDisconnect()
 
 const emit = defineEmits<{
   /** The person chose a wallet here, not a wallet restored on load. */
@@ -102,9 +111,7 @@ onUnmounted(() => {
 
 async function handleDisconnect() {
   userDisconnected = true
-  await disconnect()
-  // Drop the persisted selection so a reload cannot restore it.
-  selectWallet(null)
+  await disconnectNow()
 }
 
 async function pick(wallet: NonNullable<typeof selectedWallet.value>) {
@@ -136,6 +143,16 @@ function shorten(value: string) {
       class="text-start"
     />
 
+    <UAlert
+      v-if="failure"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      :title="$t('profile.unlinkFailureTitle')"
+      :description="failure"
+      class="text-start"
+    />
+
     <div class="flex flex-wrap items-center gap-2">
       <template v-if="connected && publicKey">
         <UBadge
@@ -146,10 +163,12 @@ function shorten(value: string) {
           {{ shorten(publicKey) }}
         </UBadge>
         <UButton
+          v-if="!props.hideDisconnect"
           :label="$t('wallet.disconnect')"
           color="neutral"
           variant="soft"
           size="sm"
+          :loading="disconnecting"
           @click="handleDisconnect"
         />
       </template>
