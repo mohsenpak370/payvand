@@ -7,7 +7,7 @@
 //! recorded can say which shop it was made on, so there is nothing a scan could
 //! add. Which rows count as the shop's is `payments::shop_invoices`.
 
-use axum::extract::{Json, Path, State};
+use axum::extract::{Json, Path, Query, State};
 use axum::http::HeaderMap;
 
 use crate::auth;
@@ -15,16 +15,14 @@ use crate::payments::{self, ApiError, ApiResult};
 
 use super::matching::match_transactions;
 use super::meta::fill_invoice_meta;
-use super::model::TransactionsResponse;
-use super::transactions::{one_per_invoice, resolve_recorded};
-
-/// The newest payments a shop's page lists.
-const SHOP_TRANSACTION_LIMIT: usize = 50;
+use super::model::{FeedQuery, TransactionsResponse};
+use super::transactions::{one_per_invoice, resolve_recorded, SOURCE_LIMIT_MAX};
 
 pub async fn shop_transactions(
     State(state): State<crate::AppState>,
     headers: HeaderMap,
     Path(shop_id): Path<String>,
+    Query(query): Query<FeedQuery>,
 ) -> ApiResult<Json<TransactionsResponse>> {
     let user = auth::require_user(&state.db, &headers).await?;
     // The shop is checked before the wallet: a shop id that is not this
@@ -37,15 +35,22 @@ pub async fn shop_transactions(
     })?;
 
     let cluster = payments::default_cluster();
+    // A page past the deepest one this API reads is empty, not the last page
+    // again: the card would otherwise show rows it already has.
+    let Some((limit, offset)) = query.page() else {
+        return Ok(Json(TransactionsResponse {
+            wallet,
+            total: None,
+            totals: None,
+            cluster,
+            items: Vec::new(),
+        }));
+    };
     let endpoint = payments::resolve_endpoint(None, &cluster)?;
+    let want = (limit + offset).min(SOURCE_LIMIT_MAX);
 
-    let own = payments::shop_invoices(
-        &state.db,
-        &wallet,
-        &cluster,
-        &user.id,
-        &shop_id,
-        SHOP_TRANSACTION_LIMIT,
+    let own = payments::shop_invoices_page(
+        &state.db, &wallet, &cluster, &user.id, &shop_id, want, offset,
     )
     .await;
     // A reusable code on this shop's counter can be paid while nobody watches
@@ -65,14 +70,34 @@ pub async fn shop_transactions(
 
     // Every row is an invoice this wallet made, so each one reads as received;
     // no allowance is involved in being paid.
-    let mut items = match_transactions(records, &[], &wallet);
-    let total = items.len();
-    items.truncate(SHOP_TRANSACTION_LIMIT);
+    let all = match_transactions(records, &[], &wallet);
+    // The shop's whole count and figures, not the page's: they differ once a
+    // seller has more payments on a shop than one page holds. Read for the
+    // first page only, so a "load more" stays one read of rows.
+    let (total, totals) = if offset == 0 {
+        (
+            Some(
+                payments::shop_history_count(&state.db, &wallet, &cluster, &user.id, &shop_id)
+                    .await
+                    .max(all.len()),
+            ),
+            Some(
+                payments::shop_history_totals(
+                    &state.db, &endpoint, &cluster, &wallet, &user.id, &shop_id,
+                )
+                .await,
+            ),
+        )
+    } else {
+        (None, None)
+    };
+    let mut items: Vec<_> = all.into_iter().skip(offset).take(limit).collect();
     fill_invoice_meta(&state.db, &mut items).await;
 
     Ok(Json(TransactionsResponse {
         wallet,
         total,
+        totals,
         cluster,
         items,
     }))

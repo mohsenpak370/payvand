@@ -1,4 +1,4 @@
-import type { MyTransaction } from '~/composables/useAuth'
+import type { HistoryTotals, MyTransaction } from '~/composables/useAuth'
 import type { FiatCurrency, SolRates } from '~/composables/useFiat'
 import { fiatValueOf } from '~/composables/useFiat'
 
@@ -6,9 +6,9 @@ import { fiatValueOf } from '~/composables/useFiat'
  * What left and what arrived, in the three currencies the app settles in, with
  * one figure in the money the person reads prices in.
  *
- * Only settled payments count: a pending invoice is a request, not money, and
- * counting it would move the totals every time someone opens a QR they never
- * paid.
+ * The sums come from the API, which adds up the whole history: a payment this
+ * wallet received counts what it kept, a payment it made counts what it paid,
+ * and an invoice nobody paid counts nothing.
  */
 
 export type FlowCurrency = 'sol' | 'usdc' | 'eurc'
@@ -42,11 +42,6 @@ export const FLOW_CURRENCIES: FlowCurrency[] = ['sol', 'usdc', 'eurc']
 
 function emptyCoins(): CoinTotals {
   return { sol: 0, usdc: 0, eurc: 0 }
-}
-
-/** Narrows an item's currency to one this app prices; anything else is SOL. */
-export function flowCurrencyOf(item: MyTransaction): FlowCurrency {
-  return item.currency === 'usdc' || item.currency === 'eurc' ? item.currency : 'sol'
 }
 
 /**
@@ -89,37 +84,24 @@ export function sellerProceedsOf(item: MyTransaction): number {
   return item.amount
 }
 
-export function summarizeFlow(
-  items: MyTransaction[],
+/**
+ * The card's figures from the API's whole-history sums, so it describes the
+ * whole record rather than the page of rows that happens to be loaded.
+ */
+export function flowFromTotals(
+  totals: HistoryTotals,
   rates: SolRates | null | undefined,
   display: FiatCurrency
 ): FlowSummary {
-  const spent = emptyCoins()
-  const received = emptyCoins()
-  const fees = emptyCoins()
-
-  for (const item of items) {
-    if (item.status !== 'settled') continue
-    const currency = flowCurrencyOf(item)
-    if (item.direction === 'received') {
-      // What landed, not what the invoice asked for: the seller carries the
-      // fee, so the price alone would overstate the money in.
-      const proceeds = sellerProceedsOf(item)
-      received[currency] += proceeds
-      fees[currency] += Math.max(0, item.amount - proceeds)
-    } else {
-      spent[currency] += item.amount
-    }
-  }
-
+  const spent: CoinTotals = { ...totals.spent }
+  const received: CoinTotals = { ...totals.received }
+  const fees: CoinTotals = { ...totals.fees }
   const net = emptyCoins()
   for (const currency of FLOW_CURRENCIES) {
     net[currency] = received[currency] - spent[currency]
   }
-
   const spentFiat = fiatOf(spent, rates, display)
   const receivedFiat = fiatOf(received, rates, display)
-
   return {
     spent: { coins: spent, fiat: spentFiat },
     received: { coins: received, fiat: receivedFiat },

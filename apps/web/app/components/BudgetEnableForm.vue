@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
-import type { BudgetOpenCost } from '~/composables/useBudgetQuote'
+import type { BudgetOpenCost, OpenFeeReason } from '~/composables/useBudgetQuote'
 
 /**
  * The first setup: a wallet is connected, but this currency has no allowance
@@ -14,6 +14,8 @@ defineProps<{
   currency: SupportedCurrency
   placeholder: string
   cost: BudgetOpenCost | null
+  /** Why the network fee is the wallet's, when Payvand does not cover it. */
+  feeReason?: OpenFeeReason
   costMissing: boolean
   /** A signature is already in flight. */
   busy: boolean
@@ -28,6 +30,7 @@ const emit = defineEmits<{ submit: [] }>()
     :currency="currency"
     :placeholder="placeholder"
     :cost="cost"
+    :fee-reason="feeReason"
     :cost-missing="costMissing"
   />
 

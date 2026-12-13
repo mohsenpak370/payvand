@@ -154,15 +154,16 @@ pot pays exactly the price. Opening an allowance is the buyer's own deposit (the
 budget account's rent, the token vault's rent and the session key's float), and
 it is returned when the allowance closes. It is not a payment cost.
 
-Setting the allowance up is one wallet signature, and it is the one signature
-Payvand pays the fee of: the deposit and the float still come out of the buyer's
-wallet and stay theirs, but the network fee of that signature is the platform's
-(`POST /api/sponsor/budget/prepare` builds it with the relayer as fee payer, the
-wallet signs, `.../budget/settle` sends it). Nothing refunds that fee — it is a
-customer-acquisition cost, not a payment cost, which is why it has its own small
-daily caps rather than sharing the settle limits. Closing an allowance stays the
-buyer's own signature and their own fee: it returns their own funds, so there is
-nothing for the platform to buy.
+Setting the allowance up and closing it again are one wallet signature each,
+and Payvand pays the fee of both: the deposit, the float and the refunded pot
+still move between the buyer's own accounts, but the network fee of either
+signature is the platform's (`POST /api/sponsor/budget/prepare` and
+`POST /api/sponsor/budget/close/prepare` build it with the relayer as fee payer,
+the wallet signs, `.../budget/settle` and `.../budget/close/settle` send it).
+Nothing refunds those fees — they are customer-acquisition costs, not payment
+costs, which is why each has its own small daily caps rather than sharing the
+settle limits. A close returns the buyer's own funds, so the sponsored fee is
+the only thing they would otherwise pay for getting their deposit back.
 
 ### Solana Pay (a code scanned by an external wallet)
 
@@ -327,14 +328,20 @@ distinct issue still alerts. If it has to be recreated: Alerts → Create Alert,
 filter `kind` equals `emergency_stop`, notify by email. Without it the stop is a
 log line and an unread issue.
 
-**Sponsored allowance opens** are counted on their own, because their fee is a
-real spend: `SPONSOR_OPEN_DAILY_PER_WALLET` (default 3) and
-`SPONSOR_OPEN_DAILY_TOTAL` (default 200) count `sponsored_opens` rows in the
-last rolling day, one row per signed open, whether or not the buyer sent it. A
-wallet over its cap pays its own fee — the page falls back to the wallet-paid
-path, so the allowance is never blocked by a cap. Every open is dry-run before
-the relayer signs it, so an allowance the buyer cannot fund is refused with the
-program's reason and nothing is signed.
+**Sponsored allowance opens and closes** are counted on their own, in separate
+tables, because each fee is a real spend and a wallet must not spend one cap on
+the other: `SPONSOR_OPEN_DAILY_PER_WALLET` (default 3) and
+`SPONSOR_OPEN_DAILY_TOTAL` (default 200) count `sponsored_opens` rows, and
+`SPONSOR_CLOSE_DAILY_PER_WALLET` (default 3) and `SPONSOR_CLOSE_DAILY_TOTAL`
+(default 200) count `sponsored_closes` rows, in the last rolling day, one row per
+signed transaction, whether or not the buyer sent it. A wallet over a cap pays
+its own fee — the page falls back to the wallet-paid path, so the allowance is
+never blocked by a cap. `GET /api/sponsor` answers `open_available` and
+`close_available` for the named wallet, asked from the same counts, so the quote
+marks the fee as the wallet's before anything is signed; `budget/prepare` and
+`budget/close/prepare` still enforce their cap. Every one is dry-run before the
+relayer signs it, so an allowance the buyer cannot fund, or a close with no
+allowance to close, is refused with the program's reason and nothing is signed.
 
 `POST /api/sponsor/prepare` and `/settle` are also throttled per caller address
 (`throttle.rs`), `settle` per wallet (6 a minute), and the allowance endpoints

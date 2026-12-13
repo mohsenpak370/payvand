@@ -108,6 +108,12 @@ pub(super) const SCHEMA: &[&str] = &[
         issued_at  INTEGER NOT NULL,
         expires_at INTEGER NOT NULL
     )",
+    // A wallet's own browser has none of this app's session, so the signed-in
+    // profile issues a one-time ticket and passes it in the link. The wallet's
+    // browser signs the challenge there and this row names the account to
+    // attach it to. Single use, ten minutes, and worth nothing without a
+    // signature from the wallet itself.
+    "CREATE TABLE IF NOT EXISTS wallet_link_tickets (\n        ticket     TEXT PRIMARY KEY,\n        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n        created_at INTEGER NOT NULL,\n        used_at    INTEGER\n    )",
     // A settled invoice's facts, copied off its settle transaction once. The
     // chain keeps the only authoritative record — the marker — and this is a
     // cache: losing every row costs one history read, never correctness, which
@@ -156,6 +162,12 @@ pub(super) const SCHEMA: &[&str] = &[
     // daily open caps count these rows, with one row per rolling day per wallet.
     "CREATE TABLE IF NOT EXISTS sponsored_opens (\n        id          TEXT PRIMARY KEY,\n        wallet      TEXT NOT NULL,\n        user_id     TEXT,\n        cluster     TEXT NOT NULL,\n        created_at  INTEGER NOT NULL\n    )",
     "CREATE INDEX IF NOT EXISTS sponsored_opens_wallet_created_idx ON sponsored_opens(wallet, created_at)",
+    // The allowance closes the relayer paid the fee of, the same way and for
+    // the same reason as `sponsored_opens`: a close returns the buyer's own
+    // deposit and costs the relayer one signature's fee that nothing refunds.
+    // Its own table, so a wallet's free closes are not its free opens.
+    "CREATE TABLE IF NOT EXISTS sponsored_closes (\n        id          TEXT PRIMARY KEY,\n        wallet      TEXT NOT NULL,\n        user_id     TEXT,\n        cluster     TEXT NOT NULL,\n        created_at  INTEGER NOT NULL\n    )",
+    "CREATE INDEX IF NOT EXISTS sponsored_closes_wallet_created_idx ON sponsored_closes(wallet, created_at)",
     // Who is paused from relayer-paid payments, and until when. `key` is
     // `user:<id>` for an account or `ip:<hash>` for a caller who is not signed
     // in (the address is hashed, never stored). `strikes` counts an account's

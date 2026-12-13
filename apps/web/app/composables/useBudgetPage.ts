@@ -37,7 +37,7 @@ export function useBudgetPage() {
 
   const messages = useBudgetMessages(state)
 
-  const { openCost, openCostMissing } = useBudgetQuote({
+  const { openCost, openCostMissing, openFeeReason } = useBudgetQuote({
     state,
     budgetApi,
     publicKey,
@@ -95,6 +95,7 @@ export function useBudgetPage() {
     refillNeeded,
     openCost,
     openCostMissing,
+    openFeeReason,
     budgetsRead,
     saveLimit,
     rotateToThisDevice,

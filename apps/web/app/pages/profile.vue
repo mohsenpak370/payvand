@@ -9,6 +9,10 @@ const {
   linkedWallet,
   showWelcome,
   switchNeeded,
+  walletName,
+  canOpenInWallet,
+  openingInWallet,
+  openInWalletNow,
   publicKey,
   connected,
   connecting,
@@ -19,8 +23,11 @@ const {
   unlinkFailure,
   unlinking,
   linkWalletNow,
+  noteWalletPick,
   unlinkWalletNow,
   allowanceAddress,
+  budgetLoading,
+  unlinkBlock,
   rows,
   hasBudget,
   needsTopUp,
@@ -28,12 +35,17 @@ const {
   rolledOver,
   totalRemainingFiat,
   displayCurrency,
-  budgetLoading,
   budgetError,
   transactions,
   txLoading,
+  txLoadingMore,
+  txTotals,
+  txTruncated,
   txFailure,
-  refreshTransactions
+  txMoreFailure,
+  txHasMore,
+  refreshTransactions,
+  loadMoreTransactions
 } = useProfilePage()
 
 /** The budget page owns the signature, so the profile's nudge hands over to it. */
@@ -64,6 +76,9 @@ function openBudget() {
         :linked-wallet="linkedWallet"
         :show-welcome="showWelcome"
         :switch-needed="switchNeeded"
+        :wallet-name="walletName"
+        :can-open-in-wallet="canOpenInWallet"
+        :opening-in-wallet="openingInWallet"
         :connected="connected"
         :public-key="publicKey"
         :can-sign-message="canSignMessage"
@@ -73,8 +88,11 @@ function openBudget() {
         :link-failure="linkFailure"
         :unlink-failure="unlinkFailure"
         :unlinking="unlinking"
+        :unlink-block="unlinkBlock"
         @link="linkWalletNow"
         @unlink="unlinkWalletNow"
+        @wallet-picked="noteWalletPick"
+        @open-in-wallet="openInWalletNow"
       />
 
       <ProfileAllowanceCard
@@ -99,6 +117,7 @@ function openBudget() {
            it adds up. -->
       <ProfileFlowCard
         :items="transactions?.items ?? []"
+        :totals="txTotals"
         :display-currency="displayCurrency"
         :loading="txLoading"
       />
@@ -107,8 +126,13 @@ function openBudget() {
         :linked-wallet="linkedWallet"
         :transactions="transactions"
         :loading="txLoading"
+        :loading-more="txLoadingMore"
         :failure="txFailure"
+        :more-failure="txMoreFailure"
+        :has-more="txHasMore"
+        :truncated="txTruncated"
         @refresh="() => refreshTransactions(true)"
+        @load-more="loadMoreTransactions"
       />
     </div>
   </UPageSection>

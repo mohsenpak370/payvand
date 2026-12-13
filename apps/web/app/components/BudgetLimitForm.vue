@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { currencySymbol, type SupportedCurrency } from '~/composables/usePaymentApi'
-import type { BudgetOpenCost } from '~/composables/useBudgetQuote'
+import type { BudgetOpenCost, OpenFeeReason } from '~/composables/useBudgetQuote'
 
 /**
  * The limit being set and what applying it costs.
@@ -21,6 +21,8 @@ withDefaults(
      */
     help?: boolean
     cost: BudgetOpenCost | null
+    /** Why the network fee is the wallet's, when Payvand does not cover it. */
+    feeReason?: OpenFeeReason
     /** The chain could not price a real limit: say so instead of promising one. */
     costMissing: boolean
   }>(),
@@ -43,7 +45,10 @@ withDefaults(
     />
   </UFormField>
 
-  <BudgetOpenCost :cost="cost" />
+  <BudgetOpenCost
+    :cost="cost"
+    :fee-reason="feeReason"
+  />
   <p
     v-if="costMissing"
     class="text-xs text-muted"

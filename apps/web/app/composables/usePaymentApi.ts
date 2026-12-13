@@ -95,6 +95,17 @@ export interface PaymentItem {
 export interface SponsorInfo {
   /** False when the relayer has no key, is out of budget, or this account hit its cap. */
   available: boolean
+  /**
+   * Whether the relayer can still pay an allowance open for the named wallet
+   * today. Its own daily caps are separate from the settle limits above, so the
+   * budget page reads this one before it quotes a covered fee.
+   */
+  open_available?: boolean
+  /**
+   * Whether the relayer can still pay an allowance close for the named wallet
+   * today. Closes have their own caps, separate from opens and settles.
+   */
+  close_available?: boolean
   /** The fee payer to name; null when there is no relayer at all. */
   address: string | null
   /** Lamports the relayer fronts for one settle, all refunded by that settle. */
@@ -157,6 +168,25 @@ export interface SponsoredBudgetFields {
 }
 
 export interface SponsoredBudgetInput extends SponsoredBudgetFields {
+  /** Base64 wire transaction: the prepared one, with the buyer's signature added. */
+  transaction: string
+}
+
+/**
+ * The allowance a sponsored close reclaims; the relayer builds the transaction
+ * from these fields. Payvand pays the signature's network fee and nothing else:
+ * the pot and the account rent come back to the buyer.
+ */
+export interface SponsoredCloseFields {
+  buyer: string
+  /** The allowance's mint; empty for a SOL allowance. */
+  mint: string
+  memo: string
+  cluster: string
+  endpoint?: string
+}
+
+export interface SponsoredCloseInput extends SponsoredCloseFields {
   /** Base64 wire transaction: the prepared one, with the buyer's signature added. */
   transaction: string
 }
@@ -705,6 +735,35 @@ export function usePaymentApi() {
   }
 
   /**
+   * Asks the relayer to build this allowance's close and sign it as fee payer,
+   * so reclaiming the deposit costs the buyer no network fee. The wallet signs
+   * what comes back, and the page sends it back unchanged.
+   */
+  async function sponsorPrepareBudgetClose(
+    body: SponsoredCloseFields
+  ): Promise<SponsoredPrepared> {
+    return await $fetch(`${base}/api/sponsor/budget/close/prepare`, {
+      method: 'POST',
+      body,
+      headers: authHeaders()
+    })
+  }
+
+  /**
+   * Hands the prepared close back with the buyer's signature on it. The relayer
+   * sends it only if it is byte for byte the one it signed for these fields.
+   */
+  async function sponsorSettleBudgetClose(
+    body: SponsoredCloseInput
+  ): Promise<{ signature: string }> {
+    return await $fetch(`${base}/api/sponsor/budget/close/settle`, {
+      method: 'POST',
+      body,
+      headers: authHeaders()
+    })
+  }
+
+  /**
    * The fee policy, the mint addresses and the cluster's rent minimums in one
    * cached answer. A quote reads this instead of the config account and six rent
    * reads of its own: the API keeps it for a minute and shares it with every
@@ -727,6 +786,8 @@ export function usePaymentApi() {
     sponsorSettle,
     sponsorPrepareBudget,
     sponsorSettleBudget,
+    sponsorPrepareBudgetClose,
+    sponsorSettleBudgetClose,
     watchPayments,
     listDiscounts,
     createDiscount,

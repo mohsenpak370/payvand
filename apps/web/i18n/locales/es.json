@@ -533,7 +533,13 @@
       "total": "Total",
       "note": "El flotante es lo que el programa deja en la clave de sesión para pagar sin aprobación.",
       "unavailable": "No se pudieron leer los costes del clúster ahora mismo.",
-      "feeCovered": "Pagada por Payvand"
+      "feeCovered": "Pagada por Payvand",
+      "feeWhy": {
+        "noRelayer": "Payvand no paga las comisiones de red en esta versión, así que esta comisión es tuya.",
+        "paused": "Payvand pausó los pagos gratuitos para ti después de que algunos pagos fallaran. Esta comisión es tuya hasta que termine la pausa.",
+        "openCap": "Esta cartera ya usó sus configuraciones gratuitas de hoy. Esta comisión es tuya hasta mañana.",
+        "other": "Payvand no puede pagar esta comisión ahora mismo, así que aparece como tuya."
+      }
     }
   },
   "calculator": {
@@ -877,6 +883,17 @@
     "topUpBody": "Un mes nuevo reinicia lo que puedes gastar; no mueve dinero a la reserva. {currencies} solo puede pagar lo que hay en la reserva hasta que la rellenes: una aprobación, y sigue siendo tu dinero.",
     "topUpOnBudget": "Rellenar en la página del presupuesto"
   },
+  "link": {
+    "metaTitle": "Vincula tu cartera",
+    "title": "Vincula esta cartera a tu cuenta",
+    "description": "Elige tu cartera abajo y aprueba una firma. Solo demuestra que la cartera es tuya y no gasta nada. Puedes cerrar esta pestaña cuando termine.",
+    "noTicketTitle": "Esta página necesita un enlace desde tu perfil",
+    "noTicket": "Abre Payvand desde tu perfil en el navegador de esta cartera. La página abierta lleva una solicitud de un solo uso que vincula la cartera.",
+    "doneTitle": "Cartera vinculada",
+    "doneBody": "Vuelve al navegador donde empezaste y recarga la página del perfil. Ahora la cartera también es tuya allí.",
+    "failureTitle": "La cartera no se vinculó",
+    "failure": "No se pudo terminar la vinculación. Vuelve a tu perfil y empieza de nuevo."
+  },
   "profile": {
     "metaTitle": "Perfil — Payvand",
     "title": "Perfil",
@@ -898,8 +915,14 @@
     "unlinkFailureTitle": "No se pudo desvincular la cartera",
     "unlinkFailure": "No se pudo desvincular la cartera.",
     "unlinkConfirm": "¿Desvincular esta cartera?\n\nEl acceso con cartera se detiene hasta que la vincules otra vez, y sus transacciones desaparecen de esta página. Tu correo y tu contraseña siguen funcionando.",
+    "unlinkBlockedTitle": "Cierra primero la autorización mensual",
+    "unlinkBlocked": "Esta cartera tiene una autorización mensual. Ciérrala antes de desvincularla, porque la autorización y su bote quedan en esta cartera, y solo esta cartera puede cerrarlos.",
+    "unlinkBlockedAction": "Ir a la página de presupuesto",
     "linkThisWallet": "Vincular esta cartera",
-    "cannotSign": "Esta cartera no puede firmar mensajes",
+    "yourWallet": "tu cartera",
+    "deepLinkTitle": "Abre el navegador de tu cartera para vincularla",
+    "deepLinkBody": "Conectaste {wallet} desde este navegador. Una cartera conectada así conoce tu dirección pero no puede firmar, así que no se puede vincular aquí. Usa el botón de abajo: abre Payvand en {wallet} con una solicitud de un solo uso, así que allí no necesitas tu contraseña, y una firma termina la vinculación.",
+    "openInWallet": "Abrir Payvand en {wallet}",
     "switchWallet": "Cambiar a esta cartera",
     "unlinkHint": "Desvincular detiene el acceso con cartera; tu correo y tu contraseña siguen funcionando.",
     "unlink": "Desvincular cartera",
@@ -938,6 +961,8 @@
     "linkToSeeTx": "Vincula tu cartera para ver transacciones",
     "linkToSeeTxBody": "Tu historial de pagos sigue a la cartera, así que aparecerá aquí cuando la vincules arriba.",
     "showPayments": "Mostrar {count} pago | Mostrar {count} pagos",
+    "loadMore": "Cargar más",
+    "txCountTruncated": "Se muestran los {shown} más recientes de {total} pago en {cluster} | Se muestran los {shown} más recientes de {total} pagos en {cluster}",
     "directionFrom": "de",
     "directionTo": "a",
     "paymentReceived": "Pago recibido",
@@ -1422,7 +1447,13 @@
   },
   "wallet": {
     "disconnect": "Desconectar",
-    "none": "No se detecta ninguna cartera. Instala una extensión de cartera de Solana y recarga."
+    "none": "No se detecta ninguna cartera. Instala una extensión de cartera de Solana y recarga.",
+    "browserTitle": "Conecta dentro de tu cartera",
+    "browserBody": "En el iPhone, abre Payvand en el navegador de tu cartera y conéctate allí. La página y la cartera hablan directamente, sin otra pestaña.",
+    "openInBrowser": "Abrir Payvand en {wallet}",
+    "fallbackLead": "O conéctate desde este navegador. Una cartera conectada así no puede firmar el mensaje de vinculación.",
+    "returnLostTitle": "La conexión no se completó",
+    "returnLost": "Tu cartera respondió, pero esta pestaña no tiene nada esperando. Elige tu cartera otra vez aquí para conectarte."
   },
   "qr": {
     "generating": "Generando el código QR…"

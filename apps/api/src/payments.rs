@@ -31,16 +31,23 @@ pub use allowances::{
 };
 pub use config::{currency_for_mint, mint_for, PAYVAND_PROGRAM_ID};
 pub use create::{create_payment, CreateOption, CreatePaymentRequest};
-pub use db::invoices::{
-    mark_reusable_paid, recorded_invoices, remember_invoice, remember_scanned,
-    reusable_invoices_awaiting, shop_invoices, shop_reusable_awaiting, AWAITING_REUSABLE_LIMIT,
+pub use db::counts::{
+    history_count, history_totals, shop_history_count, shop_history_totals, CoinSums, HistoryTotals,
 };
-pub use db::settlements::{settlements_paid_by, settlements_paid_by_any, shop_settlements};
+pub use db::invoices::{
+    mark_reusable_paid, recorded_invoices, recorded_invoices_page, remember_invoice,
+    remember_scanned, reusable_invoices_awaiting, shop_invoices, shop_invoices_page,
+    shop_reusable_awaiting, AWAITING_REUSABLE_LIMIT,
+};
+pub use db::settlements::{
+    settlements_paid_by, settlements_paid_by_any, settlements_paid_by_any_page, shop_settlements,
+};
 pub use error::{ApiError, ApiResult};
 pub use model::{
     BudgetAccount, PaymentDiscount, PaymentItem, PaymentOption, PaymentRecord, PaymentStatus,
-    INVOICE_EXPIRY_SECONDS, MAX_DESCRIPTION_LEN, MAX_ITEMS, MAX_ITEM_NAME_LEN, MAX_ITEM_QUANTITY,
-    MAX_MEMO_LEN, MAX_NAME_LEN, MAX_WATCH_PDAS, SOL_CURRENCY, SOL_DECIMALS, STABLE_DECIMALS,
+    HISTORY_READ_MAX, INVOICE_EXPIRY_SECONDS, MAX_DESCRIPTION_LEN, MAX_ITEMS, MAX_ITEM_NAME_LEN,
+    MAX_ITEM_QUANTITY, MAX_MEMO_LEN, MAX_NAME_LEN, MAX_WATCH_PDAS, SOL_CURRENCY, SOL_DECIMALS,
+    STABLE_DECIMALS,
 };
 pub use options::{build_options, MAX_OPTIONS};
 pub use pda::{receipt_pda, PAYMENT_RECEIPT_SEED, PAYMENT_SEED, TOKEN_PAYMENT_SEED};

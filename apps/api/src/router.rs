@@ -36,6 +36,8 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/auth/me",
     "/api/auth/wallet/challenge",
     "/api/auth/wallet/link",
+    "/api/auth/wallet/link-ticket",
+    "/api/auth/wallet/link-ticket/complete",
     "/api/auth/wallet/signin",
     "/api/auth/wallet/unlink",
     "/api/me/transactions",
@@ -52,6 +54,8 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/sponsor/settle",
     "/api/sponsor/budget/prepare",
     "/api/sponsor/budget/settle",
+    "/api/sponsor/budget/close/prepare",
+    "/api/sponsor/budget/close/settle",
     "/api/faucet",
     "/api/admin/stats",
     "/api/admin/funnel",
@@ -354,6 +358,11 @@ fn auth_routes() -> Router<AppState> {
         .route("/api/auth/me", get(auth::me))
         .route("/api/auth/wallet/challenge", post(wallet::challenge))
         .route("/api/auth/wallet/link", post(wallet::link))
+        .route("/api/auth/wallet/link-ticket", post(wallet::issue_ticket))
+        .route(
+            "/api/auth/wallet/link-ticket/complete",
+            post(wallet::link_with_ticket),
+        )
         .route("/api/auth/wallet/signin", post(wallet::signin))
         .route("/api/auth/wallet/unlink", post(wallet::unlink))
         .route("/api/me/transactions", get(wallet::transactions))
@@ -397,6 +406,17 @@ fn integration_routes() -> Router<AppState> {
         .route("/api/sponsor/settle", post(sponsor::settle))
         .route("/api/sponsor/budget/prepare", post(sponsor::prepare_budget))
         .route("/api/sponsor/budget/settle", post(sponsor::settle_budget))
+        // Closing an allowance hands the buyer their own deposit back, and
+        // Payvand pays that signature's fee too: the same relayer-first flow,
+        // bounded by its own small daily caps.
+        .route(
+            "/api/sponsor/budget/close/prepare",
+            post(sponsor::prepare_budget_close),
+        )
+        .route(
+            "/api/sponsor/budget/close/settle",
+            post(sponsor::settle_budget_close),
+        )
         // Devnet starter tokens for a newly linked wallet: the balance check
         // and the one claim per account, from the deployment's own treasury.
         .route("/api/faucet", get(faucet::status).post(faucet::claim))

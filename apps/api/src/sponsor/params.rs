@@ -6,7 +6,7 @@ use solana_sdk::pubkey::Pubkey;
 
 use crate::payments::{bad, currency_for_mint, ApiResult};
 
-use super::model::{BudgetFields, SettleFields};
+use super::model::{BudgetFields, CloseFields, SettleFields};
 
 fn key(address: &str, what: &str) -> ApiResult<Pubkey> {
     Pubkey::from_str(address.trim())
@@ -106,6 +106,39 @@ impl BudgetParams {
             monthly_limit: request.monthly_limit,
             session_key,
             restart: request.restart,
+            memo: request.memo.clone(),
+        })
+    }
+}
+
+/// The allowance a close request names, after validation.
+pub(super) struct CloseParams {
+    pub(super) buyer: Pubkey,
+    /// `None` is a SOL allowance.
+    pub(super) mint: Option<Pubkey>,
+    pub(super) memo: String,
+}
+
+impl CloseParams {
+    /// Everything a close may name: a real wallet, a known stablecoin mint for
+    /// the cluster, and a memo the wallet can show. The close the relayer signs
+    /// is built from these fields alone, never from bytes a caller sent.
+    pub(super) fn read(request: &CloseFields) -> ApiResult<Self> {
+        if request.memo.len() > crate::payments::MAX_MEMO_LEN {
+            return Err(bad("The allowance note is too long."));
+        }
+        let mint = if request.mint.trim().is_empty() {
+            None
+        } else {
+            let mint = key(&request.mint, "mint")?;
+            if currency_for_mint(&mint, &request.cluster).is_none() {
+                return Err(bad("Allowances cover USDC, EURC and SOL only."));
+            }
+            Some(mint)
+        };
+        Ok(Self {
+            buyer: key(&request.buyer, "wallet")?,
+            mint,
             memo: request.memo.clone(),
         })
     }

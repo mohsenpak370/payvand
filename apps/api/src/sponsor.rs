@@ -47,8 +47,8 @@ mod relayer;
 mod store;
 
 pub use handler::{
-    info, prepare, prepare_budget, self_paid_solana_pay_settle, settle, settle_budget,
-    solana_pay_settle, SolanaPaySettle,
+    info, prepare, prepare_budget, prepare_budget_close, self_paid_solana_pay_settle, settle,
+    settle_budget, settle_budget_close, solana_pay_settle, SolanaPaySettle,
 };
 pub use model::{
     BudgetFields, BudgetPrepareRequest, BudgetPrepareResponse, BudgetSettleRequest,

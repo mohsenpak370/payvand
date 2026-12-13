@@ -449,6 +449,23 @@
         "responses": { "200": { "description": "The account with its wallet" }, "400": { "$ref": "#/components/responses/BadRequest" }, "409": { "description": "This wallet is already linked to another account" } }
       }
     },
+    "/api/auth/wallet/link-ticket": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "Get a one-time ticket for the wallet's own browser",
+        "description": "The wallet's own browser has no session of this app. The profile passes this ticket in the link it opens there, and the wallet's signature finishes the link.",
+        "security": [{ "session": [] }],
+        "responses": { "200": { "description": "The ticket and when it expires" } }
+      }
+    },
+    "/api/auth/wallet/link-ticket/complete": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "Link a wallet with a ticket instead of a session",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["ticket", "address", "signature"], "properties": { "ticket": { "type": "string" }, "address": { "type": "string" }, "signature": { "type": "string" } } } } } },
+        "responses": { "200": { "description": "The wallet is linked to the account the ticket names" }, "400": { "$ref": "#/components/responses/BadRequest" }, "409": { "description": "This wallet is already linked to another account" } }
+      }
+    },
     "/api/auth/wallet/signin": {
       "post": {
         "tags": ["auth"],
@@ -461,8 +478,9 @@
       "post": {
         "tags": ["auth"],
         "summary": "Remove the wallet from the signed-in account",
+        "description": "Refused while the wallet has a monthly allowance, or while its allowances could not be read.",
         "security": [{ "session": [] }],
-        "responses": { "200": { "description": "The account without a wallet" } }
+        "responses": { "200": { "description": "The account without a wallet" }, "409": { "description": "The wallet still has a monthly allowance" } }
       }
     },
     "/api/me/transactions": {
@@ -627,7 +645,7 @@
         "tags": ["sponsor"],
         "summary": "Whether the relayer will pay for a wallet",
         "parameters": [{ "name": "wallet", "in": "query", "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "`available`, the relayer's `address`, and `paused` (`anonymous` | `account` | null) with `paused_until` when this caller is paused" } }
+        "responses": { "200": { "description": "`available`, `open_available` (whether the relayer can still pay an allowance open for this wallet today), `close_available` (the same for an allowance close, from its own caps), the relayer's `address`, and `paused` (`anonymous` | `account` | null) with `paused_until` when this caller is paused" } }
       }
     },
     "/api/sponsor/prepare": {
@@ -693,11 +711,68 @@
         "responses": { "200": { "description": "The transaction's signature" }, "400": { "$ref": "#/components/responses/BadRequest" } }
       }
     },
+    "/api/sponsor/budget/close/prepare": {
+      "post": {
+        "tags": ["sponsor"],
+        "summary": "Build an allowance's close with the relayer paying the fee, and sign it first",
+        "description": "Closing an allowance hands the buyer their own pot and the account's rent back, so the signature's network fee is the only cost and Payvand pays it. It is bounded by its own small daily caps (`SPONSOR_CLOSE_DAILY_PER_WALLET`, `SPONSOR_CLOSE_DAILY_TOTAL`), not by the settle or open limits. The relayer builds the message from these fields (a compute-unit limit, `close_budget` or `close_token_budget`, and the memo), dry-runs it so a close that would fail is refused before anything is signed, signs it as fee payer and returns it with the buyer's slot empty. See docs/payment-costs.md.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["buyer", "cluster"],
+                "properties": {
+                  "buyer": { "type": "string" },
+                  "mint": { "type": "string", "description": "Empty for a SOL allowance; a token allowance names its mint" },
+                  "memo": { "type": "string" },
+                  "cluster": { "type": "string" },
+                  "endpoint": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "`transaction` (base64, relayer-signed) and `signature` (the relayer's, the transaction id)" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "429": { "description": "This caller is paused from relayer-paid payments, or one of the daily close caps is reached; the body says which" }
+        }
+      }
+    },
+    "/api/sponsor/budget/close/settle": {
+      "post": {
+        "tags": ["sponsor"],
+        "summary": "Send a prepared allowance close once the buyer signed it",
+        "description": "Sends only the transaction `budget/close/prepare` built for the same fields, byte for byte, carrying the relayer's signature recorded at prepare time and a valid buyer signature. Anything else is refused before it reaches the cluster.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["transaction", "buyer", "cluster"],
+                "properties": {
+                  "transaction": { "type": "string", "description": "The prepared transaction, base64, with the buyer's signature added" },
+                  "buyer": { "type": "string" },
+                  "mint": { "type": "string", "description": "Empty for a SOL allowance" },
+                  "memo": { "type": "string" },
+                  "cluster": { "type": "string" },
+                  "endpoint": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "The transaction's signature" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      }
+    },
     "/api/sponsor/budget/prepare": {
       "post": {
         "tags": ["sponsor"],
         "summary": "Build a monthly allowance's open with the relayer paying the fee, and sign it first",
-        "description": "Setting an allowance up is one wallet signature for the buyer's own money: the pot, the budget account's rent and the session key's float all come out of the wallet and stay theirs. Payvand pays that signature's network fee as a customer-acquisition cost and nothing else — no settle refunds it — which is why the daily open caps (`SPONSOR_OPEN_DAILY_PER_WALLET`, `SPONSOR_OPEN_DAILY_TOTAL`) bound it rather than the settle limits. The relayer builds the message from these fields (a compute-unit limit, the retire pair when `restart` is set, the open instruction and the memo), dry-runs it so an allowance the wallet cannot fund is refused before anything is signed, signs it as fee payer and returns it with the buyer's slot empty. See docs/payment-costs.md.",
+        "description": "Setting an allowance up is one wallet signature for the buyer's own money: the pot, the budget account's rent and the session key's float all come out of the wallet and stay theirs. Payvand pays that signature's network fee as a customer-acquisition cost and nothing else — no settle refunds it — which is why the daily open caps (`SPONSOR_OPEN_DAILY_PER_WALLET`, `SPONSOR_OPEN_DAILY_TOTAL`) bound it rather than the settle limits. Closing the allowance is sponsored the same way, under its own caps (`SPONSOR_CLOSE_DAILY_PER_WALLET`, `SPONSOR_CLOSE_DAILY_TOTAL`). The relayer builds the message from these fields (a compute-unit limit, the retire pair when `restart` is set, the open instruction and the memo), dry-runs it so an allowance the wallet cannot fund is refused before anything is signed, signs it as fee payer and returns it with the buyer's slot empty. See docs/payment-costs.md.",
         "requestBody": {
           "required": true,
           "content": {

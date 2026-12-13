@@ -29,9 +29,20 @@ const props = defineProps<{
    * a choice worth offering.
    */
   shopFilter?: boolean
+  /** Whether the API holds rows this card has not asked for yet. */
+  hasMore?: boolean
+  /** A "load more" read is on its way. */
+  loadingMore?: boolean
+  /** Why the last "load more" failed, if it did. */
+  moreFailure?: string
+  /**
+   * The feed stopped at the deepest page it reads while the count still says
+   * there are more, so the header says which rows these are.
+   */
+  truncated?: boolean
 }>()
 
-const emit = defineEmits<{ refresh: [] }>()
+const emit = defineEmits<{ refresh: [], loadMore: [] }>()
 
 const { t } = useI18n()
 
@@ -252,13 +263,17 @@ function statusColor(status: string): 'success' | 'warning' | 'neutral' {
 
 /** "1 payment" / "2 payments", in whatever forms the locale defines. */
 function paymentCount(count: number, shown?: number) {
+  const cluster = networkLabel(props.transactions?.cluster ?? '')
+  if (props.truncated) {
+    return t('profile.txCountTruncated', {
+      shown: props.transactions?.items.length ?? 0,
+      total: count,
+      cluster
+    }, count)
+  }
   return shown === undefined
-    ? t('profile.txCount', { count, cluster: networkLabel(props.transactions?.cluster ?? '') }, count)
-    : t('profile.txCountFiltered', {
-        shown,
-        total: count,
-        cluster: networkLabel(props.transactions?.cluster ?? '')
-      }, count)
+    ? t('profile.txCount', { count, cluster }, count)
+    : t('profile.txCountFiltered', { shown, total: count, cluster }, count)
 }
 </script>
 
@@ -502,6 +517,26 @@ function paymentCount(count: number, shown?: number) {
           </button>
         </li>
       </ul>
+
+      <!-- The rest of the history: the API answers one page at a time, so a
+           long record arrives in the order it happened, not all at once. -->
+      <p
+        v-if="moreFailure"
+        class="text-xs text-error"
+      >
+        {{ moreFailure }}
+      </p>
+
+      <UButton
+        v-if="hasMore"
+        :label="$t('profile.loadMore')"
+        icon="i-lucide-chevron-down"
+        color="neutral"
+        variant="outline"
+        block
+        :loading="loadingMore"
+        @click="emit('loadMore')"
+      />
 
       <UButton
         v-if="txOpen"

@@ -11,8 +11,10 @@ use super::matching::match_transactions;
 use super::meta::fill_invoice_meta;
 use super::model::{FeedQuery, TransactionsResponse};
 
-/// The newest transactions returned by `GET /api/me/transactions`.
-const TRANSACTION_LIMIT: usize = 50;
+/// The most rows one source is read for one page. The merge sorts the sources
+/// together, so a page's rows can all come from one of them: each source is
+/// read `limit + offset` deep, which is what this caps.
+pub(super) const SOURCE_LIMIT_MAX: usize = crate::payments::HISTORY_READ_MAX;
 
 fn wants_scan(query: &FeedQuery) -> bool {
     query
@@ -32,13 +34,25 @@ pub async fn transactions(
     })?;
 
     let cluster = payments::default_cluster();
+    // A page past the deepest one this API reads is empty, not the last page
+    // again: the card would otherwise show rows it already has.
+    let Some((limit, offset)) = query.page() else {
+        return Ok(Json(TransactionsResponse {
+            wallet,
+            total: None,
+            totals: None,
+            cluster,
+            items: Vec::new(),
+        }));
+    };
     let endpoint = payments::resolve_endpoint(None, &cluster)?;
+    let want = (limit + offset).min(SOURCE_LIMIT_MAX);
 
     // Our own rows answer most of this: the invoices this wallet made, and the
     // settlements it paid. The cluster is asked only what a row cannot say —
     // whether each invoice has settled — and that is one batched read for the
     // page instead of a scan of every account the program owns.
-    let own = payments::recorded_invoices(&state.db, &wallet, &cluster, TRANSACTION_LIMIT).await;
+    let own = payments::recorded_invoices_page(&state.db, &wallet, &cluster, want, offset).await;
     // The invoices a reusable code minted and nobody paid are not history, but
     // the newest of them are still watched: a payment made while no one was
     // polling its status is discovered here, stored, and listed from then on.
@@ -74,12 +88,8 @@ pub async fn transactions(
     let mut payers = vec![wallet.clone()];
     payers.extend(session_keys.iter().map(|key| key.to_string()));
     records.extend(
-        payments::settlements_paid_by_any(
-            &state.db,
-            &endpoint,
-            &cluster,
-            &payers,
-            TRANSACTION_LIMIT,
+        payments::settlements_paid_by_any_page(
+            &state.db, &endpoint, &cluster, &payers, want, offset,
         )
         .await,
     );
@@ -106,7 +116,7 @@ pub async fn transactions(
     // An allowance that was just found is scanned for once: its payments are not
     // ours to have rows for until a scan has read them.
     if wants_scan(&query) || records.is_empty() || found_allowance {
-        let scan = payments::fetch_program_scan(TRANSACTION_LIMIT, &state.db).await?;
+        let scan = payments::fetch_program_scan(want, &state.db).await?;
         for record in scan.payments {
             if !records.iter().any(|known| known.id == record.id) {
                 records.push(record);
@@ -121,16 +131,33 @@ pub async fn transactions(
     // payment, and the settled copy is the one worth showing.
     let unique = one_per_invoice(records);
 
-    let mut items = match_transactions(unique, &budgets, &wallet);
-    // The count the card shows is everything the wallet has, which is not the
-    // page it was cut down to.
-    let total = items.len();
-    items.truncate(TRANSACTION_LIMIT);
+    let all = match_transactions(unique, &budgets, &wallet);
+    // The count and the figures describe the whole history, so they are read
+    // once for the page a card opens with and kept from then on: a "load more"
+    // is one read of the next rows and nothing else. A payment found only by
+    // the scan is on the page but not in that count, so the count is never read
+    // below the rows there are.
+    let (total, totals) = if offset == 0 {
+        (
+            Some(
+                payments::history_count(&state.db, &endpoint, &cluster, &wallet, &payers)
+                    .await
+                    .max(all.len()),
+            ),
+            Some(payments::history_totals(&state.db, &endpoint, &cluster, &wallet, &payers).await),
+        )
+    } else {
+        (None, None)
+    };
+    // The merge sorts every source by time, so the page is the same list cut at
+    // `offset`: a row cannot be re-sent to the next page or skipped between two.
+    let mut items: Vec<_> = all.into_iter().skip(offset).take(limit).collect();
     fill_invoice_meta(&state.db, &mut items).await;
 
     Ok(Json(TransactionsResponse {
         wallet,
         total,
+        totals,
         cluster,
         items,
     }))

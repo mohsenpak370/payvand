@@ -20,6 +20,15 @@ const THROTTLED: &[(&str, &str, u32, u64)] = &[
     ("/api/auth/signin", "signin", 30, MINUTE),
     ("/api/auth/forgot-password", "forgot", 10, HOUR),
     ("/api/auth/wallet/challenge", "challenge", 30, MINUTE),
+    // A ticket is cheap to issue and worthless without a wallet signature, but
+    // a signed-in caller has no reason to ask for many.
+    ("/api/auth/wallet/link-ticket", "link-ticket", 20, HOUR),
+    (
+        "/api/auth/wallet/link-ticket/complete",
+        "link-ticket-complete",
+        20,
+        HOUR,
+    ),
     // Low on purpose: a person applies a code or two, while guessing one
     // is the only way to find another seller's discount.
     ("/api/discounts/validate", "discount", 12, MINUTE),
@@ -48,6 +57,19 @@ const THROTTLED: &[(&str, &str, u32, u64)] = &[
     (
         "/api/sponsor/budget/settle",
         "sponsor-budget-settle",
+        10,
+        MINUTE,
+    ),
+    // A close is asked for once in a while too, and its fee is a real spend.
+    (
+        "/api/sponsor/budget/close/prepare",
+        "sponsor-close-prepare",
+        10,
+        MINUTE,
+    ),
+    (
+        "/api/sponsor/budget/close/settle",
+        "sponsor-close-settle",
         10,
         MINUTE,
     ),

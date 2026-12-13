@@ -8,7 +8,7 @@
  */
 
 import type { Product, ProductVariant, Shop, ShopWithProducts } from '#shared/shop'
-import type { TransactionsResponse } from '~/composables/useAuth'
+import type { TransactionsPage } from '~/composables/useAuth'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
 import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
 
@@ -377,8 +377,15 @@ export function useShopApi() {
    * here: a one-time code from before invoices kept their shop, and never
    * saved to it, is in the profile history alone.
    */
-  async function transactions(shopId: string): Promise<TransactionsResponse> {
-    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/transactions`, {
+  async function transactions(
+    shopId: string,
+    page: { limit?: number, offset?: number } = {}
+  ): Promise<TransactionsPage> {
+    const query = new URLSearchParams()
+    if (page.limit !== undefined) query.set('limit', String(page.limit))
+    if (page.offset !== undefined) query.set('offset', String(page.offset))
+    const suffix = query.toString() ? `?${query.toString()}` : ''
+    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/transactions${suffix}`, {
       headers: authHeaders()
     })
   }

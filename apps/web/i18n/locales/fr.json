@@ -533,7 +533,13 @@
       "total": "Total",
       "note": "La marge est ce que le programme dépose sur la clé de session pour payer sans approbation.",
       "unavailable": "Les coûts n'ont pas pu être lus depuis le cluster.",
-      "feeCovered": "Payé par Payvand"
+      "feeCovered": "Payé par Payvand",
+      "feeWhy": {
+        "noRelayer": "Payvand ne paie pas les frais de réseau dans cette version, ces frais sont donc les vôtres.",
+        "paused": "Payvand a suspendu les paiements gratuits pour vous après plusieurs paiements échoués. Ces frais sont les vôtres jusqu'à la fin de la suspension.",
+        "openCap": "Ce portefeuille a utilisé ses configurations gratuites du jour. Ces frais sont les vôtres jusqu'à demain.",
+        "other": "Payvand ne peut pas payer ces frais pour le moment, ils apparaissent donc comme les vôtres."
+      }
     }
   },
   "calculator": {
@@ -877,6 +883,17 @@
     "topUpBody": "Un nouveau mois remet à zéro ce que vous pouvez dépenser ; il ne déplace pas d'argent dans la cagnotte. {currencies} ne peut payer que ce que la cagnotte contient tant que vous ne rechargez pas — une validation, toujours votre argent.",
     "topUpOnBudget": "Recharger sur la page budget"
   },
+  "link": {
+    "metaTitle": "Lier votre portefeuille",
+    "title": "Lier ce portefeuille à votre compte",
+    "description": "Choisissez votre portefeuille ci-dessous et approuvez une signature. Elle prouve seulement que le portefeuille est à vous, et elle ne dépense rien. Vous pouvez fermer cet onglet ensuite.",
+    "noTicketTitle": "Cette page a besoin d'un lien depuis votre profil",
+    "noTicket": "Ouvrez Payvand depuis votre profil dans le navigateur de ce portefeuille. La page ouverte porte une demande à usage unique qui lie le portefeuille.",
+    "doneTitle": "Portefeuille lié",
+    "doneBody": "Revenez au navigateur où vous avez commencé et rechargez la page du profil. Le portefeuille est maintenant à vous là aussi.",
+    "failureTitle": "Le portefeuille n'a pas été lié",
+    "failure": "La liaison n'a pas pu aboutir. Revenez à votre profil et recommencez."
+  },
   "profile": {
     "metaTitle": "Profil — Payvand",
     "title": "Profil",
@@ -898,8 +915,14 @@
     "unlinkFailureTitle": "Impossible de dissocier le portefeuille",
     "unlinkFailure": "Impossible de dissocier le portefeuille.",
     "unlinkConfirm": "Dissocier ce portefeuille ?\n\nLa connexion par portefeuille s'arrête jusqu'à ce que vous l'associiez de nouveau, et ses transactions disparaissent de cette page. Votre e-mail et votre mot de passe continuent de fonctionner.",
+    "unlinkBlockedTitle": "Fermez d'abord l'autorisation mensuelle",
+    "unlinkBlocked": "Ce portefeuille a une autorisation mensuelle. Fermez-la avant de le dissocier, car l'autorisation et sa cagnotte restent sur ce portefeuille, et seul ce portefeuille peut les fermer.",
+    "unlinkBlockedAction": "Aller à la page Budget",
     "linkThisWallet": "Associer ce portefeuille",
-    "cannotSign": "Ce portefeuille ne peut pas signer de messages",
+    "yourWallet": "votre portefeuille",
+    "deepLinkTitle": "Ouvrez le navigateur de votre portefeuille pour le lier",
+    "deepLinkBody": "Vous avez connecté {wallet} depuis ce navigateur. Un portefeuille connecté ainsi connaît votre adresse mais ne peut pas signer, il ne peut donc pas être lié ici. Utilisez le bouton ci-dessous : il ouvre Payvand dans {wallet} avec une demande à usage unique, vous n'avez donc pas besoin de votre mot de passe, et une signature termine la liaison.",
+    "openInWallet": "Ouvrir Payvand dans {wallet}",
     "switchWallet": "Utiliser ce portefeuille",
     "unlinkHint": "La dissociation arrête la connexion par portefeuille ; votre e-mail et votre mot de passe continuent de fonctionner.",
     "unlink": "Dissocier le portefeuille",
@@ -938,6 +961,8 @@
     "linkToSeeTx": "Associez votre portefeuille pour voir les transactions",
     "linkToSeeTxBody": "Votre historique suit le portefeuille : il apparaîtra ici une fois le portefeuille associé ci-dessus.",
     "showPayments": "Afficher {count} paiement | Afficher {count} paiements",
+    "loadMore": "Afficher plus",
+    "txCountTruncated": "Les {shown} plus récents sur {total} paiement sur {cluster} | Les {shown} plus récents sur {total} paiements sur {cluster}",
     "directionFrom": "de",
     "directionTo": "vers",
     "paymentReceived": "Paiement reçu",
@@ -1422,7 +1447,13 @@
   },
   "wallet": {
     "disconnect": "Déconnecter",
-    "none": "Aucun portefeuille détecté. Installez une extension de portefeuille Solana et rechargez."
+    "none": "Aucun portefeuille détecté. Installez une extension de portefeuille Solana et rechargez.",
+    "browserTitle": "Connectez-vous dans votre portefeuille",
+    "browserBody": "Sur iPhone, ouvrez Payvand dans le navigateur de votre portefeuille et connectez-vous là. La page et le portefeuille se parlent alors directement, sans autre onglet.",
+    "openInBrowser": "Ouvrir Payvand dans {wallet}",
+    "fallbackLead": "Ou connectez-vous depuis ce navigateur. Un portefeuille connecté ainsi ne peut pas signer le message de liaison.",
+    "returnLostTitle": "La connexion n'a pas abouti",
+    "returnLost": "Votre portefeuille a répondu, mais cet onglet n'attend rien. Choisissez de nouveau votre portefeuille ici pour vous connecter."
   },
   "qr": {
     "generating": "Génération du QR code…"

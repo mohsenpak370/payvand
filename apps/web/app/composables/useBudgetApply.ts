@@ -62,7 +62,8 @@ export function useBudgetApply(deps: {
   async function sponsorAddress(buyer: Address): Promise<Address | null> {
     try {
       const info = await usePaymentApi().getSponsor(buyer)
-      return info.available && info.address ? address(info.address) : null
+      const free = info.available && info.open_available !== false
+      return free && info.address ? address(info.address) : null
     } catch {
       return null
     }

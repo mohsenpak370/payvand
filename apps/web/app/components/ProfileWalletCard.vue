@@ -8,6 +8,11 @@ defineProps<{
   linkedWallet: string | null
   showWelcome: boolean
   switchNeeded: boolean
+  /** The wallet that is connected, as the page names it. */
+  walletName: string
+  /** Whether this wallet can be reopened in its own browser to finish the link. */
+  canOpenInWallet: boolean
+  openingInWallet: boolean
   connected: boolean
   publicKey: string | null
   canSignMessage: boolean
@@ -17,9 +22,21 @@ defineProps<{
   linkFailure: string
   unlinkFailure: string
   unlinking: boolean
+  /**
+   * `allowed` keeps the button live. `pending` disables it silently while the
+   * allowance is read. `blocked` disables it and shows the warning: the wallet
+   * has an allowance, or the allowance could not be read. The same warning
+   * answers both.
+   */
+  unlinkBlock: 'allowed' | 'pending' | 'blocked'
 }>()
 
-const emit = defineEmits<{ link: [], unlink: [] }>()
+const emit = defineEmits<{
+  link: []
+  unlink: []
+  walletPicked: []
+  openInWallet: []
+}>()
 </script>
 
 <template>
@@ -54,7 +71,7 @@ const emit = defineEmits<{ link: [], unlink: [] }>()
         :description="$t('profile.welcomeDescription')"
       />
 
-      <WalletConnect />
+      <WalletConnect @picked="emit('walletPicked')" />
 
       <UAlert
         v-if="linkedWallet"
@@ -113,13 +130,41 @@ const emit = defineEmits<{ link: [], unlink: [] }>()
       />
 
       <UButton
-        v-if="connected && publicKey && !linkedWallet"
-        :label="canSignMessage ? $t('profile.linkThisWallet') : $t('profile.cannotSign')"
+        v-if="connected && publicKey && !linkedWallet && canSignMessage"
+        :label="$t('profile.linkThisWallet')"
         icon="i-lucide-link"
         :loading="linking || signing || connecting"
-        :disabled="!canSignMessage"
         @click="emit('link')"
       />
+
+      <!--
+        A wallet that connected from a browser on the phone can hold an address
+        but not sign the message that links it. The one way through is the same
+        page inside the wallet's own browser, so say that instead of offering a
+        button that cannot work.
+      -->
+      <template v-if="connected && publicKey && !linkedWallet && !canSignMessage">
+        <UAlert
+          color="warning"
+          variant="subtle"
+          icon="i-lucide-key-round"
+          :title="$t('profile.deepLinkTitle')"
+          :description="$t('profile.deepLinkBody', { wallet: walletName || $t('profile.yourWallet') })"
+          class="text-start"
+        />
+        <!--
+          The button asks for a one-time ticket first, so the page that opens in
+          the wallet can finish the link without this browser's session.
+        -->
+        <UButton
+          v-if="canOpenInWallet"
+          :label="$t('profile.openInWallet', { wallet: walletName || $t('profile.yourWallet') })"
+          icon="i-lucide-external-link"
+          :loading="openingInWallet"
+          block
+          @click="emit('openInWallet')"
+        />
+      </template>
 
       <UButton
         v-if="switchNeeded && publicKey && canSignMessage"
@@ -128,6 +173,24 @@ const emit = defineEmits<{ link: [], unlink: [] }>()
         :loading="linking || signing"
         @click="emit('link')"
       />
+
+      <UAlert
+        v-if="linkedWallet && unlinkBlock === 'blocked'"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-lock"
+        :title="$t('profile.unlinkBlockedTitle')"
+      >
+        <template #description>
+          {{ $t('profile.unlinkBlocked') }}
+          <NuxtLink
+            to="/budget"
+            class="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {{ $t('profile.unlinkBlockedAction') }}
+          </NuxtLink>
+        </template>
+      </UAlert>
 
       <div
         v-if="linkedWallet"
@@ -143,6 +206,7 @@ const emit = defineEmits<{ link: [], unlink: [] }>()
           variant="soft"
           size="sm"
           :loading="unlinking"
+          :disabled="unlinkBlock !== 'allowed'"
           @click="emit('unlink')"
         />
       </div>

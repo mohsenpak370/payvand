@@ -10,11 +10,13 @@ mod read;
 mod shop;
 mod write;
 
+pub(crate) use read::LISTED;
 pub use read::{
-    invoice_created_at, recorded_invoices, reusable_invoices_awaiting, AWAITING_REUSABLE_LIMIT,
+    invoice_created_at, recorded_invoices, recorded_invoices_page, reusable_invoices_awaiting,
+    AWAITING_REUSABLE_LIMIT,
 };
 pub(crate) use shop::in_shop;
-pub use shop::{shop_invoices, shop_reusable_awaiting};
+pub use shop::{shop_invoices, shop_invoices_page, shop_reusable_awaiting};
 pub use write::{mark_reusable_paid, remember_invoice, remember_scanned};
 
 #[cfg(test)]

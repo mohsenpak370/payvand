@@ -18,6 +18,8 @@
 //!
 //! - `challenge`: issuing, checking and consuming the signed challenge
 //! - `account`: linking, signing in with and unlinking a wallet
+//! - `ticket`: finishing a link in the wallet's own browser, which has no
+//!   session of this app
 //! - `transactions`: `GET /api/me/transactions`
 //! - `shop_transactions`: `GET /api/shops/{id}/transactions`, one shop's share
 //!   of the same rows
@@ -34,6 +36,7 @@ mod meta;
 mod model;
 mod shop_export;
 mod shop_transactions;
+mod ticket;
 mod transactions;
 
 #[cfg(test)]
@@ -44,9 +47,10 @@ mod tests;
 pub use account::{link, signin, unlink};
 pub use challenge::{challenge, CHALLENGE_TTL_SECS};
 pub use model::{
-    ChallengePurpose, ChallengeRequest, ChallengeResponse, FeedQuery, MyTransaction,
-    TransactionsResponse, WalletSignatureRequest,
+    ChallengePurpose, ChallengeRequest, ChallengeResponse, FeedQuery, LinkTicketResponse,
+    MyTransaction, TicketLinkRequest, TransactionsResponse, WalletSignatureRequest,
 };
 pub use shop_export::shop_transactions_csv;
 pub use shop_transactions::shop_transactions;
+pub use ticket::{issue_ticket, link_with_ticket};
 pub use transactions::transactions;

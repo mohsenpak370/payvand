@@ -1,45 +1,47 @@
 import type { Ref } from 'vue'
-import type { TransactionsResponse } from './useAuth'
+import type { TransactionsPage } from './useAuth'
+import { usePagedHistory } from './usePagedHistory'
 
 interface UseProfileTransactionsOptions {
   /** The history follows the linked wallet, not whichever one is connected. */
   linkedWallet: Readonly<Ref<string | null>>
-  myTransactions: (options?: { scan?: boolean }) => Promise<TransactionsResponse>
+  myTransactions: (options?: {
+    scan?: boolean
+    limit?: number
+    offset?: number
+  }) => Promise<TransactionsPage>
 }
 
-/** The on-chain history shown in the profile's transactions card. */
+/**
+ * The profile's own words around the shared history reader. The paging itself
+ * lives in `usePagedHistory`, so a shop's page reads its payments the same way.
+ */
 export function useProfileTransactions({
   linkedWallet,
   myTransactions
 }: UseProfileTransactionsOptions) {
   const { t } = useI18n()
 
-  const transactions = ref<TransactionsResponse | null>(null)
-  const txLoading = ref(false)
-  const txFailure = ref('')
+  const history = usePagedHistory({
+    enabled: computed(() => Boolean(linkedWallet.value)),
+    failureText: () => t('profile.txFailure'),
+    // The profile's reader takes `scan`; a shop's has none to take.
+    fetchPage: page => myTransactions(page)
+  })
 
-  /**
-   * `scan` is what the refresh button asks for: the server's own rows answer
-   * the card, and only a scan can find a payment the API never wrote an invoice
-   * for — one from an allowance, or a code another client made.
-   */
-  async function refreshTransactions(scan = false) {
-    if (!linkedWallet.value) {
-      transactions.value = null
-      return
-    }
-    txFailure.value = ''
-    txLoading.value = true
-    try {
-      transactions.value = await myTransactions({ scan })
-    } catch (error) {
-      txFailure.value = apiErrorMessage(error, t('profile.txFailure'))
-    } finally {
-      txLoading.value = false
-    }
+  onMounted(() => history.reload())
+
+  return {
+    transactions: history.history,
+    txLoading: history.loading,
+    txLoadingMore: history.loadingMore,
+    txFailure: history.failure,
+    txMoreFailure: history.moreFailure,
+    txHasMore: history.hasMore,
+    txTruncated: history.truncated,
+    txTotal: history.total,
+    txTotals: history.totals,
+    refreshTransactions: history.reload,
+    loadMoreTransactions: history.loadMore
   }
-
-  onMounted(() => refreshTransactions())
-
-  return { transactions, txLoading, txFailure, refreshTransactions }
 }

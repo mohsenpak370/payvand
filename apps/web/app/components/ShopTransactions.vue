@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { TransactionsResponse } from '~/composables/useAuth'
 import { downloadBlob } from '~/utils/download'
 
 // The payments this shop took. It is the profile's history narrowed to one
@@ -16,9 +15,25 @@ const { currency: displayCurrency } = useCurrencyPreference()
 
 const linkedWallet = computed(() => user.value?.wallet ?? null)
 
-const transactions = ref<TransactionsResponse | null>(null)
-const loading = ref(false)
-const failure = ref('')
+// The paging itself is the profile's, so both pages read a history one way.
+// A shop only ever receives, so its reader has no scan to ask for.
+const {
+  history,
+  loading,
+  loadingMore,
+  failure,
+  moreFailure,
+  totals,
+  hasMore,
+  truncated,
+  reload,
+  loadMore
+} = usePagedHistory({
+  enabled: computed(() => Boolean(linkedWallet.value)),
+  failureText: () => t('shopTransactions.loadError'),
+  fetchPage: ({ limit, offset }) =>
+    shopApi.transactions(props.shopId, { limit, offset })
+})
 
 // The export defaults to the current month: a bookkeeper opening it on the 3rd
 // wants three days, not three years. The dates are `YYYY-MM-DD`, the one form
@@ -54,26 +69,9 @@ async function exportCsv() {
   }
 }
 
-async function load() {
-  // The history belongs to the linked wallet: without one the card says how
-  // to link it, and there is nothing to ask the API.
-  if (!linkedWallet.value) {
-    transactions.value = null
-    return
-  }
-  loading.value = true
-  failure.value = ''
-  try {
-    transactions.value = await shopApi.transactions(props.shopId)
-  } catch (error) {
-    failure.value = apiErrorMessage(error, t('shopTransactions.loadError'))
-  } finally {
-    loading.value = false
-  }
-}
-
-onMounted(load)
-watch(linkedWallet, load)
+onMounted(() => reload())
+// A new wallet means a new history: the shop's rows follow the linked one.
+watch(linkedWallet, () => reload())
 </script>
 
 <template>
@@ -86,7 +84,8 @@ watch(linkedWallet, load)
     -->
     <ProfileFlowCard
       v-if="linkedWallet && !failure"
-      :items="transactions?.items ?? []"
+      :items="history?.items ?? []"
+      :totals="totals"
       :display-currency="displayCurrency"
       :loading="loading"
       :figures="['received', 'net']"
@@ -150,14 +149,19 @@ watch(linkedWallet, load)
 
     <ProfileTransactionsCard
       :linked-wallet="linkedWallet"
-      :transactions="transactions"
+      :transactions="history"
       :loading="loading"
       :failure="failure"
       :title="$t('shopTransactions.title')"
       :description="$t('shopTransactions.description')"
       :empty-text="$t('shopTransactions.empty')"
       :shop-filter="false"
-      @refresh="load"
+      :has-more="hasMore"
+      :loading-more="loadingMore"
+      :more-failure="moreFailure"
+      :truncated="truncated"
+      @refresh="reload"
+      @load-more="loadMore"
     />
   </div>
 </template>

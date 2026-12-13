@@ -1,18 +1,20 @@
 <script setup lang="ts">
-import type { MyTransaction } from '~/composables/useAuth'
+import type { HistoryTotals, MyTransaction } from '~/composables/useAuth'
 import type { FiatCurrency } from '~/composables/useFiat'
-import { FLOW_CURRENCIES, summarizeFlow, type CoinTotals, type FlowFigure, type FlowSide } from '~/utils/profileTotals'
+import { FLOW_CURRENCIES, flowFromTotals, type CoinTotals, type FlowFigure, type FlowSide } from '~/utils/profileTotals'
 
 /**
  * What came in, what went out, and the difference — in the money the person
  * reads prices in, with the coins behind each figure spelled out.
  *
- * The figures cover the payments this page loaded (the wallet's recent
- * history), which is what the card says rather than pretending to be a
- * lifetime statement.
+ * The figures cover the whole history: the API sums it once, on the first page
+ * of the list, so "load more" adds rows without moving these numbers. The sums
+ * are the same values the count was taken over, so the two always agree.
  */
 const props = defineProps<{
   items: MyTransaction[]
+  /** What the whole history adds up to, in base units per coin. */
+  totals: HistoryTotals
   displayCurrency: FiatCurrency
   loading: boolean
   /**
@@ -34,7 +36,7 @@ const props = defineProps<{
 const { t } = useI18n()
 const rates = useSolRates()
 
-const flow = computed(() => summarizeFlow(props.items, rates.value, props.displayCurrency))
+const flow = computed(() => flowFromTotals(props.totals, rates.value, props.displayCurrency))
 
 const figures = computed<FlowFigure[]>(() => props.figures ?? ['spent', 'received', 'net'])
 

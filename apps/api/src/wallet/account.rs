@@ -4,6 +4,7 @@ use axum::extract::{Json, State};
 use axum::http::HeaderMap;
 
 use crate::auth;
+use crate::payments;
 use crate::payments::{ApiError, ApiResult};
 
 use super::challenge::consume_challenge;
@@ -91,18 +92,56 @@ pub async fn signin(
     Ok(Json(auth::AuthResponse { user, token }))
 }
 
+/// The sentence an unlink is refused with, word for word the one the app
+/// shows for the same block (`profile.unlinkBlocked`).
+pub const UNLINK_BLOCKED: &str = "This wallet has a monthly allowance. Close it before you unlink, because the allowance and its pot stay on this wallet, and only this wallet can close them.";
+
+/// Refuses to detach a wallet that still holds a monthly allowance.
+///
+/// The allowance and its pot live on chain and belong to the wallet, so an
+/// unlink would leave them looking lost. The answer is read like the history
+/// reads it: a wallet already known to have an allowance is refused from the
+/// stored session key, and a wallet not looked at inside the window asks the
+/// cluster once. A cluster that does not answer refuses too: "unknown" must
+/// not read as "no allowance".
+async fn refuse_while_allowance(state: &crate::AppState, wallet: &str) -> ApiResult<()> {
+    let cluster = payments::default_cluster();
+    let endpoint = payments::resolve_endpoint(None, &cluster)?;
+
+    let known = payments::session_keys_for(&state.db, wallet, &cluster, &endpoint).await;
+    if !known.is_empty() {
+        return Err(ApiError::Conflict(UNLINK_BLOCKED.into()));
+    }
+    if !payments::allowance_check_due(&state.db, wallet, &cluster, &endpoint).await {
+        return Ok(());
+    }
+
+    let buyer = payments::parse_pubkey(wallet, "wallet")?;
+    match payments::detect_allowance(&state.db, &endpoint, &cluster, &buyer).await {
+        Some(found) if found.is_empty() => {
+            payments::mark_allowance_checked(&state.db, wallet, &cluster, &endpoint).await;
+            Ok(())
+        }
+        // A found allowance, and a cluster that did not answer: both refuse.
+        Some(_) | None => Err(ApiError::Conflict(UNLINK_BLOCKED.into())),
+    }
+}
+
 /// Detach the wallet. Email and password keep working, and wallet
-/// sign-in stops immediately until it is linked again.
+/// sign-in stops immediately until it is linked again. A wallet that still has
+/// a monthly allowance is refused.
 pub async fn unlink(
     State(state): State<crate::AppState>,
     headers: HeaderMap,
 ) -> ApiResult<Json<serde_json::Value>> {
     let user = auth::require_user(&state.db, &headers).await?;
-    if user.wallet.is_none() {
+    let Some(wallet) = user.wallet.clone() else {
         return Err(ApiError::BadRequest(
             "No wallet is linked to this account.".into(),
         ));
-    }
+    };
+
+    refuse_while_allowance(&state, &wallet).await?;
 
     let connection = state.db.connect().map_err(auth::internal)?;
     connection

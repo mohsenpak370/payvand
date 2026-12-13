@@ -780,6 +780,8 @@ on startup.
 | `SPONSOR_DAILY_LOSS_LAMPORTS`   | api          | `50000000`      | Emergency stop: lamports the relayer may lose to failed settles per rolling 24 h before it pays for nobody (logged as an error) |
 | `SPONSOR_OPEN_DAILY_PER_WALLET` | api          | `3`             | Relayer-sponsored allowance opens one wallet may have per rolling day |
 | `SPONSOR_OPEN_DAILY_TOTAL`      | api          | `200`           | Relayer-sponsored allowance opens the deployment may have per rolling day |
+| `SPONSOR_CLOSE_DAILY_PER_WALLET` | api         | `3`             | Relayer-sponsored allowance closes one wallet may have per rolling day |
+| `SPONSOR_CLOSE_DAILY_TOTAL`     | api          | `200`           | Relayer-sponsored allowance closes the deployment may have per rolling day |
 | `VAPID_PUBLIC_KEY`              | api          | —               | Web Push public key (base64url); unset disables push entirely (Settings test and payment alerts) |
 | `VAPID_PRIVATE_KEY`             | api          | —               | Web Push private key matching `VAPID_PUBLIC_KEY` |
 | `VAPID_SUBJECT`                 | api          | —               | VAPID subject, e.g. `mailto:you@example.com` |

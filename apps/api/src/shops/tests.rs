@@ -2,8 +2,19 @@
 
 use super::*;
 use crate::auth::{random_id, SignupRequest};
-use axum::extract::{Json as JsonExtractor, Path, State as StateExtractor};
+use axum::extract::{
+    Json as JsonExtractor, Path, Query as QueryExtractor, State as StateExtractor,
+};
 use axum::http::HeaderMap;
+
+/// The page a request with no query names: the newest rows, from the start.
+fn no_page() -> crate::wallet::FeedQuery {
+    crate::wallet::FeedQuery {
+        scan: None,
+        limit: None,
+        offset: None,
+    }
+}
 
 fn bearer(token: &str) -> HeaderMap {
     let mut headers = HeaderMap::new();
@@ -333,6 +344,7 @@ async fn only_the_owner_can_file_payments_under_a_shop_or_read_them() {
         StateExtractor(state.clone()),
         bearer(&theirs_token),
         Path(cafe.id.clone()),
+        QueryExtractor(no_page()),
     )
     .await;
     assert!(matches!(
@@ -343,6 +355,7 @@ async fn only_the_owner_can_file_payments_under_a_shop_or_read_them() {
         StateExtractor(state.clone()),
         HeaderMap::new(),
         Path(cafe.id.clone()),
+        QueryExtractor(no_page()),
     )
     .await;
     assert!(matches!(

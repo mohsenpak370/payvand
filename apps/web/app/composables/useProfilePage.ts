@@ -24,10 +24,22 @@ export function useProfilePage() {
     publicKey: wallet.publicKey
   })
 
+  /**
+   * Whether unlink is off, and why: `pending` while the allowance is read,
+   * `blocked` when it is still open or could not be read, `allowed` otherwise.
+   * One value, so the disabled button and its warning cannot disagree.
+   */
+  const unlinkBlock = computed<'allowed' | 'pending' | 'blocked'>(() => {
+    if (allowance.budgetLoading.value) return 'pending'
+    if (!allowance.allowanceChecked.value || allowance.hasBudget.value) return 'blocked'
+    return 'allowed'
+  })
+
   return {
     user,
     ...wallet,
     ...allowance,
-    ...transactions
+    ...transactions,
+    unlinkBlock
   }
 }

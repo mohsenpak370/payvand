@@ -533,7 +533,13 @@
       "total": "Gesamt",
       "note": "Der Puffer ist, was das Programm auf dem Sitzungsschlüssel hinterlegt, damit Zahlungen ohne Freigabe laufen.",
       "unavailable": "Die Kosten konnten gerade nicht vom Cluster gelesen werden.",
-      "feeCovered": "Von Payvand bezahlt"
+      "feeCovered": "Von Payvand bezahlt",
+      "feeWhy": {
+        "noRelayer": "Payvand zahlt in dieser Version keine Netzwerkgebühren, darum ist diese Gebühr deine.",
+        "paused": "Payvand hat kostenlose Zahlungen für dich pausiert, nachdem einige Zahlungen fehlgeschlagen sind. Bis die Pause endet, ist diese Gebühr deine.",
+        "openCap": "Dieses Wallet hat seine kostenlosen Einrichtungen für heute aufgebraucht. Bis morgen ist diese Gebühr deine.",
+        "other": "Payvand kann diese Gebühr gerade nicht zahlen, darum steht sie als deine hier."
+      }
     }
   },
   "calculator": {
@@ -877,6 +883,17 @@
     "topUpBody": "Ein neuer Monat setzt zurück, was du ausgeben kannst; er bewegt kein Geld in den Topf. {currencies} kann nur auszahlen, was im Topf liegt, bis du auffüllst — eine Bestätigung, weiterhin dein Geld.",
     "topUpOnBudget": "Auf der Budgetseite auffüllen"
   },
+  "link": {
+    "metaTitle": "Wallet verknüpfen",
+    "title": "Dieses Wallet mit deinem Konto verknüpfen",
+    "description": "Wähle unten dein Wallet und bestätige eine Signatur. Sie beweist nur, dass das Wallet dir gehört, und kostet nichts. Danach kannst du diesen Tab schließen.",
+    "noTicketTitle": "Diese Seite braucht einen Link aus deinem Profil",
+    "noTicket": "Öffne Payvand aus deinem Profil im Browser dieses Wallets. Die Seite enthält eine einmalige Anfrage, die das Wallet verknüpft.",
+    "doneTitle": "Wallet verknüpft",
+    "doneBody": "Geh zurück in den Browser, in dem du angefangen hast, und lade die Profilseite neu. Das Wallet gehört dort jetzt auch dir.",
+    "failureTitle": "Das Wallet wurde nicht verknüpft",
+    "failure": "Die Verknüpfung konnte nicht abgeschlossen werden. Geh zurück in dein Profil und starte sie erneut."
+  },
   "profile": {
     "metaTitle": "Profil — Payvand",
     "title": "Profil",
@@ -898,8 +915,14 @@
     "unlinkFailureTitle": "Wallet konnte nicht getrennt werden",
     "unlinkFailure": "Das Wallet konnte nicht getrennt werden.",
     "unlinkConfirm": "Dieses Wallet trennen?\n\nDie Anmeldung per Wallet stoppt, bis du es erneut verknüpfst, und seine Transaktionen verschwinden von dieser Seite. Deine E-Mail und dein Passwort funktionieren weiter.",
+    "unlinkBlockedTitle": "Schließe zuerst die monatliche Freigabe",
+    "unlinkBlocked": "Dieses Wallet hat eine monatliche Freigabe. Schließe sie vor dem Trennen, denn die Freigabe und ihr Guthaben bleiben bei diesem Wallet, und nur dieses Wallet kann sie schließen.",
+    "unlinkBlockedAction": "Zur Budget-Seite",
     "linkThisWallet": "Dieses Wallet verknüpfen",
-    "cannotSign": "Dieses Wallet kann keine Nachrichten signieren",
+    "yourWallet": "dein Wallet",
+    "deepLinkTitle": "Zum Verknüpfen im Browser des Wallets öffnen",
+    "deepLinkBody": "Du hast {wallet} aus diesem Browser verbunden. Ein so verbundenes Wallet kennt deine Adresse, kann aber nicht signieren, deshalb lässt es sich hier nicht verknüpfen. Nimm die Schaltfläche unten: Sie öffnet Payvand in {wallet} mit einer einmaligen Anfrage. Du brauchst dort kein Passwort, und eine Signatur schließt die Verknüpfung ab.",
+    "openInWallet": "Payvand in {wallet} öffnen",
     "switchWallet": "Zu diesem Wallet wechseln",
     "unlinkHint": "Trennen stoppt die Anmeldung per Wallet; deine E-Mail und dein Passwort funktionieren weiter.",
     "unlink": "Wallet trennen",
@@ -938,6 +961,8 @@
     "linkToSeeTx": "Verknüpfe dein Wallet, um Transaktionen zu sehen",
     "linkToSeeTxBody": "Deine Zahlungshistorie folgt dem Wallet, sie erscheint hier also, sobald das Wallet oben verknüpft ist.",
     "showPayments": "{count} Zahlung anzeigen | {count} Zahlungen anzeigen",
+    "loadMore": "Mehr laden",
+    "txCountTruncated": "Die neuesten {shown} von {total} Zahlung auf {cluster} | Die neuesten {shown} von {total} Zahlungen auf {cluster}",
     "directionFrom": "von",
     "directionTo": "an",
     "paymentReceived": "Zahlung erhalten",
@@ -1422,7 +1447,13 @@
   },
   "wallet": {
     "disconnect": "Trennen",
-    "none": "Kein Wallet gefunden. Installiere eine Solana-Wallet-Erweiterung und lade neu."
+    "none": "Kein Wallet gefunden. Installiere eine Solana-Wallet-Erweiterung und lade neu.",
+    "browserTitle": "Im Wallet verbinden",
+    "browserBody": "Öffne Payvand auf dem iPhone im Browser deines Wallets und verbinde dich dort. Seite und Wallet sprechen dann direkt miteinander, ohne zusätzlichen Tab.",
+    "openInBrowser": "Payvand in {wallet} öffnen",
+    "fallbackLead": "Oder verbinde dich aus diesem Browser. Ein Wallet, das so verbunden wird, kann die Nachricht zum Verknüpfen nicht signieren.",
+    "returnLostTitle": "Die Verbindung wurde nicht abgeschlossen",
+    "returnLost": "Dein Wallet hat geantwortet, aber in diesem Tab wartet nichts darauf. Wähle dein Wallet hier erneut, um dich zu verbinden."
   },
   "qr": {
     "generating": "QR-Code wird erzeugt…"

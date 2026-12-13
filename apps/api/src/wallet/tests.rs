@@ -163,7 +163,11 @@ async fn wallet_link_signin_and_gates() {
     let feed = transactions(
         StateExtractor(state.clone()),
         bearer(&stranger_token),
-        QueryExtractor(FeedQuery { scan: None }),
+        QueryExtractor(FeedQuery {
+            scan: None,
+            limit: None,
+            offset: None,
+        }),
     )
     .await;
     assert!(matches!(feed, Err(ApiError::BadRequest(_))));
@@ -221,7 +225,13 @@ async fn wallet_link_signin_and_gates() {
     };
     assert!(matches!(old_still_works, Err(ApiError::BadRequest(_))));
 
-    // 11. Unlink detaches the wallet; anonymous callers cannot.
+    // 11. Unlink detaches the wallet; anonymous callers cannot. The allowance
+    // read is cached, so this wallet is marked as looked at with none found and
+    // the unlink asks no cluster.
+    let cluster = crate::payments::default_cluster();
+    let endpoint = crate::payments::resolve_endpoint(None, &cluster).expect("endpoint");
+    crate::payments::mark_allowance_checked(&state.db, &address, &cluster, &endpoint).await;
+
     let anon_unlink = unlink(StateExtractor(state.clone()), HeaderMap::new()).await;
     assert!(matches!(anon_unlink, Err(ApiError::Unauthorized)));
     let removed = unlink(StateExtractor(state.clone()), headers.clone())
@@ -324,6 +334,140 @@ async fn a_wallet_linked_to_another_account_is_a_conflict() {
     assert!(
         matches!(refused, Err(ApiError::Conflict(_))),
         "a wallet already linked to an account must answer 409"
+    );
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// A wallet whose allowance is known cannot be detached, even when the request
+/// does not come from the profile page. The stored session key answers this
+/// without asking the cluster.
+#[tokio::test]
+async fn a_wallet_with_an_allowance_cannot_be_unlinked() {
+    let (state, path) = test_state().await;
+    let token = signup(&state, "allowance-owner@example.com").await;
+    let headers = bearer(&token);
+    let (address, key) = wallet_fixture(13);
+    let (session_key, _) = wallet_fixture(14);
+
+    let issued = challenge(
+        StateExtractor(state.clone()),
+        JsonExtractor(ChallengeRequest {
+            address: address.clone(),
+            purpose: ChallengePurpose::Link,
+        }),
+    )
+    .await
+    .expect("challenge")
+    .0;
+    let _ = link(
+        StateExtractor(state.clone()),
+        headers.clone(),
+        JsonExtractor(WalletSignatureRequest {
+            address: address.clone(),
+            signature: sign_base58(&key, &issued.message),
+        }),
+    )
+    .await
+    .expect("link");
+
+    let cluster = crate::payments::default_cluster();
+    let endpoint = crate::payments::resolve_endpoint(None, &cluster).expect("endpoint");
+    crate::payments::remember_session_key(&state.db, &session_key, &address, &cluster, &endpoint)
+        .await;
+
+    match unlink(StateExtractor(state.clone()), headers.clone()).await {
+        Err(ApiError::Conflict(message)) => {
+            assert_eq!(message, crate::wallet::account::UNLINK_BLOCKED)
+        }
+        other => panic!("expected a refusal, got {other:?}"),
+    }
+
+    // The wallet stays attached, so the person can still sign in and close it.
+    let connection = state.db.connect().expect("connect");
+    let mut rows = connection
+        .query(
+            "SELECT wallet FROM users WHERE wallet = ?1",
+            [address.as_str()],
+        )
+        .await
+        .expect("read");
+    assert!(
+        rows.next().await.expect("row").is_some(),
+        "a refused unlink leaves the wallet linked"
+    );
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// The wallet's own browser opens with no session, so the profile's ticket
+/// stands in for it: one signature links the wallet to that account, and the
+/// ticket never works twice.
+#[tokio::test]
+async fn a_ticket_links_a_wallet_from_the_wallets_own_browser() {
+    let (state, path) = test_state().await;
+    let token = signup(&state, "ticket-holder@example.com").await;
+    let (address, key) = wallet_fixture(17);
+
+    // 1. The signed-in profile asks for a ticket.
+    let ticket = issue_ticket(StateExtractor(state.clone()), bearer(&token))
+        .await
+        .expect("ticket")
+        .0
+        .ticket;
+
+    // 2. The wallet's browser signs the challenge and offers the ticket.
+    let issued = challenge(
+        StateExtractor(state.clone()),
+        JsonExtractor(ChallengeRequest {
+            address: address.clone(),
+            purpose: ChallengePurpose::Link,
+        }),
+    )
+    .await
+    .expect("challenge")
+    .0;
+    let _linked = link_with_ticket(
+        StateExtractor(state.clone()),
+        JsonExtractor(TicketLinkRequest {
+            ticket: ticket.clone(),
+            address: address.clone(),
+            signature: sign_base58(&key, &issued.message),
+        }),
+    )
+    .await
+    .expect("the ticket links the wallet");
+
+    let me = auth::me(StateExtractor(state.clone()), bearer(&token))
+        .await
+        .expect("me")
+        .0;
+    assert_eq!(me.wallet.as_deref(), Some(address.as_str()));
+
+    // 3. The same ticket cannot link a second wallet.
+    let (other, other_key) = wallet_fixture(18);
+    let issued = challenge(
+        StateExtractor(state.clone()),
+        JsonExtractor(ChallengeRequest {
+            address: other.clone(),
+            purpose: ChallengePurpose::Link,
+        }),
+    )
+    .await
+    .expect("challenge")
+    .0;
+    let replay = link_with_ticket(
+        StateExtractor(state.clone()),
+        JsonExtractor(TicketLinkRequest {
+            ticket,
+            address: other,
+            signature: sign_base58(&other_key, &issued.message),
+        }),
+    )
+    .await;
+    assert!(
+        matches!(replay, Err(ApiError::BadRequest(_))),
+        "a used ticket must be refused"
     );
 
     let _ = std::fs::remove_file(path);

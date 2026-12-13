@@ -26,6 +26,7 @@ const {
   refillNeeded,
   openCost,
   openCostMissing,
+  openFeeReason,
   budgetsRead,
   saveLimit,
   rotateToThisDevice,
@@ -118,6 +119,7 @@ const refillLabel = computed(() =>
             :placeholder="defaultLimits[activeCurrency]"
             help
             :cost="openCost"
+            :fee-reason="openFeeReason"
             :cost-missing="openCostMissing"
           />
 
@@ -143,6 +145,7 @@ const refillLabel = computed(() =>
           :currency="activeCurrency"
           :placeholder="defaultLimits[activeCurrency]"
           :cost="openCost"
+          :fee-reason="openFeeReason"
           :cost-missing="openCostMissing"
           :busy="working"
           @submit="saveLimit"

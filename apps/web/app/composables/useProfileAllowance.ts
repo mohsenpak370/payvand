@@ -102,6 +102,12 @@ export function useProfileAllowance({
   const tokenBudgets = ref<Partial<Record<SupportedCurrency, TokenBudgetState | null>>>({})
   const budgetLoading = ref(false)
   const budgetError = ref('')
+  /**
+   * True only after a read of the allowances succeeded. A failed read leaves it
+   * false, so a wallet whose allowances could not be read is never treated as a
+   * wallet without one.
+   */
+  const allowanceChecked = ref(false)
 
   // The API stores the linked wallet as a validated base58 address.
   const allowanceAddress = computed<Address | null>(
@@ -158,6 +164,7 @@ export function useProfileAllowance({
     budgetPot.value = 0
     tokenBudgets.value = {}
     budgetError.value = ''
+    allowanceChecked.value = false
     const address = allowanceAddress.value
     if (!address) return
 
@@ -175,6 +182,7 @@ export function useProfileAllowance({
           force: true
         })
       }
+      allowanceChecked.value = true
     } catch (error) {
       budgetError.value
         = error instanceof Error ? error.message : t('profile.allowanceError')
@@ -187,6 +195,7 @@ export function useProfileAllowance({
 
   return {
     allowanceAddress,
+    allowanceChecked,
     rows,
     hasBudget,
     needsTopUp,

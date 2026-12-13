@@ -533,7 +533,13 @@
       "total": "Total",
       "note": "The float is what the program parks on the session key so payments need no approval.",
       "unavailable": "Costs could not be read from the cluster right now.",
-      "feeCovered": "Paid by Payvand"
+      "feeCovered": "Paid by Payvand",
+      "feeWhy": {
+        "noRelayer": "Payvand is not paying network fees in this build, so this fee is yours.",
+        "paused": "Payvand paused free payments for you after some payments failed. This fee is yours until the pause ends.",
+        "openCap": "This wallet has used its free allowance setups for today. This fee is yours until tomorrow.",
+        "other": "Payvand cannot pay this fee right now, so it is shown as yours."
+      }
     }
   },
   "calculator": {
@@ -877,6 +883,17 @@
     "topUpBody": "A new month resets what you can spend; it does not move money into the pot. {currencies} can pay only what the pot holds until you top up — one approval, still your funds.",
     "topUpOnBudget": "Top up on the budget page"
   },
+  "link": {
+    "metaTitle": "Link your wallet",
+    "title": "Link this wallet to your account",
+    "description": "Pick your wallet below and approve one signature. It only proves this wallet is yours, and it spends nothing. You can close this tab when it is done.",
+    "noTicketTitle": "This page needs a link from your profile",
+    "noTicket": "Open Payvand from your profile in this wallet's browser. The page it opens carries a one-time request that links the wallet.",
+    "doneTitle": "Wallet linked",
+    "doneBody": "Go back to the browser where you started and reload the profile page. The wallet is yours there too now.",
+    "failureTitle": "The wallet was not linked",
+    "failure": "The link could not be finished. Go back to your profile and start it again."
+  },
   "profile": {
     "metaTitle": "Profile — Payvand",
     "title": "Profile",
@@ -898,8 +915,14 @@
     "unlinkFailureTitle": "Could not unlink the wallet",
     "unlinkFailure": "Could not unlink the wallet.",
     "unlinkConfirm": "Unlink this wallet?\n\nWallet sign-in stops until you link it again, and its transactions disappear from this page. Your email and password keep working.",
+    "unlinkBlockedTitle": "Close the monthly allowance first",
+    "unlinkBlocked": "This wallet has a monthly allowance. Close it before you unlink, because the allowance and its pot stay on this wallet, and only this wallet can close them.",
+    "unlinkBlockedAction": "Go to the Budget page",
     "linkThisWallet": "Link this wallet",
-    "cannotSign": "This wallet cannot sign messages",
+    "yourWallet": "your wallet",
+    "deepLinkTitle": "Open your wallet's browser to link it",
+    "deepLinkBody": "You connected {wallet} from this browser. A wallet connected this way knows your address but cannot sign, so it cannot be linked here. Use the button below: it opens Payvand in {wallet} with a one-time request, so you do not need your password there, and one signature finishes the link.",
+    "openInWallet": "Open Payvand in {wallet}",
     "switchWallet": "Switch to this wallet",
     "unlinkHint": "Unlinking stops wallet sign-in; your email and password keep working.",
     "unlink": "Unlink wallet",
@@ -938,6 +961,8 @@
     "linkToSeeTx": "Link your wallet to see transactions",
     "linkToSeeTxBody": "Your payment history follows the wallet, so it appears here once the wallet is linked above.",
     "showPayments": "Show {count} payment | Show {count} payments",
+    "loadMore": "Load more",
+    "txCountTruncated": "Showing the newest {shown} of {total} payment on {cluster} | Showing the newest {shown} of {total} payments on {cluster}",
     "directionFrom": "from",
     "directionTo": "to",
     "paymentReceived": "Payment received",
@@ -1422,7 +1447,13 @@
   },
   "wallet": {
     "disconnect": "Disconnect",
-    "none": "No wallet detected. Install a Solana wallet extension and reload."
+    "none": "No wallet detected. Install a Solana wallet extension and reload.",
+    "browserTitle": "Connect inside your wallet",
+    "browserBody": "On iPhone, open Payvand in your wallet's own browser and connect there. The page and the wallet then talk directly, with no extra tab.",
+    "openInBrowser": "Open Payvand in {wallet}",
+    "fallbackLead": "Or connect from this browser. A wallet that connects this way cannot sign the linking message.",
+    "returnLostTitle": "The connection did not complete",
+    "returnLost": "Your wallet answered, but this tab has nothing waiting for it. Pick your wallet again here to connect."
   },
   "qr": {
     "generating": "Generating QR code…"

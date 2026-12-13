@@ -46,12 +46,77 @@ export interface MyTransaction {
   seller_proceeds?: number | null
 }
 
+/** One figure per coin this app settles in, in that coin's base units. */
+export interface FlowCoins {
+  sol: number
+  usdc: number
+  eurc: number
+}
+
+/** What a whole history's settled payments add up to. */
+export interface HistoryTotals {
+  /** What the wallet kept from the payments it received, fees already off. */
+  received: FlowCoins
+  /** What those payments took: the fee, and on SOL the receipt's rent. */
+  fees: FlowCoins
+  /** What the wallet paid out. */
+  spent: FlowCoins
+}
+
+/**
+ * One page as the API answers it. The count and the figures describe the whole
+ * history and are answered for the first page only, so they are null past it.
+ */
+export interface TransactionsPage {
+  wallet: string
+  items: MyTransaction[]
+  total: number | null
+  totals?: HistoryTotals | null
+  cluster: string
+}
+
+/**
+ * A history as a card holds it: every row read so far, with the count and the
+ * figures its first page carried. Both are plain values, so a card never has to
+ * guess what a missing one meant.
+ */
 export interface TransactionsResponse {
   wallet: string
   items: MyTransaction[]
+  /** How many payments the history holds, across every page. */
   total: number
+  /** What the whole history adds up to, in base units per coin. */
+  totals: HistoryTotals
   cluster: string
 }
+
+/** Every figure at zero: a history with nothing in it yet. */
+export function emptyTotals(): HistoryTotals {
+  const coins = () => ({ sol: 0, usdc: 0, eurc: 0 })
+  return { received: coins(), fees: coins(), spent: coins() }
+}
+
+/**
+ * Adds one page to the history already read. Only the rows grow: the count and
+ * the figures come from the first page, because the API reads them there and a
+ * "load more" is one read of rows. So the count always matches the figures, and
+ * both describe the whole history rather than the page on screen.
+ */
+export function addTransactionsPage(
+  current: TransactionsResponse | null,
+  page: TransactionsPage
+): TransactionsResponse {
+  return {
+    wallet: page.wallet,
+    cluster: page.cluster,
+    items: current ? [...current.items, ...page.items] : page.items,
+    total: page.total ?? current?.total ?? 0,
+    totals: page.totals ?? current?.totals ?? emptyTotals()
+  }
+}
+
+/** The page size both histories ask for, so two reads are one screen apart. */
+export const TRANSACTIONS_PAGE = 50
 
 const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 
@@ -224,6 +289,32 @@ export function useAuth() {
     return response.user
   }
 
+  /**
+   * A one-time ticket for the wallet's own browser.
+   *
+   * That browser opens with no session of this app, so it cannot call `link` as
+   * this account. The ticket says which account to attach the wallet to; the
+   * wallet's signature still has to match, so the ticket alone links nothing.
+   */
+  async function walletLinkTicket(): Promise<{ ticket: string, expires_at: number }> {
+    return await $fetch<{ ticket: string, expires_at: number }>(
+      `${base}/api/auth/wallet/link-ticket`,
+      { method: 'POST', headers: headers() }
+    )
+  }
+
+  /** Finishes that link from the wallet's browser: the ticket and a signature. */
+  async function linkWalletWithTicket(
+    ticket: string,
+    address: string,
+    signature: string
+  ): Promise<void> {
+    await $fetch(`${base}/api/auth/wallet/link-ticket/complete`, {
+      method: 'POST',
+      body: { ticket, address, signature }
+    })
+  }
+
   /** Detaches the wallet; email and password keep working. */
   async function unlinkWallet(): Promise<AuthUser> {
     const response = await $fetch<{ user: AuthUser }>(`${base}/api/auth/wallet/unlink`, {
@@ -256,10 +347,14 @@ export function useAuth() {
    * allowance whose session key the API has no invoice for.
    */
   async function myTransactions(
-    options: { scan?: boolean } = {}
-  ): Promise<TransactionsResponse> {
-    const query = options.scan ? '?scan=1' : ''
-    return await $fetch<TransactionsResponse>(`${base}/api/me/transactions${query}`, {
+    options: { scan?: boolean, limit?: number, offset?: number } = {}
+  ): Promise<TransactionsPage> {
+    const query = new URLSearchParams()
+    if (options.scan) query.set('scan', '1')
+    if (options.limit !== undefined) query.set('limit', String(options.limit))
+    if (options.offset !== undefined) query.set('offset', String(options.offset))
+    const suffix = query.toString() ? `?${query.toString()}` : ''
+    return await $fetch<TransactionsPage>(`${base}/api/me/transactions${suffix}`, {
       headers: headers()
     })
   }
@@ -327,6 +422,8 @@ export function useAuth() {
     restore,
     walletChallenge,
     linkWallet,
+    walletLinkTicket,
+    linkWalletWithTicket,
     unlinkWallet,
     signinWithWallet,
     myTransactions

@@ -4,6 +4,12 @@ import { budgetBaseUnits } from '~/utils/budgetAmount'
 import type { BudgetAllowanceView } from './useBudgetAllowances'
 import type { BudgetPageState } from './useBudgetPageState'
 
+/**
+ * Why the network fee of this signature is the wallet's to pay, when Payvand
+ * does not cover it. `null` means it is covered.
+ */
+export type OpenFeeReason = 'noRelayer' | 'paused' | 'openCap' | 'other' | null
+
 /** What one signature costs in SOL, row by row, for the quote card. */
 export interface BudgetOpenCost {
   /** `covered` marks a row someone else pays (the network fee, when Payvand does). */
@@ -37,6 +43,8 @@ export function useBudgetQuote(deps: {
    */
   const openCost = ref<BudgetOpenCost | null>(null)
   const openCostLoading = ref(false)
+  /** Why the fee row is the wallet's, so the card can say it in words. */
+  const openFeeReason = ref<OpenFeeReason>(null)
 
   /** The limit being priced, in base units; 0 while the field holds no amount. */
   const limitBaseUnits = computed(() => {
@@ -53,13 +61,21 @@ export function useBudgetQuote(deps: {
    * Whether Payvand's relayer pays this signature's network fee. The fee row
    * says so and the total leaves it out, because that is what the wallet will
    * actually be asked for; a quote that cannot ask prices the fee as its own.
+   * `open_available` is the open cap: a wallet whose free opens are used up
+   * pays its own fee, so the quote must say so before the wallet signs.
    */
-  async function sponsoredOpen(buyer: Address): Promise<boolean> {
+  async function feeReasonFor(buyer: Address): Promise<OpenFeeReason> {
     try {
       const info = await usePaymentApi().getSponsor(buyer)
-      return Boolean(info.available && info.address)
+      if (info.paused) return 'paused'
+      if (!info.address) return 'noRelayer'
+      if (info.open_available === false) return 'openCap'
+      // Another deployment-wide limit, or a caller limit the page cannot name:
+      // the fee is still the wallet's, and the card says so without guessing.
+      if (!info.available) return 'other'
+      return null
     } catch {
-      return false
+      return 'other'
     }
   }
 
@@ -68,6 +84,7 @@ export function useBudgetQuote(deps: {
     const limit = limitBaseUnits.value
     if (!buyer || limit <= 0) {
       openCost.value = null
+      openFeeReason.value = null
       openCostLoading.value = false
       return
     }
@@ -75,7 +92,9 @@ export function useBudgetQuote(deps: {
     try {
       const sessionAddress = deviceKeyAddress.value ? address(deviceKeyAddress.value) : undefined
       const mint = activeMint.value
-      const sponsored = await sponsoredOpen(buyer)
+      const reason = await feeReasonFor(buyer)
+      openFeeReason.value = reason
+      const sponsored = reason === null
       const feeRow = sponsored
         ? { key: 'fee', lamports: 0, covered: true }
         : undefined
@@ -134,5 +153,5 @@ export function useBudgetQuote(deps: {
     clearTimeout(costTimer)
   })
 
-  return { openCost, openCostMissing }
+  return { openCost, openCostMissing, openFeeReason }
 }

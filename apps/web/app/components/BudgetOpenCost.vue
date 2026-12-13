@@ -5,10 +5,12 @@
  * network fee. The rows come from `useBudget`'s `open*BudgetCost`, which reads
  * the float from `Config`; the fee row says when Payvand pays it instead.
  */
-import type { BudgetOpenCost } from '~/composables/useBudgetQuote'
+import type { BudgetOpenCost, OpenFeeReason } from '~/composables/useBudgetQuote'
 
 const props = defineProps<{
   cost: BudgetOpenCost | null
+  /** Why the network fee is the wallet's, when Payvand does not cover it. */
+  feeReason?: OpenFeeReason
 }>()
 
 const rows = computed(
@@ -42,6 +44,12 @@ const rows = computed(
     <p class="mt-1 flex justify-between gap-4 border-t border-default pt-1 text-xs font-medium text-default tabular-nums">
       <span>{{ $t('budget.cost.total') }}</span>
       <span>{{ lamportsToSol(cost.total) }} SOL</span>
+    </p>
+    <p
+      v-if="feeReason"
+      class="mt-1 text-xs text-muted"
+    >
+      {{ $t(`budget.cost.feeWhy.${feeReason}`) }}
     </p>
     <p class="mt-1 text-xs text-muted">
       {{ $t('budget.cost.note') }}

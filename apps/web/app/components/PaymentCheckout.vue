@@ -340,7 +340,33 @@ function walletLabel(wallet: { name: string, source?: string, platform?: string 
     : t('checkout.wallet.connect', { wallet: wallet.name })
 }
 
+/**
+ * iOS opens the wallet's answer in another tab, so the connect that started
+ * here can stay pending for ten minutes. On the way back the spinner is wrong,
+ * so the buttons come back without it.
+ */
+const interrupted = ref(false)
+
+/** A wallet answered in this tab with no request left to finish it. */
+const { lost: returnLost, forget: forgetReturnLost } = useWalletReturnNotice()
+
+watch(connected, (isConnected) => {
+  if (isConnected) forgetReturnLost()
+})
+
+function stopWaitingWhenBack() {
+  if (document.visibilityState === 'visible' && connecting.value && !connected.value) {
+    interrupted.value = true
+  }
+}
+
+watch(connecting, (isConnecting) => {
+  if (!isConnecting) interrupted.value = false
+})
+
 async function pick(wallet: NonNullable<typeof selectedWallet.value>) {
+  interrupted.value = false
+  forgetReturnLost()
   selectWallet(wallet)
   await nextTick()
   if (canConnect.value && !connected.value) await connect()
@@ -354,9 +380,14 @@ function openDiscount() {
 
 onMounted(async () => {
   handheld.value = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  document.addEventListener('visibilitychange', stopWaitingWhenBack)
   if (props.source) await load(props.source)
 
   await ensureSession()
+})
+
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', stopWaitingWhenBack)
 })
 
 // The same page can be handed a different invoice by a link inside it.
@@ -819,6 +850,17 @@ if (!props.embedded) {
                 v-else-if="stage === 'pick'"
                 class="flex flex-col gap-2"
               >
+                <!-- A wallet that answered here with no request to finish it:
+                     the connect cannot complete in this tab, so say so. -->
+                <UAlert
+                  v-if="returnLost && !connected"
+                  color="warning"
+                  variant="subtle"
+                  icon="i-lucide-unplug"
+                  :title="$t('wallet.returnLostTitle')"
+                  :description="$t('wallet.returnLost')"
+                  class="text-start"
+                />
                 <p class="text-sm font-medium">
                   {{ $t('checkout.pick.title') }}
                 </p>
@@ -829,7 +871,7 @@ if (!props.embedded) {
                   color="primary"
                   variant="soft"
                   block
-                  :loading="connecting && selectedWallet?.name === wallet.name"
+                  :loading="connecting && !interrupted && selectedWallet?.name === wallet.name"
                   @click="pick(wallet)"
                 />
                 <p

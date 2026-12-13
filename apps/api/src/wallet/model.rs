@@ -13,6 +13,23 @@ pub enum ChallengePurpose {
     Signin,
 }
 
+/// `POST /api/auth/wallet/link-ticket` — a one-time ticket for the wallet's own
+/// browser, which has no session to link with.
+#[derive(Debug, Serialize)]
+pub struct LinkTicketResponse {
+    pub ticket: String,
+    pub expires_at: i64,
+}
+
+/// `POST /api/auth/wallet/link-ticket/complete` — the wallet's signature and the
+/// ticket that says which account to attach it to.
+#[derive(Debug, Deserialize)]
+pub struct TicketLinkRequest {
+    pub ticket: String,
+    pub address: String,
+    pub signature: String,
+}
+
 impl ChallengePurpose {
     pub(super) fn label(self) -> &'static str {
         match self {
@@ -110,12 +127,27 @@ pub struct MyTransaction {
 pub struct TransactionsResponse {
     pub wallet: String,
     pub items: Vec<MyTransaction>,
-    /// How many the wallet has in total, before the limit was applied.
-    pub total: usize,
+    /// How many payments the feed holds in total, across every page — never
+    /// fewer than the rows `items` shows. Null past the first page, where the
+    /// count is not read again: the card keeps the one it opened with.
+    pub total: Option<usize>,
+    /// The whole history's figures, in base units per coin. Null past the first
+    /// page for the same reason: a "load more" reads rows and nothing else.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub totals: Option<payments::HistoryTotals>,
     pub cluster: String,
 }
 
-/// `?scan=1` asks for the program scan even when our rows could answer.
+/// The page a history lists when the request names none.
+pub(super) const PAGE_DEFAULT: usize = 50;
+/// The most one request may ask for at once.
+pub(super) const PAGE_MAX: usize = 100;
+/// The deepest page this API reads to: every source is asked for `limit +
+/// offset` rows, and one read answers at most `HISTORY_READ_MAX` of them.
+pub(super) const PAGE_OFFSET_MAX: usize = payments::HISTORY_READ_MAX - PAGE_MAX;
+
+/// `?scan=1` asks for the program scan even when our rows could answer, and
+/// `?limit=` / `?offset=` name the page to list.
 #[derive(Debug, Deserialize)]
 pub struct FeedQuery {
     /// Only the allowance needs it today: a payment signed by a session key is
@@ -123,4 +155,22 @@ pub struct FeedQuery {
     /// key is knowable only from the chain.
     #[serde(default)]
     pub scan: Option<String>,
+    #[serde(default)]
+    pub limit: Option<usize>,
+    #[serde(default)]
+    pub offset: Option<usize>,
+}
+
+impl FeedQuery {
+    /// The page this request reads, as `(limit, offset)`. `None` is an offset
+    /// past the deepest page there is: answering it with the last rows would
+    /// repeat rows the card already shows, so it is no page at all.
+    pub fn page(&self) -> Option<(usize, usize)> {
+        let limit = self.limit.unwrap_or(PAGE_DEFAULT).clamp(1, PAGE_MAX);
+        let offset = self.offset.unwrap_or(0);
+        if offset > PAGE_OFFSET_MAX {
+            return None;
+        }
+        Some((limit, offset))
+    }
 }

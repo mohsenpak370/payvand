@@ -28,6 +28,42 @@ fn fields_for(buyer: &Keypair) -> Params {
     }
 }
 
+/// The open caps are not the settle caps, so the page needs them named: once a
+/// wallet's free opens for the day are signed, the next one is the wallet's own
+/// to pay, and a quote that said otherwise would surprise it at signature time.
+#[tokio::test]
+async fn a_wallet_past_its_free_opens_is_not_quoted_a_covered_fee() {
+    let (db, path) = crate::payments::test_support::temp_db().await;
+    let state = crate::AppState {
+        db: std::sync::Arc::new(db),
+    };
+    let wallet = "wallet-open";
+    assert!(open_allowed(&state, wallet).await.expect("read"));
+
+    let connection = state.db.connect().expect("connect");
+    for index in 0..open_limits().per_wallet {
+        connection
+            .execute(
+                "INSERT INTO sponsored_opens (id, wallet, cluster, created_at) \
+                 VALUES (?1, ?2, ?3, ?4)",
+                (
+                    format!("open-{index}"),
+                    wallet.to_string(),
+                    "devnet".to_string(),
+                    crate::auth::unix_now(),
+                ),
+            )
+            .await
+            .expect("row");
+    }
+
+    assert!(
+        !open_allowed(&state, wallet).await.expect("read"),
+        "the wallet pays its own fee once its free opens are used"
+    );
+    let _ = std::fs::remove_file(path);
+}
+
 #[test]
 fn a_prepared_settle_the_buyer_signed_is_accepted() {
     let (sponsor, buyer) = (Keypair::new(), Keypair::new());
@@ -128,6 +164,83 @@ fn the_self_paid_solana_pay_settle_is_the_programs_settle() {
         transaction.message.instructions().len(),
         2,
         "limit, then settle"
+    );
+}
+
+/// A close is a real spend like an open, so it has its own small caps: once this
+/// wallet's free closes for the day are signed, the next one is the wallet's own
+/// to pay, and no open cap is spent on it.
+#[tokio::test]
+async fn a_wallet_past_its_free_closes_pays_its_own_fee() {
+    let (db, path) = crate::payments::test_support::temp_db().await;
+    let state = crate::AppState {
+        db: std::sync::Arc::new(db),
+    };
+    let wallet = "wallet-close";
+    assert!(close_allowed(&state, wallet).await.expect("read"));
+
+    let connection = state.db.connect().expect("connect");
+    for index in 0..close_limits().per_wallet {
+        connection
+            .execute(
+                "INSERT INTO sponsored_closes (id, wallet, cluster, created_at) \
+                 VALUES (?1, ?2, ?3, ?4)",
+                (
+                    format!("close-{index}"),
+                    wallet.to_string(),
+                    "devnet".to_string(),
+                    crate::auth::unix_now(),
+                ),
+            )
+            .await
+            .expect("row");
+    }
+
+    assert!(
+        !close_allowed(&state, wallet).await.expect("read"),
+        "the wallet pays its own fee once its free closes are used"
+    );
+    assert!(
+        open_allowed(&state, wallet).await.expect("read"),
+        "a close never spends an open, so the caps stay separate"
+    );
+    let _ = std::fs::remove_file(path);
+}
+
+/// A close the relayer prepared, signed by the relayer first and then by the
+/// wallet, is accepted; one the wallet changed is not.
+#[test]
+fn a_prepared_close_the_buyer_signed_is_accepted() {
+    let (sponsor, buyer) = (Keypair::new(), Keypair::new());
+    let params = CloseParams {
+        buyer: buyer.pubkey(),
+        mint: None,
+        memo: "close the allowance".into(),
+    };
+    let message = expected_close_message(&params, &sponsor.pubkey(), Hash::new_from_array([6; 32]))
+        .expect("compiles");
+    let signature = sponsor.sign_message(&message_bytes(&message).unwrap());
+    let prepared = VersionedTransaction {
+        signatures: vec![signature, Signature::default()],
+        message,
+    };
+    assert!(
+        check_close_prepared(&params, &sponsor, &prepared, "devnet").is_err(),
+        "the wallet has not signed yet"
+    );
+
+    let signed = signed_by(prepared, &buyer);
+    let accepted = check_close_prepared(&params, &sponsor, &signed, "devnet").expect("accepted");
+    assert_eq!(accepted, signed.signatures[0]);
+
+    let other = CloseParams {
+        buyer: buyer.pubkey(),
+        mint: None,
+        memo: "another close".into(),
+    };
+    assert!(
+        check_close_prepared(&other, &sponsor, &signed, "devnet").is_err(),
+        "a different close is a different transaction"
     );
 }
 

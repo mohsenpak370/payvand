@@ -146,3 +146,53 @@ async fn an_unpaid_reusable_invoice_is_watched_but_not_listed() {
 
     let _ = std::fs::remove_file(path);
 }
+
+/// A page is the same list cut at an offset: no row comes back on two pages,
+/// and the last page holds whatever is left rather than a full one.
+#[tokio::test]
+async fn a_history_is_read_one_page_at_a_time() {
+    let (db, path) = temp_db().await;
+    let seller = Pubkey::from([0x71u8; 32]);
+    for index in 0..3u8 {
+        let invoice = Pubkey::from([0x72 + index; 32]);
+        let mut record = pending_record(invoice, "devnet".into(), "https://example".into());
+        record.seller = seller.to_string();
+        record.created_at_unix = 1_700_000_000 + i64::from(index);
+        record.options = vec![PaymentOption {
+            currency: SOL_CURRENCY.to_string(),
+            mint: String::new(),
+            decimals: SOL_DECIMALS,
+            amount: 1_000 + u64::from(index),
+            payment_pda: invoice.to_string(),
+        }];
+        remember_invoice(&db, &record, Some("user-1"), None, None).await;
+    }
+
+    let wallet = seller.to_string();
+    let first = recorded_invoices_page(&db, &wallet, "devnet", 2, 0).await;
+    let last = recorded_invoices_page(&db, &wallet, "devnet", 2, 2).await;
+    assert_eq!(first.len(), 2);
+    assert_eq!(last.len(), 1, "the last page holds the rest");
+    let mut paged: Vec<String> = first
+        .iter()
+        .chain(last.iter())
+        .map(|row| row.id.clone())
+        .collect();
+    paged.sort();
+    let mut whole: Vec<String> = (0..3u8)
+        .map(|index| Pubkey::from([0x72 + index; 32]).to_string())
+        .collect();
+    whole.sort();
+    assert_eq!(
+        paged, whole,
+        "two pages together are the whole history, each row once"
+    );
+    assert!(
+        recorded_invoices_page(&db, &wallet, "devnet", 2, 3)
+            .await
+            .is_empty(),
+        "past the end is an empty page, not the first one again"
+    );
+
+    let _ = std::fs::remove_file(path);
+}

@@ -158,6 +158,11 @@ pub struct PaymentRecord {
 /// ever watches the invoice plus one address per discount code.
 pub const MAX_WATCH_PDAS: usize = 64;
 
+/// The most rows one history read answers with. A feed asks each source for
+/// `limit + offset` rows, so this is the depth a page can reach: past it a page
+/// is empty rather than a clamp that repeats rows already shown.
+pub const HISTORY_READ_MAX: usize = 1_000;
+
 /// The identity half of a `Budget` account — enough to know which session
 /// key is authorised to spend from a buyer's allowance.
 pub struct BudgetAccount {

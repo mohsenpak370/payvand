@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::str::FromStr;
 
 use super::super::{
-    model::{PaymentRecord, MAX_WATCH_PDAS},
+    model::{PaymentRecord, HISTORY_READ_MAX},
     onchain::{
         accounts::{OnchainReceipt, ReceiptMarker},
         records::receipt_record,
@@ -40,6 +40,19 @@ pub async fn settlements_paid_by_any(
     payers: &[String],
     limit: usize,
 ) -> Vec<PaymentRecord> {
+    settlements_paid_by_any_page(db, endpoint, cluster, payers, limit, 0).await
+}
+
+/// [`settlements_paid_by_any`] as one page of a longer history: the newest
+/// `limit` rows after skipping `offset` of them.
+pub async fn settlements_paid_by_any_page(
+    db: &libsql::Database,
+    endpoint: &str,
+    cluster: &str,
+    payers: &[String],
+    limit: usize,
+    offset: usize,
+) -> Vec<PaymentRecord> {
     if payers.is_empty() {
         return Vec::new();
     }
@@ -51,8 +64,9 @@ pub async fn settlements_paid_by_any(
     let sql = format!(
         "SELECT invoice, seller, reference, mint, amount, memo, payer, created_at, settled_at, fee, seller_proceeds \
          FROM settled_payments WHERE endpoint = ?1 AND payer IN ({placeholders}) \
-         ORDER BY settled_at DESC LIMIT {}",
-        limit.min(MAX_WATCH_PDAS * 4)
+         ORDER BY settled_at DESC, created_at DESC, invoice ASC LIMIT {} OFFSET {}",
+        limit.min(HISTORY_READ_MAX),
+        offset
     );
     let read = async {
         let connection = db.connect()?;

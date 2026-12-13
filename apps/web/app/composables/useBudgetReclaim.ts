@@ -1,12 +1,15 @@
 import type { SolanaClient } from '@vue-solana/nuxt'
-import type { Address } from '@vue-solana/nuxt/kit'
+import { address, type Address } from '@vue-solana/nuxt/kit'
 import type { ComputedRef, Ref } from 'vue'
 import { deriveBudgetPda, deriveTokenBudgetPda } from './budgetMath'
 import {
+  base64WireTransaction,
   buildInstruction,
   buildMemoInstruction,
   compileWireTransaction,
-  deriveAssociatedTokenAddress
+  deriveAssociatedTokenAddress,
+  preparedInstructionsMatch,
+  wireFromBase64
 } from './usePaymentProgram'
 import { forgetSessionSigner } from './useSessionKey'
 import type { BudgetAllowanceView } from './useBudgetAllowances'
@@ -43,6 +46,61 @@ export function useBudgetReclaim(deps: {
   } = state
   const { recordFailure, describeFailure, resetMessages } = messages
   const { t } = useI18n()
+  const { execute: signTransactions } = useSolanaSignTransactions()
+
+  /**
+   * The relayer's address when it will pay this close's network fee, or null
+   * when it will not — no relayer, a paused one, or this wallet's daily closes
+   * used up. A wallet that gets no sponsorship pays its own fee, as every close
+   * did before sponsorship existed.
+   */
+  async function closeRelayer(buyer: Address): Promise<Address | null> {
+    try {
+      const info = await usePaymentApi().getSponsor(buyer)
+      const free = info.available && info.close_available !== false
+      return free && info.address ? address(info.address) : null
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * Asks the relayer for this close, signed as fee payer, and checks that what
+   * came back is exactly the close this page meant. Returns null when the
+   * relayer declines, so the caller can pay the fee itself.
+   */
+  async function preparedClose(input: {
+    buyer: Address
+    relayer: Address
+    mint: Address | null
+    instructions: ReturnType<typeof buildInstruction>[]
+    memo: string
+  }): Promise<{ wire: ReturnType<typeof wireFromBase64>, settle: (transaction: string) => Promise<void> } | null> {
+    const api = usePaymentApi()
+    const fields = {
+      buyer: input.buyer,
+      mint: input.mint ?? '',
+      memo: input.memo,
+      cluster: useRuntimeConfig().public.cluster as string
+    }
+    let prepared
+    try {
+      prepared = await api.sponsorPrepareBudgetClose(fields)
+    } catch {
+      // Declined, capped or unreachable: the wallet pays the fee instead.
+      return null
+    }
+    const wire = wireFromBase64(prepared.transaction)
+    if (!preparedInstructionsMatch(wire, input.relayer, input.instructions)) {
+      throw new Error(t('budget.errors.preparedMismatch'))
+    }
+    return {
+      wire,
+      settle: async (transaction: string) => {
+        await api.sponsorSettleBudgetClose({ ...fields, transaction })
+      }
+    }
+  }
 
   /**
    * Sweeps this device's float home and only then forgets the key — the one
@@ -150,20 +208,36 @@ export function useBudgetReclaim(deps: {
             }
           )
         : buildInstruction('close_budget', {}, { budget: await deriveBudgetPda(buyer), buyer })
-      const memo = buildMemoInstruction(
-        `Payvand: close ${unitLabel.value} budget and reclaim all funds`,
-        buyer
-      )
-      const wire = await compileWireTransaction({
-        instruction: [instruction, memo],
-        payer: buyer,
-        rpc: client.rpc
-      })
-      await budgetApi.preflight(wire)
-      await execute(wire, {
-        confirm: true,
-        confirmation: { commitment: 'confirmed', timeoutMs: 120_000 }
-      })
+      const memoText = `Payvand: close ${unitLabel.value} budget and reclaim all funds`
+      const memo = buildMemoInstruction(memoText, buyer)
+      // Payvand pays this signature's network fee when its relayer is free to:
+      // the pot and the rent are coming back to the buyer, so the fee is the
+      // only cost of closing. When it will not, the wallet pays it itself.
+      const relayer = await closeRelayer(buyer)
+      const prepared = relayer
+        ? await preparedClose({
+            buyer,
+            relayer,
+            mint,
+            instructions: [instruction, memo],
+            memo: memoText
+          })
+        : null
+      if (prepared) {
+        const [signed] = await signTransactions([prepared.wire])
+        await prepared.settle(base64WireTransaction(signed!))
+      } else {
+        const wire = await compileWireTransaction({
+          instruction: [instruction, memo],
+          payer: buyer,
+          rpc: client.rpc
+        })
+        await budgetApi.preflight(wire)
+        await execute(wire, {
+          confirm: true,
+          confirmation: { commitment: 'confirmed', timeoutMs: 120_000 }
+        })
+      }
       await refresh()
 
       // The session key is only forgotten once no allowance is left to spend
