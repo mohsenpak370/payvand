@@ -100,6 +100,9 @@ restore()
  */
 function answerWithoutRequest(): boolean {
   if (!returningFromWallet()) return false
+  // Plan 0022, Phase 1: the probe's return page posts the answer to the API on
+  // purpose, so the notice would be wrong there. Delete with the probe.
+  if (window.location.pathname.startsWith('/wallet/return')) return false
   for (let index = 0; index < window.sessionStorage.length; index++) {
     if (window.sessionStorage.key(index)?.startsWith(NAMESPACE)) return false
   }

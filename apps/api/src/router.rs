@@ -365,6 +365,13 @@ fn auth_routes() -> Router<AppState> {
         )
         .route("/api/auth/wallet/signin", post(wallet::signin))
         .route("/api/auth/wallet/unlink", post(wallet::unlink))
+        // Plan 0022, Phase 1: a throwaway slot that proves a wallet's answer,
+        // posted in the browser the wallet opened, reaches the app. Delete with
+        // `apps/api/src/wallet/probe.rs`.
+        .route(
+            "/api/wallet/probe",
+            get(wallet::probe::get_answer).post(wallet::probe::post_answer),
+        )
         .route("/api/me/transactions", get(wallet::transactions))
 }
 

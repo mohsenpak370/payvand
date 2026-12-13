@@ -71,6 +71,7 @@ sequential filename. Templates live in `plans/templates/`.
 | ID | Plan | Status |
 | ---- | ---- | -------- |
 | 0014 | [Vue Solana 4.14 adoption and integration cleanup](0014-vue-solana-4-10-adoption.md) | In Progress |
+| 0022 | [Signing in the installed iPhone web app](0022-signing-in-the-installed-app.md) | Draft |
 
 The 2026-11-09 contract review originally lived in one plan. It was split on
 2026-11-12: `0001` ships the theft, replay, and status fixes, and `0002` builds

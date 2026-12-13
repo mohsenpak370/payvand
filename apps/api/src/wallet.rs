@@ -31,9 +31,11 @@
 
 mod account;
 mod challenge;
+// Plan 0022, Phase 1: throwaway probe. Delete with `probe.rs`.
 mod matching;
 mod meta;
 mod model;
+pub mod probe;
 mod shop_export;
 mod shop_transactions;
 mod ticket;

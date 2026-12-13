@@ -394,6 +394,10 @@ mod tests {
         // The 503 router serves `/health`, `/api/health` and `/api/ready` as
         // well, so those paths appear twice; the comparison is about which
         // routes exist, not how many routers serve them.
+        // Plan 0022, Phase 1: the wallet probe is a throwaway and stays out of
+        // the published route list and the API document on purpose. Delete this
+        // filter with `wallet/probe.rs`.
+        from_router.retain(|route| *route != "/api/wallet/probe");
         from_router.sort_unstable();
         from_router.dedup();
         let mut expected = crate::router::ROUTES.to_vec();

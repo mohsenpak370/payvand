@@ -219,6 +219,11 @@ export default defineNuxtConfig({
         target: 'http://127.0.0.1:8787/api/payments',
         changeOrigin: true
       },
+      // Plan 0022, Phase 1: the wallet probe's one slot. Delete with the probe.
+      '/api/wallet': {
+        target: 'http://127.0.0.1:8787/api/wallet',
+        changeOrigin: true
+      },
       // A reusable code is stored and minted here, so its page works in dev
       // the way it does in production.
       '/api/reusable': {

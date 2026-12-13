@@ -35,7 +35,8 @@
     "posthog-js": "^1.456.3",
     "rxing-wasm": "^0.5.9",
     "satori": "^0.64.2",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "tweetnacl": "^1.0.3"
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.17.0",
