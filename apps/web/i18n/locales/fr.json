@@ -1336,7 +1336,9 @@
     "notificationsTitle": "Alertes de paiement sur cet appareil",
     "notificationsDescription": "Recevez une notification push lorsqu'un acheteur vous paie, dans cette boutique ou pour tout autre paiement que vous avez créé. L'interrupteur vaut pour tout votre compte, donc chaque appareil abonné est alerté.",
     "notificationsLabel": "Alertes de paiement",
-    "notificationsSwitch": "M'avertir quand un paiement arrive"
+    "notificationsSwitch": "M'avertir quand un paiement arrive",
+    "notificationsNeedsInstall": "Les notifications ne fonctionnent que lorsque Payvand s’ouvre depuis l’écran d’accueil.",
+    "notificationsStepsLink": "Ouvrez les paramètres pour les étapes."
   },
   "settings": {
     "metaTitle": "Paramètres — Payvand",
@@ -1367,16 +1369,21 @@
     "notificationsLabel": "Notifications push",
     "notificationsSwitch": "Me prévenir sur cet appareil",
     "notificationsUnsupported": "Ce navigateur ne peut pas recevoir de notifications.",
-    "notificationsInstallTitle": "Ajoutez Payvand à votre écran d’accueil",
-    "notificationsInstallSteps": "Ouvrez Payvand dans Safari, touchez Partager, puis Sur l’écran d’accueil. Les notifications ne fonctionnent qu’une fois Payvand ouvert depuis cette icône.",
     "installAppTitle": "Installer Payvand",
     "installAppDescription": "Ouvrez-le depuis l’écran d’accueil ou le bureau, sans la barre du navigateur.",
     "installAppAction": "Installer",
+    "installIosTitle": "Ajoutez Payvand à votre écran d’accueil",
+    "installIosDescription": "Safari l’installe en deux gestes. Il s’ouvre ensuite depuis votre écran d’accueil comme une app, sans la barre du navigateur.",
+    "installIosStepSafari": "Ouvrez payvand.app dans Safari. Un lien ouvert dans une autre app utilise le navigateur de cette app, qui ne peut pas l’installer.",
+    "installIosStepShare": "Touchez Partager, le carré avec la flèche.",
+    "installIosStepAdd": "Touchez Sur l’écran d’accueil, puis Ajouter.",
+    "installIosCopy": "Copier le lien",
     "notificationsUnconfigured": "Les notifications ne sont pas encore configurées sur le serveur.",
     "notificationsBlocked": "Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages du navigateur, puis réessayez.",
     "notificationsFailed": "Le réglage des notifications n’a pas pu être modifié. Réessayez.",
     "notificationsTest": "Envoyer un test",
-    "browserNote": "Tout cela suit ce navigateur, pas votre compte — un téléphone sur lequel vous vous connectez garde ses propres réglages."
+    "browserNote": "Tout cela suit ce navigateur, pas votre compte — un téléphone sur lequel vous vous connectez garde ses propres réglages.",
+    "notificationsNeedsInstall": "Les notifications ne fonctionnent que lorsque Payvand s’ouvre depuis l’écran d’accueil. Les étapes sont dans la carte ci-dessus."
   },
   "terms": {
     "metaTitle": "Conditions d'utilisation — Payvand",

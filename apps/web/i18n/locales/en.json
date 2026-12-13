@@ -1336,7 +1336,9 @@
     "notificationsTitle": "Payment alerts on this device",
     "notificationsDescription": "Get a push notification when a buyer pays you, on this shop or on any other payment you created. The switch is for your whole account, so every device you have subscribed gets alerted.",
     "notificationsLabel": "Payment alerts",
-    "notificationsSwitch": "Notify me when a payment arrives"
+    "notificationsSwitch": "Notify me when a payment arrives",
+    "notificationsNeedsInstall": "Notifications only work when Payvand opens from your Home Screen.",
+    "notificationsStepsLink": "Open Settings for the steps."
   },
   "settings": {
     "metaTitle": "Settings — Payvand",
@@ -1367,16 +1369,21 @@
     "notificationsLabel": "Push notifications",
     "notificationsSwitch": "Notify me on this device",
     "notificationsUnsupported": "This browser cannot receive notifications.",
-    "notificationsInstallTitle": "Add Payvand to your Home Screen",
-    "notificationsInstallSteps": "Open Payvand in Safari, tap Share, then Add to Home Screen. Notifications only work once Payvand opens from that icon.",
     "installAppTitle": "Install Payvand",
     "installAppDescription": "Open it from your Home Screen or desktop, without the browser bar.",
     "installAppAction": "Install",
+    "installIosTitle": "Add Payvand to your Home Screen",
+    "installIosDescription": "Safari installs it in two taps. It then opens from your Home Screen like an app, without the browser bar.",
+    "installIosStepSafari": "Open payvand.app in Safari. A link opened inside another app runs in that app’s own browser, which cannot install it.",
+    "installIosStepShare": "Tap Share, the square with the arrow.",
+    "installIosStepAdd": "Tap Add to Home Screen, then Add.",
+    "installIosCopy": "Copy the link",
     "notificationsUnconfigured": "Notifications are not configured on the server yet.",
     "notificationsBlocked": "Notifications are blocked for this site. Allow them in your browser settings, then try again.",
     "notificationsFailed": "Could not change the notification setting. Try again.",
     "notificationsTest": "Send a test",
-    "browserNote": "All of these follow this browser, not your account — a phone you sign in on keeps its own."
+    "browserNote": "All of these follow this browser, not your account — a phone you sign in on keeps its own.",
+    "notificationsNeedsInstall": "Notifications only work when Payvand opens from your Home Screen. The steps are in the card above."
   },
   "terms": {
     "metaTitle": "Terms of use — Payvand",

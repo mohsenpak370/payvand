@@ -1336,7 +1336,9 @@
     "notificationsTitle": "Zahlungshinweise auf diesem Gerät",
     "notificationsDescription": "Erhalte eine Push-Benachrichtigung, wenn ein Käufer dich bezahlt, in diesem Shop oder bei jeder anderen Zahlung, die du erstellt hast. Der Schalter gilt für dein ganzes Konto, sodass jedes abonnierte Gerät benachrichtigt wird.",
     "notificationsLabel": "Zahlungshinweise",
-    "notificationsSwitch": "Mich benachrichtigen, wenn eine Zahlung eingeht"
+    "notificationsSwitch": "Mich benachrichtigen, wenn eine Zahlung eingeht",
+    "notificationsNeedsInstall": "Benachrichtigungen funktionieren nur, wenn Payvand vom Home-Bildschirm geöffnet wird.",
+    "notificationsStepsLink": "Die Schritte stehen in den Einstellungen."
   },
   "settings": {
     "metaTitle": "Einstellungen — Payvand",
@@ -1367,16 +1369,21 @@
     "notificationsLabel": "Push-Benachrichtigungen",
     "notificationsSwitch": "Auf diesem Gerät benachrichtigen",
     "notificationsUnsupported": "Dieser Browser kann keine Benachrichtigungen empfangen.",
-    "notificationsInstallTitle": "Payvand zum Home-Bildschirm hinzufügen",
-    "notificationsInstallSteps": "Öffne Payvand in Safari, tippe auf Teilen und dann auf Zum Home-Bildschirm. Benachrichtigungen funktionieren erst, wenn Payvand über dieses Symbol geöffnet wird.",
     "installAppTitle": "Payvand installieren",
     "installAppDescription": "Öffne es vom Home-Bildschirm oder Desktop, ohne Browserleiste.",
     "installAppAction": "Installieren",
+    "installIosTitle": "Payvand zum Home-Bildschirm hinzufügen",
+    "installIosDescription": "Safari installiert es mit zwei Tipps. Danach öffnet es sich vom Home-Bildschirm wie eine App, ohne Browserleiste.",
+    "installIosStepSafari": "Öffne payvand.app in Safari. Ein Link, der in einer anderen App geöffnet wird, läuft im Browser dieser App, und der kann nicht installieren.",
+    "installIosStepShare": "Tippe auf Teilen, das Quadrat mit dem Pfeil.",
+    "installIosStepAdd": "Tippe auf Zum Home-Bildschirm, dann auf Hinzufügen.",
+    "installIosCopy": "Link kopieren",
     "notificationsUnconfigured": "Benachrichtigungen sind auf dem Server noch nicht eingerichtet.",
     "notificationsBlocked": "Benachrichtigungen sind für diese Seite blockiert. Erlaube sie in den Website-Einstellungen deines Browsers und versuche es erneut.",
     "notificationsFailed": "Die Benachrichtigungseinstellung konnte nicht geändert werden. Versuche es erneut.",
     "notificationsTest": "Test senden",
-    "browserNote": "All das folgt diesem Browser, nicht deinem Konto — ein Handy, auf dem du dich anmeldest, behält seine eigenen Einstellungen."
+    "browserNote": "All das folgt diesem Browser, nicht deinem Konto — ein Handy, auf dem du dich anmeldest, behält seine eigenen Einstellungen.",
+    "notificationsNeedsInstall": "Benachrichtigungen funktionieren nur, wenn Payvand vom Home-Bildschirm geöffnet wird. Die Schritte stehen in der Karte oben."
   },
   "terms": {
     "metaTitle": "Nutzungsbedingungen — Payvand",

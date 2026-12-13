@@ -24,14 +24,20 @@ const choice = computed({
         </p>
       </div>
 
-      <UAlert
+      <!-- The install steps are written once, in the settings page; this card
+           only points there. -->
+      <p
         v-if="notifications.needsInstall.value"
-        color="neutral"
-        variant="subtle"
-        icon="i-lucide-square-plus"
-        :title="$t('settings.notificationsInstallTitle')"
-        :description="$t('settings.notificationsInstallSteps')"
-      />
+        class="text-sm text-muted"
+      >
+        {{ $t('shops.notificationsNeedsInstall') }}
+        <NuxtLink
+          to="/settings"
+          class="text-primary font-medium"
+        >
+          {{ $t('shops.notificationsStepsLink') }}
+        </NuxtLink>
+      </p>
 
       <UFormField :label="$t('shops.notificationsLabel')">
         <USwitch

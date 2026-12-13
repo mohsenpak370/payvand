@@ -9,8 +9,8 @@
     "clear": "Borrar",
     "loading": "Cargando…",
     "soldOut": "Sold out",
-    "showPassword": "Mostrar contrase\u00f1a",
-    "hidePassword": "Ocultar contrase\u00f1a"
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña"
   },
   "app": {
     "brandHome": "Inicio de Payvand",
@@ -1336,7 +1336,9 @@
     "notificationsTitle": "Avisos de pago en este dispositivo",
     "notificationsDescription": "Recibe una notificación push cuando un comprador te pague, en esta tienda o en cualquier otro pago que hayas creado. El interruptor es para toda tu cuenta, así que cada dispositivo suscrito recibirá el aviso.",
     "notificationsLabel": "Avisos de pago",
-    "notificationsSwitch": "Avisarme cuando llegue un pago"
+    "notificationsSwitch": "Avisarme cuando llegue un pago",
+    "notificationsNeedsInstall": "Las notificaciones solo funcionan cuando Payvand se abre desde la pantalla de inicio.",
+    "notificationsStepsLink": "Abre Ajustes para ver los pasos."
   },
   "settings": {
     "metaTitle": "Ajustes — Payvand",
@@ -1367,16 +1369,21 @@
     "notificationsLabel": "Notificaciones push",
     "notificationsSwitch": "Avísame en este dispositivo",
     "notificationsUnsupported": "Este navegador no puede recibir notificaciones.",
-    "notificationsInstallTitle": "Añade Payvand a tu pantalla de inicio",
-    "notificationsInstallSteps": "Abre Payvand en Safari, toca Compartir y luego Añadir a pantalla de inicio. Las notificaciones solo funcionan cuando Payvand se abre desde ese icono.",
     "installAppTitle": "Instala Payvand",
     "installAppDescription": "Ábrelo desde la pantalla de inicio o el escritorio, sin la barra del navegador.",
     "installAppAction": "Instalar",
+    "installIosTitle": "Añade Payvand a tu pantalla de inicio",
+    "installIosDescription": "Safari lo instala con dos toques. Luego se abre desde tu pantalla de inicio como una app, sin la barra del navegador.",
+    "installIosStepSafari": "Abre payvand.app en Safari. Un enlace abierto dentro de otra app usa el navegador de esa app, y ese no puede instalarlo.",
+    "installIosStepShare": "Toca Compartir, el cuadrado con la flecha.",
+    "installIosStepAdd": "Toca Añadir a pantalla de inicio, luego Añadir.",
+    "installIosCopy": "Copiar el enlace",
     "notificationsUnconfigured": "Las notificaciones aún no están configuradas en el servidor.",
     "notificationsBlocked": "Las notificaciones están bloqueadas para este sitio. Permítelas en los ajustes del navegador y vuelve a intentarlo.",
     "notificationsFailed": "No se pudo cambiar el ajuste de notificaciones. Inténtalo de nuevo.",
     "notificationsTest": "Enviar una prueba",
-    "browserNote": "Todo esto sigue a este navegador, no a tu cuenta — un móvil donde inicies sesión guarda lo suyo."
+    "browserNote": "Todo esto sigue a este navegador, no a tu cuenta — un móvil donde inicies sesión guarda lo suyo.",
+    "notificationsNeedsInstall": "Las notificaciones solo funcionan cuando Payvand se abre desde la pantalla de inicio. Los pasos están en la tarjeta de arriba."
   },
   "terms": {
     "metaTitle": "Términos de uso — Payvand",

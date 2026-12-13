@@ -69,6 +69,55 @@ const soundsChoice = computed({
 const notifications = usePushNotifications()
 // Chromium hands over its install offer; the card below is where it is taken.
 const install = useInstallPrompt()
+
+// An iPhone cannot be told to install: Safari has no call for it, and a wallet's
+// own browser cannot make a Home Screen icon at all. So iOS gets the two taps
+// written out, and the card goes away once the icon is what opened the page.
+// Read after mount, so the server and the first render agree on `false`.
+const iosTab = ref(false)
+onMounted(() => {
+  iosTab.value = isIosTab(navigator.userAgent, navigator.maxTouchPoints, install.installed.value)
+})
+
+// The address to carry to Safari, for a page that is stuck in another app's
+// browser. A wallet's browser often refuses the clipboard API, so the older
+// call, made in the same tap, is the second try.
+const copiedLink = ref(false)
+let copiedReset: ReturnType<typeof setTimeout> | undefined
+function copyWithSelection(text: string): boolean {
+  const area = document.createElement('textarea')
+  area.value = text
+  area.setAttribute('readonly', '')
+  area.style.position = 'fixed'
+  area.style.opacity = '0'
+  document.body.append(area)
+  area.select()
+  let done = false
+  try {
+    done = document.execCommand('copy')
+  } catch {
+    done = false
+  }
+  area.remove()
+  return done
+}
+async function copyAppLink() {
+  const link = window.location.origin
+  let done = false
+  try {
+    await navigator.clipboard.writeText(link)
+    done = true
+  } catch {
+    done = copyWithSelection(link)
+  }
+  if (!done) return
+  copiedLink.value = true
+  clearTimeout(copiedReset)
+  copiedReset = setTimeout(() => {
+    copiedLink.value = false
+  }, 2_000)
+}
+onBeforeUnmount(() => clearTimeout(copiedReset))
 const notificationsChoice = computed({
   get: () => notifications.subscribed.value,
   set: (next: boolean) => {
@@ -107,6 +156,37 @@ const notificationsChoice = computed({
             class="shrink-0"
             @click="install.install"
           />
+        </div>
+      </UCard>
+
+      <UCard
+        v-if="iosTab"
+        class="min-w-0"
+      >
+        <div class="flex flex-col gap-3">
+          <div class="min-w-0">
+            <h2 class="text-base font-semibold">
+              {{ $t('settings.installIosTitle') }}
+            </h2>
+            <p class="text-sm text-muted">
+              {{ $t('settings.installIosDescription') }}
+            </p>
+          </div>
+          <ol class="list-decimal space-y-1 ps-5 text-sm text-muted">
+            <li>{{ $t('settings.installIosStepSafari') }}</li>
+            <li>{{ $t('settings.installIosStepShare') }}</li>
+            <li>{{ $t('settings.installIosStepAdd') }}</li>
+          </ol>
+          <div class="border-default flex justify-end border-t pt-4">
+            <UButton
+              :label="copiedLink ? $t('common.copied') : $t('settings.installIosCopy')"
+              :icon="copiedLink ? 'i-lucide-check' : 'i-lucide-link'"
+              color="neutral"
+              variant="soft"
+              size="sm"
+              @click="copyAppLink"
+            />
+          </div>
         </div>
       </UCard>
 
@@ -258,14 +338,14 @@ const notificationsChoice = computed({
             {{ $t('settings.notificationsUnsupported') }}
           </p>
 
-          <UAlert
+          <!-- The steps are in the card above, written once. This only says
+               what the switch is waiting for. -->
+          <p
             v-if="notifications.needsInstall.value"
-            color="neutral"
-            variant="subtle"
-            icon="i-lucide-square-plus"
-            :title="$t('settings.notificationsInstallTitle')"
-            :description="$t('settings.notificationsInstallSteps')"
-          />
+            class="text-sm text-muted"
+          >
+            {{ $t('settings.notificationsNeedsInstall') }}
+          </p>
 
           <UAlert
             v-if="notifications.failure.value"
