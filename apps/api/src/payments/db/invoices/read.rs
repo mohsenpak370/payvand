@@ -59,20 +59,7 @@ pub async fn recorded_invoices(
     cluster: &str,
     limit: usize,
 ) -> Vec<PaymentRecord> {
-    invoice_rows(db, wallet, cluster, LISTED, Vec::new(), limit, 0).await
-}
-
-/// [`recorded_invoices`] as one page of a longer history: the newest `limit`
-/// rows after skipping `offset` of them, which is how a feed walks a wallet's
-/// payments without reading the ones already on screen.
-pub async fn recorded_invoices_page(
-    db: &libsql::Database,
-    wallet: &str,
-    cluster: &str,
-    limit: usize,
-    offset: usize,
-) -> Vec<PaymentRecord> {
-    invoice_rows(db, wallet, cluster, LISTED, Vec::new(), limit, offset).await
+    invoice_rows(db, wallet, cluster, LISTED, Vec::new(), limit).await
 }
 
 /// The reusable invoices of this seller that have not settled: not history, but
@@ -84,7 +71,7 @@ pub async fn reusable_invoices_awaiting(
     cluster: &str,
     limit: usize,
 ) -> Vec<PaymentRecord> {
-    invoice_rows(db, wallet, cluster, AWAITING, Vec::new(), limit, 0).await
+    invoice_rows(db, wallet, cluster, AWAITING, Vec::new(), limit).await
 }
 
 /// The rows a history lists: every one-time invoice, and a reusable code's
@@ -108,7 +95,6 @@ pub(super) async fn invoice_rows(
     selection: &str,
     extra: Vec<libsql::Value>,
     limit: usize,
-    offset: usize,
 ) -> Vec<PaymentRecord> {
     let mut params: Vec<libsql::Value> =
         vec![wallet.to_string().into(), cluster.to_string().into()];
@@ -117,17 +103,15 @@ pub(super) async fn invoice_rows(
         let connection = db.connect()?;
         connection
             .query(
-                // The limit and the offset are numbers this module owns, so they
-                // are written into the statement rather than bound: a bound LIMIT
-                // is read as a string by some drivers, which is an error rather
-                // than a page.
+                // The limit is a number this module owns, so it is written into
+                // the statement rather than bound: a bound LIMIT is read as a
+                // string by some drivers, which is an error rather than a page.
                 &format!(
                     "SELECT id, seller, reference, endpoint, currency, mint, amount, memo, created_at \
                      FROM invoice_meta \
                      WHERE seller = ?1 AND cluster = ?2 AND amount > 0 {selection} \
-                     ORDER BY created_at DESC, id ASC LIMIT {} OFFSET {}",
-                    limit.min(HISTORY_READ_MAX),
-                    offset
+                     ORDER BY created_at DESC, id ASC LIMIT {}",
+                    limit.min(HISTORY_READ_MAX)
                 ),
                 libsql::params_from_iter(params),
             )

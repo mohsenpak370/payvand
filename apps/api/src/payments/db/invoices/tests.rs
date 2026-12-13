@@ -147,10 +147,11 @@ async fn an_unpaid_reusable_invoice_is_watched_but_not_listed() {
     let _ = std::fs::remove_file(path);
 }
 
-/// A page is the same list cut at an offset: no row comes back on two pages,
-/// and the last page holds whatever is left rather than a full one.
+/// A deeper read contains the page before it: the feed asks one source for
+/// `limit + offset` rows and cuts the offset after the merge, so a source that
+/// skipped its share would leave the merge short.
 #[tokio::test]
-async fn a_history_is_read_one_page_at_a_time() {
+async fn a_deeper_read_holds_the_page_before_it() {
     let (db, path) = temp_db().await;
     let seller = Pubkey::from([0x71u8; 32]);
     for index in 0..3u8 {
@@ -169,29 +170,22 @@ async fn a_history_is_read_one_page_at_a_time() {
     }
 
     let wallet = seller.to_string();
-    let first = recorded_invoices_page(&db, &wallet, "devnet", 2, 0).await;
-    let last = recorded_invoices_page(&db, &wallet, "devnet", 2, 2).await;
-    assert_eq!(first.len(), 2);
-    assert_eq!(last.len(), 1, "the last page holds the rest");
-    let mut paged: Vec<String> = first
-        .iter()
-        .chain(last.iter())
-        .map(|row| row.id.clone())
-        .collect();
-    paged.sort();
-    let mut whole: Vec<String> = (0..3u8)
-        .map(|index| Pubkey::from([0x72 + index; 32]).to_string())
-        .collect();
-    whole.sort();
+    let two = recorded_invoices(&db, &wallet, "devnet", 2).await;
+    let three = recorded_invoices(&db, &wallet, "devnet", 3).await;
+    assert_eq!(two.len(), 2);
     assert_eq!(
-        paged, whole,
-        "two pages together are the whole history, each row once"
+        three.len(),
+        3,
+        "a deeper read reaches the row the shallower one stopped before"
+    );
+    assert_eq!(
+        three[0].id, two[0].id,
+        "both start at the newest row, so the merge sees it once"
     );
     assert!(
-        recorded_invoices_page(&db, &wallet, "devnet", 2, 3)
-            .await
-            .is_empty(),
-        "past the end is an empty page, not the first one again"
+        two.iter()
+            .all(|row| three.iter().any(|deep| deep.id == row.id)),
+        "the shallower page is the head of the deeper one"
     );
 
     let _ = std::fs::remove_file(path);

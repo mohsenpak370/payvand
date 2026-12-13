@@ -4,9 +4,24 @@ use axum::extract::{Json as JsonExtractor, Query as QueryExtractor, State as Sta
 use axum::http::HeaderMap;
 
 use super::fixtures::{bearer, sign_base58, signup, test_state, wallet_fixture};
+use super::transactions::page_of;
 use super::*;
 use crate::auth;
 use crate::payments::ApiError;
+
+/// A page is the merged list cut at an offset: two pages in a row never repeat
+/// a row or skip one, and the last page holds what is left.
+#[test]
+fn a_page_is_the_merged_list_cut_at_an_offset() {
+    let all: Vec<u32> = (0..10).rev().collect();
+    assert_eq!(page_of(all.clone(), 4, 0), vec![9, 8, 7, 6]);
+    assert_eq!(page_of(all.clone(), 4, 4), vec![5, 4, 3, 2]);
+    assert_eq!(page_of(all.clone(), 4, 8), vec![1, 0]);
+    assert!(
+        page_of(all, 4, 10).is_empty(),
+        "past the end is an empty page, not the first one again"
+    );
+}
 
 #[tokio::test]
 async fn wallet_link_signin_and_gates() {

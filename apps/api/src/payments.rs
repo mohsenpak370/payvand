@@ -35,13 +35,10 @@ pub use db::counts::{
     history_count, history_totals, shop_history_count, shop_history_totals, CoinSums, HistoryTotals,
 };
 pub use db::invoices::{
-    mark_reusable_paid, recorded_invoices, recorded_invoices_page, remember_invoice,
-    remember_scanned, reusable_invoices_awaiting, shop_invoices, shop_invoices_page,
-    shop_reusable_awaiting, AWAITING_REUSABLE_LIMIT,
+    mark_reusable_paid, recorded_invoices, remember_invoice, remember_scanned,
+    reusable_invoices_awaiting, shop_invoices, shop_reusable_awaiting, AWAITING_REUSABLE_LIMIT,
 };
-pub use db::settlements::{
-    settlements_paid_by, settlements_paid_by_any, settlements_paid_by_any_page, shop_settlements,
-};
+pub use db::settlements::{settlements_paid_by, settlements_paid_by_any, shop_settlements};
 pub use error::{ApiError, ApiResult};
 pub use model::{
     BudgetAccount, PaymentDiscount, PaymentItem, PaymentOption, PaymentRecord, PaymentStatus,

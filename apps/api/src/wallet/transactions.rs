@@ -52,7 +52,7 @@ pub async fn transactions(
     // settlements it paid. The cluster is asked only what a row cannot say —
     // whether each invoice has settled — and that is one batched read for the
     // page instead of a scan of every account the program owns.
-    let own = payments::recorded_invoices_page(&state.db, &wallet, &cluster, want, offset).await;
+    let own = payments::recorded_invoices(&state.db, &wallet, &cluster, want).await;
     // The invoices a reusable code minted and nobody paid are not history, but
     // the newest of them are still watched: a payment made while no one was
     // polling its status is discovered here, stored, and listed from then on.
@@ -88,10 +88,7 @@ pub async fn transactions(
     let mut payers = vec![wallet.clone()];
     payers.extend(session_keys.iter().map(|key| key.to_string()));
     records.extend(
-        payments::settlements_paid_by_any_page(
-            &state.db, &endpoint, &cluster, &payers, want, offset,
-        )
-        .await,
+        payments::settlements_paid_by_any(&state.db, &endpoint, &cluster, &payers, want).await,
     );
 
     // The allowances this wallet is known to have, in the shape the matcher
@@ -151,7 +148,7 @@ pub async fn transactions(
     };
     // The merge sorts every source by time, so the page is the same list cut at
     // `offset`: a row cannot be re-sent to the next page or skipped between two.
-    let mut items: Vec<_> = all.into_iter().skip(offset).take(limit).collect();
+    let mut items = page_of(all, limit, offset);
     fill_invoice_meta(&state.db, &mut items).await;
 
     Ok(Json(TransactionsResponse {
@@ -230,6 +227,15 @@ pub(super) async fn resolve_recorded(
     payments::mark_reusable_paid(db, &paid_ids).await;
     records.extend(paid);
     records
+}
+
+/// The page a feed shows: the list from `offset`, at most `limit` rows of it.
+///
+/// It is cut here, after every source is merged and sorted, and never in one
+/// source's own query: a page's rows can all come from one source, and a source
+/// that skipped its share would leave the merge short of rows the page needs.
+pub(super) fn page_of<T>(items: Vec<T>, limit: usize, offset: usize) -> Vec<T> {
+    items.into_iter().skip(offset).take(limit).collect()
 }
 
 /// One row per invoice: the same invoice can arrive from our rows, the payer's

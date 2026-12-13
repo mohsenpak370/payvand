@@ -35,20 +35,6 @@ pub async fn shop_invoices(
     shop_id: &str,
     limit: usize,
 ) -> Vec<PaymentRecord> {
-    shop_invoices_page(db, wallet, cluster, user_id, shop_id, limit, 0).await
-}
-
-/// [`shop_invoices`] as one page of a longer history: the newest `limit` rows
-/// after skipping `offset` of them.
-pub async fn shop_invoices_page(
-    db: &libsql::Database,
-    wallet: &str,
-    cluster: &str,
-    user_id: &str,
-    shop_id: &str,
-    limit: usize,
-    offset: usize,
-) -> Vec<PaymentRecord> {
     invoice_rows(
         db,
         wallet,
@@ -56,7 +42,6 @@ pub async fn shop_invoices_page(
         &format!("{LISTED} {}", in_shop(3)),
         shop_params(user_id, shop_id),
         limit,
-        offset,
     )
     .await
 }
@@ -77,7 +62,6 @@ pub async fn shop_reusable_awaiting(
         &format!("{AWAITING} {}", in_shop(3)),
         shop_params(user_id, shop_id),
         limit,
-        0,
     )
     .await
 }

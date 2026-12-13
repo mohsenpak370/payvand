@@ -40,19 +40,6 @@ pub async fn settlements_paid_by_any(
     payers: &[String],
     limit: usize,
 ) -> Vec<PaymentRecord> {
-    settlements_paid_by_any_page(db, endpoint, cluster, payers, limit, 0).await
-}
-
-/// [`settlements_paid_by_any`] as one page of a longer history: the newest
-/// `limit` rows after skipping `offset` of them.
-pub async fn settlements_paid_by_any_page(
-    db: &libsql::Database,
-    endpoint: &str,
-    cluster: &str,
-    payers: &[String],
-    limit: usize,
-    offset: usize,
-) -> Vec<PaymentRecord> {
     if payers.is_empty() {
         return Vec::new();
     }
@@ -64,9 +51,8 @@ pub async fn settlements_paid_by_any_page(
     let sql = format!(
         "SELECT invoice, seller, reference, mint, amount, memo, payer, created_at, settled_at, fee, seller_proceeds \
          FROM settled_payments WHERE endpoint = ?1 AND payer IN ({placeholders}) \
-         ORDER BY settled_at DESC, created_at DESC, invoice ASC LIMIT {} OFFSET {}",
-        limit.min(HISTORY_READ_MAX),
-        offset
+         ORDER BY settled_at DESC, created_at DESC, invoice ASC LIMIT {}",
+        limit.min(HISTORY_READ_MAX)
     );
     let read = async {
         let connection = db.connect()?;

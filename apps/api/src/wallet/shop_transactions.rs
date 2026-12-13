@@ -49,10 +49,7 @@ pub async fn shop_transactions(
     let endpoint = payments::resolve_endpoint(None, &cluster)?;
     let want = (limit + offset).min(SOURCE_LIMIT_MAX);
 
-    let own = payments::shop_invoices_page(
-        &state.db, &wallet, &cluster, &user.id, &shop_id, want, offset,
-    )
-    .await;
+    let own = payments::shop_invoices(&state.db, &wallet, &cluster, &user.id, &shop_id, want).await;
     // A reusable code on this shop's counter can be paid while nobody watches
     // its status; the newest unpaid lookups are asked about here, like on the
     // profile, so such a payment is listed from the first load that finds it.
@@ -91,7 +88,7 @@ pub async fn shop_transactions(
     } else {
         (None, None)
     };
-    let mut items: Vec<_> = all.into_iter().skip(offset).take(limit).collect();
+    let mut items = super::transactions::page_of(all, limit, offset);
     fill_invoice_meta(&state.db, &mut items).await;
 
     Ok(Json(TransactionsResponse {
