@@ -126,6 +126,21 @@ jobs:
   api:
     runs-on: ubuntu-latest
 
+    # Production reaches Turso through libsql's network driver, which fails
+    # differently from the embedded one: a read past a row's last column is an
+    # error locally and a panic remotely. A local libSQL server lets the tests
+    # with a remote half run them; `TEST_LIBSQL_REQUIRED` makes a missing
+    # server a failure instead of a skip.
+    services:
+      libsql:
+        image: ghcr.io/tursodatabase/libsql-server:latest
+        ports:
+          - 18080:8080
+
+    env:
+      TEST_LIBSQL_URL: http://127.0.0.1:18080
+      TEST_LIBSQL_REQUIRED: "1"
+
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -149,7 +164,17 @@ jobs:
         run: cargo clippy --manifest-path apps/api/Cargo.toml --all-targets -- -D warnings
 
       # The other half `task verify` had and CI did not. The suite runs on
-      # stub RPC answers and an embedded SQLite file: no cluster, no database
-      # and no secrets are needed.
+      # stub RPC answers and an embedded SQLite file, plus the local libSQL
+      # service above for the remote halves: no cluster and no secrets.
+      # The image has no health check of its own, so wait for it here.
+      - name: Wait for the libSQL service
+        run: |
+          for _ in $(seq 1 30); do
+            curl -sf http://127.0.0.1:18080/health >/dev/null && exit 0
+            sleep 1
+          done
+          echo "libSQL service did not come up" >&2
+          exit 1
+
       - name: Test the API
         run: cargo test --manifest-path apps/api/Cargo.toml

@@ -144,6 +144,56 @@ pub(crate) async fn temp_db() -> (libsql::Database, std::path::PathBuf) {
     (db, path)
 }
 
+/// The local libSQL server a test reaches over the network, the way production
+/// reaches Turso — or `None` when `TEST_LIBSQL_URL` is unset, so a plain
+/// `cargo test` needs no server.
+///
+/// The embedded driver and the remote one do not fail alike: reading a column
+/// a statement does not have is an error from the first and a panic from the
+/// second, and a panic drops the response before its CORS headers. A query
+/// that only the embedded driver has run is not known to work in production.
+///
+/// Run the suite with one through `task test:api:remote`, or by hand:
+/// `docker run --rm -p 18080:8080 ghcr.io/tursodatabase/libsql-server` and
+/// `TEST_LIBSQL_URL=http://127.0.0.1:18080`. CI sets the variable and sets
+/// `TEST_LIBSQL_REQUIRED`, so there a missing server fails rather than skips.
+///
+/// Every test shares the server's one database and the rows outlive the run,
+/// so a test that uses it keys its rows with [`random_pubkey`] and reads only
+/// those.
+pub(crate) async fn remote_test_db() -> Option<libsql::Database> {
+    let Ok(url) = std::env::var("TEST_LIBSQL_URL") else {
+        assert!(
+            std::env::var_os("TEST_LIBSQL_REQUIRED").is_none(),
+            "TEST_LIBSQL_REQUIRED is set but TEST_LIBSQL_URL is not"
+        );
+        eprintln!("TEST_LIBSQL_URL is unset: skipping the remote-driver half of this test");
+        return None;
+    };
+    // The local server checks no token.
+    let db = libsql::Builder::new_remote(url, String::new())
+        .build()
+        .await
+        .expect("remote test db");
+    // Tests run in parallel, and two first migrations racing on one database
+    // would both try to create the schema.
+    static MIGRATED: tokio::sync::Mutex<bool> = tokio::sync::Mutex::const_new(false);
+    let mut migrated = MIGRATED.lock().await;
+    if !*migrated {
+        crate::db::migrate(&db).await.expect("remote schema");
+        *migrated = true;
+    }
+    Some(db)
+}
+
+/// A key no other test or earlier run has used, for rows in the shared remote
+/// database.
+pub(crate) fn random_pubkey() -> Pubkey {
+    let mut bytes = [0u8; 32];
+    getrandom::fill(&mut bytes).expect("the operating system RNG failed");
+    Pubkey::from(bytes)
+}
+
 /// A stand-in cluster: answers every JSON-RPC batch from `answers`, and
 /// counts the HTTP requests it received so a test can see the batching.
 pub(crate) async fn stub_rpc(

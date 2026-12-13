@@ -321,12 +321,13 @@ mod tests {
     use crate::payments::model::{SOL_CURRENCY, SOL_DECIMALS};
     use crate::payments::onchain::accounts::OnchainReceipt;
     use crate::payments::onchain::records::pending_record;
-    use crate::payments::test_support::temp_db;
+    use crate::payments::test_support::{random_pubkey, remote_test_db, temp_db};
     use crate::payments::PaymentOption;
 
     /// One settled payment between two wallets, at a known time.
     fn settled(
-        marker: u8,
+        invoice: Pubkey,
+        at: i64,
         seller: Pubkey,
         payer: Pubkey,
         amount: u64,
@@ -334,15 +335,15 @@ mod tests {
         proceeds: Option<u64>,
     ) -> OnchainReceipt {
         OnchainReceipt {
-            invoice: Pubkey::from([marker; 32]),
+            invoice,
             seller,
             reference: Pubkey::default(),
             mint: Pubkey::default(),
             amount,
             memo: String::new(),
             payer,
-            created_at: i64::from(marker),
-            settled_at: i64::from(marker),
+            created_at: at,
+            settled_at: at,
             fee,
             seller_proceeds: proceeds,
             to_treasury: None,
@@ -370,46 +371,45 @@ mod tests {
     /// took and what it paid — and a row stored before the fee was kept still
     /// counts, by its price less the fee it knows. A sale the feed never lists
     /// stays out of them, so the figures and the count describe one set of rows.
-    #[tokio::test]
-    async fn totals_add_up_the_whole_history() {
-        let (db, path) = temp_db().await;
-        let wallet = Pubkey::from([0x81u8; 32]);
-        let buyer = Pubkey::from([0x82u8; 32]);
-        let other = Pubkey::from([0x83u8; 32]);
-        let endpoint = "https://totals-test.invalid";
+    ///
+    /// Every key and the endpoint are fresh, so the same body runs on the
+    /// shared remote database without reading another run's rows.
+    async fn totals_add_up_the_whole_history(db: &libsql::Database) {
+        let wallet = random_pubkey();
+        let buyer = random_pubkey();
+        let other = random_pubkey();
+        let endpoint = format!("https://totals-test-{}.invalid", random_pubkey());
+        let (sold_logged, sold_old, bought, unlisted) = (
+            random_pubkey(),
+            random_pubkey(),
+            random_pubkey(),
+            random_pubkey(),
+        );
 
         // Sold: one row with the fee and the proceeds logged, one older row
         // with neither. One it bought from someone else. And one sale with no
         // invoice row of ours, which no feed lists and no figure counts.
-        listed(&db, Pubkey::from([0x91u8; 32]), wallet, 1_000_000).await;
-        listed(&db, Pubkey::from([0x92u8; 32]), wallet, 2_000_000).await;
-        store_settlement(
-            &db,
-            endpoint,
-            &settled(0x91, wallet, buyer, 1_000_000, Some(5_000), Some(990_000)),
-        )
-        .await;
-        store_settlement(
-            &db,
-            endpoint,
-            &settled(0x92, wallet, buyer, 2_000_000, None, None),
-        )
-        .await;
-        store_settlement(
-            &db,
-            endpoint,
-            &settled(0x93, other, wallet, 3_000_000, None, None),
-        )
-        .await;
-        store_settlement(
-            &db,
-            endpoint,
-            &settled(0x94, wallet, buyer, 4_000_000, None, None),
-        )
-        .await;
+        listed(db, sold_logged, wallet, 1_000_000).await;
+        listed(db, sold_old, wallet, 2_000_000).await;
+        for receipt in [
+            settled(
+                sold_logged,
+                1,
+                wallet,
+                buyer,
+                1_000_000,
+                Some(5_000),
+                Some(990_000),
+            ),
+            settled(sold_old, 2, wallet, buyer, 2_000_000, None, None),
+            settled(bought, 3, other, wallet, 3_000_000, None, None),
+            settled(unlisted, 4, wallet, buyer, 4_000_000, None, None),
+        ] {
+            store_settlement(db, &endpoint, &receipt).await;
+        }
 
         let payers = vec![wallet.to_string()];
-        let totals = history_totals(&db, endpoint, "devnet", &wallet.to_string(), &payers).await;
+        let totals = history_totals(db, &endpoint, "devnet", &wallet.to_string(), &payers).await;
         assert_eq!(
             totals.received.sol, 2_990_000,
             "the whole history's takings, including the row with no fee kept"
@@ -420,11 +420,28 @@ mod tests {
         );
         assert_eq!(totals.spent.sol, 3_000_000, "what the wallet paid out");
         assert_eq!(
-            history_count(&db, endpoint, "devnet", &wallet.to_string(), &payers).await,
+            history_count(db, &endpoint, "devnet", &wallet.to_string(), &payers).await,
             3,
             "the count reaches the same three payments the figures add up"
         );
+    }
 
+    #[tokio::test]
+    async fn totals_add_up_the_whole_history_embedded() {
+        let (db, path) = temp_db().await;
+        totals_add_up_the_whole_history(&db).await;
         let _ = std::fs::remove_file(path);
+    }
+
+    /// The same history over the network driver production uses. The spent
+    /// figure's statement has fewer columns than the received one's, and the
+    /// remote row panics on a read past its last column where the embedded one
+    /// errors: this is the test that holds the profile's history loading.
+    #[tokio::test]
+    async fn totals_add_up_the_whole_history_remote() {
+        let Some(db) = remote_test_db().await else {
+            return;
+        };
+        totals_add_up_the_whole_history(&db).await;
     }
 }

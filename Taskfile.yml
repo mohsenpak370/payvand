@@ -79,6 +79,21 @@ tasks:
     cmds:
       - cargo test --manifest-path apps/api/Cargo.toml
 
+  # Production reaches Turso through libsql's network driver, which fails
+  # differently from the embedded one `test:api` uses: a read past a row's last
+  # column is an error locally and a panic remotely. This runs the suite with a
+  # local libSQL server in Docker, so the remote halves run too.
+  test:api:remote:
+    desc: Rust tests for the API, including those against a local libSQL server (Docker)
+    cmds:
+      - docker run -d --rm --name payvand-test-libsql -p 18080:8080 ghcr.io/tursodatabase/libsql-server:latest
+      - defer: docker stop payvand-test-libsql
+      - until curl -sf http://127.0.0.1:18080/health >/dev/null; do sleep 1; done
+      - cargo test --manifest-path apps/api/Cargo.toml
+    env:
+      TEST_LIBSQL_URL: http://127.0.0.1:18080
+      TEST_LIBSQL_REQUIRED: "1"
+
   test:contracts:
     desc: Build the SBF program and run the contract suite
     cmds:
