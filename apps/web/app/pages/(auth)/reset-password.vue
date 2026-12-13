@@ -92,27 +92,21 @@ async function submit() {
           class="flex flex-col gap-4"
           @submit.prevent="submit"
         >
-          <UFormField :label="$t('resetPassword.newPasswordLabel')">
-            <UInput
-              v-model="password"
-              type="password"
-              name="new-password"
-              autocomplete="new-password"
-              class="w-full"
-              :placeholder="$t('resetPassword.newPasswordPlaceholder')"
-            />
-          </UFormField>
+          <PasswordField
+            v-model="password"
+            :label="$t('resetPassword.newPasswordLabel')"
+            name="new-password"
+            autocomplete="new-password"
+            :placeholder="$t('resetPassword.newPasswordPlaceholder')"
+          />
 
-          <UFormField :label="$t('resetPassword.confirmLabel')">
-            <UInput
-              v-model="confirm"
-              type="password"
-              name="confirm-password"
-              autocomplete="new-password"
-              class="w-full"
-              :placeholder="$t('resetPassword.confirmPlaceholder')"
-            />
-          </UFormField>
+          <PasswordField
+            v-model="confirm"
+            :label="$t('resetPassword.confirmLabel')"
+            name="confirm-password"
+            autocomplete="new-password"
+            :placeholder="$t('resetPassword.confirmPlaceholder')"
+          />
 
           <UAlert
             v-if="failure"

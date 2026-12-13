@@ -8,7 +8,9 @@
     "liveMode": "En direct — de vrais paiements sont acceptés",
     "clear": "Effacer",
     "loading": "Chargement…",
-    "soldOut": "Sold out"
+    "soldOut": "Sold out",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe"
   },
   "app": {
     "brandHome": "Accueil Payvand",

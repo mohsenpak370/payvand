@@ -8,7 +8,9 @@
     "liveMode": "Live — accepting real money",
     "clear": "Clear",
     "loading": "Loading…",
-    "soldOut": "Sold out"
+    "soldOut": "Sold out",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "app": {
     "brandHome": "Payvand home",

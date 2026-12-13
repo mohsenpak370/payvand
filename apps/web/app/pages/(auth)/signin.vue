@@ -137,16 +137,13 @@ async function submitWallet() {
         />
       </UFormField>
 
-      <UFormField :label="$t('signin.passwordLabel')">
-        <UInput
-          v-model="password"
-          type="password"
-          name="password"
-          autocomplete="current-password"
-          class="w-full"
-          :placeholder="$t('signin.passwordPlaceholder')"
-        />
-      </UFormField>
+      <PasswordField
+        v-model="password"
+        :label="$t('signin.passwordLabel')"
+        name="password"
+        autocomplete="current-password"
+        :placeholder="$t('signin.passwordPlaceholder')"
+      />
 
       <p class="-mt-1 text-right text-sm">
         <NuxtLink

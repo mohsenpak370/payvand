@@ -8,7 +8,9 @@
     "liveMode": "En vivo — aceptando dinero real",
     "clear": "Borrar",
     "loading": "Cargando…",
-    "soldOut": "Sold out"
+    "soldOut": "Sold out",
+    "showPassword": "Mostrar contrase\u00f1a",
+    "hidePassword": "Ocultar contrase\u00f1a"
   },
   "app": {
     "brandHome": "Inicio de Payvand",

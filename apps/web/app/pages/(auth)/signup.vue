@@ -87,30 +87,22 @@ async function submit() {
         />
       </UFormField>
 
-      <UFormField
+      <PasswordField
+        v-model="password"
         :label="$t('signup.passwordLabel')"
         :help="$t('signup.passwordHelp', { length: MIN_PASSWORD_LENGTH })"
-      >
-        <UInput
-          v-model="password"
-          type="password"
-          name="new-password"
-          autocomplete="new-password"
-          class="w-full"
-          :placeholder="$t('signup.passwordPlaceholder')"
-        />
-      </UFormField>
+        name="new-password"
+        autocomplete="new-password"
+        :placeholder="$t('signup.passwordPlaceholder')"
+      />
 
-      <UFormField :label="$t('signup.confirmLabel')">
-        <UInput
-          v-model="confirm"
-          type="password"
-          name="confirm-password"
-          autocomplete="new-password"
-          class="w-full"
-          :placeholder="$t('signup.confirmPlaceholder')"
-        />
-      </UFormField>
+      <PasswordField
+        v-model="confirm"
+        :label="$t('signup.confirmLabel')"
+        name="confirm-password"
+        autocomplete="new-password"
+        :placeholder="$t('signup.confirmPlaceholder')"
+      />
 
       <UAlert
         v-if="failure"
