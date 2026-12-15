@@ -11,6 +11,7 @@ import {
   deriveTreasuryTokenAccount
 } from './usePaymentProgram'
 import {
+  formatTokenAmount,
   lamportsToSol,
   type PaymentOption,
   type PaymentQrPayload,
@@ -26,14 +27,10 @@ import {
 import type { PaymentMethod } from '~/utils/funnel'
 import { oneSignatureFee, unrentableShortfall } from '~/utils/walletBalance'
 
-/** The price as the buyer reads it: "1 SOL", "1.5 USDC". */
+/** The price as the buyer reads it: "1 SOL", "1.50 USDC". */
 function priceLabel(option: PaymentOption, amount: number): string {
   const decimals = option.currency === 'sol' ? 9 : option.decimals
-  // Only a fractional part loses its trailing zeros: a whole "10" stays 10.
-  const value = option.currency === 'sol'
-    ? lamportsToSol(amount)
-    : (amount / 10 ** decimals).toFixed(decimals).replace(/\.(\d*?)0+$/, '.$1').replace(/\.$/, '')
-  return `${value} ${option.currency.toUpperCase()}`
+  return `${formatTokenAmount(amount, decimals)} ${option.currency.toUpperCase()}`
 }
 
 /**
@@ -268,7 +265,7 @@ export function useCheckoutPayment(deps: {
     if (held < needed) {
       throw new CheckoutFailure('payment_needs_sol', appT('errors.paymentNeedsSol', {
         lamports: needed,
-        sol: (needed / 1_000_000_000).toFixed(9).replace(/\.?0+$/, '')
+        sol: lamportsToSol(needed)
       }))
     }
     // The wallet fronts both rents and its signature, and the program returns

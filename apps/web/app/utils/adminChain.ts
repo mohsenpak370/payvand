@@ -1,8 +1,9 @@
 import type { ChainAccount, ChainOverview } from '~/composables/useAdminApi'
+import { formatRoundedAmount } from './amountFormat'
 
-/** USDC and EURC both have six decimals. */
+/** USDC and EURC both have six decimals; show the balance with two. */
 export function tokenUnits(baseUnits: number): string {
-  return (baseUnits / 1_000_000).toFixed(6).replace(/\.?0+$/, '')
+  return formatRoundedAmount(baseUnits / 1_000_000)
 }
 
 /**

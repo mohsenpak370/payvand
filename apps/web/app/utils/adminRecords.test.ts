@@ -3,9 +3,9 @@ import { parsePrice, priceField, recordCurrency, recordPrice } from './adminReco
 
 describe('recordPrice', () => {
   it('reads the price in its shop currency', () => {
-    expect(recordPrice(12_000_000, 'sol')).toBe('0.012 SOL')
+    expect(recordPrice(12_000_000, 'sol')).toBe('0.01 SOL')
     expect(recordPrice(12_000_000, 'usdc')).toBe('12 USDC')
-    expect(recordPrice(4_500_000, 'eurc')).toBe('4.5 EURC')
+    expect(recordPrice(4_500_000, 'eurc')).toBe('4.50 EURC')
   })
 
   it('treats an unknown currency as SOL, the stored default', () => {
@@ -32,7 +32,7 @@ describe('parsePrice', () => {
     expect(parsePrice('0.0000001', 'usdc')).toBeNull()
   })
 
-  it('round-trips the value the edit field starts from', () => {
+  it('round-trips the exact value the edit field starts from', () => {
     expect(parsePrice(priceField(12_345_678, 'sol'), 'sol')).toBe(12_345_678)
     expect(parsePrice(priceField(4_500_000, 'usdc'), 'usdc')).toBe(4_500_000)
   })

@@ -4,7 +4,9 @@
  * action that joins them. The linking workflow lives in useProfileWallet; this
  * card only shows its state and passes the button presses up.
  */
-defineProps<{
+import { ref, watch } from 'vue'
+
+const props = defineProps<{
   linkedWallet: string | null
   showWelcome: boolean
   switchNeeded: boolean
@@ -24,9 +26,9 @@ defineProps<{
   unlinking: boolean
   /**
    * `allowed` keeps the button live. `pending` disables it silently while the
-   * allowance is read. `blocked` disables it and shows the warning: the wallet
-   * has an allowance, or the allowance could not be read. The same warning
-   * answers both.
+   * allowance is read. `blocked` keeps the button clickable but, on click,
+   * shows the warning: the wallet has an allowance, or the allowance could not
+   * be read. The same warning answers both.
    */
   unlinkBlock: 'allowed' | 'pending' | 'blocked'
 }>()
@@ -37,27 +39,45 @@ const emit = defineEmits<{
   walletPicked: []
   openInWallet: []
 }>()
+
+/** Shown only after a click on the blocked disconnect button. */
+const showUnlinkBlocked = ref(false)
+watch(
+  [() => props.unlinkBlock, () => props.linkedWallet],
+  ([block, linked]) => {
+    if (block !== 'blocked' || !linked) showUnlinkBlocked.value = false
+  }
+)
+
+function handleDisconnect() {
+  if (props.unlinkBlock === 'allowed') {
+    emit('disconnect')
+    return
+  }
+  if (props.unlinkBlock === 'blocked') showUnlinkBlocked.value = true
+}
 </script>
 
 <template>
   <UCard class="min-w-0">
     <template #header>
-      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-        <div>
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center gap-2">
           <h2 class="text-base font-semibold whitespace-nowrap">
             {{ $t('profile.walletTitle') }}
           </h2>
-          <p class="text-sm text-muted">
-            {{ $t('profile.walletDescription') }}
-          </p>
+          <UBadge
+            v-if="linkedWallet"
+            color="success"
+            variant="subtle"
+            size="sm"
+          >
+            {{ $t('profile.linked') }}
+          </UBadge>
         </div>
-        <UBadge
-          v-if="linkedWallet"
-          color="success"
-          variant="subtle"
-        >
-          {{ $t('profile.linked') }}
-        </UBadge>
+        <p class="text-sm text-muted">
+          {{ $t('profile.walletDescription') }}
+        </p>
       </div>
     </template>
 
@@ -180,8 +200,27 @@ const emit = defineEmits<{
         @click="emit('link')"
       />
 
+      <div
+        v-if="linkedWallet"
+        class="flex flex-wrap items-center justify-between gap-3 border-t border-default pt-3"
+      >
+        <p class="text-xs text-muted">
+          {{ $t('profile.unlinkHint') }}
+        </p>
+        <UButton
+          :label="$t('wallet.disconnect')"
+          icon="i-lucide-unplug"
+          color="neutral"
+          variant="soft"
+          size="sm"
+          :loading="unlinking"
+          :disabled="unlinkBlock === 'pending'"
+          @click="handleDisconnect"
+        />
+      </div>
+
       <UAlert
-        v-if="linkedWallet && unlinkBlock === 'blocked'"
+        v-if="showUnlinkBlocked"
         color="warning"
         variant="subtle"
         icon="i-lucide-lock"
@@ -197,25 +236,6 @@ const emit = defineEmits<{
           </NuxtLink>
         </template>
       </UAlert>
-
-      <div
-        v-if="linkedWallet"
-        class="flex flex-wrap items-center justify-between gap-3 border-t border-default pt-3"
-      >
-        <p class="text-xs text-muted">
-          {{ $t('profile.unlinkHint') }}
-        </p>
-        <UButton
-          :label="$t('wallet.disconnect')"
-          icon="i-lucide-unplug"
-          color="neutral"
-          variant="soft"
-          size="sm"
-          :loading="unlinking"
-          :disabled="unlinkBlock !== 'allowed'"
-          @click="emit('disconnect')"
-        />
-      </div>
     </div>
   </UCard>
 </template>

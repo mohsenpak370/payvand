@@ -448,6 +448,7 @@
     "metaTitle": "Budget — Payvand",
     "title": "Monthly spending budget",
     "description": "Set a limit once and your wallet signs only for that: the amount leaves your wallet into a program account the chain derives from your wallet — not to Payvand, not to the seller. Only your wallet can take it back out, while this device's session key spends from it inside the limit with no approval popups.",
+    "learnMore": "Learn more about the monthly allowance",
     "cardTitle": "Your budget",
     "display": {
       "monthlyLimit": "Monthly limit",
@@ -494,10 +495,6 @@
       "body": "It revokes the session key on every device, returns the pot to your wallet, and stops silent payments at once — then a new limit can be set whenever you are ready."
     },
     "enable": "Enable monthly budget",
-    "oneApproval": {
-      "title": "What this one approval does.",
-      "body": "It moves the limit out of your wallet into a program account the chain derives from your wallet — not to Payvand, and not to the seller — and registers a session key that stays on this device. Payments inside the limit then go through with no popups, and only your wallet can withdraw the pot."
-    },
     "startSmall": "Start small: the most a lost phone can spend is this limit, which is why payments never ask for an approval. Keep this wallet separate from your savings —",
     "connectPrompt": "Connect your wallet to see your budget.",
     "errors": {
@@ -938,7 +935,6 @@
     "openInWallet": "Open Payvand in {wallet}",
     "switchWallet": "Switch to this wallet",
     "unlinkHint": "Disconnecting removes this wallet from your account and stops wallet sign-in; your email and password keep working.",
-    "unlink": "Unlink wallet",
     "allowanceTitle": "Monthly allowance",
     "allowanceDescription": "Set a limit once — payments inside it need no wallet approval. A new month resets what you can spend; it does not move money, so the pot is what pays.",
     "allowanceLearnMore": "How the allowance works",
@@ -1050,6 +1046,8 @@
     "pageTitle": "Create a payment QR",
     "pageDescription": "Enter what you want to charge, create the code, and show it to your customer.",
     "invoiceHeading": "1. Invoice",
+    "walletRequiredTitle": "Connect your wallet first",
+    "walletRequiredBody": "You cannot create a payment until a wallet is connected. When someone pays, the money goes directly to your wallet.",
     "paymentTypeLabel": "Payment type",
     "paymentTypeHelp": "A one-time code closes once it is paid. A reusable code stays open: anyone can pay it, as often as they like.",
     "paymentTypesSingle": "One-time",

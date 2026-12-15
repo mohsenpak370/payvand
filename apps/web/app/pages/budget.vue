@@ -53,8 +53,17 @@ const refillLabel = computed(() =>
 <template>
   <UPageSection
     :title="$t('budget.title')"
-    :description="$t('budget.description')"
   >
+    <template #description>
+      {{ $t('budget.description') }}
+      <NuxtLink
+        to="/learn/monthly-allowance-explained"
+        class="font-medium text-primary underline-offset-4 hover:underline"
+      >
+        {{ $t('budget.learnMore') }}
+      </NuxtLink>
+    </template>
+
     <UCard>
       <template #header>
         <!-- Title and wallet on two rows: the wallet's note is a sentence, and

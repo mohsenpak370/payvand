@@ -2,6 +2,7 @@ import type { SolanaClient } from '@vue-solana/nuxt'
 import { address, type Address } from '@vue-solana/nuxt/kit'
 import type { ComputedRef, Ref } from 'vue'
 import { deriveBudgetPda, deriveTokenBudgetPda, type TokenBudgetState } from './budgetMath'
+import { confirmSignature } from './budgetTransactions'
 import {
   base64WireTransaction,
   buildInstruction,
@@ -88,7 +89,10 @@ export function useBudgetApply(deps: {
     sessionKey: string
     restart: boolean
     memo: string
-  }): Promise<{ wire: ReturnType<typeof wireFromBase64>, settle: (transaction: string) => Promise<void> } | null> {
+  }): Promise<{
+    wire: ReturnType<typeof wireFromBase64>
+    settle: (transaction: string) => Promise<string>
+  } | null> {
     const api = usePaymentApi()
     const fields = {
       buyer: input.buyer,
@@ -113,7 +117,8 @@ export function useBudgetApply(deps: {
     return {
       wire,
       settle: async (transaction: string) => {
-        await api.sponsorSettleBudget({ ...fields, transaction })
+        const response = await api.sponsorSettleBudget({ ...fields, transaction })
+        return response.signature
       }
     }
   }
@@ -350,7 +355,10 @@ export function useBudgetApply(deps: {
         : null
       if (prepared) {
         const [signed] = await signTransactions([prepared.wire])
-        await prepared.settle(base64WireTransaction(signed!))
+        const signature = await prepared.settle(base64WireTransaction(signed!))
+        // The API only submits the allowance and returns its signature. Wait
+        // for it to confirm before refreshing, or the read sees the old state.
+        await confirmSignature(client, signature)
       } else {
         const wire = await compileWireTransaction({
           instruction: instructions,

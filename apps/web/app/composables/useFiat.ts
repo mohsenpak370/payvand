@@ -50,14 +50,13 @@ export function useSolRates() {
   return data
 }
 
-/** `9.3` → `$9.30`; small amounts keep more digits so they do not read as zero. */
+/** `9.3` → `$9.30`; fiat amounts always use two decimals. */
 export function formatFiat(value: number, currency: FiatCurrency): string {
-  const digits = value > 0 && value < 1 ? 4 : 2
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: currency.toUpperCase(),
-    minimumFractionDigits: digits === 2 ? 2 : 0,
-    maximumFractionDigits: digits
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
   }).format(value)
 }
 

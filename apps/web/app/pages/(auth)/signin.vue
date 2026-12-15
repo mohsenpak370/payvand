@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useWaitForVisible } from '~/composables/useWaitForVisible'
+
 const { t } = useI18n()
 
 useSeoMeta({ title: t('signin.metaTitle') })
@@ -11,6 +13,7 @@ const { signin, ensureSession, walletChallenge, signinWithWallet } = useAuth()
 const { publicKey, connected, connecting, canConnect, connect, disconnect } = useSolanaWallet()
 const { wallets, selectedWallet, selectWallet } = useSolanaWallets()
 const { execute: signMessage, loading: signing } = useSolanaSignMessage()
+const waitForPageVisible = useWaitForVisible()
 
 const email = ref('')
 const password = ref('')
@@ -96,6 +99,9 @@ async function submitWallet() {
       walletFailure.value = t('signin.walletNotConnected')
       return
     }
+
+    // A mobile wallet answered the connect while its app was still in front.
+    if (!(await waitForPageVisible())) return
 
     const issued = await walletChallenge(address, 'signin')
     const result = await signMessage(new TextEncoder().encode(issued.message))

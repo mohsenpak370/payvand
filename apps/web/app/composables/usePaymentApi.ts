@@ -1,3 +1,4 @@
+import { formatRoundedAmount } from '~/utils/amountFormat'
 import type { FiatCurrency } from './useFiat'
 
 export type PaymentStatus = 'pending' | 'settled' | 'missing' | 'expired'
@@ -503,8 +504,17 @@ export function paymentOptions(payload: PaymentQrPayload): PaymentOption[] {
   ]
 }
 
-/** `0.05`, `5.00` — a token amount with its own decimals, no trailing zeros. */
+/** `0.05`, `539.10`, `5` — a token amount for display, rounded to two decimals. */
 export function formatTokenAmount(amount: number, decimals: number): string {
+  return formatRoundedAmount(amount / 10 ** decimals)
+}
+
+/**
+ * The exact token amount, with every decimal and no trailing zeros.
+ *
+ * Use this for editable fields that must round-trip without losing precision.
+ */
+export function formatTokenAmountExact(amount: number, decimals: number): string {
   const whole = Math.floor(amount / 10 ** decimals)
   const fraction = String(amount % 10 ** decimals).padStart(decimals, '0').replace(/0+$/, '')
   return fraction ? `${whole}.${fraction}` : String(whole)
@@ -521,7 +531,13 @@ export function currencySymbol(currency: SupportedCurrency): string {
   return 'SOL'
 }
 
+/** A lamport amount in SOL for display, rounded to two decimals. */
 export function lamportsToSol(lamports: number): string {
+  return formatRoundedAmount(lamports / 1_000_000_000)
+}
+
+/** The exact lamport amount in SOL, for editable fields. */
+export function lamportsToSolExact(lamports: number): string {
   return (lamports / 1_000_000_000).toFixed(9).replace(/\.?0+$/, '')
 }
 

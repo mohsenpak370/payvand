@@ -448,6 +448,7 @@
     "metaTitle": "Budget — Payvand",
     "title": "Budget de dépenses mensuel",
     "description": "Fixez une limite une fois, et votre portefeuille ne signera que pour elle : le montant quitte votre portefeuille vers un compte de programme que la chaîne dérive de votre portefeuille — ni vers Payvand, ni vers le vendeur. Seul votre portefeuille peut le retirer, tandis que la clé de session de cet appareil dépense dans la limite sans aucune fenêtre de validation.",
+    "learnMore": "En savoir plus sur l'autorisation mensuelle",
     "cardTitle": "Votre budget",
     "display": {
       "monthlyLimit": "Limite mensuelle",
@@ -494,10 +495,6 @@
       "body": "Cela révoque la clé de session sur tous les appareils, rend la cagnotte à votre portefeuille et arrête aussitôt les paiements silencieux — puis une nouvelle limite peut être fixée quand vous le souhaitez."
     },
     "enable": "Activer le budget mensuel",
-    "oneApproval": {
-      "title": "Ce que fait cette validation.",
-      "body": "Elle déplace la limite hors de votre portefeuille vers un compte de programme que la chaîne dérive de votre portefeuille — ni vers Payvand, ni vers le vendeur — et enregistre une clé de session qui reste sur cet appareil. Les paiements dans la limite passent ensuite sans aucune fenêtre, et seul votre portefeuille peut retirer la cagnotte."
-    },
     "startSmall": "Commencez petit : le maximum qu'un téléphone perdu pourrait dépenser est cette limite, et c'est pour cela que les paiements ne demandent jamais de validation. Gardez ce portefeuille séparé de votre épargne —",
     "connectPrompt": "Connectez votre portefeuille pour voir votre budget.",
     "errors": {
@@ -938,7 +935,6 @@
     "openInWallet": "Ouvrir Payvand dans {wallet}",
     "switchWallet": "Utiliser ce portefeuille",
     "unlinkHint": "Déconnecter retire ce portefeuille de votre compte et arrête la connexion par portefeuille ; votre e-mail et votre mot de passe continuent de fonctionner.",
-    "unlink": "Dissocier le portefeuille",
     "allowanceTitle": "Autorisation mensuelle",
     "allowanceDescription": "Fixez une limite une fois — les paiements dans cette limite ne demandent aucune validation du portefeuille. Un nouveau mois remet à zéro ce que vous pouvez dépenser ; il ne déplace pas d'argent, c'est donc la cagnotte qui paie.",
     "allowanceLearnMore": "Comment fonctionne l'autorisation",
@@ -1050,6 +1046,8 @@
     "pageTitle": "Créer un QR de paiement",
     "pageDescription": "Saisissez ce que vous voulez encaisser, créez le code et montrez-le à votre client.",
     "invoiceHeading": "1. Facture",
+    "walletRequiredTitle": "Connectez d'abord votre portefeuille",
+    "walletRequiredBody": "Vous ne pouvez pas créer de paiement tant qu'aucun portefeuille n'est connecté. Quand quelqu'un paie, l'argent va directement dans votre portefeuille.",
     "paymentTypeLabel": "Type de paiement",
     "paymentTypeHelp": "Un code unique se ferme une fois payé. Un code réutilisable reste ouvert : n’importe qui peut le payer, autant de fois qu’il le souhaite.",
     "paymentTypesSingle": "Unique",

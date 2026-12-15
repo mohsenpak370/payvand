@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { fiatValueOf, type SolRates } from './useFiat'
+import { fiatValueOf, formatFiat, type SolRates } from './useFiat'
 
 // 1 SOL = $100 = €90, so the two fiat currencies relate 0.9 to 1.
 const rates: SolRates = { usd: 100, eur: 90, at: '2026-11-22T00:00:00Z' }
+
+describe('formatFiat', () => {
+  it('rounds to two decimals', () => {
+    expect(formatFiat(539.098481, 'usd')).toBe('$539.10')
+    expect(formatFiat(0.5, 'usd')).toBe('$0.50')
+  })
+})
 
 describe('fiatValueOf', () => {
   it('prices lamports through the picked fiat', () => {

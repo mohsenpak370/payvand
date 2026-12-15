@@ -12,6 +12,7 @@ import {
   preparedInstructionsMatch,
   wireFromBase64
 } from './usePaymentProgram'
+import { confirmSignature } from './budgetTransactions'
 import { forgetSessionSigner } from './useSessionKey'
 import { currencySymbol, type SupportedCurrency } from './usePaymentApi'
 import type { BudgetAllowanceView } from './useBudgetAllowances'
@@ -78,7 +79,10 @@ export function useBudgetReclaim(deps: {
     mint: Address | null
     instructions: ReturnType<typeof buildInstruction>[]
     memo: string
-  }): Promise<{ wire: ReturnType<typeof wireFromBase64>, settle: (transaction: string) => Promise<void> } | null> {
+  }): Promise<{
+    wire: ReturnType<typeof wireFromBase64>
+    settle: (transaction: string) => Promise<string>
+  } | null> {
     const api = usePaymentApi()
     const fields = {
       buyer: input.buyer,
@@ -100,7 +104,8 @@ export function useBudgetReclaim(deps: {
     return {
       wire,
       settle: async (transaction: string) => {
-        await api.sponsorSettleBudgetClose({ ...fields, transaction })
+        const response = await api.sponsorSettleBudgetClose({ ...fields, transaction })
+        return response.signature
       }
     }
   }
@@ -227,7 +232,12 @@ export function useBudgetReclaim(deps: {
       : null
     if (prepared) {
       const [signed] = await signTransactions([prepared.wire])
-      await prepared.settle(base64WireTransaction(signed!))
+      const signature = await prepared.settle(base64WireTransaction(signed!))
+      // The API only submits the close and returns its signature. Wait for it
+      // to confirm before the next currency is closed or the page refreshes;
+      // otherwise the forced read after a batch sees the earlier closes but not
+      // the later ones, and the page still shows them open.
+      await confirmSignature(client, signature)
     } else {
       const wire = await compileWireTransaction({
         instruction: [instruction, memo],

@@ -61,6 +61,33 @@ export async function preflightBudgetTransaction(
   throw new Error(appT('errors.rejectedOnChain'))
 }
 
+/**
+ * Waits until a sent transaction is confirmed, not just processed. The close
+ * page reads the chain right after this: returning on a processed status would
+ * let that read see an allowance the next block is about to remove.
+ */
+export async function confirmSignature(
+  client: SolanaClient,
+  signature: string
+): Promise<string> {
+  const signatures = [signature] as unknown as Parameters<
+    typeof client.rpc.getSignatureStatuses
+  >[0]
+  for (let i = 0; i < 120; i++) {
+    const status = (await client.rpc
+      .getSignatureStatuses(signatures, { searchTransactionHistory: true })
+      .send()).value[0]
+    if (status?.err) throw new Error(appT('errors.paymentRejected'))
+    if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') {
+      return signature
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 1000)
+    })
+  }
+  throw new Error(appT('errors.notConfirmed'))
+}
+
 /** Signs one instruction with the session key and waits for it to land. */
 export async function submitWithSession(
   client: SolanaClient,
@@ -88,17 +115,7 @@ export async function submitWithSession(
     .sendTransaction(getBase64EncodedWireTransaction(signed), { encoding: 'base64' })
     .send()
 
-  for (let i = 0; i < 90; i++) {
-    const status = (await client.rpc.getSignatureStatuses([signature]).send()).value[0]
-    if (status) {
-      if (status.err) throw new Error(appT('errors.paymentRejected'))
-      return signature
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, 1000)
-    })
-  }
-  throw new Error(appT('errors.notConfirmed'))
+  return await confirmSignature(client, signature)
 }
 
 /** Lamports a sweep of this session key would hand back to the buyer. */

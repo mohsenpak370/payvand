@@ -41,7 +41,6 @@ const volatile = new Map<string, CryptoKeyPair>()
  */
 const forgotten = new Set<string>()
 
-let databasePromise: Promise<IDBDatabase> | null = null
 let ed25519Support: boolean | null = null
 
 /**
@@ -60,11 +59,16 @@ async function canHoldSessionKey(): Promise<boolean> {
   return ed25519Support
 }
 
+/**
+ * Opens a fresh connection for one operation. A browser can close an idle
+ * connection while the tab stays open; caching that connection made every
+ * later read fail, which looked like this device had lost its session key.
+ */
 function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') {
     return Promise.reject(new Error(appT('errors.indexedDbUnavailable')))
   }
-  databasePromise ??= new Promise<IDBDatabase>((resolve, reject) => {
+  return new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION)
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains(STORE_NAME)) {
@@ -74,7 +78,6 @@ function openDatabase(): Promise<IDBDatabase> {
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error ?? new Error(appT('errors.keyStoreOpen')))
   })
-  return databasePromise
 }
 
 async function withStore<T>(
@@ -82,14 +85,18 @@ async function withStore<T>(
   run: (store: IDBObjectStore) => IDBRequest<T>
 ): Promise<T> {
   const database = await openDatabase()
-  return await new Promise<T>((resolve, reject) => {
-    const transaction = database.transaction(STORE_NAME, mode)
-    const request = run(transaction.objectStore(STORE_NAME))
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error(appT('errors.keyStoreRequest')))
-    transaction.onabort
-      = () => reject(transaction.error ?? new Error(appT('errors.keyStoreAborted')))
-  })
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, mode)
+      const request = run(transaction.objectStore(STORE_NAME))
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error ?? new Error(appT('errors.keyStoreRequest')))
+      transaction.onabort
+        = () => reject(transaction.error ?? new Error(appT('errors.keyStoreAborted')))
+    })
+  } finally {
+    database.close()
+  }
 }
 
 /** The stored key pair for this buyer, migrating a legacy plaintext one. */

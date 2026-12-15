@@ -448,6 +448,7 @@
     "metaTitle": "Budget — Payvand",
     "title": "Monatliches Ausgabebudget",
     "description": "Setz einmalig ein Limit, und dein Wallet signiert nur dafür: Der Betrag verlässt dein Wallet in ein Programmkonto, das die Chain aus deinem Wallet ableitet — nicht an Payvand, nicht an den Verkäufer. Nur dein Wallet kann ihn zurückholen, während der Sitzungsschlüssel dieses Geräts innerhalb des Limits daraus zahlt, ohne Bestätigungsfenster.",
+    "learnMore": "Mehr über das monatliche Budget erfahren",
     "cardTitle": "Dein Budget",
     "display": {
       "monthlyLimit": "Monatliches Limit",
@@ -494,10 +495,6 @@
       "body": "Es entzieht den Sitzungsschlüssel auf jedem Gerät, gibt den Topf an dein Wallet zurück und stoppt stille Zahlungen sofort — ein neues Limit kannst du setzen, wann immer du bereit bist."
     },
     "enable": "Monatliches Budget aktivieren",
-    "oneApproval": {
-      "title": "Was diese eine Bestätigung bewirkt.",
-      "body": "Sie bewegt das Limit aus deinem Wallet in ein Programmkonto, das die Chain aus deinem Wallet ableitet — nicht an Payvand und nicht an den Verkäufer — und registriert einen Sitzungsschlüssel, der auf diesem Gerät bleibt. Zahlungen innerhalb des Limits laufen danach ohne Fenster durch, und nur dein Wallet kann den Topf abheben."
-    },
     "startSmall": "Fang klein an: Das Höchste, was ein verlorenes Handy ausgeben kann, ist dieses Limit — deshalb fragen Zahlungen nie um Bestätigung. Halte dieses Wallet getrennt von deinem Ersparten —",
     "connectPrompt": "Verbinde dein Wallet, um dein Budget zu sehen.",
     "errors": {
@@ -938,7 +935,6 @@
     "openInWallet": "Payvand in {wallet} öffnen",
     "switchWallet": "Zu diesem Wallet wechseln",
     "unlinkHint": "Trennen entfernt dieses Wallet von deinem Konto und stoppt die Anmeldung per Wallet; deine E-Mail und dein Passwort funktionieren weiter.",
-    "unlink": "Wallet trennen",
     "allowanceTitle": "Monatliches Budget",
     "allowanceDescription": "Setz einmalig ein Limit — Zahlungen darin brauchen keine Bestätigung im Wallet. Ein neuer Monat setzt zurück, was du ausgeben kannst; er bewegt kein Geld, bezahlt wird aus dem Topf.",
     "allowanceLearnMore": "So funktioniert das Budget",
@@ -1050,6 +1046,8 @@
     "pageTitle": "Zahlungs-QR erstellen",
     "pageDescription": "Gib ein, was du berechnen willst, erstelle den Code und zeig ihn deiner Kundschaft.",
     "invoiceHeading": "1. Rechnung",
+    "walletRequiredTitle": "Verbinde zuerst dein Wallet",
+    "walletRequiredBody": "Du kannst keine Zahlung erstellen, bis ein Wallet verbunden ist. Wenn jemand zahlt, geht das Geld direkt an dein Wallet.",
     "paymentTypeLabel": "Zahlungsart",
     "paymentTypeHelp": "Ein einmaliger Code schließt sich nach der Zahlung. Ein wiederverwendbarer Code bleibt offen: Jede und jeder kann ihn beliebig oft bezahlen.",
     "paymentTypesSingle": "Einmalig",

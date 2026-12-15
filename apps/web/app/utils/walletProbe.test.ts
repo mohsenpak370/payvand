@@ -17,6 +17,8 @@ import {
 const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 
 function encode(bytes: Uint8Array): string {
+  let zeros = 0
+  while (zeros < bytes.length && bytes[zeros] === 0) zeros++
   let value = 0n
   for (const byte of bytes) value = value * 256n + BigInt(byte)
   let text = ''
@@ -24,7 +26,7 @@ function encode(bytes: Uint8Array): string {
     text = ALPHABET[Number(value % 58n)] + text
     value /= 58n
   }
-  return text
+  return '1'.repeat(zeros) + text
 }
 
 function decode(text: string): Uint8Array {
@@ -35,7 +37,9 @@ function decode(text: string): Uint8Array {
     bytes.unshift(Number(value % 256n))
     value /= 256n
   }
-  return new Uint8Array(bytes)
+  let zeros = 0
+  while (zeros < text.length && text[zeros] === '1') zeros++
+  return new Uint8Array([...new Array<number>(zeros).fill(0), ...bytes])
 }
 
 function memoryStorage() {

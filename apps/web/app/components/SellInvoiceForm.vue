@@ -9,6 +9,7 @@ const { t } = useI18n()
 
 const {
   cluster,
+  connected,
   shopScoped,
   hasProducts,
   shops,
@@ -64,6 +65,15 @@ const {
     </template>
 
     <div class="flex flex-col gap-4">
+      <UAlert
+        v-if="!connected"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-wallet"
+        :title="t('sell.walletRequiredTitle')"
+        :description="t('sell.walletRequiredBody')"
+      />
+
       <!--
         Only a shop's page offers the choice: a reusable code is something a
         shop puts out for customers to pay again and again, while the plain

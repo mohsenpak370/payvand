@@ -220,10 +220,13 @@ html[lang='fa-IR'] {
  * The offset is exactly that column: the icon's `size-5` (1.25rem) and the
  * root's `gap-2.5` (0.625rem). Pulling the description back by it makes the
  * text run the full content width while its right edge stays the column's, so
- * nothing overflows. Three conditions keep the rule honest: an icon (without
- * one there is no gutter), a title (a description alone already starts on that
- * edge), and a vertical alert (in the horizontal layout the icon is centred
- * against both lines, and pulling the description under it would collide).
+ * nothing overflows. The actions slot sits in the same column, so its button
+ * gets the same pull: otherwise the button box starts under the title instead
+ * of under the description. Three conditions keep the rule honest: an icon
+ * (without one there is no gutter), a title (a description alone already
+ * starts on that edge), and a vertical alert (in the horizontal layout the
+ * icon is centred against both lines, and pulling the content under it would
+ * collide).
  *
  * `data-slot` is the markup Nuxt UI's own `UAlert` and toast use, so warning,
  * error, success and every other message box are covered by this one rule.
@@ -232,7 +235,7 @@ html[lang='fa-IR'] {
     > [data-slot='wrapper'] > [data-slot='title']
   )
   > [data-slot='wrapper']
-  > [data-slot='description'] {
+  > :is([data-slot='description'], [data-slot='actions']) {
   margin-inline-start: -1.875rem;
 }
 

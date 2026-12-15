@@ -2,6 +2,7 @@ import {
   currencyDecimals,
   currencySymbol,
   formatTokenAmount,
+  formatTokenAmountExact,
   type SupportedCurrency
 } from '../composables/usePaymentApi'
 
@@ -10,15 +11,15 @@ export function recordCurrency(raw: string): SupportedCurrency {
   return raw === 'usdc' || raw === 'eurc' ? raw : 'sol'
 }
 
-/** `12 USDC`, `0.012 SOL` — a product price in its shop's own units. */
+/** `12 USDC`, `0.01 SOL` — a product price in its shop's own units. */
 export function recordPrice(baseUnits: number, currency: string): string {
   const code = recordCurrency(currency)
   return `${formatTokenAmount(baseUnits, currencyDecimals(code))} ${currencySymbol(code)}`
 }
 
-/** The price as the edit field shows it: units, no symbol. */
+/** The price as the edit field shows it: exact units, no symbol. */
 export function priceField(baseUnits: number, currency: string): string {
-  return formatTokenAmount(baseUnits, currencyDecimals(recordCurrency(currency)))
+  return formatTokenAmountExact(baseUnits, currencyDecimals(recordCurrency(currency)))
 }
 
 /**

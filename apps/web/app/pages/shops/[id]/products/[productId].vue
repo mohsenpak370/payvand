@@ -8,7 +8,7 @@
 // each variant as its own choice, at the price it resolves to.
 import type { Product, ProductVariant, ShopWithProducts } from '~/composables/useShop'
 import { priceInCurrency } from '~/composables/useShop'
-import type { SupportedCurrency } from '~/composables/usePaymentApi'
+import { formatTokenAmountExact, lamportsToSolExact, type SupportedCurrency } from '~/composables/usePaymentApi'
 
 const { t } = useI18n()
 
@@ -51,11 +51,11 @@ const adding = ref(false)
 const currency = computed<SupportedCurrency>(() => shop.value?.currency ?? 'sol')
 const unitLabel = computed(() => currencySymbol(currency.value))
 
-/** A stored price as the number the input shows. */
+/** A stored price as the exact number the input shows. */
 function priceInput(amount: number): string {
   return currency.value === 'sol'
-    ? lamportsToSol(amount)
-    : formatTokenAmount(amount, 6)
+    ? lamportsToSolExact(amount)
+    : formatTokenAmountExact(amount, 6)
 }
 
 /** A price field's value as text, whether it holds a typed string or a number. */

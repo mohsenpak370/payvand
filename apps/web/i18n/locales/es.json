@@ -448,6 +448,7 @@
     "metaTitle": "Presupuesto — Payvand",
     "title": "Presupuesto de gasto mensual",
     "description": "Fija un límite una vez y tu cartera firmará solo para eso: el importe sale de tu cartera hacia una cuenta de programa que la cadena deriva de tu cartera — no va a Payvand ni al vendedor. Solo tu cartera puede sacarlo, mientras la clave de sesión de este dispositivo paga desde ella dentro del límite sin ventanas de aprobación.",
+    "learnMore": "Más sobre el presupuesto mensual",
     "cardTitle": "Tu presupuesto",
     "display": {
       "monthlyLimit": "Límite mensual",
@@ -494,10 +495,6 @@
       "body": "Revoca la clave de sesión en todos los dispositivos, devuelve la reserva a tu cartera y detiene los pagos silenciosos al instante — después puedes fijar un límite nuevo cuando quieras."
     },
     "enable": "Activar presupuesto mensual",
-    "oneApproval": {
-      "title": "Qué hace esta única aprobación.",
-      "body": "Mueve el límite de tu cartera a una cuenta de programa que la cadena deriva de tu cartera — no a Payvand y no al vendedor — y registra una clave de sesión que se queda en este dispositivo. Los pagos dentro del límite pasan después sin ventanas, y solo tu cartera puede retirar la reserva."
-    },
     "startSmall": "Empieza poco a poco: lo máximo que puede gastar un móvil perdido es este límite, y por eso los pagos nunca piden aprobación. Mantén esta cartera separada de tus ahorros —",
     "connectPrompt": "Conecta tu cartera para ver tu presupuesto.",
     "errors": {
@@ -938,7 +935,6 @@
     "openInWallet": "Abrir Payvand en {wallet}",
     "switchWallet": "Cambiar a esta cartera",
     "unlinkHint": "Desconectar quita esta cartera de tu cuenta y detiene el acceso con cartera; tu correo y tu contraseña siguen funcionando.",
-    "unlink": "Desvincular cartera",
     "allowanceTitle": "Presupuesto mensual",
     "allowanceDescription": "Fija un límite una vez — los pagos dentro de él no piden aprobación en la cartera. Un mes nuevo reinicia lo que puedes gastar; no mueve dinero, así que paga la reserva.",
     "allowanceLearnMore": "Cómo funciona el presupuesto",
@@ -1050,6 +1046,8 @@
     "pageTitle": "Crear un QR de pago",
     "pageDescription": "Escribe lo que quieres cobrar, crea el código y muéstraselo a tu cliente.",
     "invoiceHeading": "1. Factura",
+    "walletRequiredTitle": "Conecta tu cartera primero",
+    "walletRequiredBody": "No puedes crear un pago hasta que haya una cartera conectada. Cuando alguien pague, el dinero irá directamente a tu cartera.",
     "paymentTypeLabel": "Tipo de pago",
     "paymentTypeHelp": "Un código único se cierra al pagarse. Un código reutilizable sigue abierto: cualquiera puede pagarlo, tantas veces como quiera.",
     "paymentTypesSingle": "Único",

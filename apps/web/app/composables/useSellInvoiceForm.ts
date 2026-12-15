@@ -4,7 +4,12 @@ import type {
   ReusableLink,
   SupportedCurrency
 } from '~/composables/usePaymentApi'
-import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
+import {
+  currencySymbol,
+  formatTokenAmount,
+  formatTokenAmountExact,
+  lamportsToSolExact
+} from '~/composables/usePaymentApi'
 import { currenciesForCluster, mintForCurrency } from '~/composables/usePaymentProgram'
 import type { InvoiceCosts } from '~/utils/invoiceCost'
 import type { CartLine, ShopWithProducts } from '~/composables/useShop'
@@ -198,8 +203,8 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
     const shop = shopCurrency.value
     priceCurrency.value = shop
     priceInput.value = shop === 'sol'
-      ? String(Number((total / 1_000_000_000).toFixed(9)))
-      : formatTokenAmount(total, 6)
+      ? lamportsToSolExact(total)
+      : formatTokenAmountExact(total, 6)
   })
 
   // Switching back to a typed amount drops the tray: a cart left behind would
@@ -368,6 +373,7 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
 
   return {
     shopScoped,
+    connected,
     paymentType,
     paymentTypes,
     reusableSelected,

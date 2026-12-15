@@ -42,11 +42,6 @@ const emit = defineEmits<{ submit: [] }>()
   />
 
   <p class="text-sm text-muted">
-    <span class="font-medium text-highlighted">{{ $t('budget.oneApproval.title') }}</span>
-    {{ $t('budget.oneApproval.body') }}
-  </p>
-
-  <p class="text-sm text-muted">
     {{ $t('budget.startSmall') }}
     <NuxtLink
       to="/learn/two-wallets"

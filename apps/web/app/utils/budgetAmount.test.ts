@@ -30,12 +30,12 @@ describe('budgetBaseUnits', () => {
 
 describe('budgetAmountLabel', () => {
   it('writes each amount in the currency it is held in', () => {
-    expect(budgetAmountLabel('sol', 100_000_000)).toBe('0.1 SOL')
-    expect(budgetAmountLabel('usdc', 1_500_000)).toBe('1.5 USDC')
+    expect(budgetAmountLabel('sol', 100_000_000)).toBe('0.10 SOL')
+    expect(budgetAmountLabel('usdc', 1_500_000)).toBe('1.50 USDC')
     expect(budgetAmountLabel('eurc', 2_000_000)).toBe('2 EURC')
   })
 
-  it('drops trailing zeros the way the rest of the app does', () => {
+  it('keeps whole amounts whole', () => {
     expect(budgetAmountLabel('sol', 1_000_000_000)).toBe('1 SOL')
     expect(budgetAmountLabel('usdc', 0)).toBe('0 USDC')
   })

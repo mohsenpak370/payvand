@@ -32,9 +32,10 @@ function overview(wallets: ChainOverview['wallets']): ChainOverview {
 }
 
 describe('tokenUnits', () => {
-  it('shows six-decimal base units without trailing zeros', () => {
+  it('shows six-decimal base units with two decimals', () => {
     expect(tokenUnits(10_000_000)).toBe('10')
-    expect(tokenUnits(1_234_500)).toBe('1.2345')
+    expect(tokenUnits(1_234_500)).toBe('1.23')
+    expect(tokenUnits(539_098_481)).toBe('539.10')
     expect(tokenUnits(0)).toBe('0')
   })
 })

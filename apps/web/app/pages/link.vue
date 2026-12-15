@@ -8,6 +8,8 @@
  * to attach it to. The person then goes back to the browser where they started
  * and reloads the profile.
  */
+import { useWaitForVisible } from '~/composables/useWaitForVisible'
+
 const { t } = useI18n()
 const route = useRoute()
 
@@ -16,6 +18,7 @@ useSeoMeta({ title: t('link.metaTitle') })
 const { walletChallenge, linkWalletWithTicket } = useAuth()
 const { publicKey, connected, canSignMessage } = useSolanaWallet()
 const { execute: signMessage } = useSolanaSignMessage()
+const waitForPageVisible = useWaitForVisible()
 
 const ticket = computed(() => String(route.query.ticket ?? '').trim())
 const linked = ref(false)
@@ -31,6 +34,7 @@ async function finish() {
   working.value = true
   failure.value = ''
   try {
+    if (!(await waitForPageVisible())) return
     const issued = await walletChallenge(address, 'link')
     const result = await signMessage(new TextEncoder().encode(issued.message))
     await linkWalletWithTicket(ticket.value, address, base58Encode(result.signature))

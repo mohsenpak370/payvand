@@ -1,4 +1,5 @@
 import type { Ref } from 'vue'
+import { useWaitForVisible } from './useWaitForVisible'
 
 interface UseProfileWalletOptions {
   /** The wallet the account currently signs in with. */
@@ -89,8 +90,10 @@ export function useProfileWallet({
 
   const linkFailure = ref('')
   const linking = ref(false)
+  const waitForPageVisible = useWaitForVisible()
 
   async function linkWalletNow() {
+    if (!(await waitForPageVisible())) return
     const address = publicKey.value
     if (!address) return
 
