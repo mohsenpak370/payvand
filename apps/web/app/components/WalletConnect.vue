@@ -1,7 +1,15 @@
 <script setup lang="ts">
+type PickedWallet = ReturnType<typeof useSolanaWallets>['wallets']['value'][number]
+
 const props = defineProps<{
   /** The page offers its own disconnect action, so hide this one. */
   hideDisconnect?: boolean
+  /**
+   * Lets the page connect a picked wallet its own way, inside the same tap.
+   * It resolves true when it handled the wallet, which then is not connected
+   * again here, and false to leave the plain connect to this component.
+   */
+  connectWith?: (wallet: PickedWallet) => Promise<boolean>
 }>()
 
 const emit = defineEmits<{
@@ -78,6 +86,9 @@ let userDisconnected = false
  */
 const interrupted = ref(false)
 
+/** The wallet `connectWith` is busy with, for its button's spinner. */
+const handing = ref<string | null>(null)
+
 let retryTimers: ReturnType<typeof setTimeout>[] = []
 
 function retry() {
@@ -114,13 +125,23 @@ async function handleDisconnect() {
   await disconnectNow()
 }
 
-async function pick(wallet: NonNullable<typeof selectedWallet.value>) {
+async function pick(wallet: PickedWallet) {
+  // A wallet is already open for `connectWith`; a second request would race it.
+  if (handing.value) return
   userDisconnected = false
   interrupted.value = false
   forgetReturnLost()
   emit('picked')
   selectWallet(wallet)
   await nextTick()
+  if (props.connectWith && !connected.value) {
+    handing.value = wallet.name
+    try {
+      if (await props.connectWith(wallet)) return
+    } finally {
+      handing.value = null
+    }
+  }
   if (canConnect.value && !connected.value) await connect()
 }
 
@@ -215,7 +236,7 @@ function shorten(value: string) {
           color="primary"
           variant="soft"
           size="sm"
-          :loading="connecting && !interrupted && selectedWallet?.name === wallet.name"
+          :loading="(connecting && !interrupted && selectedWallet?.name === wallet.name) || handing === wallet.name"
           @click="pick(wallet)"
         />
         <p

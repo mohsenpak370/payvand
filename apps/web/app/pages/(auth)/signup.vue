@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MIN_PASSWORD_LENGTH } from '~/composables/useAuth'
+import { MIN_PASSWORD_LENGTH } from '~/utils/authForm'
 
 const { t } = useI18n()
 

@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, h, nextTick, onMounted, ref } from 'vue'
+import { computed, defineComponent, h, nextTick, onMounted, ref, watch } from 'vue'
 import Signin from './signin.vue'
+import { useWalletSignIn } from '~/composables/useWalletSignIn'
+import { MOBILE_WALLET_ADAPTER_NAME, walletSignsInOnConnect } from '~/utils/mobileWalletAdapter'
 
 /**
  * A mobile wallet answers the connect while its own app is still in front, so
@@ -50,9 +52,20 @@ let publicKey: ReturnType<typeof ref<string | null>>
 let selectedWallet: ReturnType<typeof ref<{ name: string } | null>>
 let connect: ReturnType<typeof vi.fn>
 let selectWallet: ReturnType<typeof vi.fn>
-let walletChallenge: ReturnType<typeof vi.fn>
-let signMessage: ReturnType<typeof vi.fn>
+let solanaWallet: ReturnType<typeof ref<{ signIn?: unknown } | null>>
 let signinWithWallet: ReturnType<typeof vi.fn>
+let wallets: ReturnType<typeof ref<{ name: string, capabilities?: { signIn?: boolean } }[]>>
+let walletSignInInput: ReturnType<typeof vi.fn>
+let signIn: ReturnType<typeof vi.fn>
+let replace: ReturnType<typeof vi.fn>
+
+const SIGN_IN_INPUT = {
+  domain: 'localhost:3000',
+  statement: 'Sign in to Payvand.',
+  uri: 'http://localhost:3000',
+  version: '1',
+  nonce: 'nonce-1'
+}
 
 beforeEach(() => {
   connected = ref(false)
@@ -67,47 +80,61 @@ beforeEach(() => {
   selectWallet = vi.fn((wallet) => {
     selectedWallet.value = wallet
   })
-  walletChallenge = vi.fn(async () => ({ message: 'sign in' }))
-  signMessage = vi.fn(async () => ({ signature: new Uint8Array([1]) }))
+  solanaWallet = ref<{ signIn?: unknown } | null>({ signIn: vi.fn() })
   signinWithWallet = vi.fn(async () => {})
+  wallets = ref<{ name: string, capabilities?: { signIn?: boolean } }[]>([{ name: 'Phantom' }])
+  walletSignInInput = vi.fn(async () => ({
+    purpose: 'signin',
+    expires_at: Math.floor(Date.now() / 1000) + 300,
+    input: SIGN_IN_INPUT
+  }))
+  signIn = vi.fn(async () => ({
+    account: { address: ADDRESS },
+    signedMessage: new Uint8Array([2]),
+    signature: new Uint8Array([1])
+  }))
+  replace = vi.fn(async () => {})
 
   vi.stubGlobal('ref', ref)
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('nextTick', nextTick)
   vi.stubGlobal('onMounted', onMounted)
+  vi.stubGlobal('watch', watch)
   vi.stubGlobal('useI18n', () => ({ t: (key: string) => key }))
   vi.stubGlobal('useSeoMeta', () => {})
   vi.stubGlobal('definePageMeta', () => {})
   vi.stubGlobal('useRoute', () => ({ query: {} }))
-  vi.stubGlobal('useRouter', () => ({ replace: vi.fn(async () => {}) }))
+  vi.stubGlobal('useRouter', () => ({ replace }))
   vi.stubGlobal('useAuth', () => ({
     signin: vi.fn(),
-    ensureSession: vi.fn(async () => false),
-    walletChallenge,
+    ensureSession: vi.fn(async () => false)
+  }))
+  vi.stubGlobal('useWalletAuth', () => ({
+    walletSignInInput,
     signinWithWallet
   }))
+  vi.stubGlobal('useSolanaSignIn', () => ({ signIn, loading: ref(false) }))
+  vi.stubGlobal('useWalletSignIn', useWalletSignIn)
+  vi.stubGlobal('walletSignsInOnConnect', walletSignsInOnConnect)
   vi.stubGlobal('useSolanaWallet', () => ({
     publicKey,
     connected,
     connecting: ref(false),
     canConnect: ref(true),
     connect,
-    disconnect: vi.fn()
+    disconnect: vi.fn(),
+    wallet: solanaWallet
   }))
   vi.stubGlobal('useSolanaWallets', () => ({
-    wallets: ref([{ name: 'Phantom' }]),
+    wallets,
     selectedWallet,
     selectWallet
-  }))
-  vi.stubGlobal('useSolanaSignMessage', () => ({
-    execute: signMessage,
-    loading: ref(false)
   }))
   vi.stubGlobal('safeNextPath', () => '/')
   vi.stubGlobal('apiErrorMessage', (error: unknown, fallback: string) =>
     error instanceof Error ? error.message : fallback
   )
-  vi.stubGlobal('base58Encode', () => 'signature')
+  vi.stubGlobal('encodeBase58', () => 'signature')
 })
 
 afterEach(() => {
@@ -116,7 +143,7 @@ afterEach(() => {
 })
 
 describe('signin wallet flow', () => {
-  it('waits for the page to become visible before asking for the signature', async () => {
+  it('waits for the page to become visible before asking for the sign-in', async () => {
     setVisibility('visible')
     const wrapper = mount(Signin, {
       global: {
@@ -143,15 +170,77 @@ describe('signin wallet flow', () => {
     await new Promise(resolve => setTimeout(resolve, 0))
 
     expect(connect).toHaveBeenCalled()
-    expect(walletChallenge).not.toHaveBeenCalled()
-    expect(signMessage).not.toHaveBeenCalled()
+    expect(signIn).not.toHaveBeenCalled()
 
     setVisibility('visible')
     document.dispatchEvent(new Event('visibilitychange'))
 
+    await vi.waitFor(() => expect(signinWithWallet).toHaveBeenCalledWith(ADDRESS, 'signature', 'nonce-1'))
+    expect(signIn).toHaveBeenCalledWith(SIGN_IN_INPUT)
+    wrapper.unmount()
+  })
+
+  it('signs an Android wallet in with one wallet visit', async () => {
+    setVisibility('visible')
+    wallets.value = [{ name: MOBILE_WALLET_ADAPTER_NAME, capabilities: { signIn: true } }]
+    const wrapper = mount(Signin, {
+      global: {
+        stubs: {
+          UButton: UButtonStub,
+          UFormField: Stub,
+          UInput: Stub,
+          PasswordField: Stub,
+          UAlert: Stub,
+          USeparator: Stub,
+          UIcon: Stub,
+          NuxtLink: Stub
+        },
+        mocks: { $t: (key: string) => key }
+      }
+    })
+    // The fields are fetched on load, before the tap.
+    await vi.waitFor(() => expect(walletSignInInput).toHaveBeenCalledWith('signin'))
+
+    const walletButton = wrapper.findAll('button')
+      .find(button => button.text().includes('signin.continueWithWallet'))!
+    await walletButton.trigger('click')
+
     await vi.waitFor(() => expect(signinWithWallet).toHaveBeenCalled())
-    expect(walletChallenge).toHaveBeenCalledWith(ADDRESS, 'signin')
-    expect(signMessage).toHaveBeenCalled()
+    expect(signIn).toHaveBeenCalledWith(SIGN_IN_INPUT)
+    expect(signinWithWallet).toHaveBeenCalledWith(ADDRESS, 'signature', 'nonce-1')
+    // No second visit: no plain connect, one sign-in.
+    expect(connect).not.toHaveBeenCalled()
+    expect(signIn).toHaveBeenCalledTimes(1)
+    expect(replace).toHaveBeenCalledWith('/')
+    wrapper.unmount()
+  })
+
+  it('says so when the wallet cannot sign in, instead of failing in the wallet', async () => {
+    setVisibility('visible')
+    solanaWallet.value = {}
+    const wrapper = mount(Signin, {
+      global: {
+        stubs: {
+          UButton: UButtonStub,
+          UFormField: Stub,
+          UInput: Stub,
+          PasswordField: Stub,
+          UAlert: { props: ['description'], setup: (props: { description?: string }) => () => h('p', props.description) },
+          USeparator: Stub,
+          UIcon: Stub,
+          NuxtLink: Stub
+        },
+        mocks: { $t: (key: string) => key }
+      }
+    })
+    await nextTick()
+    const walletButton = wrapper.findAll('button')
+      .find(button => button.text().includes('signin.continueWithWallet'))!
+    await walletButton.trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain('signin.cannotSignIn'))
+    expect(signIn).not.toHaveBeenCalled()
+    expect(signinWithWallet).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })

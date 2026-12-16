@@ -382,6 +382,7 @@
     "noWalletFound": "Kein Wallet gefunden. Installiere eine Erweiterung wie Phantom oder Solflare und lade die Seite neu.",
     "walletNotConnected": "Das Wallet ist nicht verbunden. Versuch es erneut oder melde dich mit E-Mail und Passwort an.",
     "cancelled": "Du hast die Anfrage in deinem Wallet abgebrochen.",
+    "cannotSignIn": "Dieses Wallet unterstützt „Sign In With Solana“ nicht, womit Payvand prüft, dass es dir gehört. Nutze Phantom, Solflare oder Backpack, oder melde dich mit E-Mail und Passwort an.",
     "declined": "Das Wallet hat die Signatur abgelehnt oder die Anfrage ist abgelaufen. Versuch es erneut.",
     "noWalletLine": "Kein Wallet gefunden.",
     "installPhantom": "Phantom installieren",

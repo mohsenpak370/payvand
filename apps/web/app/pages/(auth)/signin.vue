@@ -9,10 +9,18 @@ definePageMeta({ layout: 'auth' })
 
 const route = useRoute()
 const router = useRouter()
-const { signin, ensureSession, walletChallenge, signinWithWallet } = useAuth()
+const { signin, ensureSession } = useAuth()
+const { signinWithWallet } = useWalletAuth()
 const { publicKey, connected, connecting, canConnect, connect, disconnect } = useSolanaWallet()
 const { wallets, selectedWallet, selectWallet } = useSolanaWallets()
-const { execute: signMessage, loading: signing } = useSolanaSignMessage()
+const {
+  canSignIn,
+  prepare: prepareSignIn,
+  connectInput,
+  sign,
+  prove,
+  signingIn: signing
+} = useWalletSignIn()
 const waitForPageVisible = useWaitForVisible()
 
 const email = ref('')
@@ -33,12 +41,43 @@ const nextPath = computed(() => safeNextPath(route.query.next))
 
 const walletAvailable = computed(() => Boolean(wallets.value.length) || connected.value)
 
+/** Set once the visitor turns out to have no session, so this page stays. */
+const staying = ref(false)
+
 onMounted(async () => {
   walletsReady.value = true
   if (await ensureSession()) {
     await router.replace(nextPath.value)
+    return
   }
+  staying.value = true
 })
+
+// Every wallet signs in with fields the API issued. An Android wallet does it
+// during the tap, so they are fetched first, and kept fresh while the page is
+// open; also when the wallet list fills in after the page has mounted.
+watch(
+  () => staying.value && wallets.value.length > 0,
+  (ready) => {
+    if (ready) void prepareSignIn('signin')
+  }
+)
+
+/**
+ * Android's Mobile Wallet Adapter opens the wallet for each request, and only
+ * a tap may open it, so a connect followed by a signature cannot both happen.
+ * Sign In With Solana does both in one visit. Returns false when the wallet or
+ * the API cannot, which leaves the connect-then-sign path below.
+ */
+async function signInInOneVisit(wallet: (typeof wallets.value)[number]): Promise<boolean> {
+  if (!walletSignsInOnConnect(wallet)) return false
+  const input = await connectInput('signin')
+  if (!input) return false
+  const proof = await sign(input)
+  await signinWithWallet(proof.address, proof.signature, proof.nonce)
+  await router.replace(nextPath.value)
+  return true
+}
 
 function shorten(value: string) {
   return `${value.slice(0, 4)}…${value.slice(-4)}`
@@ -73,11 +112,15 @@ async function handleDisconnect() {
 }
 
 /**
- * Passwordless: one click connects the wallet if needed, then it signs a
- * server-issued challenge. Only wallets already linked from the profile
- * page open a session — otherwise the API says so.
+ * Passwordless: one click connects the wallet if needed, then it signs in with
+ * fields the API issued (Sign In With Solana). An Android wallet that is not
+ * connected yet does both in one visit instead (`signInInOneVisit`). Only
+ * wallets already linked from the profile page open a session — otherwise the
+ * API says so.
  */
 async function submitWallet() {
+  // A second tap while the wallet is open would start a second request.
+  if (walletBusy.value) return
   walletFailure.value = ''
 
   walletBusy.value = true
@@ -90,22 +133,25 @@ async function submitWallet() {
       }
       selectWallet(wallet)
       await nextTick()
+      if (await signInInOneVisit(wallet)) return
       if (canConnect.value) await connect()
       await nextTick()
     }
 
-    const address = publicKey.value
-    if (!address) {
+    if (!publicKey.value) {
       walletFailure.value = t('signin.walletNotConnected')
+      return
+    }
+    if (!canSignIn.value) {
+      walletFailure.value = t('signin.cannotSignIn')
       return
     }
 
     // A mobile wallet answered the connect while its app was still in front.
     if (!(await waitForPageVisible())) return
 
-    const issued = await walletChallenge(address, 'signin')
-    const result = await signMessage(new TextEncoder().encode(issued.message))
-    await signinWithWallet(address, base58Encode(result.signature))
+    const proof = await prove('signin')
+    await signinWithWallet(proof.address, proof.signature, proof.nonce)
     await router.replace(nextPath.value)
   } catch (error) {
     const code = (error as { code?: string } | null)?.code

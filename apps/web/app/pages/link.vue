@@ -4,9 +4,9 @@
  *
  * That browser opens with no session of this app, so it cannot link as the
  * account. The profile hands it a one-time ticket instead: this page proves the
- * wallet with the usual challenge signature, and the ticket says which account
- * to attach it to. The person then goes back to the browser where they started
- * and reloads the profile.
+ * wallet with the usual sign-in (Sign In With Solana), and the ticket says
+ * which account to attach it to. The person then goes back to the browser
+ * where they started and reloads the profile.
  */
 import { useWaitForVisible } from '~/composables/useWaitForVisible'
 
@@ -15,9 +15,9 @@ const route = useRoute()
 
 useSeoMeta({ title: t('link.metaTitle') })
 
-const { walletChallenge, linkWalletWithTicket } = useAuth()
-const { publicKey, connected, canSignMessage } = useSolanaWallet()
-const { execute: signMessage } = useSolanaSignMessage()
+const { linkWalletWithTicket } = useWalletAuth()
+const { publicKey, connected } = useSolanaWallet()
+const { canSignIn, prepare: prepareSignIn, prove } = useWalletSignIn()
 const waitForPageVisible = useWaitForVisible()
 
 const ticket = computed(() => String(route.query.ticket ?? '').trim())
@@ -25,19 +25,21 @@ const linked = ref(false)
 const working = ref(false)
 const failure = ref('')
 
-/** The wallet that was picked here links itself once it can sign. */
+onMounted(() => {
+  if (ticket.value) void prepareSignIn('link')
+})
+
+/** The wallet that was picked here links itself once it can sign in. */
 async function finish() {
-  const address = publicKey.value
-  if (!address || !connected.value || !canSignMessage.value) return
+  if (!publicKey.value || !connected.value || !canSignIn.value) return
   if (!ticket.value || linked.value || working.value) return
 
   working.value = true
   failure.value = ''
   try {
     if (!(await waitForPageVisible())) return
-    const issued = await walletChallenge(address, 'link')
-    const result = await signMessage(new TextEncoder().encode(issued.message))
-    await linkWalletWithTicket(ticket.value, address, base58Encode(result.signature))
+    const proof = await prove('link')
+    await linkWalletWithTicket(ticket.value, proof.address, proof.signature, proof.nonce)
     linked.value = true
   } catch (error) {
     failure.value = apiErrorMessage(error, t('link.failure'))
@@ -46,7 +48,7 @@ async function finish() {
   }
 }
 
-watch([connected, publicKey, canSignMessage], () => void finish(), {
+watch([connected, publicKey, canSignIn], () => void finish(), {
   immediate: true
 })
 </script>

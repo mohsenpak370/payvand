@@ -382,6 +382,7 @@
     "noWalletFound": "Aucun portefeuille détecté. Installez une extension comme Phantom ou Solflare, puis rechargez la page.",
     "walletNotConnected": "Le portefeuille n'est pas connecté. Réessayez, ou connectez-vous avec votre e-mail et votre mot de passe.",
     "cancelled": "Vous avez annulé la demande dans votre portefeuille.",
+    "cannotSignIn": "Ce portefeuille ne prend pas en charge « Sign In With Solana », dont Payvand a besoin pour vérifier qu'il vous appartient. Utilisez Phantom, Solflare ou Backpack, ou connectez-vous avec votre e-mail et votre mot de passe.",
     "declined": "Le portefeuille a refusé de signer, ou la demande a expiré. Réessayez.",
     "noWalletLine": "Aucun portefeuille détecté.",
     "installPhantom": "Installer Phantom",

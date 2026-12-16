@@ -382,6 +382,7 @@
     "noWalletFound": "No se detecta ninguna cartera. Instala una extensión como Phantom o Solflare y recarga la página.",
     "walletNotConnected": "La cartera no está conectada. Inténtalo de nuevo o entra con tu correo y contraseña.",
     "cancelled": "Cancelaste la solicitud en tu cartera.",
+    "cannotSignIn": "Esta cartera no admite «Sign In With Solana», que Payvand necesita para comprobar que es tuya. Usa Phantom, Solflare o Backpack, o entra con tu correo y contraseña.",
     "declined": "La cartera rechazó la firma o la solicitud caducó. Inténtalo de nuevo.",
     "noWalletLine": "No se detecta ninguna cartera.",
     "installPhantom": "Instalar Phantom",
