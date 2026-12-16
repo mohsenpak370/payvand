@@ -1,7 +1,8 @@
 <script setup>
 const { t } = useI18n()
 const { cluster } = useRuntimeConfig().public
-const { user, signout } = useAuth()
+const { user } = useAuth()
+const { signOut } = useSignOut()
 const { isAdmin } = useAdminAccess()
 
 // The pages this layout wraps are prerendered in the default language, so a
@@ -27,7 +28,7 @@ const { shopsEnabled } = useShopPreference()
 const showShops = computed(() => !!account.value && shopsEnabled.value)
 
 async function onSignOut() {
-  await signout()
+  await signOut()
   await navigateTo('/')
 }
 
