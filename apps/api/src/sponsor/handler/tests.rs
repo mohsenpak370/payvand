@@ -214,7 +214,7 @@ fn a_prepared_close_the_buyer_signed_is_accepted() {
     let (sponsor, buyer) = (Keypair::new(), Keypair::new());
     let params = CloseParams {
         buyer: buyer.pubkey(),
-        mint: None,
+        mints: vec![None],
         memo: "close the allowance".into(),
     };
     let message = expected_close_message(&params, &sponsor.pubkey(), Hash::new_from_array([6; 32]))
@@ -235,7 +235,7 @@ fn a_prepared_close_the_buyer_signed_is_accepted() {
 
     let other = CloseParams {
         buyer: buyer.pubkey(),
-        mint: None,
+        mints: vec![None],
         memo: "another close".into(),
     };
     assert!(

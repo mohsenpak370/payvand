@@ -177,3 +177,31 @@ fn the_same_fields_compile_to_the_same_bytes() {
         message_bytes(&other).expect("bytes")
     );
 }
+
+/// Closing several allowances is one transaction: the limit, each close in
+/// order, then the memo the wallet shows.
+#[test]
+fn rebuilds_a_close_message_with_every_allowance() {
+    let relayer = Pubkey::new_from_array([9; 32]);
+    let usdc = crate::payments::mint_for("usdc", "devnet").expect("USDC on devnet");
+    let eurc = crate::payments::mint_for("eurc", "devnet").expect("EURC on devnet");
+    let params = CloseParams {
+        buyer: Pubkey::new_from_array([1; 32]),
+        mints: vec![None, Some(usdc), Some(eurc)],
+        memo: "close all allowances".into(),
+    };
+    let message = expected_close_message(&params, &relayer, Hash::default()).expect("compiles");
+    let message = v0(&message);
+    let (keys, compiled) = (&message.account_keys, &message.instructions);
+
+    assert_eq!(keys[0], relayer, "the relayer pays the fee");
+    assert_eq!(message.header.num_required_signatures, 2);
+    assert_eq!(compiled.len(), 5, "the limit, three closes and the memo");
+    assert_eq!(compiled[0].data, compute_unit_limit_instruction().data);
+    assert_eq!(keys[compiled[1].program_id_index as usize], program_id());
+    assert_eq!(compiled[1].data, discriminator("close_budget"));
+    assert_eq!(compiled[2].data, discriminator("close_token_budget"));
+    assert_eq!(compiled[3].data, discriminator("close_token_budget"));
+    assert_eq!(keys[compiled[4].program_id_index as usize], memo_program());
+    assert_eq!(compiled[4].data, params.memo.as_bytes());
+}

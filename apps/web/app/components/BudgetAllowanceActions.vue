@@ -8,7 +8,8 @@ import { currencySymbol, type SupportedCurrency } from '~/composables/usePayment
  * page is showing.
  *
  * When more than one currency has an allowance open, the same row also offers
- * to close them all. It asks once, then the page signs each close in turn.
+ * to close them all. It asks once, then the page signs all closes in one
+ * transaction.
  */
 const props = defineProps<{
   currency: SupportedCurrency

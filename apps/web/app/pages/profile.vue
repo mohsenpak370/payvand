@@ -21,13 +21,13 @@ const {
   linkFailure,
   linking,
   unlinkFailure,
+  unlinkBlocked,
   unlinking,
   linkWalletNow,
   noteWalletPick,
   unlinkWalletNow,
   allowanceAddress,
   budgetLoading,
-  unlinkBlock,
   rows,
   hasBudget,
   needsTopUp,
@@ -89,8 +89,8 @@ function openBudget() {
         :linking="linking"
         :link-failure="linkFailure"
         :unlink-failure="unlinkFailure"
+        :unlink-blocked="unlinkBlocked"
         :unlinking="unlinking"
-        :unlink-block="unlinkBlock"
         @link="linkWalletNow"
         @disconnect="unlinkWalletNow"
         @wallet-picked="noteWalletPick"

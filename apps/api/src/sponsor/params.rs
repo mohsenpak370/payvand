@@ -111,34 +111,46 @@ impl BudgetParams {
     }
 }
 
-/// The allowance a close request names, after validation.
+/// The allowances a close request names, after validation.
 pub(super) struct CloseParams {
     pub(super) buyer: Pubkey,
-    /// `None` is a SOL allowance.
-    pub(super) mint: Option<Pubkey>,
+    /// Each allowance to close in one transaction; `None` is a SOL allowance.
+    pub(super) mints: Vec<Option<Pubkey>>,
     pub(super) memo: String,
 }
 
 impl CloseParams {
-    /// Everything a close may name: a real wallet, a known stablecoin mint for
-    /// the cluster, and a memo the wallet can show. The close the relayer signs
-    /// is built from these fields alone, never from bytes a caller sent.
+    /// Everything a close may name: a real wallet, known stablecoin mints for
+    /// the cluster, and a memo the wallet can show. The closes the relayer signs
+    /// are built from these fields alone, never from bytes a caller sent.
     pub(super) fn read(request: &CloseFields) -> ApiResult<Self> {
         if request.memo.len() > crate::payments::MAX_MEMO_LEN {
             return Err(bad("The allowance note is too long."));
         }
-        let mint = if request.mint.trim().is_empty() {
-            None
+        let requested = if request.mints.is_empty() {
+            vec![request.mint.clone()]
         } else {
-            let mint = key(&request.mint, "mint")?;
-            if currency_for_mint(&mint, &request.cluster).is_none() {
-                return Err(bad("Allowances cover USDC, EURC and SOL only."));
-            }
-            Some(mint)
+            request.mints.clone()
         };
+        let mut mints = Vec::with_capacity(requested.len());
+        for value in requested {
+            let mint = if value.trim().is_empty() {
+                None
+            } else {
+                let mint = key(&value, "mint")?;
+                if currency_for_mint(&mint, &request.cluster).is_none() {
+                    return Err(bad("Allowances cover USDC, EURC and SOL only."));
+                }
+                Some(mint)
+            };
+            if mints.contains(&mint) {
+                return Err(bad("Each allowance can be closed only once."));
+            }
+            mints.push(mint);
+        }
         Ok(Self {
             buyer: key(&request.buyer, "wallet")?,
-            mint,
+            mints,
             memo: request.memo.clone(),
         })
     }

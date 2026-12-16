@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { effectScope } from 'vue'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useWaitForVisible } from './useWaitForVisible'
 
 function setVisibility(state: 'visible' | 'hidden') {
@@ -9,6 +9,7 @@ function setVisibility(state: 'visible' | 'hidden') {
 
 afterEach(() => {
   setVisibility('visible')
+  vi.useRealTimers()
 })
 
 describe('useWaitForVisible', () => {
@@ -35,6 +36,19 @@ describe('useWaitForVisible', () => {
 
     setVisibility('visible')
     document.dispatchEvent(new Event('visibilitychange'))
+    await expect(pending).resolves.toBe(true)
+    scope.stop()
+  })
+
+  it('resolves through the poll when no visibilitychange event arrives', async () => {
+    vi.useFakeTimers()
+    setVisibility('hidden')
+    const scope = effectScope()
+    const wait = scope.run(() => useWaitForVisible())!
+    const pending = wait()
+
+    setVisibility('visible')
+    await vi.advanceTimersByTimeAsync(100)
     await expect(pending).resolves.toBe(true)
     scope.stop()
   })

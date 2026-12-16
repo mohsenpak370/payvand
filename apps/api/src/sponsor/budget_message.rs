@@ -157,14 +157,14 @@ pub(super) fn budget_instructions(params: &BudgetParams) -> Vec<Instruction> {
     instructions
 }
 
-/// The instructions a close is made of, in order: the compute-unit limit, the
+/// The instructions a close is made of, in order: the compute-unit limit, every
 /// close, then the memo the wallet shows.
 pub(super) fn close_instructions(params: &CloseParams) -> Vec<Instruction> {
     let program = program_id();
-    let mut instructions = vec![
-        compute_unit_limit_instruction(),
-        close(&params.buyer, params.mint.as_ref(), &program),
-    ];
+    let mut instructions = vec![compute_unit_limit_instruction()];
+    for mint in &params.mints {
+        instructions.push(close(&params.buyer, mint.as_ref(), &program));
+    }
     if !params.memo.is_empty() {
         instructions.push(memo(&params.buyer, &params.memo));
     }

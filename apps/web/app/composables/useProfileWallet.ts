@@ -10,8 +10,8 @@ interface UseProfileWalletOptions {
 
 /**
  * Attaching and detaching the wallet that signs this account in. Linking asks
- * for one signature over a challenge; unlinking only needs the account's own
- * confirmation, because the email and password keep working either way.
+ * for one signature over a challenge; unlinking only needs the signed-in
+ * account, because the email and password keep working either way.
  */
 export function useProfileWallet({
   linkedWallet,
@@ -26,6 +26,7 @@ export function useProfileWallet({
   const {
     disconnecting: unlinking,
     failure: unlinkFailure,
+    blocked: unlinkBlocked,
     disconnectNow
   } = useWalletDisconnect()
 
@@ -118,7 +119,7 @@ export function useProfileWallet({
    * A wallet that reconnects on its own when the page loads is not picked, so
    * it never signs by itself; it waits for the link button instead.
    */
-  const pickedHere = ref(false)
+  let pickedHere = false
 
   /**
    * A wallet the person picks on this page links itself once it connects.
@@ -130,33 +131,29 @@ export function useProfileWallet({
    * buttons.
    */
   async function linkAfterPick() {
-    if (!pickedHere.value) return
+    if (!pickedHere) return
     if (!connected.value || !publicKey.value || !canSignMessage.value) return
-    if (linkedWallet.value || linking.value) return
+    if (linkedWallet.value || linking.value) {
+      pickedHere = false
+      return
+    }
     // One signature for one pick: clearing the flag first stops a second watch
     // from asking again.
-    pickedHere.value = false
+    pickedHere = false
     await linkWalletNow()
   }
 
   watch([connected, publicKey, canSignMessage], () => void linkAfterPick())
 
-  // A link from the button, or a switch, answers the pick too: nothing is left
-  // to do, so a later connection must not link by itself.
-  watch(linkedWallet, (linked) => {
-    if (linked) pickedHere.value = false
-  })
-
   /** The wallet list calls this when the person chooses a wallet. */
   function noteWalletPick() {
-    pickedHere.value = true
-    void linkAfterPick()
+    pickedHere = true
   }
 
   /**
    * The profile's own control: it removes the account's linked wallet, then
-   * ends this browser's connection. The shared action keeps one confirm and one
-   * allowance check for every page.
+   * ends this browser's connection. The shared disconnect action guards an
+   * open allowance first.
    */
   async function unlinkWalletNow() {
     const wasLinked = !!linkedWallet.value
@@ -180,6 +177,7 @@ export function useProfileWallet({
     linkFailure,
     linking,
     unlinkFailure,
+    unlinkBlocked,
     unlinking,
     linkWalletNow,
     noteWalletPick,

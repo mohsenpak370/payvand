@@ -4,9 +4,7 @@
  * action that joins them. The linking workflow lives in useProfileWallet; this
  * card only shows its state and passes the button presses up.
  */
-import { ref, watch } from 'vue'
-
-const props = defineProps<{
+defineProps<{
   linkedWallet: string | null
   showWelcome: boolean
   switchNeeded: boolean
@@ -23,14 +21,9 @@ const props = defineProps<{
   linking: boolean
   linkFailure: string
   unlinkFailure: string
+  /** The shared disconnect action stopped because an allowance is open. */
+  unlinkBlocked: boolean
   unlinking: boolean
-  /**
-   * `allowed` keeps the button live. `pending` disables it silently while the
-   * allowance is read. `blocked` keeps the button clickable but, on click,
-   * shows the warning: the wallet has an allowance, or the allowance could not
-   * be read. The same warning answers both.
-   */
-  unlinkBlock: 'allowed' | 'pending' | 'blocked'
 }>()
 
 const emit = defineEmits<{
@@ -39,23 +32,6 @@ const emit = defineEmits<{
   walletPicked: []
   openInWallet: []
 }>()
-
-/** Shown only after a click on the blocked disconnect button. */
-const showUnlinkBlocked = ref(false)
-watch(
-  [() => props.unlinkBlock, () => props.linkedWallet],
-  ([block, linked]) => {
-    if (block !== 'blocked' || !linked) showUnlinkBlocked.value = false
-  }
-)
-
-function handleDisconnect() {
-  if (props.unlinkBlock === 'allowed') {
-    emit('disconnect')
-    return
-  }
-  if (props.unlinkBlock === 'blocked') showUnlinkBlocked.value = true
-}
 </script>
 
 <template>
@@ -147,7 +123,7 @@ function handleDisconnect() {
       />
 
       <UAlert
-        v-if="unlinkFailure"
+        v-if="unlinkFailure && !unlinkBlocked"
         color="error"
         variant="subtle"
         icon="i-lucide-circle-alert"
@@ -214,13 +190,12 @@ function handleDisconnect() {
           variant="soft"
           size="sm"
           :loading="unlinking"
-          :disabled="unlinkBlock === 'pending'"
-          @click="handleDisconnect"
+          @click="emit('disconnect')"
         />
       </div>
 
       <UAlert
-        v-if="showUnlinkBlocked"
+        v-if="unlinkBlocked"
         color="warning"
         variant="subtle"
         icon="i-lucide-lock"

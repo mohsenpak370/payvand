@@ -487,7 +487,7 @@
     "closeAll": "Alle {count} Budgets schließen",
     "closeAllConfirm": {
       "title": "Alle {count} Budgets schließen?",
-      "body": "Das schließt die Budgets {currencies} nacheinander. Jedes Schließen gibt den Rest dieses Budgets an deine Wallet zurück und stoppt stille Zahlungen dafür. Deine Wallet fragt {count} Mal nach einer Signatur. Du kannst jederzeit ein neues Budget anlegen.",
+      "body": "Das schließt die Budgets {currencies} in einer Transaktion. Alles, was darin übrig ist, geht an deine Wallet zurück, und stille Zahlungen enden für alle. Deine Wallet fragt einmal nach einer Signatur. Du kannst jederzeit ein neues Budget anlegen.",
       "confirm": "Alle schließen"
     },
     "killSwitch": {
@@ -515,8 +515,7 @@
       "tokenBody": "Dieses Wallet hält {held}, aber das bewegt {needed} in den Topf, um {limit} zu erreichen. Senk das Limit oder hol dir kostenlose Test-Token von https://faucet.circle.com und versuch es erneut.",
       "readFailure": "Dein Budget konnte nicht gelesen werden.",
       "noBudgetToClose": "Es gibt noch kein Budget zum Schließen.",
-      "closeAllTitle": "Nicht alle Budgets wurden geschlossen",
-      "closeAllPartial": "Geschlossen: {closed}. Nicht geschlossen: {failed} — {reason}. Versuche es für die noch offenen erneut.",
+      "closeAllTitle": "Die Budgets konnten nicht geschlossen werden",
       "closeAllNone": "Kein Budget wurde geschlossen — {reason}. Es hat sich nichts bewegt; du kannst es erneut versuchen.",
       "floatNotRecovered": "Budget geschlossen, Restbetrag nicht zurückgeholt",
       "floatUnsweptBody": "{reason} Der Topf ist zurück in deinem Wallet, aber {amount} SOL liegen noch auf dem Schlüssel dieses Geräts — hol sie unten zurück.",
@@ -924,7 +923,6 @@
     "linkFailure": "Das Wallet hat die Signatur abgelehnt oder die Anfrage ist abgelaufen. Versuch es erneut.",
     "unlinkFailureTitle": "Wallet konnte nicht getrennt werden",
     "unlinkFailure": "Das Wallet konnte nicht getrennt werden.",
-    "unlinkConfirm": "Dieses Wallet trennen?\n\nEs wird von deinem Konto entfernt, daher stoppt die Anmeldung per Wallet, bis du es erneut verknüpfst, und seine Transaktionen verschwinden von dieser Seite. Deine E-Mail und dein Passwort funktionieren weiter.",
     "unlinkBlockedTitle": "Schließe zuerst die monatliche Freigabe",
     "unlinkBlocked": "Dieses Wallet hat eine monatliche Freigabe. Schließe sie vor dem Trennen, denn die Freigabe und ihr Guthaben bleiben bei diesem Wallet, und nur dieses Wallet kann sie schließen.",
     "unlinkBlockedAction": "Zur Budget-Seite",

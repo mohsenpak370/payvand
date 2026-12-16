@@ -487,7 +487,7 @@
     "closeAll": "Close all {count} allowances",
     "closeAllConfirm": {
       "title": "Close all {count} allowances?",
-      "body": "This closes the {currencies} allowances one after another. Each close returns what is left in that allowance to your wallet and stops silent payments for it. Your wallet asks you to sign {count} times. You can set a new allowance at any time.",
+      "body": "This closes the {currencies} allowances in one transaction. Everything left in them goes back to your wallet, and silent payments stop for all of them. Your wallet asks you to sign once. You can set a new allowance at any time.",
       "confirm": "Close all"
     },
     "killSwitch": {
@@ -515,8 +515,7 @@
       "tokenBody": "This wallet holds {held}, but this moves {needed} into the pot to reach {limit}. Lower the limit, or get free test tokens from https://faucet.circle.com and try again.",
       "readFailure": "Could not read your budget.",
       "noBudgetToClose": "There is no budget to close yet.",
-      "closeAllTitle": "Not every allowance closed",
-      "closeAllPartial": "Closed: {closed}. Not closed: {failed} — {reason}. Try again for the ones still open.",
+      "closeAllTitle": "Could not close the allowances",
       "closeAllNone": "No allowance closed — {reason}. Nothing moved; you can try again.",
       "floatNotRecovered": "Budget closed, float not recovered",
       "floatUnsweptBody": "{reason} The pot is back in your wallet, but {amount} SOL is still on this device's key — recover it below.",
@@ -924,7 +923,6 @@
     "linkFailure": "The wallet declined to sign, or the request expired. Try again.",
     "unlinkFailureTitle": "Could not disconnect the wallet",
     "unlinkFailure": "Could not disconnect the wallet.",
-    "unlinkConfirm": "Disconnect this wallet?\n\nIt is removed from your account, so wallet sign-in stops until you link it again, and its transactions disappear from this page. Your email and password keep working.",
     "unlinkBlockedTitle": "Close the monthly allowance first",
     "unlinkBlocked": "This wallet has a monthly allowance. Close it before you disconnect, because the allowance and its pot stay on this wallet, and only this wallet can close them.",
     "unlinkBlockedAction": "Go to the Budget page",

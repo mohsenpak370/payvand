@@ -983,6 +983,7 @@ fn read_close_params(fields: &CloseFields) -> ApiResult<CloseParams> {
             cluster = %logged(&fields.cluster),
             buyer = %logged(&fields.buyer),
             mint = %logged(&fields.mint),
+            mints = fields.mints.len(),
             memo_len = fields.memo.len(),
             "a sponsored close named something the program would refuse"
         );

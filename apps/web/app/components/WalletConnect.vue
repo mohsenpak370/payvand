@@ -4,6 +4,11 @@ const props = defineProps<{
   hideDisconnect?: boolean
 }>()
 
+const emit = defineEmits<{
+  /** The person chose a wallet here, not a wallet restored on load. */
+  picked: []
+}>()
+
 const {
   wallets, selectedWallet, selectWallet
 } = useSolanaWallets()
@@ -17,12 +22,7 @@ const {
 } = useSolanaWallet()
 
 /** Disconnecting the linked wallet also removes it from the account. */
-const { disconnecting, failure, disconnectNow } = useWalletDisconnect()
-
-const emit = defineEmits<{
-  /** The person chose a wallet here, not a wallet restored on load. */
-  picked: []
-}>()
+const { disconnecting, failure, blocked, disconnectNow } = useWalletDisconnect()
 
 /** A wallet answered in this tab with no request left to finish it. */
 const { lost: returnLost, forget: forgetReturnLost } = useWalletReturnNotice()
@@ -145,10 +145,10 @@ function shorten(value: string) {
 
     <UAlert
       v-if="failure"
-      color="error"
+      :color="blocked ? 'warning' : 'error'"
       variant="subtle"
-      icon="i-lucide-circle-alert"
-      :title="$t('profile.unlinkFailureTitle')"
+      :icon="blocked ? 'i-lucide-lock' : 'i-lucide-circle-alert'"
+      :title="blocked ? $t('profile.unlinkBlockedTitle') : $t('profile.unlinkFailureTitle')"
       :description="failure"
       class="text-start"
     />

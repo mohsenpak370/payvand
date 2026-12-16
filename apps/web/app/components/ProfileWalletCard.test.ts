@@ -53,7 +53,10 @@ const NuxtLinkStub = defineComponent({
   }
 })
 
-function mountBlocked() {
+function mountCard(overrides: {
+  unlinkBlocked?: boolean
+  unlinkFailure?: string
+} = {}) {
   return mount(ProfileWalletCard, {
     props: {
       linkedWallet: WALLET,
@@ -70,8 +73,9 @@ function mountBlocked() {
       linking: false,
       linkFailure: '',
       unlinkFailure: '',
+      unlinkBlocked: false,
       unlinking: false,
-      unlinkBlock: 'blocked'
+      ...overrides
     },
     global: {
       stubs: {
@@ -91,21 +95,22 @@ function mountBlocked() {
 
 const WARNING = '[data-alert-title="profile.unlinkBlockedTitle"]'
 
-describe('ProfileWalletCard blocked disconnect', () => {
-  it('hides the allowance warning on load', () => {
-    const wrapper = mountBlocked()
+describe('ProfileWalletCard disconnect', () => {
+  it('emits disconnect when the button is clicked', async () => {
+    const wrapper = mountCard()
 
-    expect(wrapper.find(WARNING).exists()).toBe(false)
+    await wrapper.get('button').trigger('click')
+
+    expect(wrapper.emitted('disconnect')).toHaveLength(1)
   })
 
-  it('shows the allowance warning below the disconnect button after a click', async () => {
-    const wrapper = mountBlocked()
-    const button = wrapper.get('button')
+  it('shows the allowance warning when the shared action blocks disconnect', () => {
+    const wrapper = mountCard({
+      unlinkBlocked: true,
+      unlinkFailure: 'profile.unlinkBlocked'
+    })
 
-    await button.trigger('click')
-
-    const warning = wrapper.get(WARNING)
-    const elements = Array.from(wrapper.element.querySelectorAll('button, [data-alert-title]'))
-    expect(elements.indexOf(button.element)).toBeLessThan(elements.indexOf(warning.element))
+    expect(wrapper.find(WARNING).exists()).toBe(true)
+    expect(wrapper.find('[data-alert-title="profile.unlinkFailureTitle"]').exists()).toBe(false)
   })
 })

@@ -174,14 +174,14 @@ export interface SponsoredBudgetInput extends SponsoredBudgetFields {
 }
 
 /**
- * The allowance a sponsored close reclaims; the relayer builds the transaction
+ * The allowances a sponsored close reclaims; the relayer builds one transaction
  * from these fields. Payvand pays the signature's network fee and nothing else:
- * the pot and the account rent come back to the buyer.
+ * the pots and the account rents come back to the buyer.
  */
 export interface SponsoredCloseFields {
   buyer: string
-  /** The allowance's mint; empty for a SOL allowance. */
-  mint: string
+  /** Each allowance's mint; an empty string means a SOL allowance. */
+  mints: string[]
   memo: string
   cluster: string
   endpoint?: string

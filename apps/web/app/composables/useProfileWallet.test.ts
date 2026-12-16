@@ -3,12 +3,6 @@ import { computed, effectScope, nextTick, ref, watch } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useProfileWallet } from './useProfileWallet'
 
-/**
- * A mobile wallet answers a connect while its own app is in front, so the page
- * is hidden. The link signature must wait for the page to come back, or the
- * mobile wallet adapter thinks no wallet is installed.
- */
-
 const ADDRESS = '9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin'
 
 let connected: ReturnType<typeof ref<boolean>>
@@ -36,12 +30,18 @@ beforeEach(() => {
     linkWallet,
     walletLinkTicket: vi.fn()
   }))
-  vi.stubGlobal('useSolanaWallet', () => ({ connected, publicKey, connecting: ref(false), canSignMessage }))
+  vi.stubGlobal('useSolanaWallet', () => ({
+    connected,
+    publicKey,
+    connecting: ref(false),
+    canSignMessage
+  }))
   vi.stubGlobal('useSolanaSignMessage', () => ({ execute: signMessage, loading: ref(false) }))
   vi.stubGlobal('useSolanaWallets', () => ({ selectedWallet: ref(null) }))
   vi.stubGlobal('useWalletDisconnect', () => ({
     disconnecting: ref(false),
     failure: ref(''),
+    blocked: ref(false),
     disconnectNow: vi.fn()
   }))
   vi.stubGlobal('apiErrorMessage', (error: unknown, fallback: string) =>

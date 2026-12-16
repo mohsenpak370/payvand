@@ -92,14 +92,19 @@ pub struct BudgetSettleRequest {
 
 pub type BudgetSettleResponse = SettleResponse;
 
-/// The allowance a close request reclaims, as the buyer's page knows it. The
-/// relayer builds the close from these fields and nothing else.
+/// The allowances a close request reclaims, as the buyer's page knows them. The
+/// relayer builds the closes from these fields and nothing else.
 #[derive(Debug, Deserialize)]
 pub struct CloseFields {
     pub buyer: String,
-    /// The allowance's mint. Empty means a SOL allowance.
+    /// One allowance's mint. Empty means a SOL allowance. Used when `mints` is
+    /// absent, so an older page can still close one allowance.
     #[serde(default)]
     pub mint: String,
+    /// Every allowance to close in one transaction. An empty string means a SOL
+    /// allowance.
+    #[serde(default)]
+    pub mints: Vec<String>,
     #[serde(default)]
     pub memo: String,
     pub cluster: String,

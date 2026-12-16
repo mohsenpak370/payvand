@@ -160,10 +160,12 @@ still move between the buyer's own accounts, but the network fee of either
 signature is the platform's (`POST /api/sponsor/budget/prepare` and
 `POST /api/sponsor/budget/close/prepare` build it with the relayer as fee payer,
 the wallet signs, `.../budget/settle` and `.../budget/close/settle` send it).
-Nothing refunds those fees — they are customer-acquisition costs, not payment
-costs, which is why each has its own small daily caps rather than sharing the
-settle limits. A close returns the buyer's own funds, so the sponsored fee is
-the only thing they would otherwise pay for getting their deposit back.
+Closing every open allowance of a wallet puts all its close instructions in one
+transaction, so the wallet still signs once. Nothing refunds those fees — they
+are customer-acquisition costs, not payment costs, which is why each has its own
+small daily caps rather than sharing the settle limits. A close returns the
+buyer's own funds, so the sponsored fee is the only thing they would otherwise
+pay for getting their deposit back.
 
 ### Solana Pay (a code scanned by an external wallet)
 
@@ -334,7 +336,8 @@ the other: `SPONSOR_OPEN_DAILY_PER_WALLET` (default 3) and
 `SPONSOR_OPEN_DAILY_TOTAL` (default 200) count `sponsored_opens` rows, and
 `SPONSOR_CLOSE_DAILY_PER_WALLET` (default 3) and `SPONSOR_CLOSE_DAILY_TOTAL`
 (default 200) count `sponsored_closes` rows, in the last rolling day, one row per
-signed transaction, whether or not the buyer sent it. A wallet over a cap pays
+signed transaction, whether or not the buyer sent it; a batch close that closes
+several allowances in one transaction is one signed transaction and one row. A wallet over a cap pays
 its own fee — the page falls back to the wallet-paid path, so the allowance is
 never blocked by a cap. `GET /api/sponsor` answers `open_available` and
 `close_available` for the named wallet, asked from the same counts, so the quote

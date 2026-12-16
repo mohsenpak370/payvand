@@ -9,6 +9,9 @@ import { onScopeDispose } from 'vue'
  * compatible wallet is installed. Waiting for the page to come back lets the
  * next wallet request open normally.
  *
+ * Mobile browsers do not always send `visibilitychange` when the wallet app
+ * returns. A short poll covers that case too.
+ *
  * Returns false when the caller's scope goes away before the page returns.
  */
 export function useWaitForVisible() {
@@ -21,8 +24,11 @@ export function useWaitForVisible() {
       return Promise.resolve(true)
     }
     return new Promise((resolve) => {
+      let timer: ReturnType<typeof setInterval> | undefined
       const finish = (visible: boolean) => {
         document.removeEventListener('visibilitychange', onVisible)
+        if (timer !== undefined) clearInterval(timer)
+        timer = undefined
         cancel = undefined
         resolve(visible)
       }
@@ -32,6 +38,7 @@ export function useWaitForVisible() {
       cancel?.()
       cancel = () => finish(false)
       document.addEventListener('visibilitychange', onVisible)
+      timer = setInterval(onVisible, 100)
     })
   }
 }

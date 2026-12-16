@@ -24,3 +24,38 @@ fn a_mint_outside_the_list_is_refused() {
     request.memo = "x".repeat(97);
     assert!(Params::read(&request).is_err());
 }
+
+#[test]
+fn a_close_request_closes_each_allowance_once() {
+    let usdc = crate::payments::mint_for("usdc", "devnet")
+        .expect("USDC")
+        .to_string();
+    let mut request = CloseFields {
+        buyer: Pubkey::new_from_array([1; 32]).to_string(),
+        mint: String::new(),
+        mints: vec![String::new(), usdc.clone()],
+        memo: "close allowances".into(),
+        cluster: "devnet".into(),
+        endpoint: None,
+    };
+    let params = CloseParams::read(&request).expect("two closes are allowed");
+    assert_eq!(params.mints.len(), 2);
+    assert!(params.mints[0].is_none());
+    assert_eq!(
+        params.mints[1].map(|mint| mint.to_string()),
+        Some(usdc.clone())
+    );
+
+    request.mints = vec![usdc.clone(), usdc];
+    assert!(CloseParams::read(&request).is_err());
+
+    request.mints = vec!["not a mint".into()];
+    assert!(CloseParams::read(&request).is_err());
+
+    request.mints = Vec::new();
+    request.mint = String::new();
+    assert!(
+        CloseParams::read(&request).is_ok(),
+        "an older page still closes SOL"
+    );
+}

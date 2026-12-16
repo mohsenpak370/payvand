@@ -76,7 +76,7 @@ export function useBudgetReclaim(deps: {
   async function preparedClose(input: {
     buyer: Address
     relayer: Address
-    mint: Address | null
+    mints: (Address | null)[]
     instructions: ReturnType<typeof buildInstruction>[]
     memo: string
   }): Promise<{
@@ -86,7 +86,7 @@ export function useBudgetReclaim(deps: {
     const api = usePaymentApi()
     const fields = {
       buyer: input.buyer,
-      mint: input.mint ?? '',
+      mints: input.mints.map(mint => mint ?? ''),
       memo: input.memo,
       cluster: useRuntimeConfig().public.cluster as string
     }
@@ -191,56 +191,61 @@ export function useBudgetReclaim(deps: {
       : tokenBudgets.value[currency]?.sessionKey ?? null
   }
 
+  /** One currency's close instruction: its pot and account rent go back. */
+  async function closeInstruction(buyer: Address, currency: SupportedCurrency) {
+    if (currency === 'sol') {
+      return buildInstruction('close_budget', {}, { budget: await deriveBudgetPda(buyer), buyer })
+    }
+    const mint = mintForCurrency(currency, state.cluster)
+    if (!mint) throw new Error(t('budget.errors.readFailure'))
+    const budget = await deriveTokenBudgetPda(buyer, mint)
+    return buildInstruction(
+      'close_token_budget',
+      {},
+      {
+        buyer,
+        budget,
+        mint,
+        vault: await deriveAssociatedTokenAddress(budget, mint),
+        buyer_token_account: await deriveAssociatedTokenAddress(buyer, mint)
+      }
+    )
+  }
+
   /**
-   * Closes one currency's allowance: its pot and account rent come back in one
-   * signature. Throws when the close did not land, so a caller that closes
-   * several can name the ones that worked.
+   * Closes the named allowances in one transaction, so the wallet asks for one
+   * signature. Payvand pays its network fee when its relayer is free to: the
+   * pots and the rents are coming back to the buyer, so the fee is the only cost
+   * of closing. When it will not, the wallet pays it itself.
    */
-  async function closeOne(buyer: Address, currency: SupportedCurrency) {
-    const mint = currency === 'sol' ? null : mintForCurrency(currency, state.cluster)
-    if (currency !== 'sol' && !mint) throw new Error(t('budget.errors.readFailure'))
-    const instruction = mint
-      ? buildInstruction(
-          'close_token_budget',
-          {},
-          {
-            buyer,
-            budget: await deriveTokenBudgetPda(buyer, mint),
-            mint,
-            vault: await deriveAssociatedTokenAddress(
-              await deriveTokenBudgetPda(buyer, mint),
-              mint
-            ),
-            buyer_token_account: await deriveAssociatedTokenAddress(buyer, mint)
-          }
-        )
-      : buildInstruction('close_budget', {}, { budget: await deriveBudgetPda(buyer), buyer })
-    const memoText = `Payvand: close ${currencySymbol(currency)} budget and reclaim all funds`
+  async function closeCurrencies(buyer: Address, currencies: SupportedCurrency[]) {
+    const mints = currencies.map(currency =>
+      currency === 'sol' ? null : mintForCurrency(currency, state.cluster)
+    )
+    if (currencies.some((currency, index) => currency !== 'sol' && !mints[index])) {
+      throw new Error(t('budget.errors.readFailure'))
+    }
+    const closes = await Promise.all(
+      currencies.map(currency => closeInstruction(buyer, currency))
+    )
+    const memoText = `Payvand: close ${symbolList(currencies)} ${
+      currencies.length === 1 ? 'budget' : 'budgets'
+    } and reclaim all funds`
     const memo = buildMemoInstruction(memoText, buyer)
-    // Payvand pays this signature's network fee when its relayer is free to:
-    // the pot and the rent are coming back to the buyer, so the fee is the
-    // only cost of closing. When it will not, the wallet pays it itself.
+    const instructions = [...closes, memo]
     const relayer = await closeRelayer(buyer)
     const prepared = relayer
-      ? await preparedClose({
-          buyer,
-          relayer,
-          mint,
-          instructions: [instruction, memo],
-          memo: memoText
-        })
+      ? await preparedClose({ buyer, relayer, mints, instructions, memo: memoText })
       : null
     if (prepared) {
       const [signed] = await signTransactions([prepared.wire])
       const signature = await prepared.settle(base64WireTransaction(signed!))
-      // The API only submits the close and returns its signature. Wait for it
-      // to confirm before the next currency is closed or the page refreshes;
-      // otherwise the forced read after a batch sees the earlier closes but not
-      // the later ones, and the page still shows them open.
+      // Wait for the transaction to confirm before the page re-reads the
+      // allowances; otherwise the page can still show them open.
       await confirmSignature(client, signature)
     } else {
       const wire = await compileWireTransaction({
-        instruction: [instruction, memo],
+        instruction: instructions,
         payer: buyer,
         rpc: client.rpc
       })
@@ -273,7 +278,7 @@ export function useBudgetReclaim(deps: {
     const heldHere = deviceKeyAddress.value === sessionKey
     busy.value = true
     try {
-      await closeOne(buyer, currency)
+      await closeCurrencies(buyer, [currency])
       await refresh()
 
       // The session key is only forgotten once no allowance is left to spend
@@ -299,10 +304,9 @@ export function useBudgetReclaim(deps: {
   }
 
   /**
-   * Closes every open allowance, one after another, behind a single confirm.
-   * A close that fails does not stop the rest: each is signed, so they fail one
-   * at a time, and the result names the ones that worked. The float comes home
-   * only after the last one is gone, as in a single close.
+   * Closes every open allowance in one transaction and one wallet signature.
+   * Either all of them close or none do. The float comes home only after the
+   * last one is gone, as in a single close.
    */
   async function closeAll() {
     const buyer = publicKey.value
@@ -320,41 +324,19 @@ export function useBudgetReclaim(deps: {
     const heldHere = Boolean(sessionKey) && deviceKeyAddress.value === sessionKey
     busy.value = true
     try {
-      const closed: SupportedCurrency[] = []
-      const failed: SupportedCurrency[] = []
-      let reason = ''
-      for (const currency of targets) {
-        try {
-          await closeOne(buyer, currency)
-          closed.push(currency)
-        } catch (error) {
-          failed.push(currency)
-          if (!reason) reason = describeFailure(error)
-        }
-      }
+      await closeCurrencies(buyer, targets)
       await refresh()
 
       if (!budgetsRead.value) {
         failure.value = t('budget.errors.readFailure')
         return
       }
-      if (failed.length > 0) {
-        failureTitle.value = t('budget.errors.closeAllTitle')
-        failure.value = closed.length > 0
-          ? t('budget.errors.closeAllPartial', {
-              closed: symbolList(closed),
-              failed: symbolList(failed),
-              reason
-            })
-          : t('budget.errors.closeAllNone', { reason })
-        return
-      }
       const anyLeft
         = Boolean(budget.value) || Object.values(tokenBudgets.value).some(entry => Boolean(entry))
       if (anyLeft || !sessionKey) {
         success.value = t('budget.success.closedAll', {
-          count: closed.length,
-          currencies: symbolList(closed)
+          count: targets.length,
+          currencies: symbolList(targets)
         })
         return
       }
@@ -362,20 +344,20 @@ export function useBudgetReclaim(deps: {
         const stranded = await budgetApi.sweepableFloat(sessionKey).catch(() => 0)
         success.value = stranded > 0
           ? t('budget.success.closedAllFloatElsewhere', {
-              currencies: symbolList(closed),
+              currencies: symbolList(targets),
               amount: lamportsToSol(stranded)
             })
           : t('budget.success.closedAll', {
-              count: closed.length,
-              currencies: symbolList(closed)
+              count: targets.length,
+              currencies: symbolList(targets)
             })
         return
       }
       try {
         await sweepHomeAndForget(buyer)
         success.value = t('budget.success.closedAll', {
-          count: closed.length,
-          currencies: symbolList(closed)
+          count: targets.length,
+          currencies: symbolList(targets)
         })
       } catch (error) {
         failureTitle.value = t('budget.errors.floatNotRecovered')
@@ -385,6 +367,11 @@ export function useBudgetReclaim(deps: {
           amount: lamportsToSol(recoverableFloat.value)
         })
       }
+    } catch (error) {
+      failureTitle.value = t('budget.errors.closeAllTitle')
+      failure.value = t('budget.errors.closeAllNone', {
+        reason: describeFailure(error)
+      })
     } finally {
       busy.value = false
     }

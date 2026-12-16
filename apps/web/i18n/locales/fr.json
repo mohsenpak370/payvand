@@ -487,7 +487,7 @@
     "closeAll": "Fermer les {count} budgets",
     "closeAllConfirm": {
       "title": "Fermer les {count} budgets ?",
-      "body": "Cela ferme les budgets {currencies} l'un après l'autre. Chaque fermeture renvoie le reste de ce budget dans ton portefeuille et arrête les paiements silencieux pour cette devise. Ton portefeuille te demande de signer {count} fois. Tu peux créer un nouveau budget à tout moment.",
+      "body": "Cela ferme les budgets {currencies} en une seule transaction. Tout ce qui y reste revient dans ton portefeuille et les paiements silencieux s'arrêtent pour tous. Ton portefeuille te demande de signer une seule fois. Tu peux créer un nouveau budget à tout moment.",
       "confirm": "Tout fermer"
     },
     "killSwitch": {
@@ -515,8 +515,7 @@
       "tokenBody": "Ce portefeuille contient {held}, mais cette opération déplace {needed} dans la cagnotte pour atteindre {limit}. Baissez la limite, ou obtenez des jetons de test gratuits sur https://faucet.circle.com et réessayez.",
       "readFailure": "Impossible de lire votre budget.",
       "noBudgetToClose": "Il n'y a pas encore de budget à fermer.",
-      "closeAllTitle": "Les budgets ne sont pas tous fermés",
-      "closeAllPartial": "Fermés : {closed}. Non fermés : {failed} — {reason}. Réessaie pour ceux qui restent ouverts.",
+      "closeAllTitle": "Impossible de fermer les budgets",
       "closeAllNone": "Aucun budget n'est fermé — {reason}. Rien n'a bougé ; tu peux réessayer.",
       "floatNotRecovered": "Budget fermé, solde non récupéré",
       "floatUnsweptBody": "{reason} La cagnotte est revenue dans votre portefeuille, mais {amount} SOL restent sur la clé de cet appareil — récupérez-les ci-dessous.",
@@ -924,7 +923,6 @@
     "linkFailure": "Le portefeuille a refusé de signer, ou la demande a expiré. Réessayez.",
     "unlinkFailureTitle": "Impossible de déconnecter le portefeuille",
     "unlinkFailure": "Impossible de déconnecter le portefeuille.",
-    "unlinkConfirm": "Déconnecter ce portefeuille ?\n\nIl est retiré de votre compte, donc la connexion par portefeuille s'arrête jusqu'à ce que vous l'associiez de nouveau, et ses transactions disparaissent de cette page. Votre e-mail et votre mot de passe continuent de fonctionner.",
     "unlinkBlockedTitle": "Fermez d'abord l'autorisation mensuelle",
     "unlinkBlocked": "Ce portefeuille a une autorisation mensuelle. Fermez-la avant de le déconnecter, car l'autorisation et sa cagnotte restent sur ce portefeuille, et seul ce portefeuille peut les fermer.",
     "unlinkBlockedAction": "Aller à la page Budget",

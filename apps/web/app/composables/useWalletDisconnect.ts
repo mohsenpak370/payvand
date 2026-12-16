@@ -1,3 +1,5 @@
+import type { Address } from '@vue-solana/nuxt/kit'
+
 /**
  * Disconnecting a wallet that signs this account in also removes it from the
  * account, so the button the person clicks is the action they expect: connect
@@ -8,20 +10,36 @@
  * whatever is connected; the profile card uses that, because its button is the
  * account's own control.
  *
- * Unlink can be refused while a monthly allowance is open, or when the chain
- * cannot be read. In that case nothing is detached and the wallet stays
- * connected, and `failure` says why.
+ * An unlink first reads the wallet's allowances and stops when one is open.
+ * The API refuses the same unlink as a backstop. A disconnect does not ask for
+ * a second confirmation.
  */
 export function useWalletDisconnect() {
   const { t } = useI18n()
   const { user, unlinkWallet } = useAuth()
   const { publicKey, disconnect } = useSolanaWallet()
   const { selectWallet } = useSolanaWallets()
+  const budgetApi = useBudget()
+  const cluster = useRuntimeConfig().public.cluster as string
+  const currencies = currenciesForCluster(cluster)
 
   const linkedWallet = computed(() => user.value?.wallet ?? null)
 
   const disconnecting = ref(false)
   const failure = ref('')
+  const blocked = ref(false)
+
+  async function hasOpenAllowance(address: Address): Promise<boolean> {
+    const mints = currencies
+      .filter(currency => currency !== 'sol')
+      .map(currency => mintForCurrency(currency, cluster))
+      .filter((mint): mint is Address => Boolean(mint))
+    const [sol, ...tokens] = await Promise.all([
+      budgetApi.loadBudget(address, { force: true }),
+      ...mints.map(mint => budgetApi.loadTokenBudget(address, mint, { force: true }))
+    ])
+    return Boolean(sol || tokens.some(Boolean))
+  }
 
   async function disconnectNow(
     options: { unlinkLinked?: boolean } = {}
@@ -30,15 +48,25 @@ export function useWalletDisconnect() {
       ? !!linkedWallet.value
       : !!linkedWallet.value && !!publicKey.value && publicKey.value === linkedWallet.value
 
-    if (unlinks) {
-      const confirmed = window.confirm(t('profile.unlinkConfirm'))
-      if (!confirmed) return
-    }
-
     failure.value = ''
+    blocked.value = false
     disconnecting.value = true
     try {
-      if (unlinks) await unlinkWallet()
+      if (unlinks) {
+        let allowanceOpen = false
+        try {
+          allowanceOpen = await hasOpenAllowance(linkedWallet.value as Address)
+        } catch {
+          // Let the API refusal decide when the allowance read fails.
+        }
+        if (allowanceOpen) {
+          blocked.value = true
+          failure.value = t('profile.unlinkBlocked')
+          disconnecting.value = false
+          return
+        }
+        await unlinkWallet()
+      }
     } catch (error) {
       failure.value = apiErrorMessage(error, t('profile.unlinkFailure'))
       disconnecting.value = false
@@ -57,5 +85,5 @@ export function useWalletDisconnect() {
     }
   }
 
-  return { disconnecting, failure, disconnectNow }
+  return { disconnecting, failure, blocked, disconnectNow }
 }
