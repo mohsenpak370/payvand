@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Payvand API",
-    "version": "1.2.0",
+    "version": "2.0.0",
     "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`.\n\nThe `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against."
   },
   "servers": [
@@ -432,12 +432,16 @@
         "responses": { "200": { "description": "Password changed" }, "400": { "$ref": "#/components/responses/BadRequest" } }
       }
     },
-    "/api/auth/wallet/challenge": {
+    "/api/auth/wallet/sign-in-input": {
       "post": {
         "tags": ["auth"],
-        "summary": "Ask for a message to sign",
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["address", "purpose"], "properties": { "address": { "type": "string" }, "purpose": { "type": "string", "enum": ["link", "signin"] } } } } } },
-        "responses": { "200": { "description": "The message and its nonce" } }
+        "summary": "Ask for the Sign In With Solana fields a wallet signs to link or sign in",
+        "description": "The only wallet proof the API accepts: the wallet checks `domain` against the page asking, which a plain message signature cannot. Issued before the address is known, so a wallet connects and signs in one visit (`solana:signIn`), which Android's Mobile Wallet Adapter needs. `domain` is the page's host and must be the web app's own. Pass `input` to the wallet unchanged, then send the signed-in address, the signature and `input.nonce` to `/api/auth/wallet/link` or `/api/auth/wallet/signin`. Single use, five minutes.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["purpose", "domain"], "properties": { "purpose": { "type": "string", "enum": ["link", "signin"] }, "domain": { "type": "string", "example": "payvand.app" } } } } } },
+        "responses": {
+          "200": { "description": "The purpose, the expiry in unix seconds, and `input`: domain, statement, uri, version and nonce" },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
       }
     },
     "/api/auth/wallet/link": {
@@ -445,7 +449,7 @@
         "tags": ["auth"],
         "summary": "Attach a wallet to the signed-in account",
         "security": [{ "session": [] }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["address", "signature"], "properties": { "address": { "type": "string" }, "signature": { "type": "string" } } } } } },
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["address", "signature", "nonce"], "properties": { "address": { "type": "string" }, "signature": { "type": "string", "description": "base58, over the Sign In With Solana message built from the issued fields and this address" }, "nonce": { "type": "string", "description": "The nonce `sign-in-input` issued" } } } } } },
         "responses": { "200": { "description": "The account with its wallet" }, "400": { "$ref": "#/components/responses/BadRequest" }, "409": { "description": "This wallet is already linked to another account" } }
       }
     },
@@ -462,7 +466,7 @@
       "post": {
         "tags": ["auth"],
         "summary": "Link a wallet with a ticket instead of a session",
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["ticket", "address", "signature"], "properties": { "ticket": { "type": "string" }, "address": { "type": "string" }, "signature": { "type": "string" } } } } } },
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["ticket", "address", "signature", "nonce"], "properties": { "ticket": { "type": "string" }, "address": { "type": "string" }, "signature": { "type": "string" }, "nonce": { "type": "string", "description": "The nonce `sign-in-input` issued for `link`" } } } } } },
         "responses": { "200": { "description": "The wallet is linked to the account the ticket names" }, "400": { "$ref": "#/components/responses/BadRequest" }, "409": { "description": "This wallet is already linked to another account" } }
       }
     },
@@ -470,7 +474,7 @@
       "post": {
         "tags": ["auth"],
         "summary": "Sign in with a linked wallet",
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["address", "signature"], "properties": { "address": { "type": "string" }, "signature": { "type": "string" } } } } } },
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["address", "signature", "nonce"], "properties": { "address": { "type": "string" }, "signature": { "type": "string", "description": "base58, over the Sign In With Solana message built from the issued fields and this address" }, "nonce": { "type": "string", "description": "The nonce `sign-in-input` issued" } } } } } },
         "responses": { "200": { "description": "The session", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Session" } } } }, "400": { "$ref": "#/components/responses/BadRequest" } }
       }
     },

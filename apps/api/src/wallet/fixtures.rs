@@ -55,3 +55,36 @@ pub(super) fn wallet_fixture(seed: u8) -> (String, SigningKey) {
 pub(super) fn sign_base58(key: &SigningKey, message: &str) -> String {
     bs58::encode(key.sign(message.as_bytes()).to_bytes()).into_string()
 }
+
+/// Issues Sign In With Solana fields from the local dev host, as the app does
+/// before it opens the wallet.
+pub(super) async fn issue_sign_in(
+    state: &crate::AppState,
+    purpose: super::ChallengePurpose,
+) -> super::SignInInput {
+    super::sign_in_input(
+        StateExtractor(state.clone()),
+        JsonExtractor(super::SignInInputRequest {
+            purpose,
+            domain: "localhost:3000".into(),
+        }),
+    )
+    .await
+    .expect("sign-in input")
+    .0
+    .input
+}
+
+/// The request a wallet's `solana:signIn` answer becomes: the address it
+/// signed as, its signature over the standard text, and the nonce.
+pub(super) fn signed_in(
+    input: &super::SignInInput,
+    address: &str,
+    key: &SigningKey,
+) -> super::WalletSignatureRequest {
+    super::WalletSignatureRequest {
+        address: address.to_string(),
+        signature: sign_base58(key, &super::sign_in::message_text(input, address)),
+        nonce: input.nonce.clone(),
+    }
+}

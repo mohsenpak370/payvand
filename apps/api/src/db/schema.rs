@@ -5,7 +5,7 @@
 /// row, `key = 'version'`) — not in `PRAGMA user_version`, which Turso refuses.
 /// Bump it in the same change as any statement here or in `upgrades.rs`: a
 /// database already at this version skips the whole pass.
-pub(super) const VERSION: i64 = 4;
+pub(super) const VERSION: i64 = 6;
 
 pub(super) const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS users (
@@ -99,12 +99,18 @@ pub(super) const SCHEMA: &[&str] = &[
         created_at INTEGER NOT NULL,
         expires_at INTEGER NOT NULL
     )",
-    // One live sign-in/link challenge per address, single use, short lived.
-    "CREATE TABLE IF NOT EXISTS wallet_challenges (
-        address    TEXT PRIMARY KEY,
+    // The address-first challenge a wallet once signed as plain text. A wallet
+    // cannot tie such a signature to a site, so it was retired for Sign In With
+    // Solana (`wallet_sign_in_requests`); its rows are worthless now.
+    "DROP TABLE IF EXISTS wallet_challenges",
+    // Sign In With Solana (`wallet/sign_in.rs`): the fields of a sign-in are
+    // issued before the wallet names its address, so they are keyed by their
+    // nonce. Single use, five minutes, and worth nothing without a signature.
+    "CREATE TABLE IF NOT EXISTS wallet_sign_in_requests (
+        nonce      TEXT PRIMARY KEY,
         purpose    TEXT NOT NULL,
-        nonce      TEXT NOT NULL,
-        message    TEXT NOT NULL,
+        domain     TEXT NOT NULL,
+        uri        TEXT NOT NULL,
         issued_at  INTEGER NOT NULL,
         expires_at INTEGER NOT NULL
     )",
@@ -236,3 +242,34 @@ pub(super) const SCHEMA: &[&str] = &[
     // with the sweep the daily cron runs.
     "CREATE TABLE IF NOT EXISTS rate_limits (\n        bucket       TEXT NOT NULL,\n        key          TEXT NOT NULL,\n        window_start INTEGER NOT NULL,\n        hits         INTEGER NOT NULL,\n        PRIMARY KEY (bucket, key)\n    )",
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::{SCHEMA, VERSION};
+
+    /// The `SCHEMA` this `VERSION` was stamped with. A database already at
+    /// `VERSION` skips every statement, so a table added without a bump never
+    /// reaches it: fresh test databases pass, and production answers 500.
+    const PINNED: (i64, u64) = (6, 12_412_077_317_937_500_229);
+
+    /// FNV-1a over every statement, so any edit to `SCHEMA` changes it.
+    fn fingerprint() -> u64 {
+        let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+        for statement in SCHEMA {
+            for byte in statement.bytes().chain(std::iter::once(0)) {
+                hash ^= u64::from(byte);
+                hash = hash.wrapping_mul(0x0100_0000_01b3);
+            }
+        }
+        hash
+    }
+
+    #[test]
+    fn a_schema_change_bumps_the_version() {
+        assert_eq!(
+            (VERSION, fingerprint()),
+            PINNED,
+            "SCHEMA changed: bump VERSION, then pin the new version and fingerprint here"
+        );
+    }
+}

@@ -254,3 +254,22 @@ pub(super) fn one_per_invoice(records: Vec<PaymentRecord>) -> Vec<PaymentRecord>
     }
     unique
 }
+
+#[cfg(test)]
+mod tests {
+    use super::page_of;
+
+    /// A page is the merged list cut at an offset: two pages in a row never repeat
+    /// a row or skip one, and the last page holds what is left.
+    #[test]
+    fn a_page_is_the_merged_list_cut_at_an_offset() {
+        let all: Vec<u32> = (0..10).rev().collect();
+        assert_eq!(page_of(all.clone(), 4, 0), vec![9, 8, 7, 6]);
+        assert_eq!(page_of(all.clone(), 4, 4), vec![5, 4, 3, 2]);
+        assert_eq!(page_of(all.clone(), 4, 8), vec![1, 0]);
+        assert!(
+            page_of(all, 4, 10).is_empty(),
+            "past the end is an empty page, not the first one again"
+        );
+    }
+}

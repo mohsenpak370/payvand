@@ -1,11 +1,13 @@
 //! Wallet linking and wallet sign-in.
 //!
-//! A wallet proves it belongs to an account by signing a server-issued
-//! message: `POST /api/auth/wallet/challenge` stores the exact text (one
-//! live challenge per address, five minute expiry), the wallet signs it,
-//! and the follow-up call verifies the signature against the address,
-//! checks the purpose, and consumes the row — so a signature can never be
-//! replayed, nor reused for a different request.
+//! A wallet proves it belongs to an account with Sign In With Solana:
+//! `POST /api/auth/wallet/sign-in-input` issues the fields (single use, five
+//! minute expiry), the wallet signs the standard message built from them, and
+//! the follow-up call rebuilds that message, verifies the signature against the
+//! address, checks the purpose, and consumes the nonce — so a signature can
+//! never be replayed, nor reused for a different request. The wallet itself
+//! checks the message's domain against the page asking, which a plain message
+//! signature could not offer.
 //!
 //! `GET /api/me/transactions` lists the invoices that involve the linked wallet
 //! — as seller, as payer, or as the buyer behind a budget's session key. It lists
@@ -16,7 +18,7 @@
 //! This file is the public surface. Implementation and tests live in the
 //! `wallet/` directory:
 //!
-//! - `challenge`: issuing, checking and consuming the signed challenge
+//! - `sign_in`: issuing, checking and consuming that proof
 //! - `account`: linking, signing in with and unlinking a wallet
 //! - `ticket`: finishing a link in the wallet's own browser, which has no
 //!   session of this app
@@ -30,11 +32,11 @@
 //! - `model`: the request and response bodies
 
 mod account;
-mod challenge;
 mod matching;
 mod meta;
 mod model;
 mod sessions;
+mod sign_in;
 // Plan 0022, Phase 1: throwaway probe, in a development build only. A release
 // build has no module and no route, so a production deploy cannot expose it.
 // Delete with `probe.rs`.
@@ -53,12 +55,14 @@ mod fixtures;
 mod tests;
 
 pub use account::{link, signin, unlink};
-pub use challenge::{challenge, CHALLENGE_TTL_SECS};
 pub use model::{
-    ChallengePurpose, ChallengeRequest, ChallengeResponse, FeedQuery, LinkTicketResponse,
-    MyTransaction, TicketLinkRequest, TransactionsResponse, WalletSignatureRequest,
+    ChallengePurpose, FeedQuery, LinkTicketResponse, MyTransaction, TicketLinkRequest,
+    TransactionsResponse, WalletSignatureRequest,
 };
 pub use shop_export::shop_transactions_csv;
 pub use shop_transactions::shop_transactions;
+pub use sign_in::{
+    sign_in_input, SignInInput, SignInInputRequest, SignInInputResponse, SIGN_IN_TTL_SECS,
+};
 pub use ticket::{issue_ticket, link_with_ticket};
 pub use transactions::transactions;

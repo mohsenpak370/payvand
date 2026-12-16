@@ -190,3 +190,39 @@ async fn a_pragma_stamped_database_is_stamped_in_a_table() {
         .await
         .expect("column"));
 }
+
+/// A database a version-4 build stamped has `wallet_challenges` and no
+/// `wallet_sign_in_requests`. The next start must swap them, or every wallet
+/// sign-in answers 500 and the retired challenges linger.
+#[tokio::test]
+async fn a_version_four_database_gains_the_sign_in_table() {
+    let connection = memory_connection().await;
+    migrate_connection(&connection).await.expect("migrated");
+    connection
+        .execute("DROP TABLE wallet_sign_in_requests", ())
+        .await
+        .expect("drop");
+    connection
+        .execute(
+            "CREATE TABLE wallet_challenges (address TEXT PRIMARY KEY, message TEXT)",
+            (),
+        )
+        .await
+        .expect("the retired table, as version 4 had it");
+    connection
+        .execute(
+            "UPDATE schema_meta SET value = '4' WHERE key = 'version'",
+            (),
+        )
+        .await
+        .expect("stamp 4");
+
+    migrate_connection(&connection).await.expect("upgraded");
+
+    assert!(has_table(&connection, "wallet_sign_in_requests").await);
+    assert!(!has_table(&connection, "wallet_challenges").await);
+    assert_eq!(
+        schema_version(&connection).await.expect("version"),
+        schema::VERSION
+    );
+}

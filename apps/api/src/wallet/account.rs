@@ -7,8 +7,8 @@ use crate::auth;
 use crate::payments;
 use crate::payments::{ApiError, ApiResult};
 
-use super::challenge::consume_challenge;
 use super::model::{ChallengePurpose, WalletSignatureRequest};
+use super::sign_in::consume_sign_in;
 
 /// Step 2 (link): attach the signed wallet to the signed-in account.
 pub async fn link(
@@ -19,10 +19,11 @@ pub async fn link(
     let user = auth::require_user(&state.db, &headers).await?;
     let connection = state.db.connect().map_err(auth::internal)?;
 
-    consume_challenge(
+    consume_sign_in(
         &connection,
         &request.address,
         ChallengePurpose::Link,
+        &request.nonce,
         &request.signature,
     )
     .await?;
@@ -58,10 +59,11 @@ pub async fn signin(
 ) -> ApiResult<Json<auth::AuthResponse>> {
     let connection = state.db.connect().map_err(auth::internal)?;
 
-    consume_challenge(
+    consume_sign_in(
         &connection,
         &request.address,
         ChallengePurpose::Signin,
+        &request.nonce,
         &request.signature,
     )
     .await?;

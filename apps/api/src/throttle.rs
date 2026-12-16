@@ -19,7 +19,8 @@ const THROTTLED: &[(&str, &str, u32, u64)] = &[
     ("/api/auth/signup", "signup", 10, HOUR),
     ("/api/auth/signin", "signin", 30, MINUTE),
     ("/api/auth/forgot-password", "forgot", 10, HOUR),
-    ("/api/auth/wallet/challenge", "challenge", 30, MINUTE),
+    // A wallet sign-in's fields: anonymous, and each one a stored row.
+    ("/api/auth/wallet/sign-in-input", "challenge", 30, MINUTE),
     // A ticket is cheap to issue and worthless without a wallet signature, but
     // a signed-in caller has no reason to ask for many.
     ("/api/auth/wallet/link-ticket", "link-ticket", 20, HOUR),
@@ -163,7 +164,7 @@ mod tests {
             "/api/auth/signup",
             "/api/auth/signin",
             "/api/auth/forgot-password",
-            "/api/auth/wallet/challenge",
+            "/api/auth/wallet/sign-in-input",
         ] {
             let bucket = THROTTLED
                 .iter()

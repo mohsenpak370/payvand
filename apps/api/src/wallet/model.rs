@@ -28,16 +28,11 @@ pub struct TicketLinkRequest {
     pub ticket: String,
     pub address: String,
     pub signature: String,
+    /// As in `WalletSignatureRequest`.
+    pub nonce: String,
 }
 
 impl ChallengePurpose {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Link => "link",
-            Self::Signin => "sign in",
-        }
-    }
-
     pub(super) fn as_str(self) -> &'static str {
         match self {
             Self::Link => "link",
@@ -55,23 +50,12 @@ impl ChallengePurpose {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct ChallengeRequest {
-    pub address: String,
-    pub purpose: ChallengePurpose,
-}
-
-#[derive(Debug, Serialize)]
-pub struct ChallengeResponse {
-    /// The exact text to hand the wallet — never rebuilt client side.
-    pub message: String,
-    pub purpose: ChallengePurpose,
-    pub expires_at: i64,
-}
-
-#[derive(Debug, Deserialize)]
 pub struct WalletSignatureRequest {
     pub address: String,
     pub signature: String,
+    /// The nonce of the Sign In With Solana fields the wallet signed, as
+    /// `sign-in-input` issued them.
+    pub nonce: String,
 }
 
 #[derive(Debug, Serialize)]

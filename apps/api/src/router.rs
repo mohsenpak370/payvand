@@ -34,7 +34,7 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/auth/reset-password",
     "/api/auth/signout",
     "/api/auth/me",
-    "/api/auth/wallet/challenge",
+    "/api/auth/wallet/sign-in-input",
     "/api/auth/wallet/link",
     "/api/auth/wallet/link-ticket",
     "/api/auth/wallet/link-ticket/complete",
@@ -366,7 +366,10 @@ fn auth_routes() -> Router<AppState> {
         .route("/api/auth/reset-password", post(auth::reset_password))
         .route("/api/auth/signout", post(auth::signout))
         .route("/api/auth/me", get(auth::me))
-        .route("/api/auth/wallet/challenge", post(wallet::challenge))
+        .route(
+            "/api/auth/wallet/sign-in-input",
+            post(wallet::sign_in_input),
+        )
         .route("/api/auth/wallet/link", post(wallet::link))
         .route("/api/auth/wallet/link-ticket", post(wallet::issue_ticket))
         .route(

@@ -3,7 +3,7 @@
 //! That browser is a fresh browsing context: it holds none of this app's
 //! session, so it cannot call `link` as the account. Instead the signed-in
 //! profile issues a one-time ticket and puts it in the link it opens. The page
-//! there proves the wallet with the usual signed challenge, and the ticket says
+//! there proves the wallet with the usual sign-in (`sign_in`), and the ticket says
 //! which account to attach it to. The ticket is single use and short lived, and
 //! is worth nothing without a signature from the wallet.
 
@@ -13,8 +13,8 @@ use axum::http::HeaderMap;
 use crate::auth;
 use crate::payments::{ApiError, ApiResult};
 
-use super::challenge::consume_challenge;
 use super::model::{ChallengePurpose, LinkTicketResponse, TicketLinkRequest};
+use super::sign_in::consume_sign_in;
 
 /// A ticket is valid for ten minutes and works once.
 pub const TICKET_TTL_SECS: i64 = 600;
@@ -94,10 +94,11 @@ pub async fn link_with_ticket(
         .get(0)
         .map_err(auth::internal)?;
 
-    consume_challenge(
+    consume_sign_in(
         &connection,
         &request.address,
         ChallengePurpose::Link,
+        &request.nonce,
         &request.signature,
     )
     .await?;
