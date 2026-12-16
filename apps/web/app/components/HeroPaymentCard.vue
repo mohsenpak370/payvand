@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
         >
           <template v-if="qrPlate">
             <div
-              class="h-full w-full transition-opacity ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:opacity-100 [&_svg]:h-full [&_svg]:w-full"
+              class="h-full w-full transition-opacity ease-in-out motion-reduce:opacity-100 [&_svg]:h-full [&_svg]:w-full"
               :class="inked ? 'opacity-100' : 'opacity-40'"
               :style="{ transitionDuration: `${INK_FADE_MS}ms` }"
               v-html="qrPlate.markup"
