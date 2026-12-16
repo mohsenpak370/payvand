@@ -100,8 +100,8 @@ const qrPlate = computed(() => {
 
 /**
  * The code is revealed as soon as it is drawn, on page load. The mark waits for
- * two things: the code being whole, and the card reaching the middle of the
- * screen — not while it sits below the fold, where nobody sees it play. It is
+ * two things: the code being whole, and the card rising past the bottom third
+ * of the screen — not while it sits below the fold, where nobody sees it play. It is
  * mounted at that moment, so its CSS animations start from the beginning, and
  * it stays drawn afterwards: scrolling away and back does not replay it.
  */
@@ -124,7 +124,7 @@ onMounted(() => {
     if (!entries.some(entry => entry.isIntersecting)) return
     inView.value = true
     centreObserver?.disconnect()
-  }, { rootMargin: '-40% 0px -40% 0px' })
+  }, { rootMargin: '0px 0px -33.333% 0px' })
   centreObserver.observe(box)
 })
 
