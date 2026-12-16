@@ -1,15 +1,12 @@
 import type { Ref } from 'vue'
-import type { TransactionsPage } from './useAuth'
+import type { TransactionsPage } from '~/utils/transactionsPage'
+import type { MyTransactionsOptions } from './useMyTransactions'
 import { usePagedHistory } from './usePagedHistory'
 
 interface UseProfileTransactionsOptions {
   /** The history follows the linked wallet, not whichever one is connected. */
   linkedWallet: Readonly<Ref<string | null>>
-  myTransactions: (options?: {
-    scan?: boolean
-    limit?: number
-    offset?: number
-  }) => Promise<TransactionsPage>
+  myTransactions: (options?: MyTransactionsOptions) => Promise<TransactionsPage>
 }
 
 /**

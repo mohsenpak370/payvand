@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { HistoryTotals } from '~/composables/useAuth'
+import type { HistoryTotals } from '~/utils/transactionsPage'
 import type { SolRates } from '~/composables/useFiat'
 import { fiatOf, flowFromTotals } from './profileTotals'
 

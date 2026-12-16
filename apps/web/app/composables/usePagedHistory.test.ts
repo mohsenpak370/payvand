@@ -1,8 +1,7 @@
 // @vitest-environment happy-dom
 import { computed, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { HistoryTotals, MyTransaction, TransactionsPage } from './useAuth'
-import { TRANSACTIONS_PAGE } from './useAuth'
+import { type HistoryTotals, type MyTransaction, type TransactionsPage, TRANSACTIONS_PAGE } from '~/utils/transactionsPage'
 import { usePagedHistory } from './usePagedHistory'
 
 /**

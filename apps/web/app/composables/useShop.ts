@@ -8,7 +8,7 @@
  */
 
 import type { Product, ProductVariant, Shop, ShopWithProducts } from '#shared/shop'
-import type { TransactionsPage } from '~/composables/useAuth'
+import type { TransactionsPage } from '~/utils/transactionsPage'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
 import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
 

@@ -1,4 +1,4 @@
-import type { MyTransaction } from '~/composables/useAuth'
+import type { MyTransaction } from '~/utils/transactionsPage'
 import type { FiatCurrency, SolRates } from '~/composables/useFiat'
 import { fiatValueOf } from '~/composables/useFiat'
 import { referenceCode } from '~/composables/usePaymentApi'

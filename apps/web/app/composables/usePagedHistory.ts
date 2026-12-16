@@ -1,6 +1,12 @@
 import type { Ref } from 'vue'
-import type { HistoryTotals, TransactionsPage, TransactionsResponse } from './useAuth'
-import { TRANSACTIONS_PAGE, addTransactionsPage, emptyTotals } from './useAuth'
+import {
+  type HistoryTotals,
+  type TransactionsPage,
+  type TransactionsResponse,
+  TRANSACTIONS_PAGE,
+  addTransactionsPage,
+  emptyTotals
+} from '~/utils/transactionsPage'
 
 interface PagedHistoryOptions {
   /** Whether there is a history to read: without a linked wallet there is none. */

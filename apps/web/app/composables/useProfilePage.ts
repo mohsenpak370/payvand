@@ -11,7 +11,8 @@ import { useProfileWallet } from './useProfileWallet'
  * in its composable.
  */
 export function useProfilePage() {
-  const { user, myTransactions } = useAuth()
+  const { user } = useAuth()
+  const { myTransactions } = useMyTransactions()
   const linkedWallet = computed(() => user.value?.wallet ?? null)
 
   const transactions = useProfileTransactions({ linkedWallet, myTransactions })

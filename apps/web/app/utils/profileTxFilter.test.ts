@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { MyTransaction } from '~/composables/useAuth'
+import type { MyTransaction } from '~/utils/transactionsPage'
 import type { SolRates } from '~/composables/useFiat'
 import { fiatSortValue, filterTransactions, sortTransactions } from './profileTxFilter'
 

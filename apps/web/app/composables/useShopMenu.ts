@@ -2,7 +2,7 @@
 // image route see real data) and, if that fails, again in the browser, where
 // the public API base is configured. A missing or wrong NUXT_API_INTERNAL_BASE
 // therefore degrades to a client fetch instead of dead-ending every /s/ link.
-import { apiErrorMessage } from '~/composables/useAuth'
+import { apiErrorMessage } from '~/utils/apiError'
 
 export function useShopMenu(shopId: string | Ref<string> | ComputedRef<string>) {
   const id = toRef(shopId)

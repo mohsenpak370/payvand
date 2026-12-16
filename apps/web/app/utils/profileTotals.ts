@@ -1,4 +1,4 @@
-import type { HistoryTotals, MyTransaction } from '~/composables/useAuth'
+import type { HistoryTotals, MyTransaction } from '~/utils/transactionsPage'
 import type { FiatCurrency, SolRates } from '~/composables/useFiat'
 import { fiatValueOf } from '~/composables/useFiat'
 
