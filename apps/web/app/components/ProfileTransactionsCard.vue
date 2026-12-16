@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { MyTransaction, TransactionsResponse } from '~/composables/useAuth'
-import { TRANSACTIONS_PAGE } from '~/composables/useAuth'
+import { type MyTransaction, type TransactionsResponse, TRANSACTIONS_PAGE } from '~/utils/transactionsPage'
 import { useCurrencyPreference, useSolRates } from '~/composables/useFiat'
 import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
 import type { TxCoin, TxSort } from '~/utils/profileTxFilter'

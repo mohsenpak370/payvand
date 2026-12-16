@@ -15,7 +15,8 @@ defineProps<{
   openingInWallet: boolean
   connected: boolean
   publicKey: string | null
-  canSignMessage: boolean
+  /** Whether the connected wallet can sign in, the only proof that links it. */
+  canSignIn: boolean
   connecting: boolean
   signing: boolean
   linking: boolean
@@ -24,6 +25,8 @@ defineProps<{
   /** The shared disconnect action stopped because an allowance is open. */
   unlinkBlocked: boolean
   unlinking: boolean
+  /** Connects a picked wallet and links it in one wallet visit, when it can. */
+  connectWith?: (wallet: Parameters<typeof walletSignsInOnConnect>[0]) => Promise<boolean>
 }>()
 
 const emit = defineEmits<{
@@ -72,6 +75,7 @@ const emit = defineEmits<{
            that second step, so it is off and the button below does both. -->
       <WalletConnect
         :hide-disconnect="!!linkedWallet"
+        :connect-with="connectWith"
         @picked="emit('walletPicked')"
       />
 
@@ -132,7 +136,7 @@ const emit = defineEmits<{
       />
 
       <UButton
-        v-if="connected && publicKey && !linkedWallet && canSignMessage"
+        v-if="connected && publicKey && !linkedWallet && canSignIn"
         :label="$t('profile.linkThisWallet')"
         icon="i-lucide-link"
         :loading="linking || signing || connecting"
@@ -141,11 +145,11 @@ const emit = defineEmits<{
 
       <!--
         A wallet that connected from a browser on the phone can hold an address
-        but not sign the message that links it. The one way through is the same
+        but not sign in to link it. The one way through is the same
         page inside the wallet's own browser, so say that instead of offering a
         button that cannot work.
       -->
-      <template v-if="connected && publicKey && !linkedWallet && !canSignMessage">
+      <template v-if="connected && publicKey && !linkedWallet && !canSignIn">
         <UAlert
           color="warning"
           variant="subtle"
@@ -169,7 +173,7 @@ const emit = defineEmits<{
       </template>
 
       <UButton
-        v-if="switchNeeded && publicKey && canSignMessage"
+        v-if="switchNeeded && publicKey && canSignIn"
         :label="$t('profile.switchWallet')"
         icon="i-lucide-repeat"
         :loading="linking || signing"

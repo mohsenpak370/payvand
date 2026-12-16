@@ -17,7 +17,8 @@ import { httpStatus } from '~/utils/httpStatus'
  */
 export function useWalletDisconnect() {
   const { t } = useI18n()
-  const { user, unlinkWallet } = useAuth()
+  const { user } = useAuth()
+  const { unlinkWallet } = useWalletAuth()
   const { publicKey, disconnect } = useSolanaWallet()
   const { selectWallet } = useSolanaWallets()
   const budgetApi = useBudget()

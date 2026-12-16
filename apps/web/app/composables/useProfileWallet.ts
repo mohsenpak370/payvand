@@ -19,10 +19,18 @@ export function useProfileWallet({
 }: UseProfileWalletOptions) {
   const { t } = useI18n()
   const route = useRoute()
-  const { walletChallenge, linkWallet, walletLinkTicket } = useAuth()
-  const { publicKey, connected, connecting, canSignMessage } = useSolanaWallet()
-  const { execute: signMessage, loading: signing } = useSolanaSignMessage()
+  const { linkWallet, walletLinkTicket } = useWalletAuth()
+  const { publicKey, connected, connecting } = useSolanaWallet()
   const { selectedWallet } = useSolanaWallets()
+  const {
+    canSignIn,
+    prepare: prepareSignIn,
+    release: releaseSignIn,
+    connectInput,
+    sign,
+    prove,
+    signingIn: signing
+  } = useWalletSignIn()
   const {
     disconnecting: unlinking,
     failure: unlinkFailure,
@@ -35,7 +43,7 @@ export function useProfileWallet({
 
   /**
    * Whether this wallet can be reopened in its own browser, which is the only
-   * place an iOS wallet can sign the linking message.
+   * place an iOS wallet can sign in to link.
    */
   const canOpenInWallet = computed(() => {
     const wallet = selectedWallet.value
@@ -93,17 +101,20 @@ export function useProfileWallet({
   const linking = ref(false)
   const waitForPageVisible = useWaitForVisible()
 
+  /**
+   * Links the connected wallet: one sign-in that proves it is yours. The proof
+   * names the address the wallet signed in as, which is the one linked.
+   */
   async function linkWalletNow() {
+    if (linking.value) return
     if (!(await waitForPageVisible())) return
-    const address = publicKey.value
-    if (!address) return
+    if (!publicKey.value) return
 
     linkFailure.value = ''
     linking.value = true
     try {
-      const issued = await walletChallenge(address, 'link')
-      const result = await signMessage(new TextEncoder().encode(issued.message))
-      await linkWallet(address, base58Encode(result.signature))
+      const proof = await prove('link')
+      await linkWallet(proof.address, proof.signature, proof.nonce)
       // The wallet now belongs to the account: the feed becomes available.
       await onWalletChanged()
     } catch (error) {
@@ -124,16 +135,24 @@ export function useProfileWallet({
   /**
    * A wallet the person picks on this page links itself once it connects.
    *
-   * Connecting only hands the app an address; the link is the one signature
+   * Connecting only hands the app an address; the link is the one sign-in
    * that proves the wallet belongs to the account. Joining the two removes the
-   * second click, not the signature, so a wallet that cannot sign messages, or
-   * a wallet connected while a different one is already linked, is left to the
-   * buttons.
+   * second click, not the signature, so a wallet that cannot sign in, or a
+   * wallet connected while a different one is already linked, is left to the
+   * buttons. So is a wallet that needs a tap for every request.
    */
   async function linkAfterPick() {
     if (!pickedHere) return
-    if (!connected.value || !publicKey.value || !canSignMessage.value) return
-    if (linkedWallet.value || linking.value) {
+    if (!connected.value || !publicKey.value || !canSignIn.value) return
+    // A wallet that needs a fresh tap for each request (Android's Mobile Wallet
+    // Adapter) cannot be opened from here, after the connect: the browser drops
+    // the request and the adapter reports that no wallet is installed. Its
+    // "Link this wallet" button asks for the signature from a tap instead.
+    if (
+      linkedWallet.value
+      || linking.value
+      || walletNeedsTapPerRequest(selectedWallet.value?.name)
+    ) {
       pickedHere = false
       return
     }
@@ -143,7 +162,63 @@ export function useProfileWallet({
     await linkWalletNow()
   }
 
-  watch([connected, publicKey, canSignMessage], () => void linkAfterPick())
+  watch([connected, publicKey, canSignIn], () => void linkAfterPick())
+
+  /**
+   * While a wallet can still be linked or switched, keep sign-in fields ready,
+   * so a tap on an Android wallet opens it at once instead of waiting for the
+   * API first. Once the link is done and nothing waits to replace it, stop.
+   */
+  watch(
+    () => !linkedWallet.value || switchNeeded.value,
+    (needed) => {
+      if (typeof window === 'undefined') return
+      if (needed) void prepareSignIn('link')
+      else releaseSignIn('link')
+    },
+    { immediate: true }
+  )
+
+  /**
+   * The wallet list hands a picked wallet here before it connects it.
+   *
+   * A wallet that needs a tap per request (Android's Mobile Wallet Adapter)
+   * connects and signs the link in one visit through Sign In With Solana, the
+   * only way both fit in the tap that picked it. It returns true when it took
+   * the wallet, and false to leave the plain connect to the list: any other
+   * wallet, an account that already has one linked (switching keeps its own
+   * button), an API that would not issue the fields, or a wallet whose
+   * sign-in already failed on this page.
+   *
+   * A pick while a link is under way is swallowed (true): a plain connect then
+   * would open the wallet a second time over the first request.
+   */
+  async function connectAndLink(wallet: Parameters<typeof walletSignsInOnConnect>[0]): Promise<boolean> {
+    if (linking.value) return true
+    if (!walletSignsInOnConnect(wallet) || linkedWallet.value) return false
+
+    // Busy before the first await, so a second tap meets the guard above.
+    linking.value = true
+    const input = await connectInput('link')
+    if (!input) {
+      linking.value = false
+      return false
+    }
+
+    // This pick is handled here; the watch must not ask for a second signature.
+    pickedHere = false
+    linkFailure.value = ''
+    try {
+      const proof = await sign(input)
+      await linkWallet(proof.address, proof.signature, proof.nonce)
+      await onWalletChanged()
+    } catch (error) {
+      linkFailure.value = apiErrorMessage(error, t('profile.linkFailure'))
+    } finally {
+      linking.value = false
+    }
+    return true
+  }
 
   /** The wallet list calls this when the person chooses a wallet. */
   function noteWalletPick() {
@@ -165,7 +240,7 @@ export function useProfileWallet({
     publicKey,
     connected,
     connecting,
-    canSignMessage,
+    canSignIn,
     signing,
     linkedWallet,
     showWelcome,
@@ -181,6 +256,7 @@ export function useProfileWallet({
     unlinking,
     linkWalletNow,
     noteWalletPick,
+    connectAndLink,
     unlinkWalletNow
   }
 }

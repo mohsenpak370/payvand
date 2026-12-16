@@ -67,7 +67,7 @@ function mountCard(overrides: {
       openingInWallet: false,
       connected: true,
       publicKey: WALLET,
-      canSignMessage: true,
+      canSignIn: true,
       connecting: false,
       signing: false,
       linking: false,

@@ -16,7 +16,7 @@ const {
   publicKey,
   connected,
   connecting,
-  canSignMessage,
+  canSignIn,
   signing,
   linkFailure,
   linking,
@@ -25,6 +25,7 @@ const {
   unlinking,
   linkWalletNow,
   noteWalletPick,
+  connectAndLink,
   unlinkWalletNow,
   allowanceAddress,
   budgetLoading,
@@ -83,7 +84,7 @@ function openBudget() {
         :opening-in-wallet="openingInWallet"
         :connected="connected"
         :public-key="publicKey"
-        :can-sign-message="canSignMessage"
+        :can-sign-in="canSignIn"
         :connecting="connecting"
         :signing="signing"
         :linking="linking"
@@ -91,6 +92,7 @@ function openBudget() {
         :unlink-failure="unlinkFailure"
         :unlink-blocked="unlinkBlocked"
         :unlinking="unlinking"
+        :connect-with="connectAndLink"
         @link="linkWalletNow"
         @disconnect="unlinkWalletNow"
         @wallet-picked="noteWalletPick"

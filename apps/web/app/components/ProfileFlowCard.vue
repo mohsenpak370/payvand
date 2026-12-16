@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { HistoryTotals, MyTransaction } from '~/composables/useAuth'
+import type { HistoryTotals, MyTransaction } from '~/utils/transactionsPage'
 import type { FiatCurrency } from '~/composables/useFiat'
 import { FLOW_CURRENCIES, flowFromTotals, type CoinTotals, type FlowFigure, type FlowSide } from '~/utils/profileTotals'
 
