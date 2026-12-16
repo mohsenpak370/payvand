@@ -4,6 +4,13 @@ import type { BudgetState, TokenBudgetState } from './budgetMath'
 import type { SupportedCurrency } from './usePaymentApi'
 import { potNeedsTopUp } from './budgetMath'
 
+/**
+ * How long to wait before the one quiet retry. The public RPC turns away a
+ * burst of reads now and then (an HTTP error, Solana error #8100002); a second
+ * try a moment later usually gets through.
+ */
+export const ALLOWANCE_RETRY_DELAY_MS = 1000
+
 interface UseProfileAllowanceOptions {
   linkedWallet: Readonly<Ref<string | null>>
   publicKey: Readonly<Ref<Address | null>>
@@ -159,35 +166,62 @@ export function useProfileAllowance({
     return total
   })
 
+  /** Reads every allowance of `address` without touching what the card shows. */
+  async function readAllowances(address: Address) {
+    const loaded = await budgetApi.loadBudget(address, { force: true })
+    const pot = loaded ? await budgetApi.availablePot(loaded) : 0
+    const tokens: Partial<Record<SupportedCurrency, TokenBudgetState | null>> = {}
+    for (const currency of currencies) {
+      if (currency === 'sol') continue
+      const mint = mintForCurrency(currency, cluster)
+      if (!mint) continue
+      tokens[currency] = await budgetApi.loadTokenBudget(address, mint, { force: true })
+    }
+    return { loaded, pot, tokens }
+  }
+
+  /** Bumped by every read, so an answer for an older one is dropped. */
+  let generation = 0
+
+  /**
+   * Reads the allowances again from scratch. A failed read is retried once,
+   * quietly, after `ALLOWANCE_RETRY_DELAY_MS`; only a second failure reaches
+   * the card, which then offers its own "Try again".
+   */
   async function refreshBudget() {
+    const run = ++generation
     budget.value = null
     budgetPot.value = 0
     tokenBudgets.value = {}
     budgetError.value = ''
     allowanceChecked.value = false
     const address = allowanceAddress.value
-    if (!address) return
+    if (!address) {
+      budgetLoading.value = false
+      return
+    }
 
     budgetLoading.value = true
     try {
-      const loaded = await budgetApi.loadBudget(address, { force: true })
-      budget.value = loaded
-      if (loaded) budgetPot.value = await budgetApi.availablePot(loaded)
-
-      for (const currency of currencies) {
-        if (currency === 'sol') continue
-        const mint = mintForCurrency(currency, cluster)
-        if (!mint) continue
-        tokenBudgets.value[currency] = await budgetApi.loadTokenBudget(address, mint, {
-          force: true
-        })
+      let read: Awaited<ReturnType<typeof readAllowances>>
+      try {
+        read = await readAllowances(address)
+      } catch {
+        await new Promise(resolve => setTimeout(resolve, ALLOWANCE_RETRY_DELAY_MS))
+        if (run !== generation) return
+        read = await readAllowances(address)
       }
+      if (run !== generation) return
+      budget.value = read.loaded
+      budgetPot.value = read.pot
+      tokenBudgets.value = read.tokens
       allowanceChecked.value = true
-    } catch (error) {
-      budgetError.value
-        = error instanceof Error ? error.message : t('profile.allowanceError')
+    } catch {
+      if (run !== generation) return
+      // The RPC's own message is a coded Solana error nobody can act on.
+      budgetError.value = t('profile.allowanceError')
     } finally {
-      budgetLoading.value = false
+      if (run === generation) budgetLoading.value = false
     }
   }
 
@@ -204,6 +238,7 @@ export function useProfileAllowance({
     totalRemainingFiat,
     displayCurrency,
     budgetLoading,
-    budgetError
+    budgetError,
+    refreshBudget
   }
 }

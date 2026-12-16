@@ -22,6 +22,11 @@ defineProps<{
   error: string
 }>()
 
+defineEmits<{
+  /** The person asked to read the allowance again after a failed read. */
+  retry: []
+}>()
+
 function rowAmount(currency: ProfileAllowanceRow['currency'], amount: number): string {
   return budgetAmountLabel(currency, amount)
 }
@@ -65,6 +70,13 @@ function rowAmount(currency: ProfileAllowanceRow['currency'], amount: number): s
         icon="i-lucide-circle-alert"
         :title="$t('profile.allowanceErrorTitle')"
         :description="error"
+        :actions="[{
+          label: $t('profile.allowanceRetry'),
+          icon: 'i-lucide-rotate-cw',
+          color: 'error',
+          variant: 'outline',
+          onClick: () => $emit('retry')
+        }]"
       />
 
       <p

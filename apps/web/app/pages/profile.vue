@@ -37,6 +37,7 @@ const {
   totalRemainingFiat,
   displayCurrency,
   budgetError,
+  refreshBudget,
   transactions,
   txLoading,
   txLoadingMore,
@@ -107,6 +108,7 @@ function openBudget() {
         :display-currency="displayCurrency"
         :loading="budgetLoading"
         :error="budgetError"
+        @retry="refreshBudget"
       />
 
       <AllowanceTopUpBanner
