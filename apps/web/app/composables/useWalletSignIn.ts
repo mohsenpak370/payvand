@@ -1,4 +1,5 @@
-import { getCurrentScope, onScopeDispose } from 'vue'
+import { getCurrentScope, onScopeDispose, ref, triggerRef } from 'vue'
+import { createSolanaError, normalizeSolanaError } from '@vue-solana/nuxt/core'
 import type { WalletPurpose, WalletSignInInput } from './useWalletAuth'
 
 /** What the API needs to check a sign-in: who signed, the signature, the nonce. */
@@ -41,8 +42,8 @@ const REFRESH_AHEAD_S = 15
  */
 export function useWalletSignIn() {
   const { walletSignInInput } = useWalletAuth()
-  const { signIn, loading: signingIn } = useSolanaSignIn()
   const { wallet } = useSolanaWallet()
+  const signingIn = ref(false)
 
   /** Whether the selected wallet can sign in at all; without it, it cannot link. */
   const canSignIn = computed(() => Boolean(wallet.value?.signIn))
@@ -142,14 +143,33 @@ export function useWalletSignIn() {
     }
   }
 
-  /** Opens the wallet once: it connects if it has not, and signs `input`. */
+  /**
+   * Opens the wallet once: it connects if it has not, and signs `input`.
+   *
+   * This calls the wallet's own `signIn`, not `useSolanaSignIn`: that one
+   * refuses a wallet that is not connected yet, which is the very case a
+   * one-visit pick is for. The wallet's `signIn` connects as part of the
+   * sign-in (Mobile Wallet Adapter's `authorize` carries the sign-in payload)
+   * and checks the signature it returns.
+   */
   async function sign(input: WalletSignInInput): Promise<WalletSignInProof> {
-    let result: Awaited<ReturnType<typeof signIn>>
+    const adapter = wallet.value
+    if (!adapter?.signIn) {
+      // Nothing was asked of the wallet, so this says nothing about it.
+      throw createSolanaError('WALLET_FEATURE_UNSUPPORTED', 'This wallet cannot sign in.')
+    }
+    signingIn.value = true
+    let result: Awaited<ReturnType<NonNullable<typeof adapter.signIn>>>
     try {
-      result = await signIn(input)
-    } catch (error) {
-      if ((error as { code?: string } | null)?.code !== 'USER_REJECTED') unusable = true
+      result = await adapter.signIn(input)
+    } catch (cause) {
+      const error = normalizeSolanaError(cause, 'WALLET_FAILURE')
+      if (error.code !== 'USER_REJECTED') unusable = true
       throw error
+    } finally {
+      signingIn.value = false
+      // The wallet may have connected along the way: let the page see it.
+      triggerRef(wallet)
     }
     return {
       address: result.account.address,

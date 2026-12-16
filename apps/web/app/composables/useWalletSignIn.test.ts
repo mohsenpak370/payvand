@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { computed, effectScope, ref } from 'vue'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { useWalletSignIn } from './useWalletSignIn'
 
 const ADDRESS = '9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin'
 
 let walletSignInInput: ReturnType<typeof vi.fn>
-let signIn: ReturnType<typeof vi.fn>
+let signIn: Mock<(input: unknown) => Promise<unknown>>
 let wallet: ReturnType<typeof ref<{ signIn?: unknown } | null>>
 let nonce = 0
 
@@ -38,10 +38,9 @@ beforeEach(() => {
     signedMessage: new Uint8Array([2]),
     signature: new Uint8Array([1])
   }))
-  wallet = ref<{ signIn?: unknown } | null>({ signIn: vi.fn() })
+  wallet = ref<{ signIn?: unknown } | null>({ signIn: (input: unknown) => signIn(input) })
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('useWalletAuth', () => ({ walletSignInInput }))
-  vi.stubGlobal('useSolanaSignIn', () => ({ signIn, loading: ref(false) }))
   vi.stubGlobal('useSolanaWallet', () => ({ wallet }))
   vi.stubGlobal('encodeBase58', () => 'signature')
 })
@@ -138,11 +137,11 @@ describe('useWalletSignIn', () => {
 
   it('stops offering one-visit sign-in after a failure, but not after a cancel', async () => {
     signIn
-      .mockRejectedValueOnce(Object.assign(new Error('cancelled'), { code: 'USER_REJECTED' }))
-      .mockRejectedValueOnce(Object.assign(new Error('no sign in result'), { code: 'WALLET_FAILURE' }))
+      .mockRejectedValueOnce(Object.assign(new Error('User rejected the request.'), { code: 4001 }))
+      .mockRejectedValueOnce(new Error('no sign in result'))
     const { connectInput, sign, prove, scope } = mount()
 
-    await expect(sign((await connectInput('link'))!)).rejects.toThrow('cancelled')
+    await expect(sign((await connectInput('link'))!)).rejects.toThrow('User rejected')
     // A cancel says nothing about the wallet: the next pick tries again.
     const again = await connectInput('link')
     expect(again).not.toBeNull()
@@ -152,6 +151,30 @@ describe('useWalletSignIn', () => {
     expect(await connectInput('link')).toBeNull()
     // The link button still asks: there is no other proof to fall back to.
     await expect(prove('link')).resolves.toMatchObject({ address: ADDRESS })
+    scope.stop()
+  })
+
+  it('signs in through the wallet itself, connected or not', async () => {
+    // The wallet is picked but not connected: the sign-in is what connects it.
+    // vue-solana's useSignIn refuses that case, so it must not be in the way.
+    vi.stubGlobal('useSolanaSignIn', () => {
+      throw new Error('useSolanaSignIn requires a connected wallet')
+    })
+    const { connectInput, sign, scope } = mount()
+    const proof = await sign((await connectInput('link'))!)
+    expect(signIn).toHaveBeenCalledWith({ nonce: 'nonce-1' })
+    expect(proof).toEqual({ address: ADDRESS, signature: 'signature', nonce: 'nonce-1' })
+    scope.stop()
+  })
+
+  it('does not give up on one-visit sign-in when no wallet was there to ask', async () => {
+    const { connectInput, sign, scope } = mount()
+    wallet.value = null
+    await expect(sign((await connectInput('link'))!)).rejects.toThrow('cannot sign in')
+    expect(signIn).not.toHaveBeenCalled()
+
+    wallet.value = { signIn: (input: unknown) => signIn(input) }
+    expect(await connectInput('link')).not.toBeNull()
     scope.stop()
   })
 })

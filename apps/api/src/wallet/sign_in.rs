@@ -200,8 +200,12 @@ pub async fn sign_in_input(
 /// Takes the sign-in named by `nonce` out of the store, checks its purpose and
 /// expiry, and verifies `signature` over the text rebuilt for `address`.
 ///
-/// The row is removed by the same statement that reads it, so two calls with
-/// one nonce cannot both pass, and a failed attempt spends it too.
+/// The row is read, then claimed by a `DELETE` that must remove exactly it, so
+/// two calls with one nonce cannot both pass, and a failed attempt spends it
+/// too. This avoids `DELETE … RETURNING`: on a remote (Hrana) connection a
+/// writing statement read through a cursor leaves the stream closed on the
+/// server, and the caller's next statement on `connection` fails with "stream
+/// not found".
 pub(super) async fn consume_sign_in(
     connection: &libsql::Connection,
     address: &str,
@@ -211,24 +215,42 @@ pub(super) async fn consume_sign_in(
 ) -> ApiResult<()> {
     payments::parse_pubkey(address, "address")?;
     let now = auth::unix_now();
+    let spent =
+        || ApiError::BadRequest("That request expired or was already used — start again.".into());
 
-    let mut rows = connection
-        .query(
-            "DELETE FROM wallet_sign_in_requests WHERE nonce = ?1 \
-             RETURNING purpose, domain, uri, expires_at",
+    let (stored_purpose, domain, uri, expires_at) = {
+        let mut rows = connection
+            .query(
+                "SELECT purpose, domain, uri, expires_at FROM wallet_sign_in_requests \
+                 WHERE nonce = ?1",
+                [nonce],
+            )
+            .await
+            .map_err(auth::internal)?;
+        let row = rows
+            .next()
+            .await
+            .map_err(auth::internal)?
+            .ok_or_else(spent)?;
+        let found: (String, String, String, i64) = (
+            row.get(0).map_err(auth::internal)?,
+            row.get(1).map_err(auth::internal)?,
+            row.get(2).map_err(auth::internal)?,
+            row.get(3).map_err(auth::internal)?,
+        );
+        found
+    };
+
+    let claimed = connection
+        .execute(
+            "DELETE FROM wallet_sign_in_requests WHERE nonce = ?1",
             [nonce],
         )
         .await
         .map_err(auth::internal)?;
-
-    let row = rows.next().await.map_err(auth::internal)?.ok_or_else(|| {
-        ApiError::BadRequest("That request expired or was already used — start again.".into())
-    })?;
-
-    let stored_purpose: String = row.get(0).map_err(auth::internal)?;
-    let domain: String = row.get(1).map_err(auth::internal)?;
-    let uri: String = row.get(2).map_err(auth::internal)?;
-    let expires_at: i64 = row.get(3).map_err(auth::internal)?;
+    if claimed != 1 {
+        return Err(spent());
+    }
 
     if expires_at <= now {
         return Err(ApiError::BadRequest(

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { computed, defineComponent, h, nextTick, onMounted, ref, watch } from 'vue'
 import Link from './link.vue'
 import { useWalletSignIn } from '~/composables/useWalletSignIn'
@@ -30,13 +30,13 @@ let connected: ReturnType<typeof ref<boolean>>
 let publicKey: ReturnType<typeof ref<string | null>>
 let solanaWallet: ReturnType<typeof ref<{ signIn?: unknown } | null>>
 let walletSignInInput: ReturnType<typeof vi.fn>
-let signIn: ReturnType<typeof vi.fn>
+let signIn: Mock<(input: unknown) => Promise<unknown>>
 let linkWalletWithTicket: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
   connected = ref(true)
   publicKey = ref<string | null>(ADDRESS)
-  solanaWallet = ref<{ signIn?: unknown } | null>({ signIn: vi.fn() })
+  solanaWallet = ref<{ signIn?: unknown } | null>({ signIn: (input: unknown) => signIn(input) })
   walletSignInInput = vi.fn(async () => ({
     purpose: 'link',
     expires_at: Math.floor(Date.now() / 1000) + 300,
@@ -66,7 +66,6 @@ beforeEach(() => {
     connected,
     wallet: solanaWallet
   }))
-  vi.stubGlobal('useSolanaSignIn', () => ({ signIn, loading: ref(false) }))
   vi.stubGlobal('useWalletSignIn', useWalletSignIn)
   vi.stubGlobal('apiErrorMessage', (error: unknown, fallback: string) =>
     error instanceof Error ? error.message : fallback

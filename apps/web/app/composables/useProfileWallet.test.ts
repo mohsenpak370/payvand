@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { computed, effectScope, nextTick, ref, watch } from 'vue'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { useProfileWallet } from './useProfileWallet'
 import { useWalletSignIn } from './useWalletSignIn'
 import { MOBILE_WALLET_ADAPTER_NAME, walletNeedsTapPerRequest, walletSignsInOnConnect } from '~/utils/mobileWalletAdapter'
@@ -13,7 +13,7 @@ let solanaWallet: ReturnType<typeof ref<{ signIn?: unknown } | null>>
 let linkWallet: ReturnType<typeof vi.fn>
 let selectedWallet: ReturnType<typeof ref<{ name: string } | null>>
 let walletSignInInput: ReturnType<typeof vi.fn>
-let signIn: ReturnType<typeof vi.fn>
+let signIn: Mock<(input: unknown) => Promise<unknown>>
 
 const MWA = { name: MOBILE_WALLET_ADAPTER_NAME, capabilities: { signIn: true } }
 const SIGN_IN_INPUT = {
@@ -27,7 +27,7 @@ const SIGN_IN_INPUT = {
 beforeEach(() => {
   connected = ref(false)
   publicKey = ref<string | null>(null)
-  solanaWallet = ref<{ signIn?: unknown } | null>({ signIn: vi.fn() })
+  solanaWallet = ref<{ signIn?: unknown } | null>({ signIn: (input: unknown) => signIn(input) })
   linkWallet = vi.fn(async () => {})
   selectedWallet = ref<{ name: string } | null>(null)
   walletSignInInput = vi.fn(async () => ({
@@ -52,7 +52,6 @@ beforeEach(() => {
     walletSignInInput,
     walletLinkTicket: vi.fn()
   }))
-  vi.stubGlobal('useSolanaSignIn', () => ({ signIn, loading: ref(false) }))
   vi.stubGlobal('useWalletSignIn', useWalletSignIn)
   vi.stubGlobal('walletSignsInOnConnect', walletSignsInOnConnect)
   vi.stubGlobal('useSolanaWallet', () => ({

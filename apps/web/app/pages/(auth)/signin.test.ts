@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { computed, defineComponent, h, nextTick, onMounted, ref, watch } from 'vue'
 import Signin from './signin.vue'
 import { useWalletSignIn } from '~/composables/useWalletSignIn'
@@ -56,7 +56,7 @@ let solanaWallet: ReturnType<typeof ref<{ signIn?: unknown } | null>>
 let signinWithWallet: ReturnType<typeof vi.fn>
 let wallets: ReturnType<typeof ref<{ name: string, capabilities?: { signIn?: boolean } }[]>>
 let walletSignInInput: ReturnType<typeof vi.fn>
-let signIn: ReturnType<typeof vi.fn>
+let signIn: Mock<(input: unknown) => Promise<unknown>>
 let replace: ReturnType<typeof vi.fn>
 
 const SIGN_IN_INPUT = {
@@ -80,7 +80,7 @@ beforeEach(() => {
   selectWallet = vi.fn((wallet) => {
     selectedWallet.value = wallet
   })
-  solanaWallet = ref<{ signIn?: unknown } | null>({ signIn: vi.fn() })
+  solanaWallet = ref<{ signIn?: unknown } | null>({ signIn: (input: unknown) => signIn(input) })
   signinWithWallet = vi.fn(async () => {})
   wallets = ref<{ name: string, capabilities?: { signIn?: boolean } }[]>([{ name: 'Phantom' }])
   walletSignInInput = vi.fn(async () => ({
@@ -113,7 +113,6 @@ beforeEach(() => {
     walletSignInInput,
     signinWithWallet
   }))
-  vi.stubGlobal('useSolanaSignIn', () => ({ signIn, loading: ref(false) }))
   vi.stubGlobal('useWalletSignIn', useWalletSignIn)
   vi.stubGlobal('walletSignsInOnConnect', walletSignsInOnConnect)
   vi.stubGlobal('useSolanaWallet', () => ({

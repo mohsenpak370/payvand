@@ -199,6 +199,8 @@ export function useProfileWallet({
 
     // Busy before the first await, so a second tap meets the guard above.
     linking.value = true
+    // A new pick: whatever went wrong with the last one is no longer news.
+    linkFailure.value = ''
     const input = await connectInput('link')
     if (!input) {
       linking.value = false
@@ -207,7 +209,6 @@ export function useProfileWallet({
 
     // This pick is handled here; the watch must not ask for a second signature.
     pickedHere = false
-    linkFailure.value = ''
     try {
       const proof = await sign(input)
       await linkWallet(proof.address, proof.signature, proof.nonce)
