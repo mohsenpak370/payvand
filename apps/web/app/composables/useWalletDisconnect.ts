@@ -1,4 +1,5 @@
 import type { Address } from '@vue-solana/nuxt/kit'
+import { httpStatus } from '~/utils/httpStatus'
 
 /**
  * Disconnecting a wallet that signs this account in also removes it from the
@@ -68,7 +69,12 @@ export function useWalletDisconnect() {
         await unlinkWallet()
       }
     } catch (error) {
-      failure.value = apiErrorMessage(error, t('profile.unlinkFailure'))
+      if (httpStatus(error) === 409) {
+        blocked.value = true
+        failure.value = t('profile.unlinkBlocked')
+      } else {
+        failure.value = apiErrorMessage(error, t('profile.unlinkFailure'))
+      }
       disconnecting.value = false
       return
     }

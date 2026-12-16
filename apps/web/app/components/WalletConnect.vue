@@ -149,9 +149,19 @@ function shorten(value: string) {
       variant="subtle"
       :icon="blocked ? 'i-lucide-lock' : 'i-lucide-circle-alert'"
       :title="blocked ? $t('profile.unlinkBlockedTitle') : $t('profile.unlinkFailureTitle')"
-      :description="failure"
       class="text-start"
-    />
+    >
+      <template #description>
+        {{ failure }}
+        <NuxtLink
+          v-if="blocked"
+          to="/budget"
+          class="font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {{ $t('profile.unlinkBlockedAction') }}
+        </NuxtLink>
+      </template>
+    </UAlert>
 
     <div class="flex flex-wrap items-center gap-2">
       <template v-if="connected && publicKey">

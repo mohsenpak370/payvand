@@ -81,26 +81,43 @@ describe('useWalletDisconnect open-allowance guard', () => {
     expect(wallet.failure.value).toBe('')
   })
 
-  it('shows the API refusal when the precheck misses an open allowance', async () => {
-    unlinkWallet.mockRejectedValueOnce(new Error('Monthly allowance is open'))
+  it('maps the API allowance conflict to the blocked state', async () => {
+    unlinkWallet.mockRejectedValueOnce(
+      Object.assign(new Error('Monthly allowance is open'), { statusCode: 409 })
+    )
     const wallet = useWalletDisconnect()
 
     await wallet.disconnectNow()
 
     expect(unlinkWallet).toHaveBeenCalledOnce()
     expect(disconnect).not.toHaveBeenCalled()
-    expect(wallet.blocked.value).toBe(false)
-    expect(wallet.failure.value).toBe('Monthly allowance is open')
+    expect(wallet.blocked.value).toBe(true)
+    expect(wallet.failure.value).toBe('profile.unlinkBlocked')
   })
 
-  it('lets the API decide when the allowance read fails', async () => {
+  it('keeps other unlink errors as generic failures', async () => {
+    unlinkWallet.mockRejectedValueOnce(
+      Object.assign(new Error('Server unavailable'), { statusCode: 500 })
+    )
+    const wallet = useWalletDisconnect()
+
+    await wallet.disconnectNow()
+
+    expect(wallet.blocked.value).toBe(false)
+    expect(wallet.failure.value).toBe('Server unavailable')
+  })
+
+  it('blocks when the allowance read fails and the API refuses', async () => {
     loadBudget.mockRejectedValueOnce(new Error('RPC read failed'))
-    unlinkWallet.mockRejectedValueOnce(new Error('Monthly allowance is open'))
+    unlinkWallet.mockRejectedValueOnce(
+      Object.assign(new Error('Monthly allowance is open'), { statusCode: 409 })
+    )
     const wallet = useWalletDisconnect()
 
     await wallet.disconnectNow()
 
     expect(unlinkWallet).toHaveBeenCalledOnce()
-    expect(wallet.failure.value).toBe('Monthly allowance is open')
+    expect(wallet.blocked.value).toBe(true)
+    expect(wallet.failure.value).toBe('profile.unlinkBlocked')
   })
 })
