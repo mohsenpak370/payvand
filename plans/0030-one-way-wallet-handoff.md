@@ -42,8 +42,14 @@ Decided while building:
   number.
 - Closing an allowance and recovering float are hidden in the installed iPhone
   app (`BudgetAllowanceActions` `hideClose`). Closing needs the buyer's
-  signature and `/budget` needs a session the wallet's browser lacks. A close
-  ticket is the follow-up; until then, close from a browser with the wallet.
+  signature and `/budget` needs a session the wallet's browser lacks. Until
+  something changes, close from a browser with the wallet connected.
+- **Closing stays out of the installed app for now** (product decision,
+  2026-12-18). A close ticket would work like the others, but the session
+  key's float would then sit on the app's key until the app swept it back
+  itself, which changes where money waits in between. Revisit when installed
+  app users ask to close from there; the design question is in *Open
+  Questions*.
 
 - There is no `NUXT_PUBLIC_WALLET_HANDOFF` flag: the installed-app path is
   gated only by `isIosHomeScreenApp()`, so Safari, Android and desktop are
@@ -78,9 +84,19 @@ Phase 4 (2026-12-18, uncommitted on the branch):
 Docs (2026-12-18): `README.md` has a section on the installed iPhone app and
 wallets, and the iOS install card adds that wallet steps open in the wallet app.
 
-Still owed: the iPhone run in the third checkpoint, devnet by hand for Phases
-3 and 4, and a close ticket so an allowance can be closed from the installed
-app.
+Commits on `feat/installed-app-wallet-handoff` after the first three:
+`5e76f24` (Phase 4, version 0.53.0) and `8b03e38` (README, install card, the
+expired-ticket and given-key tests). At `8b03e38`: web 539 tests, API 314
+tests, clippy and fmt clean; lint and typecheck show only what `main` already
+shows.
+
+Everything in scope is built. Still owed, all needing a person or a phone:
+
+- The iPhone run in the third checkpoint. The phone must reach the web app, so
+  it needs a preview deploy (the branch pushed) or a tunnel.
+- Devnet by hand for Phases 3 and 4: approve in Phantom's and Solflare's
+  browser, sponsored and self-paid; pay outside the allowance from the app.
+- `0022` Task 1.1 on a real iPhone, which still decides between the plans.
 
 ## Linked Docs
 
@@ -450,3 +466,6 @@ Dependencies: None. Estimated scope: Small.
   and password enough there?
 - When the app's key is lost, should the app rotate silently on the next
   allowance approval, or always ask first?
+- Closing from the installed app (deferred 2026-12-18): a close ticket signed
+  in the wallet's browser, with the app sweeping its key's float back itself?
+  Or keep closing on a device with a wallet connection?
