@@ -1,3 +1,5 @@
+import type { Address } from '@vue-solana/nuxt/kit'
+import type { Ref } from 'vue'
 import { useBudgetAllowances } from './useBudgetAllowances'
 import { useBudgetApply } from './useBudgetApply'
 import { useBudgetLimit } from './useBudgetLimit'
@@ -15,8 +17,21 @@ import { useBudgetReclaim } from './useBudgetReclaim'
  * money can move. The page itself only
  * decides which of those actions to offer.
  */
-export function useBudgetPage() {
-  const { publicKey, connected } = useSolanaWallet()
+export function useBudgetPage(options: {
+  /** Plan 0030: sign for the installed app's key, as the approve page does. */
+  sessionKey?: Ref<Address | null>
+  /**
+   * Plan 0030: read the allowance of this wallet instead of a connected one.
+   * The installed iPhone app holds no wallet connection; it reads the account's
+   * linked wallet and hands every signature to the wallet's own browser.
+   */
+  buyer?: Ref<Address | null>
+} = {}) {
+  const wallet = useSolanaWallet()
+  const publicKey = options.buyer ?? wallet.publicKey
+  const connected = options.buyer
+    ? computed(() => Boolean(options.buyer!.value))
+    : wallet.connected
   const { client } = useSolanaClient()
   const budgetApi = useBudget()
 
@@ -29,7 +44,7 @@ export function useBudgetPage() {
   const {
     activeMint, tokenBudget, view, foreignDevice, liveSessionKeys, openCurrencies,
     refillNeeded, refresh, refreshRecoverableFloat
-  } = useBudgetAllowances({ state, budgetApi, publicKey })
+  } = useBudgetAllowances({ state, budgetApi, publicKey, sessionKey: options.sessionKey })
 
   const { unitLabel, amountLabel, toBaseUnits, defaultLimits } = useBudgetLimit(state)
 
@@ -47,7 +62,8 @@ export function useBudgetPage() {
     refresh,
     amountLabel,
     toBaseUnits,
-    unitLabel
+    unitLabel,
+    sessionKey: options.sessionKey
   })
 
   const { closeBudget, closeAll, recoverFloat } = useBudgetReclaim({
@@ -87,6 +103,7 @@ export function useBudgetPage() {
     refill,
     closeBudget,
     closeAll,
-    recoverFloat
+    recoverFloat,
+    refresh
   }
 }

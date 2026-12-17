@@ -521,7 +521,8 @@
       "closeAllNone": "Ningún presupuesto se cerró — {reason}. No se movió nada; puedes intentarlo otra vez.",
       "floatNotRecovered": "Presupuesto cerrado, saldo no recuperado",
       "floatUnsweptBody": "{reason} La reserva ha vuelto a tu cartera, pero {amount} SOL siguen en la clave de este dispositivo — recupéralos abajo.",
-      "preparedMismatch": "Payvand devolvió una transacción de presupuesto que no es la que construyó esta página, así que no se envió a tu cartera. Recarga la página e inténtalo de nuevo."
+      "preparedMismatch": "Payvand devolvió una transacción de presupuesto que no es la que construyó esta página, así que no se envió a tu cartera. Recarga la página e inténtalo de nuevo.",
+      "noSessionKey": "Esta solicitud no tiene ninguna clave que aprobar. Empieza de nuevo desde la app de Payvand."
     },
     "success": {
       "rotated": "Este dispositivo ya paga sin preguntar, y la clave del otro dispositivo ha dejado de funcionar al instante. No se ha movido nada: el límite es ahora {limit}, lo que ya tenía la reserva, y lo gastado este mes sigue contando. Rellena desde aquí cuando quieras uno mayor.",
@@ -534,6 +535,16 @@
       "closedAll": "Los {count} presupuestos están cerrados — todo lo que quedaba en {currencies} volvió a tu cartera.",
       "closedAllFloatElsewhere": "{currencies} cerrados — las reservas han vuelto, pero {amount} SOL del saldo de la clave de sesión siguen en la clave de sesión, que este dispositivo no tiene. Solo un dispositivo que la tenga puede devolverlos.",
       "floatRecovered": "Recuperados {amount} SOL de la clave de sesión."
+    },
+    "handoff": {
+      "linkFirst": "Primero vincula una cartera a tu cuenta. Esa cartera aprueba la asignación.",
+      "linkFirstAction": "Vincular una cartera",
+      "whichWallet": "¿Qué app de cartera está vinculada a tu cuenta?",
+      "waitingTitle": "Aprueba en tu cartera",
+      "waiting": "Payvand se abrió en tu cartera. Aprueba allí y luego vuelve aquí: esta página se actualiza sola.",
+      "ready": "Tu asignación está lista. Los pagos dentro de ella no necesitan cartera.",
+      "failureTitle": "No se pudo abrir tu cartera",
+      "failure": "No se pudo iniciar la aprobación. Inténtalo de nuevo en un momento."
     }
   },
   "calculator": {
@@ -885,9 +896,28 @@
     "noTicketTitle": "Esta página necesita un enlace desde tu perfil",
     "noTicket": "Abre Payvand desde tu perfil en el navegador de esta cartera. La página abierta lleva una solicitud de un solo uso que vincula la cartera.",
     "doneTitle": "Cartera vinculada",
-    "doneBody": "Vuelve al navegador donde empezaste y recarga la página del perfil. Ahora la cartera también es tuya allí.",
+    "doneBody": "Vuelve a Payvand. La cartera aparece vinculada allí.",
     "failureTitle": "La cartera no se vinculó",
     "failure": "No se pudo terminar la vinculación. Vuelve a tu perfil y empieza de nuevo."
+  },
+  "approve": {
+    "metaTitle": "Aprueba tu asignación",
+    "title": "Aprueba la asignación para tu app de Payvand",
+    "description": "Tu app de Payvand en este teléfono lo pidió. Conecta la cartera vinculada a tu cuenta y aprueba una transacción.",
+    "save": "Fijar una asignación mensual de {limit}. Los pagos dentro de ella no necesitan cartera.",
+    "refill": "Recargar tu asignación hasta su límite mensual.",
+    "rotate": "Dejar que tu app de Payvand pague desde tu asignación, con el mismo límite.",
+    "moves": "Tu app de Payvand pagará desde esta asignación. Cualquier otro dispositivo que pagaba desde ella deja de hacerlo hasta que la vuelvas a mover allí.",
+    "approve": "Aprobar",
+    "noTicketTitle": "Esta página necesita una solicitud de la app de Payvand",
+    "noTicket": "Empieza en la página de asignación de la app de Payvand. Abre esta página con una solicitud de un solo uso.",
+    "goneTitle": "Esta solicitud ya no es válida",
+    "gone": "Esta aprobación caducó o ya se usó. Empieza de nuevo desde la app de Payvand.",
+    "wrongWalletTitle": "Esta no es la cartera vinculada a tu cuenta",
+    "wrongWallet": "Conecta la cartera vinculada a tu cuenta de Payvand: {wallet}.",
+    "failureTitle": "La asignación no se aprobó",
+    "doneTitle": "Aprobado",
+    "doneBody": "Vuelve a la app de Payvand. Tu asignación está lista allí y los pagos dentro de ella no necesitan cartera."
   },
   "profile": {
     "metaTitle": "Perfil — Payvand",
@@ -1452,10 +1482,9 @@
   "wallet": {
     "disconnect": "Desconectar",
     "none": "No se detecta ninguna cartera. Instala una extensión de cartera de Solana y recarga.",
-    "browserTitle": "Conecta dentro de tu cartera",
-    "browserBody": "En el iPhone, abre Payvand en el navegador de tu cartera y conéctate allí. La página y la cartera hablan directamente, sin otra pestaña.",
-    "openInBrowser": "Abrir Payvand en {wallet}",
-    "fallbackLead": "O conéctate desde este navegador. Una cartera conectada así no puede firmar el mensaje de vinculación.",
+    "connectTitle": "Conectar cartera",
+    "otherWallets": "Otras carteras",
+    "finishInWallet": "Payvand se abre en tu cartera. Termina allí y luego vuelve aquí.",
     "returnLostTitle": "La conexión no se completó",
     "returnLost": "Tu cartera respondió, pero esta pestaña no tiene nada esperando. Elige tu cartera otra vez aquí para conectarte."
   },

@@ -157,6 +157,9 @@ export default defineNuxtConfig({
     '/scan': { ssr: false },
     // Budget state lives in the wallet + localStorage, same reason.
     '/budget': { ssr: false },
+    // Plan 0030: the wallet's own browser approving the installed app's
+    // allowance. It reads the wallet and the chain, so nothing renders server-side.
+    '/approve': { ssr: false },
     // The currency and the shops switch are browser preferences, so the server
     // has nothing to render — and would otherwise paint today's default first.
     '/settings': { ssr: false },

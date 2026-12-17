@@ -42,6 +42,12 @@ export function useBudgetApply(deps: {
   amountLabel: (amount: number) => string
   toBaseUnits: (amount: number) => number
   unitLabel: ComputedRef<string>
+  /**
+   * Plan 0030: approve the allowance for this key instead of this device's own.
+   * The wallet's browser signs for the installed iPhone app, which holds the
+   * private half; no key is created or stored here.
+   */
+  sessionKey?: Ref<Address | null>
 }) {
   const { state, messages, budgetApi, client, publicKey } = deps
   const { activeMint, tokenBudget, view, refresh, amountLabel, toBaseUnits, unitLabel } = deps
@@ -186,7 +192,10 @@ export function useBudgetApply(deps: {
 
     busy.value = true
     try {
-      const session = await ensureSessionSigner(buyer)
+      const session = deps.sessionKey
+        ? { address: deps.sessionKey.value }
+        : await ensureSessionSigner(buyer)
+      if (!session.address) throw new Error(t('budget.errors.noSessionKey'))
       const mint = activeMint.value
       const existing = activeCurrency.value === 'sol' ? budget.value : tokenBudget.value
       // Payvand pays this signature's network fee when its relayer is free to.

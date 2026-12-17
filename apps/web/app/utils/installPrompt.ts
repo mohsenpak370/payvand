@@ -45,3 +45,30 @@ export function isIosTab(
 ): boolean {
   return isIos(userAgent, maxTouchPoints) && !installed
 }
+
+/**
+ * The installed app on an iPhone or iPad. A wallet's answer can never come back
+ * here: iOS opens it in Safari, whose storage this app does not share. So every
+ * wallet step in this app is handed to the wallet's own browser one way, and the
+ * app reads the result (the account, the chain) when the person comes back.
+ */
+export function isIosHomeScreenApp(
+  userAgent: string,
+  maxTouchPoints: number,
+  installed: boolean
+): boolean {
+  return isIos(userAgent, maxTouchPoints) && installed
+}
+
+/** `isIosHomeScreenApp` for this window; false during the server render. */
+export function detectIosHomeScreenApp(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false
+  return isIosHomeScreenApp(
+    navigator.userAgent,
+    navigator.maxTouchPoints ?? 0,
+    isInstalled(
+      (navigator as Navigator & { standalone?: boolean }).standalone,
+      query => window.matchMedia?.(query).matches ?? false
+    )
+  )
+}

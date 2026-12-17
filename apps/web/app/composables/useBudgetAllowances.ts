@@ -38,6 +38,11 @@ export function useBudgetAllowances(deps: {
   state: BudgetPageState
   budgetApi: ReturnType<typeof useBudget>
   publicKey: Ref<Address | null>
+  /**
+   * The key the allowance should be signed by, when it is not this device's:
+   * the approve page stands in for the installed app, whose key it never holds.
+   */
+  sessionKey?: Ref<Address | null>
 }): {
   activeMint: ComputedRef<Address | null>
   tokenBudget: ComputedRef<TokenBudgetState | null>
@@ -170,7 +175,9 @@ export function useBudgetAllowances(deps: {
       recoverableFloat.value = 0
       return
     }
-    deviceKeyAddress.value = (await peekSessionSigner(buyer))?.address ?? null
+    deviceKeyAddress.value = deps.sessionKey
+      ? deps.sessionKey.value
+      : (await peekSessionSigner(buyer))?.address ?? null
     try {
       const loaded = await budgetApi.loadBudget(buyer, { force: true })
       budget.value = loaded
@@ -192,6 +199,9 @@ export function useBudgetAllowances(deps: {
   }
 
   watch(publicKey, refresh, { immediate: true })
+  // The approve page learns the app's key from its ticket, possibly after the
+  // wallet connected: read again so the card compares against the right key.
+  if (deps.sessionKey) watch(deps.sessionKey, refresh)
 
   return {
     activeMint,

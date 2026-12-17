@@ -521,7 +521,8 @@
       "closeAllNone": "Aucun budget n'est fermé — {reason}. Rien n'a bougé ; tu peux réessayer.",
       "floatNotRecovered": "Budget fermé, solde non récupéré",
       "floatUnsweptBody": "{reason} La cagnotte est revenue dans votre portefeuille, mais {amount} SOL restent sur la clé de cet appareil — récupérez-les ci-dessous.",
-      "preparedMismatch": "Payvand a renvoyé une transaction de budget différente de celle construite par cette page ; elle n'a donc pas été envoyée à votre portefeuille. Rechargez la page et réessayez."
+      "preparedMismatch": "Payvand a renvoyé une transaction de budget différente de celle construite par cette page ; elle n'a donc pas été envoyée à votre portefeuille. Rechargez la page et réessayez.",
+      "noSessionKey": "Cette demande ne contient aucune clé à approuver. Recommencez depuis l’app Payvand."
     },
     "success": {
       "rotated": "Cet appareil paie désormais silencieusement, et la clé détenue par l'autre appareil a cessé de fonctionner aussitôt. Rien n'a bougé : la limite est maintenant {limit}, ce que la cagnotte contenait déjà, et les dépenses du mois comptent toujours. Rechargez d'ici quand vous voulez une limite plus élevée.",
@@ -534,6 +535,16 @@
       "closedAll": "Les {count} budgets sont fermés — tout ce qui restait en {currencies} est revenu dans ton portefeuille.",
       "closedAllFloatElsewhere": "{currencies} fermés — les cagnottes sont revenues, mais {amount} SOL du solde de la clé de session restent sur la clé de session, que cet appareil ne détient pas. Seul un appareil qui la détient peut les renvoyer.",
       "floatRecovered": "{amount} SOL récupérés depuis la clé de session."
+    },
+    "handoff": {
+      "linkFirst": "Liez d’abord un portefeuille à votre compte. C’est lui qui approuve le budget.",
+      "linkFirstAction": "Lier un portefeuille",
+      "whichWallet": "Quelle app de portefeuille est liée à votre compte ?",
+      "waitingTitle": "Approuvez dans votre portefeuille",
+      "waiting": "Payvand s’est ouvert dans votre portefeuille. Approuvez là-bas, puis revenez ici : cette page se met à jour toute seule.",
+      "ready": "Votre budget est prêt. Les paiements dans ce budget n’ont pas besoin du portefeuille.",
+      "failureTitle": "Impossible d’ouvrir votre portefeuille",
+      "failure": "L’approbation n’a pas pu démarrer. Réessayez dans un instant."
     }
   },
   "calculator": {
@@ -885,9 +896,28 @@
     "noTicketTitle": "Cette page a besoin d'un lien depuis votre profil",
     "noTicket": "Ouvrez Payvand depuis votre profil dans le navigateur de ce portefeuille. La page ouverte porte une demande à usage unique qui lie le portefeuille.",
     "doneTitle": "Portefeuille lié",
-    "doneBody": "Revenez au navigateur où vous avez commencé et rechargez la page du profil. Le portefeuille est maintenant à vous là aussi.",
+    "doneBody": "Retournez dans Payvand. Le portefeuille y apparaît comme lié.",
     "failureTitle": "Le portefeuille n'a pas été lié",
     "failure": "La liaison n'a pas pu aboutir. Revenez à votre profil et recommencez."
+  },
+  "approve": {
+    "metaTitle": "Approuvez votre budget",
+    "title": "Approuvez le budget de votre app Payvand",
+    "description": "Votre app Payvand sur ce téléphone l’a demandé. Connectez le portefeuille lié à votre compte et approuvez une transaction.",
+    "save": "Fixer un budget mensuel de {limit}. Les paiements dans ce budget n’ont alors plus besoin du portefeuille.",
+    "refill": "Recharger votre budget jusqu’à sa limite mensuelle.",
+    "rotate": "Laisser votre app Payvand payer depuis votre budget, avec la même limite.",
+    "moves": "Votre app Payvand paiera depuis ce budget. Tout autre appareil qui payait depuis ce budget s’arrête jusqu’à ce que vous l’y rameniez.",
+    "approve": "Approuver",
+    "noTicketTitle": "Cette page a besoin d’une demande de l’app Payvand",
+    "noTicket": "Commencez depuis la page du budget dans l’app Payvand. Elle ouvre cette page avec une demande à usage unique.",
+    "goneTitle": "Cette demande n’est plus valable",
+    "gone": "Cette approbation a expiré ou a déjà été utilisée. Recommencez depuis l’app Payvand.",
+    "wrongWalletTitle": "Ce n’est pas le portefeuille lié à votre compte",
+    "wrongWallet": "Connectez le portefeuille lié à votre compte Payvand : {wallet}.",
+    "failureTitle": "Le budget n’a pas été approuvé",
+    "doneTitle": "Approuvé",
+    "doneBody": "Retournez dans l’app Payvand. Votre budget y est prêt, et les paiements dans ce budget n’ont pas besoin du portefeuille."
   },
   "profile": {
     "metaTitle": "Profil — Payvand",
@@ -1452,10 +1482,9 @@
   "wallet": {
     "disconnect": "Déconnecter",
     "none": "Aucun portefeuille détecté. Installez une extension de portefeuille Solana et rechargez.",
-    "browserTitle": "Connectez-vous dans votre portefeuille",
-    "browserBody": "Sur iPhone, ouvrez Payvand dans le navigateur de votre portefeuille et connectez-vous là. La page et le portefeuille se parlent alors directement, sans autre onglet.",
-    "openInBrowser": "Ouvrir Payvand dans {wallet}",
-    "fallbackLead": "Ou connectez-vous depuis ce navigateur. Un portefeuille connecté ainsi ne peut pas signer le message de liaison.",
+    "connectTitle": "Connecter un portefeuille",
+    "otherWallets": "Autres portefeuilles",
+    "finishInWallet": "Payvand s’ouvre dans votre portefeuille. Terminez là-bas, puis revenez ici.",
     "returnLostTitle": "La connexion n'a pas abouti",
     "returnLost": "Votre portefeuille a répondu, mais cet onglet n'attend rien. Choisissez de nouveau votre portefeuille ici pour vous connecter."
   },

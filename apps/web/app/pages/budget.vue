@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { address } from '@vue-solana/nuxt/kit'
 import { currencySymbol } from '~/composables/usePaymentApi'
 
 const { t } = useI18n()
@@ -6,6 +7,18 @@ const { t } = useI18n()
 useSeoMeta({ title: t('budget.metaTitle') })
 
 definePageMeta({ middleware: 'auth' })
+
+/**
+ * Plan 0030: the installed iPhone app holds no wallet connection, and no wallet
+ * answer can come back to it. It reads the allowance of the account's linked
+ * wallet, and every approval goes to the wallet's own browser one way. The page
+ * is client-only, so this is known before the first render.
+ */
+const homeScreenApp = detectIosHomeScreenApp()
+const { user } = useAuth()
+const linkedWallet = computed(() => (user.value?.wallet ? address(user.value.wallet) : null))
+const { wallets } = useSolanaWallets()
+const walletApps = computed(() => wallets.value.filter(wallet => wallet.source === 'deep-link'))
 
 const {
   connected,
@@ -30,11 +43,31 @@ const {
   refill,
   closeBudget,
   closeAll,
-  recoverFloat
-} = useBudgetPage()
+  recoverFloat,
+  refresh
+} = useBudgetPage(homeScreenApp ? { buyer: linkedWallet } : {})
+
+const handoff = homeScreenApp
+  ? useBudgetHandoff({
+      buyer: linkedWallet,
+      activeCurrency,
+      limitAmount,
+      view,
+      foreignDevice,
+      refresh,
+      failure,
+      failureTitle,
+      success
+    })
+  : null
+
+/** Each approval signs here, or goes to the wallet's own browser in the app. */
+const onSave = () => (handoff ? handoff.handOff('save') : saveLimit())
+const onRefill = () => (handoff ? handoff.handOff('refill') : refill())
+const onTakeOver = () => (handoff ? handoff.handOff('rotate') : rotateToThisDevice())
 
 /** Every action waits while a signature — or the quote feeding it — is in flight. */
-const working = computed(() => busy.value)
+const working = computed(() => busy.value || Boolean(handoff?.opening.value))
 
 /** `Refill to 0.1 SOL`: the button the nudge offers on this page. */
 const refillLabel = computed(() =>
@@ -68,7 +101,7 @@ const refillLabel = computed(() =>
           <h2 class="text-base font-semibold whitespace-nowrap">
             {{ $t('budget.cardTitle') }}
           </h2>
-          <WalletConnect />
+          <WalletConnect v-if="!homeScreenApp" />
         </div>
       </template>
 
@@ -85,7 +118,7 @@ const refillLabel = computed(() =>
             :rolled-over="view.rolledOver"
             :currencies="currencySymbol(activeCurrency)"
             :action-label="refillLabel"
-            @top-up="refill"
+            @top-up="onRefill"
           />
 
           <BudgetSummary
@@ -117,7 +150,7 @@ const refillLabel = computed(() =>
             v-if="foreignDevice"
             :device-key-address="deviceKeyAddress"
             :busy="working"
-            @take-over="rotateToThisDevice"
+            @take-over="onTakeOver"
           />
 
           <BudgetLimitForm
@@ -133,8 +166,9 @@ const refillLabel = computed(() =>
             :refill-needed="refillNeeded"
             :busy="working"
             :open-currencies="openCurrencies"
-            @refill="refill"
-            @save="saveLimit"
+            :hide-close="homeScreenApp"
+            @refill="onRefill"
+            @save="onSave"
             @close="closeBudget"
             @close-all="closeAll"
           />
@@ -151,8 +185,21 @@ const refillLabel = computed(() =>
           :currency="activeCurrency"
           :placeholder="defaultLimits[activeCurrency]"
           :busy="working"
-          @submit="saveLimit"
+          @submit="onSave"
         />
+
+        <p
+          v-else-if="homeScreenApp"
+          class="text-sm text-muted"
+        >
+          {{ $t('budget.handoff.linkFirst') }}
+          <NuxtLink
+            to="/profile"
+            class="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {{ $t('budget.handoff.linkFirstAction') }}
+          </NuxtLink>
+        </p>
 
         <p
           v-else
@@ -161,8 +208,37 @@ const refillLabel = computed(() =>
           {{ $t('budget.connectPrompt') }}
         </p>
 
+        <!-- The installed app cannot see which wallet apps exist; asked once,
+             then remembered with the wallet used to link. -->
+        <div
+          v-if="handoff?.choosing.value"
+          class="flex flex-wrap items-center gap-2"
+        >
+          <p class="w-full text-sm">
+            {{ $t('budget.handoff.whichWallet') }}
+          </p>
+          <UButton
+            v-for="wallet in walletApps"
+            :key="wallet.name"
+            :label="wallet.name"
+            color="primary"
+            variant="soft"
+            size="sm"
+            @click="handoff.handOff(handoff.choosing.value!, wallet.name)"
+          />
+        </div>
+
+        <UAlert
+          v-if="handoff?.pending.value"
+          color="info"
+          variant="subtle"
+          icon="i-lucide-smartphone"
+          :title="$t('budget.handoff.waitingTitle')"
+          :description="$t('budget.handoff.waiting')"
+        />
+
         <BudgetRecoverAlert
-          v-if="connected && budgetsRead && recoverableFloat > 0 && !busy"
+          v-if="!homeScreenApp && connected && budgetsRead && recoverableFloat > 0 && !busy"
           :amount="recoverableFloat"
           :busy="working || sweeping"
           @recover="recoverFloat"

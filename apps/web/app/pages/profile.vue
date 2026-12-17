@@ -94,10 +94,11 @@ function openBudget() {
         :unlink-blocked="unlinkBlocked"
         :unlinking="unlinking"
         :connect-with="connectAndLink"
+        :hand-off="openInWalletNow"
         @link="linkWalletNow"
         @disconnect="unlinkWalletNow"
         @wallet-picked="noteWalletPick"
-        @open-in-wallet="openInWalletNow"
+        @open-in-wallet="openInWalletNow()"
       />
 
       <ProfileAllowanceCard

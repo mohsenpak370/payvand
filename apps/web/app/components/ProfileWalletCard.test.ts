@@ -43,7 +43,7 @@ const UBadgeStub = defineComponent({
 })
 
 const WalletConnectStub = defineComponent({
-  setup: () => () => h('div')
+  setup: () => () => h('div', { 'data-wallet-connect': '' })
 })
 
 const NuxtLinkStub = defineComponent({
@@ -56,6 +56,9 @@ const NuxtLinkStub = defineComponent({
 function mountCard(overrides: {
   unlinkBlocked?: boolean
   unlinkFailure?: string
+  linkedWallet?: string | null
+  connected?: boolean
+  publicKey?: string | null
 } = {}) {
   return mount(ProfileWalletCard, {
     props: {
@@ -112,5 +115,18 @@ describe('ProfileWalletCard disconnect', () => {
 
     expect(wrapper.find(WARNING).exists()).toBe(true)
     expect(wrapper.find('[data-alert-title="profile.unlinkFailureTitle"]').exists()).toBe(false)
+  })
+})
+
+describe('ProfileWalletCard connect choices', () => {
+  const CONNECT = '[data-wallet-connect]'
+
+  it('hides them once a wallet is linked and no wallet is connected', () => {
+    expect(mountCard({ connected: false, publicKey: null }).find(CONNECT).exists()).toBe(false)
+  })
+
+  it('shows them when nothing is linked yet', () => {
+    const wrapper = mountCard({ linkedWallet: null, connected: false, publicKey: null })
+    expect(wrapper.find(CONNECT).exists()).toBe(true)
   })
 })
