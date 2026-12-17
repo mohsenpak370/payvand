@@ -75,6 +75,7 @@ const emit = defineEmits<{
            that second step, so it is off and the button below does both. -->
       <WalletConnect
         :hide-disconnect="!!linkedWallet"
+        hide-link
         :connect-with="connectWith"
         @picked="emit('walletPicked')"
       />

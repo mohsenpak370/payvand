@@ -88,7 +88,9 @@ watch([connected, publicKey, canSignIn], () => void finish(), {
         />
 
         <UCard>
-          <WalletConnect />
+          <!-- The page finishes the link itself with its one-time ticket, so
+               WalletConnect only connects here and starts no second link. -->
+          <WalletConnect hide-link />
         </UCard>
       </template>
     </div>

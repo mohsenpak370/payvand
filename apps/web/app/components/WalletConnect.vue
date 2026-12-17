@@ -5,6 +5,11 @@ const props = defineProps<{
   /** The page offers its own disconnect action, so hide this one. */
   hideDisconnect?: boolean
   /**
+   * The page runs the linking flow itself (the profile card and the link-ticket
+   * page do), so this component neither links a wallet nor prepares a sign-in.
+   */
+  hideLink?: boolean
+  /**
    * Lets the page connect a picked wallet its own way, inside the same tap.
    * It resolves true when it handled the wallet, which then is not connected
    * again here, and false to leave the plain connect to this component.
@@ -31,6 +36,27 @@ const {
 
 /** Disconnecting the linked wallet also removes it from the account. */
 const { disconnecting, failure, blocked, disconnectNow } = useWalletDisconnect()
+
+/**
+ * Connecting a wallet on a signed-in page also links it to the account, the
+ * same way the profile page does. That flow runs here only when the page did
+ * not bring its own: profile passes `connectWith` and `hideLink`, and the
+ * link-ticket page passes `hideLink`, so neither starts a second one.
+ */
+const { user } = useAuth()
+const linkedWallet = computed(() => user.value?.wallet ?? null)
+const ownsLink = !props.hideLink && !props.connectWith
+const linkFlow = ownsLink
+  ? useWalletLinking({ linkedWallet, enabled: computed(() => Boolean(user.value)) })
+  : null
+const canSignIn = linkFlow?.canSignIn ?? ref(false)
+const signing = linkFlow?.signing ?? ref(false)
+const linking = linkFlow?.linking ?? ref(false)
+const linkFailure = linkFlow?.linkFailure ?? ref('')
+const switchNeeded = linkFlow?.switchNeeded ?? ref(false)
+const linkWalletNow = linkFlow?.linkWalletNow ?? (async () => {})
+const noteWalletPick = linkFlow?.noteWalletPick ?? (() => {})
+const connectAndLink = linkFlow?.connectAndLink ?? (async () => false)
 
 /** A wallet answered in this tab with no request left to finish it. */
 const { lost: returnLost, forget: forgetReturnLost } = useWalletReturnNotice()
@@ -134,10 +160,13 @@ async function pick(wallet: PickedWallet) {
   emit('picked')
   selectWallet(wallet)
   await nextTick()
-  if (props.connectWith && !connected.value) {
+  // The shared link flow needs the same pick signal the profile card emits.
+  if (ownsLink) noteWalletPick()
+  const connectWith = props.connectWith ?? connectAndLink
+  if (!connected.value) {
     handing.value = wallet.name
     try {
-      if (await props.connectWith(wallet)) return
+      if (await connectWith(wallet)) return
     } finally {
       handing.value = null
     }
@@ -184,6 +213,29 @@ function shorten(value: string) {
       </template>
     </UAlert>
 
+    <UAlert
+      v-if="ownsLink && linkFailure"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      :title="$t('profile.linkFailureTitle')"
+      :description="linkFailure"
+      class="text-start"
+    />
+
+    <UAlert
+      v-if="ownsLink && switchNeeded && publicKey"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-repeat"
+      :title="$t('profile.differentWalletTitle')"
+      :description="$t('profile.differentWalletDescription', {
+        linked: shorten(linkedWallet ?? ''),
+        connected: shorten(publicKey)
+      })"
+      class="text-start"
+    />
+
     <div class="flex flex-wrap items-center gap-2">
       <template v-if="connected && publicKey">
         <UBadge
@@ -201,6 +253,27 @@ function shorten(value: string) {
           size="sm"
           :loading="disconnecting"
           @click="handleDisconnect"
+        />
+        <!-- A connected wallet on a signed-in page links itself after a pick;
+             these cover the cases the pick cannot: a wallet restored on load,
+             or one that differs from the linked wallet. -->
+        <UButton
+          v-if="ownsLink && !linkedWallet && canSignIn"
+          :label="$t('profile.linkThisWallet')"
+          icon="i-lucide-link"
+          color="neutral"
+          variant="soft"
+          size="sm"
+          :loading="linking || signing"
+          @click="linkWalletNow"
+        />
+        <UButton
+          v-if="ownsLink && switchNeeded && canSignIn"
+          :label="$t('profile.switchWallet')"
+          icon="i-lucide-repeat"
+          size="sm"
+          :loading="linking || signing"
+          @click="linkWalletNow"
         />
       </template>
 
@@ -236,7 +309,7 @@ function shorten(value: string) {
           color="primary"
           variant="soft"
           size="sm"
-          :loading="(connecting && !interrupted && selectedWallet?.name === wallet.name) || handing === wallet.name"
+          :loading="(connecting && !interrupted && selectedWallet?.name === wallet.name) || handing === wallet.name || (linking && selectedWallet?.name === wallet.name)"
           @click="pick(wallet)"
         />
         <p
