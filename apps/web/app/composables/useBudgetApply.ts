@@ -2,7 +2,7 @@ import type { SolanaClient } from '@vue-solana/nuxt'
 import { address, type Address } from '@vue-solana/nuxt/kit'
 import type { ComputedRef, Ref } from 'vue'
 import { deriveBudgetPda, deriveTokenBudgetPda, type TokenBudgetState } from './budgetMath'
-import { confirmSignature } from './budgetTransactions'
+import { signAndSendOurselves, settlePrepared } from './budgetTransactions'
 import {
   base64WireTransaction,
   buildInstruction,
@@ -34,7 +34,6 @@ export function useBudgetApply(deps: {
   messages: ReturnType<typeof useBudgetMessages>
   budgetApi: ReturnType<typeof useBudget>
   client: SolanaClient
-  execute: ReturnType<typeof useSolanaSignAndSendTransaction>['execute']
   publicKey: Ref<Address | null>
   activeMint: ComputedRef<Address | null>
   tokenBudget: ComputedRef<TokenBudgetState | null>
@@ -44,7 +43,7 @@ export function useBudgetApply(deps: {
   toBaseUnits: (amount: number) => number
   unitLabel: ComputedRef<string>
 }) {
-  const { state, messages, budgetApi, client, execute, publicKey } = deps
+  const { state, messages, budgetApi, client, publicKey } = deps
   const { activeMint, tokenBudget, view, refresh, amountLabel, toBaseUnits, unitLabel } = deps
   const { busy, failure, failureTitle, success, activeCurrency, limitAmount, budget } = state
   const { recordFailure, resetMessages } = messages
@@ -91,6 +90,8 @@ export function useBudgetApply(deps: {
     memo: string
   }): Promise<{
     wire: ReturnType<typeof wireFromBase64>
+    /** The relayer's signature, which is also the transaction's id. */
+    signature: string
     settle: (transaction: string) => Promise<string>
   } | null> {
     const api = usePaymentApi()
@@ -116,6 +117,7 @@ export function useBudgetApply(deps: {
     }
     return {
       wire,
+      signature: prepared.signature,
       settle: async (transaction: string) => {
         const response = await api.sponsorSettleBudget({ ...fields, transaction })
         return response.signature
@@ -355,10 +357,11 @@ export function useBudgetApply(deps: {
         : null
       if (prepared) {
         const [signed] = await signTransactions([prepared.wire])
-        const signature = await prepared.settle(base64WireTransaction(signed!))
         // The API only submits the allowance and returns its signature. Wait
         // for it to confirm before refreshing, or the read sees the old state.
-        await confirmSignature(client, signature)
+        await settlePrepared(client, prepared.signature, () =>
+          prepared.settle(base64WireTransaction(signed!))
+        )
       } else {
         const wire = await compileWireTransaction({
           instruction: instructions,
@@ -367,10 +370,7 @@ export function useBudgetApply(deps: {
         })
         await budgetApi.preflight(wire)
 
-        await execute(wire, {
-          confirm: true,
-          confirmation: { commitment: 'confirmed', timeoutMs: 120_000 }
-        })
+        await signAndSendOurselves(client, signTransactions, wire)
       }
       if (intent === 'rotate') {
         success.value = t('budget.success.rotated', { limit: amountLabel(limit) })

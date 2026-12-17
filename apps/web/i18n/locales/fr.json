@@ -71,7 +71,7 @@
   },
   "home": {
     "hero": {
-      "title": "Encaissez avec un code QR",
+      "title": "Des paiements simples sur Solana",
       "description": "Saisissez un montant, montrez le code et votre client paie depuis son téléphone. L’argent arrive dans votre portefeuille en quelques secondes et ne passe jamais par nous.",
       "createCta": "Créer un QR de paiement",
       "scanCta": "Scanner et payer",
@@ -503,6 +503,7 @@
       "notSentTitle": "Transaction non envoyée",
       "rejected": "Vous avez refusé la demande dans votre portefeuille.",
       "rpcFailure": "Votre portefeuille n'a pas pu soumettre la transaction. S'il a prévenu qu'il ne pouvait pas la simuler, il manque probablement des SOL pour cette limite — vérifiez son solde, puis réessayez.",
+      "networkBusy": "Le réseau Solana est saturé et a refusé la demande. Patientez un instant, puis réessayez.",
       "timeout": "Le réseau met plus de temps que d'habitude à confirmer. Vérifiez l'activité de votre portefeuille avant de réessayer.",
       "rejectedFallback": "Le portefeuille a refusé la demande.",
       "badLimit": "Saisissez une limite mensuelle supérieure à 0 {currency}.",

@@ -778,7 +778,7 @@ on startup.
 | `SPONSOR_IN_FLIGHT_PER_WALLET`  | api          | `3`             | Relayer-signed settles one wallet may have waiting to land |
 | `SPONSOR_IN_FLIGHT_TOTAL`       | api          | `500`           | Relayer-signed settles the deployment may have waiting to land |
 | `SPONSOR_DAILY_LOSS_LAMPORTS`   | api          | `50000000`      | Emergency stop: lamports the relayer may lose to failed settles per rolling 24 h before it pays for nobody (logged as an error) |
-| `SPONSOR_OPEN_DAILY_PER_WALLET` | api          | `3`             | Relayer-sponsored allowance opens one wallet may have per rolling day |
+| `SPONSOR_OPEN_DAILY_PER_WALLET` | api          | `9`             | Relayer-sponsored allowance opens one wallet may have per rolling day |
 | `SPONSOR_OPEN_DAILY_TOTAL`      | api          | `200`           | Relayer-sponsored allowance opens the deployment may have per rolling day |
 | `SPONSOR_CLOSE_DAILY_PER_WALLET` | api         | `3`             | Relayer-sponsored allowance closes one wallet may have per rolling day |
 | `SPONSOR_CLOSE_DAILY_TOTAL`     | api          | `200`           | Relayer-sponsored allowance closes the deployment may have per rolling day |

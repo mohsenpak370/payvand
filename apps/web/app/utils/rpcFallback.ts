@@ -17,6 +17,10 @@
  * - A breaker skips the provider for a while after it fails (60 s for pacing or
  *   no answer, 15 min for a refused key or a spent month), so a burst of reads
  *   does not each pay a failed round trip first.
+ * - When the public endpoint refuses as well, the provider is asked once more
+ *   before the request fails: the public endpoint is the stricter of the two,
+ *   so sending everything there for the whole cooldown turned one 429 into a
+ *   minute of them.
  * - Nothing here changes which endpoint a payment *records*: that identity comes
  *   from the API and the payment code, not from where the browser's read went.
  */
@@ -27,6 +31,13 @@ export const THROUGHPUT_COOLDOWN_MS = 60_000
 export const QUOTA_COOLDOWN_MS = 15 * 60_000
 /** How long a provider request may take before it counts as no answer. */
 export const PROVIDER_TIMEOUT_MS = 8_000
+/**
+ * How long to wait before asking the provider again when the public endpoint
+ * refused too. The public endpoint paces far harder than a provider, so it
+ * refusing is no reason to fail a request the provider may answer a moment
+ * later: its own pacing clears long before the cooldown does.
+ */
+export const PRIMARY_RETRY_DELAY_MS = 500
 
 /** The public endpoint of each cluster that has one. */
 const PUBLIC_ENDPOINTS: Record<string, string> = {
@@ -83,6 +94,8 @@ export interface FallbackFetchOptions {
   timeoutMs?: number
   /** Told once per transition, with origins only. */
   onFallback?: (reason: string, cooldownMs: number) => void
+  /** Overrides `PRIMARY_RETRY_DELAY_MS`, for tests. */
+  retryDelayMs?: number
 }
 
 /**
@@ -93,6 +106,7 @@ export function createFallbackFetch(options: FallbackFetchOptions): Fetch {
   const { primary, fallback, baseFetch } = options
   const now = options.now ?? Date.now
   const timeoutMs = options.timeoutMs ?? PROVIDER_TIMEOUT_MS
+  const retryDelayMs = options.retryDelayMs ?? PRIMARY_RETRY_DELAY_MS
   const primaryUrl = stripSlash(primary)
   let openUntil = 0
 
@@ -114,36 +128,70 @@ export function createFallbackFetch(options: FallbackFetchOptions): Fetch {
     const headers = init?.headers ?? request?.headers
     const method = init?.method ?? request?.method ?? 'POST'
     const callerSignal = init?.signal ?? request?.signal ?? undefined
-    const toFallback = () => baseFetch(fallback, { ...init, method, headers, body, signal: callerSignal })
+    /**
+     * One provider request, given up after `timeoutMs`. Kit's requests carry
+     * no deadline of their own, so a provider that stops answering would
+     * otherwise hold the page forever. Returns the timeout's signal too, so a
+     * caller can tell "too slow" from "no answer".
+     */
+    async function askPrimary(): Promise<{ response?: Response, error?: unknown, timedOut: boolean }> {
+      const timeout = new AbortController()
+      const timer = setTimeout(() => timeout.abort(), timeoutMs)
+      const onCallerAbort = () => timeout.abort()
+      callerSignal?.addEventListener('abort', onCallerAbort, { once: true })
+      try {
+        const response = await baseFetch(primary, { ...init, method, headers, body, signal: timeout.signal })
+        return { response, timedOut: false }
+      } catch (error) {
+        return { error, timedOut: timeout.signal.aborted }
+      } finally {
+        clearTimeout(timer)
+        callerSignal?.removeEventListener('abort', onCallerAbort)
+      }
+    }
+
+    /**
+     * The public endpoint's answer, unless it refused too: then the provider
+     * gets one more try, and its answer wins when it gives one. A
+     * `sendTransaction` is the same signed bytes every time, so this can never
+     * become a second transaction.
+     */
+    async function toFallback(): Promise<Response> {
+      let refused: Response | null = null
+      try {
+        const response = await baseFetch(fallback, { ...init, method, headers, body, signal: callerSignal })
+        if (cooldownForStatus(response.status) === null) return response
+        refused = response
+      } catch (error) {
+        if (callerSignal?.aborted) throw error
+      }
+      await new Promise(resolve => setTimeout(resolve, retryDelayMs))
+      const retried = await askPrimary()
+      if (callerSignal?.aborted) throw retried.error ?? new DOMException('Aborted', 'AbortError')
+      if (retried.response && cooldownForStatus(retried.response.status) === null) {
+        // The provider is back: stop sending everything elsewhere.
+        openUntil = 0
+        return retried.response
+      }
+      if (refused) return refused
+      if (retried.response) return retried.response
+      throw retried.error
+    }
 
     if (now() < openUntil) return toFallback()
 
-    const timeout = new AbortController()
-    const timer = setTimeout(() => timeout.abort(), timeoutMs)
-    const onCallerAbort = () => timeout.abort()
-    callerSignal?.addEventListener('abort', onCallerAbort, { once: true })
-    try {
-      const response = await baseFetch(primary, {
-        ...init,
-        method,
-        headers,
-        body,
-        signal: timeout.signal
-      })
-      const cooldown = cooldownForStatus(response.status)
-      if (cooldown === null) return response
-      trip(`HTTP ${response.status}`, cooldown)
+    const first = await askPrimary()
+    if (first.response) {
+      const cooldown = cooldownForStatus(first.response.status)
+      if (cooldown === null) return first.response
+      trip(`HTTP ${first.response.status}`, cooldown)
       return toFallback()
-    } catch (error) {
-      // The caller gave up: that is not the provider's failure, and there is
-      // nobody left to answer.
-      if (callerSignal?.aborted) throw error
-      trip(timeout.signal.aborted ? 'timeout' : 'no answer', THROUGHPUT_COOLDOWN_MS)
-      return toFallback()
-    } finally {
-      clearTimeout(timer)
-      callerSignal?.removeEventListener('abort', onCallerAbort)
     }
+    // The caller gave up: that is not the provider's failure, and there is
+    // nobody left to answer.
+    if (callerSignal?.aborted) throw first.error
+    trip(first.timedOut ? 'timeout' : 'no answer', THROUGHPUT_COOLDOWN_MS)
+    return toFallback()
   }
 }
 

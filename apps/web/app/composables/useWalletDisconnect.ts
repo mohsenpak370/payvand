@@ -11,9 +11,13 @@ import { httpStatus } from '~/utils/httpStatus'
  * whatever is connected; the profile card uses that, because its button is the
  * account's own control.
  *
- * An unlink first reads the wallet's allowances and stops when one is open.
- * The API refuses the same unlink as a backstop. A disconnect does not ask for
- * a second confirmation.
+ * Every wallet this action will detach is read first, linked to the account or
+ * not: a wallet with an open allowance is never disconnected, because only
+ * that wallet can close the allowance and get its pot back. The API refuses an
+ * open-allowance unlink as a backstop; a plain disconnect has no API call, so
+ * the client check is the only guard there. When the allowance read fails, the
+ * disconnect stops too rather than treat an unread wallet as empty. A
+ * disconnect does not ask for a second confirmation.
  */
 export function useWalletDisconnect() {
   const { t } = useI18n()
@@ -54,21 +58,19 @@ export function useWalletDisconnect() {
     blocked.value = false
     disconnecting.value = true
     try {
-      if (unlinks) {
-        let allowanceOpen = false
-        try {
-          allowanceOpen = await hasOpenAllowance(linkedWallet.value as Address)
-        } catch {
-          // Let the API refusal decide when the allowance read fails.
-        }
-        if (allowanceOpen) {
+      // Every wallet this action closes: the connected one, and the linked one on unlink.
+      const addresses = new Set<Address>()
+      if (publicKey.value) addresses.add(publicKey.value as Address)
+      if (unlinks && linkedWallet.value) addresses.add(linkedWallet.value as Address)
+      for (const address of addresses) {
+        if (await hasOpenAllowance(address)) {
           blocked.value = true
           failure.value = t('profile.unlinkBlocked')
           disconnecting.value = false
           return
         }
-        await unlinkWallet()
       }
+      if (unlinks) await unlinkWallet()
     } catch (error) {
       if (httpStatus(error) === 409) {
         blocked.value = true

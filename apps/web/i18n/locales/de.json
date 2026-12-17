@@ -71,7 +71,7 @@
   },
   "home": {
     "hero": {
-      "title": "Mit einem QR-Code kassieren",
+      "title": "Einfache Zahlungen auf Solana",
       "description": "Betrag eingeben, Code zeigen, und dein Kunde zahlt vom Handy. Das Geld ist in Sekunden in deinem Wallet und läuft nie über uns.",
       "createCta": "Zahlungs-QR erstellen",
       "scanCta": "Scannen und zahlen",
@@ -503,6 +503,7 @@
       "notSentTitle": "Transaktion nicht gesendet",
       "rejected": "Du hast die Anfrage in deinem Wallet abgelehnt.",
       "rpcFailure": "Dein Wallet konnte die Transaktion nicht übermitteln. Wenn es gewarnt hat, dass die Transaktion nicht simuliert werden konnte, fehlt dem Wallet höchstwahrscheinlich SOL für dieses Limit — prüfe den Kontostand und versuch es erneut.",
+      "networkBusy": "Das Solana-Netzwerk ist ausgelastet und hat die Anfrage abgewiesen. Warte einen Moment und versuche es dann erneut.",
       "timeout": "Das Netzwerk braucht länger als üblich für die Bestätigung. Prüfe die Aktivität in deinem Wallet, bevor du es erneut versuchst.",
       "rejectedFallback": "Das Wallet hat die Anfrage abgelehnt.",
       "badLimit": "Gib ein monatliches Limit größer als 0 {currency} ein.",

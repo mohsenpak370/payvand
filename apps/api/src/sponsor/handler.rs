@@ -554,9 +554,13 @@ struct AllowanceLimits {
     total: i64,
 }
 
+/// The per-wallet open cap has room for every currency's allowance three times
+/// over (SOL, USDC and EURC are three opens on their own): a prepare counts
+/// whether or not it is sent, so a cap of three sent the third currency to the
+/// wallet-paid path after a single retry.
 fn open_limits() -> AllowanceLimits {
     AllowanceLimits {
-        per_wallet: i64::from(cap_from_env("SPONSOR_OPEN_DAILY_PER_WALLET", 3)),
+        per_wallet: i64::from(cap_from_env("SPONSOR_OPEN_DAILY_PER_WALLET", 9)),
         total: i64::from(cap_from_env("SPONSOR_OPEN_DAILY_TOTAL", 200)),
     }
 }

@@ -28,6 +28,16 @@ const THROUGHPUT_COOLDOWN_SECS: i64 = 60;
 /// forbidden key, or a month whose compute units are gone.
 const QUOTA_COOLDOWN_SECS: i64 = 15 * 60;
 
+/// How long to wait before asking the primary again when the fallback refused
+/// too. The public endpoint paces far harder than a provider, so a fallback that
+/// is itself refusing is no reason to give up while the provider's own pacing
+/// (usually a second) may already have cleared.
+const PRIMARY_RETRY_DELAY: std::time::Duration = if cfg!(test) {
+    std::time::Duration::ZERO
+} else {
+    std::time::Duration::from_millis(500)
+};
+
 /// The instant (unix seconds) the primary may be tried again. `0` is closed.
 static OPEN_UNTIL: AtomicI64 = AtomicI64::new(0);
 
@@ -132,6 +142,13 @@ pub(crate) fn already_processed(message: &str) -> bool {
 /// an "already processed" answer, from either endpoint, is that transaction
 /// having landed. `known` is the signature the bytes were signed with, which is
 /// what such an answer means.
+///
+/// A refusal is only reported after the cluster has been asked whether `known`
+/// landed anyway. A send can reach the cluster and still come back as an error:
+/// the provider times out after forwarding it, and the retry's preflight then
+/// runs against the state the transaction already changed and fails with a
+/// program error. Calling that a failure tells the buyer to try again for
+/// something that is done.
 pub(crate) async fn send_with_fallback<F, Fut>(
     cluster: &str,
     endpoint: &str,
@@ -142,11 +159,73 @@ where
     F: Fn(String) -> Fut,
     Fut: Future<Output = Result<Signature, String>>,
 {
+    send_checking_landed(cluster, endpoint, known, call, |signature| {
+        landed(cluster, endpoint, signature)
+    })
+    .await
+}
+
+/// `send_with_fallback` with the "did it land?" question injectable, so the
+/// tests do not reach a real cluster.
+pub(crate) async fn send_checking_landed<F, Fut, L, LFut>(
+    cluster: &str,
+    endpoint: &str,
+    known: Signature,
+    call: F,
+    landed: L,
+) -> Result<Signature, String>
+where
+    F: Fn(String) -> Fut,
+    Fut: Future<Output = Result<Signature, String>>,
+    L: Fn(Signature) -> LFut,
+    LFut: Future<Output = bool>,
+{
     match with_fallback(cluster, endpoint, call).await {
         Ok(signature) => Ok(signature),
         Err(reason) if already_processed(&reason) => Ok(known),
-        Err(reason) => Err(reason),
+        Err(reason) => {
+            if landed(known).await {
+                tracing::info!(
+                    signature = %known,
+                    "a refused send had already landed"
+                );
+                Ok(known)
+            } else {
+                Err(reason)
+            }
+        }
     }
+}
+
+/// Whether `signature` is on the cluster without an error. A status the cluster
+/// cannot give (unreadable, not found yet) is a "no": the caller then reports
+/// the refusal it already has.
+async fn landed(cluster: &str, endpoint: &str, signature: Signature) -> bool {
+    // Asked twice: a transaction forwarded a moment ago may not be visible on
+    // the first read.
+    for attempt in 0..2 {
+        if attempt > 0 {
+            tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+        }
+        let status = with_fallback(cluster, endpoint, |url| async move {
+            // A short deadline: this only decides how a refusal is reported,
+            // and the default 30 s per request across both endpoints would
+            // hold a failed settle for minutes.
+            solana_rpc_client::nonblocking::rpc_client::RpcClient::new_with_timeout(
+                url,
+                std::time::Duration::from_secs(10),
+            )
+            .get_signature_statuses_with_history(&[signature])
+            .await
+            .map(|response| response.value.into_iter().next().flatten())
+            .map_err(|error| error.to_string())
+        })
+        .await;
+        if let Ok(Some(status)) = status {
+            return status.err.is_none();
+        }
+    }
+    false
 }
 
 /// Whether the other endpoint can plausibly fix this failure.
@@ -286,7 +365,22 @@ where
         // useful when something else can answer.
         return call(endpoint.to_string()).await;
     };
-    call(fallback).await
+    match call(fallback).await {
+        // The public endpoint refusing as well is no answer either. The
+        // provider's pacing clears long before its cooldown does, so it is asked
+        // once more rather than failing the request on the stricter of the two.
+        // A send is the same bytes every time, so this cannot become a second
+        // transaction.
+        Err(error) if is_provider_unavailable(&error.to_string()) => {
+            tokio::time::sleep(PRIMARY_RETRY_DELAY).await;
+            let retried = call(endpoint.to_string()).await;
+            if retried.is_ok() {
+                note_success(endpoint);
+            }
+            retried
+        }
+        answered => answered,
+    }
 }
 
 #[cfg(test)]

@@ -12,7 +12,7 @@ import {
   preparedInstructionsMatch,
   wireFromBase64
 } from './usePaymentProgram'
-import { confirmSignature } from './budgetTransactions'
+import { signAndSendOurselves, settlePrepared } from './budgetTransactions'
 import { forgetSessionSigner } from './useSessionKey'
 import { currencySymbol, type SupportedCurrency } from './usePaymentApi'
 import type { BudgetAllowanceView } from './useBudgetAllowances'
@@ -32,7 +32,6 @@ export function useBudgetReclaim(deps: {
   messages: ReturnType<typeof useBudgetMessages>
   budgetApi: ReturnType<typeof useBudget>
   client: SolanaClient
-  execute: ReturnType<typeof useSolanaSignAndSendTransaction>['execute']
   publicKey: Ref<Address | null>
   view: ComputedRef<BudgetAllowanceView | null>
   openCurrencies: ComputedRef<SupportedCurrency[]>
@@ -41,7 +40,7 @@ export function useBudgetReclaim(deps: {
   refreshRecoverableFloat: () => Promise<void>
   unitLabel: ComputedRef<string>
 }) {
-  const { state, messages, budgetApi, client, execute, publicKey } = deps
+  const { state, messages, budgetApi, client, publicKey } = deps
   const { view, openCurrencies, liveSessionKeys, refresh, refreshRecoverableFloat } = deps
   const { unitLabel } = deps
   const {
@@ -81,6 +80,8 @@ export function useBudgetReclaim(deps: {
     memo: string
   }): Promise<{
     wire: ReturnType<typeof wireFromBase64>
+    /** The relayer's signature, which is also the transaction's id. */
+    signature: string
     settle: (transaction: string) => Promise<string>
   } | null> {
     const api = usePaymentApi()
@@ -103,6 +104,7 @@ export function useBudgetReclaim(deps: {
     }
     return {
       wire,
+      signature: prepared.signature,
       settle: async (transaction: string) => {
         const response = await api.sponsorSettleBudgetClose({ ...fields, transaction })
         return response.signature
@@ -239,10 +241,11 @@ export function useBudgetReclaim(deps: {
       : null
     if (prepared) {
       const [signed] = await signTransactions([prepared.wire])
-      const signature = await prepared.settle(base64WireTransaction(signed!))
       // Wait for the transaction to confirm before the page re-reads the
       // allowances; otherwise the page can still show them open.
-      await confirmSignature(client, signature)
+      await settlePrepared(client, prepared.signature, () =>
+        prepared.settle(base64WireTransaction(signed!))
+      )
     } else {
       const wire = await compileWireTransaction({
         instruction: instructions,
@@ -250,10 +253,7 @@ export function useBudgetReclaim(deps: {
         rpc: client.rpc
       })
       await budgetApi.preflight(wire)
-      await execute(wire, {
-        confirm: true,
-        confirmation: { commitment: 'confirmed', timeoutMs: 120_000 }
-      })
+      await signAndSendOurselves(client, signTransactions, wire)
     }
   }
 

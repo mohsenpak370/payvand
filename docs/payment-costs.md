@@ -332,7 +332,7 @@ log line and an unread issue.
 
 **Sponsored allowance opens and closes** are counted on their own, in separate
 tables, because each fee is a real spend and a wallet must not spend one cap on
-the other: `SPONSOR_OPEN_DAILY_PER_WALLET` (default 3) and
+the other: `SPONSOR_OPEN_DAILY_PER_WALLET` (default 9) and
 `SPONSOR_OPEN_DAILY_TOTAL` (default 200) count `sponsored_opens` rows, and
 `SPONSOR_CLOSE_DAILY_PER_WALLET` (default 3) and `SPONSOR_CLOSE_DAILY_TOTAL`
 (default 200) count `sponsored_closes` rows, in the last rolling day, one row per
@@ -345,6 +345,27 @@ marks the fee as the wallet's before anything is signed; `budget/prepare` and
 `budget/close/prepare` still enforce their cap. Every one is dry-run before the
 relayer signs it, so an allowance the buyer cannot fund, or a close with no
 allowance to close, is refused with the program's reason and nothing is signed.
+The open cap per wallet leaves room for every currency's allowance three times
+over: SOL, USDC and EURC are three opens on their own, and an unsent prepare still
+counts, so a cap of three pushed the third currency onto the wallet-paid path.
+
+On that wallet-paid path the wallet only signs; the page sends the bytes itself
+(`signAndSendOurselves`, `budgetTransactions.ts`). A wallet allowed to send
+changes the transaction first: Solflare appends a priority fee (25,000 lamports
+where the base fee of one signature is 5,000, charged to the buyer), and Phantom
+on Android failed its own simulation of what it was about to send, so the
+allowance never left the phone. The page sends exactly the bytes the wallet
+returns. Whether every wallet leaves a transaction it is only asked to sign
+unchanged has not been verified; a wallet that did add a priority fee would
+charge it to the buyer on this path, as before.
+
+A relayer-signed send (a settle, an allowance open or close) that comes back
+refused is checked against the cluster before it is reported: a provider can
+time out after forwarding the bytes, and the fallback's preflight then fails
+against the state the transaction already changed. When the signature is on the
+cluster without an error, it is the transaction having landed and the send
+answers with it (`send_with_fallback`, `payments/provider.rs`). The page does
+the same with the signature it holds when `budget/settle` itself fails.
 
 `POST /api/sponsor/prepare` and `/settle` are also throttled per caller address
 (`throttle.rs`), `settle` per wallet (6 a minute), and the allowance endpoints

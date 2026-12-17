@@ -26,6 +26,7 @@ function harness(answer: (url: string, init?: RequestInit) => Promise<Response>)
     baseFetch,
     now: () => clock,
     timeoutMs: 50,
+    retryDelayMs: 0,
     onFallback
   })
   const send = () => wrapped(PRIMARY, { method: 'POST', body: BODY })
@@ -113,6 +114,50 @@ describe('createFallbackFetch', () => {
     h.advance(THROUGHPUT_COOLDOWN_MS)
     await h.send()
     expect(h.calls.map(c => c.url).at(-1)).toBe(PRIMARY)
+  })
+
+  it('asks the provider again when the public endpoint refuses too', async () => {
+    // The provider paced one request; the public endpoint, stricter still,
+    // refuses the repeat. One 429 must not become a failed request.
+    let primaryCalls = 0
+    const h = harness((url) => {
+      if (url === FALLBACK) return Promise.resolve(new Response('', { status: 429 }))
+      primaryCalls += 1
+      return primaryCalls === 1
+        ? Promise.resolve(new Response('', { status: 429 }))
+        : ok()
+    })
+
+    const response = await h.send()
+    expect(response.status).toBe(200)
+    expect(h.calls.map(c => c.url)).toEqual([PRIMARY, FALLBACK, PRIMARY])
+    expect(h.calls.every(c => c.body === BODY)).toBe(true)
+
+    // The provider answered, so the breaker is closed again: the next request
+    // goes straight to it instead of the public endpoint.
+    await h.send()
+    expect(h.calls.map(c => c.url).at(-1)).toBe(PRIMARY)
+    expect(h.calls).toHaveLength(4)
+  })
+
+  it('gives the provider retry the same deadline as the first request', async () => {
+    // The breaker opened because the provider stopped answering. Asked again
+    // after the public endpoint refused, it must not hold the page forever.
+    const h = harness((url, init) => url === FALLBACK
+      ? Promise.resolve(new Response('', { status: 429 }))
+      : new Promise((_, reject) =>
+          init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))))
+
+    const response = await h.send()
+    expect(response.status).toBe(429)
+    expect(h.calls.map(c => c.url)).toEqual([PRIMARY, FALLBACK, PRIMARY])
+  })
+
+  it('returns the refusal when both endpoints keep refusing', async () => {
+    const h = harness(() => Promise.resolve(new Response('', { status: 429 })))
+    const response = await h.send()
+    expect(response.status).toBe(429)
+    expect(h.calls.map(c => c.url)).toEqual([PRIMARY, FALLBACK, PRIMARY])
   })
 
   it('does not fall back when the caller aborted', async () => {

@@ -11,8 +11,14 @@ const route = useRoute()
 const router = useRouter()
 const { signin, ensureSession } = useAuth()
 const { signinWithWallet } = useWalletAuth()
-const { publicKey, connected, connecting, canConnect, connect, disconnect } = useSolanaWallet()
+const { publicKey, connected, connecting, canConnect, connect } = useSolanaWallet()
 const { wallets, selectedWallet, selectWallet } = useSolanaWallets()
+const {
+  disconnecting,
+  failure: disconnectFailure,
+  blocked: disconnectBlocked,
+  disconnectNow
+} = useWalletDisconnect()
 const {
   canSignIn,
   prepare: prepareSignIn,
@@ -106,9 +112,7 @@ async function submit() {
 }
 
 async function handleDisconnect() {
-  await disconnect()
-  // Drop the persisted selection so a reload cannot restore it.
-  selectWallet(null)
+  await disconnectNow()
 }
 
 /**
@@ -243,12 +247,33 @@ async function submitWallet() {
         </span>
         <button
           type="button"
-          class="text-primary shrink-0 text-sm font-medium hover:underline"
+          class="text-primary shrink-0 text-sm font-medium hover:underline disabled:opacity-60"
+          :disabled="disconnecting"
           @click="handleDisconnect()"
         >
           {{ $t('signin.disconnect') }}
         </button>
       </div>
+
+      <UAlert
+        v-if="disconnectFailure"
+        :color="disconnectBlocked ? 'warning' : 'error'"
+        variant="subtle"
+        :icon="disconnectBlocked ? 'i-lucide-lock' : 'i-lucide-circle-alert'"
+        :title="disconnectBlocked ? $t('profile.unlinkBlockedTitle') : $t('profile.unlinkFailureTitle')"
+        class="text-start"
+      >
+        <template #description>
+          {{ disconnectFailure }}
+          <NuxtLink
+            v-if="disconnectBlocked"
+            to="/budget"
+            class="text-primary font-medium underline-offset-4 hover:underline"
+          >
+            {{ $t('profile.unlinkBlockedAction') }}
+          </NuxtLink>
+        </template>
+      </UAlert>
 
       <UButton
         :label="connected && publicKey ? $t('signin.withWallet') : $t('signin.continueWithWallet')"

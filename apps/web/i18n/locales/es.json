@@ -71,7 +71,7 @@
   },
   "home": {
     "hero": {
-      "title": "Cobra con un código QR",
+      "title": "Pagos fáciles en Solana",
       "description": "Escribes un importe, enseñas el código y tu cliente paga desde el móvil. El dinero llega a tu cartera en segundos y nunca pasa por nosotros.",
       "createCta": "Crear un QR de pago",
       "scanCta": "Escanear y pagar",
@@ -503,6 +503,7 @@
       "notSentTitle": "Transacción no enviada",
       "rejected": "Rechazaste la solicitud en tu cartera.",
       "rpcFailure": "Tu cartera no pudo enviar la transacción. Si avisó de que no pudo simularla, lo más probable es que le falte SOL para este límite — revisa el saldo y vuelve a intentarlo.",
+      "networkBusy": "La red de Solana está saturada y rechazó la solicitud. Espera un momento y vuelve a intentarlo.",
       "timeout": "La red está tardando más de lo normal en confirmar. Revisa la actividad de tu cartera antes de reintentar.",
       "rejectedFallback": "La cartera rechazó la solicitud.",
       "badLimit": "Escribe un límite mensual mayor que 0 {currency}.",

@@ -6,15 +6,31 @@ import type { BudgetPageState } from './useBudgetPageState'
 import type { useBudgetMessages } from './useBudgetMessages'
 import type { useBudget } from './useBudget'
 import { useBudgetApply } from './useBudgetApply'
-import { confirmSignature } from './budgetTransactions'
+import { confirmSignature, signAndSendOurselves } from './budgetTransactions'
 
 vi.mock('./useSessionKey', () => ({
   ensureSessionSigner: vi.fn(async () => ({ address: '7Ytt1gCkR5NuMVV6sHYrC3Wt8UwdgVspZGJXjLcU4Vqy' }))
 }))
 
-vi.mock('./budgetTransactions', () => ({
-  confirmSignature: vi.fn(async (_client: unknown, signature: string) => signature)
-}))
+vi.mock('./budgetTransactions', () => {
+  const confirmSignature = vi.fn(async (_client: unknown, signature: string) => signature)
+  return {
+    confirmSignature,
+    // The real helpers, reduced to what these tests watch: the settle or the
+    // wallet send, then the confirmation.
+    settlePrepared: vi.fn(async (client: unknown, _relayer: string, settle: () => Promise<string>) =>
+      confirmSignature(client, await settle())
+    ),
+    signAndSendOurselves: vi.fn(async (
+      client: unknown,
+      sign: (wires: unknown[]) => Promise<unknown[]>,
+      wire: unknown
+    ) => {
+      await sign([wire])
+      return confirmSignature(client, 'wallet-signature')
+    })
+  }
+})
 
 vi.mock('./usePaymentProgram', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./usePaymentProgram')>()
@@ -58,7 +74,6 @@ const getSponsor = vi.fn(async () => ({
 const signTransactions = vi.fn(async (transactions: unknown[]) =>
   transactions.map(() => new Uint8Array([1, 2, 3]))
 )
-const execute = vi.fn(async () => 'wallet-signature')
 const refresh = vi.fn(async () => {})
 const recordFailure = vi.fn()
 const resetMessages = vi.fn()
@@ -118,7 +133,6 @@ function setup() {
     messages,
     budgetApi,
     client,
-    execute: execute as unknown as Parameters<typeof useBudgetApply>[0]['execute'],
     publicKey: ref(buyer),
     activeMint: computed(() => null),
     tokenBudget: computed(() => null),
@@ -169,5 +183,23 @@ describe('sponsored allowance open', () => {
     expect(refresh).toHaveBeenCalledTimes(1)
     expect(state.success.value).toBe('budget.success.enabled')
     expect(recordFailure).not.toHaveBeenCalled()
+  })
+
+  it('has the wallet only sign when it pays its own fee, and sends the bytes itself', async () => {
+    // Over the sponsored cap: the wallet pays. A wallet allowed to send changes
+    // the transaction first (Phantom then fails its own simulation), so it is
+    // asked to sign what was built and simulated here, and nothing more.
+    getSponsor.mockResolvedValueOnce({ available: true, open_available: false, address: relayer })
+
+    const { state, saveLimit } = setup()
+    await saveLimit()
+
+    expect(sponsorPrepareBudget).not.toHaveBeenCalled()
+    expect(signAndSendOurselves).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(signAndSendOurselves).mock.calls[0]![1]).toBe(signTransactions)
+    expect(signTransactions).toHaveBeenCalledTimes(1)
+    expect(confirmSignature).toHaveBeenCalledWith(expect.anything(), 'wallet-signature')
+    expect(recordFailure).not.toHaveBeenCalled()
+    expect(state.success.value).toBe('budget.success.enabled')
   })
 })

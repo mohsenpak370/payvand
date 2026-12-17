@@ -9,7 +9,6 @@ definePageMeta({ middleware: 'auth' })
 
 const {
   connected,
-  txLoading,
   currencies,
   activeCurrency,
   limitAmount,
@@ -35,7 +34,7 @@ const {
 } = useBudgetPage()
 
 /** Every action waits while a signature — or the quote feeding it — is in flight. */
-const working = computed(() => busy.value || txLoading.value)
+const working = computed(() => busy.value)
 
 /** `Refill to 0.1 SOL`: the button the nudge offers on this page. */
 const refillLabel = computed(() =>

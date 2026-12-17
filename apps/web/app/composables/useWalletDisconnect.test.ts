@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useWalletDisconnect } from './useWalletDisconnect'
 
 const ADDRESS = '9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin'
+const OTHER = '7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV'
 
 let user: ReturnType<typeof ref<{ wallet: string | null }>>
 let publicKey: ReturnType<typeof ref<string | null>>
@@ -82,6 +83,53 @@ describe('useWalletDisconnect open-allowance guard', () => {
     expect(wallet.failure.value).toBe('')
   })
 
+  it('blocks a plain disconnect when the connected wallet has an open SOL allowance', async () => {
+    user = ref({ wallet: null })
+    loadBudget.mockResolvedValueOnce({ monthlyLimit: 1 })
+    const wallet = useWalletDisconnect()
+
+    await wallet.disconnectNow()
+
+    expect(loadBudget).toHaveBeenCalledWith(ADDRESS, { force: true })
+    expect(unlinkWallet).not.toHaveBeenCalled()
+    expect(disconnect).not.toHaveBeenCalled()
+    expect(selectWallet).not.toHaveBeenCalled()
+    expect(wallet.blocked.value).toBe(true)
+    expect(wallet.failure.value).toBe('profile.unlinkBlocked')
+    expect(wallet.disconnecting.value).toBe(false)
+  })
+
+  it('disconnects a wallet with no allowance even when it is not linked', async () => {
+    user = ref({ wallet: null })
+    const wallet = useWalletDisconnect()
+
+    await wallet.disconnectNow()
+
+    expect(unlinkWallet).not.toHaveBeenCalled()
+    expect(disconnect).toHaveBeenCalledOnce()
+    expect(selectWallet).toHaveBeenCalledWith(null)
+    expect(wallet.blocked.value).toBe(false)
+    expect(wallet.failure.value).toBe('')
+  })
+
+  it('checks the connected wallet as well when it differs from the linked one', async () => {
+    user = ref({ wallet: ADDRESS })
+    publicKey.value = OTHER
+    loadBudget.mockImplementation(async (address: string) =>
+      address === ADDRESS ? { monthlyLimit: 1 } : null
+    )
+    const wallet = useWalletDisconnect()
+
+    await wallet.disconnectNow({ unlinkLinked: true })
+
+    expect(loadBudget).toHaveBeenCalledWith(OTHER, { force: true })
+    expect(loadBudget).toHaveBeenCalledWith(ADDRESS, { force: true })
+    expect(unlinkWallet).not.toHaveBeenCalled()
+    expect(disconnect).not.toHaveBeenCalled()
+    expect(wallet.blocked.value).toBe(true)
+    expect(wallet.failure.value).toBe('profile.unlinkBlocked')
+  })
+
   it('maps the API allowance conflict to the blocked state', async () => {
     unlinkWallet.mockRejectedValueOnce(
       Object.assign(new Error('Monthly allowance is open'), { statusCode: 409 })
@@ -108,17 +156,17 @@ describe('useWalletDisconnect open-allowance guard', () => {
     expect(wallet.failure.value).toBe('Server unavailable')
   })
 
-  it('blocks when the allowance read fails and the API refuses', async () => {
+  it('stops when the allowance read fails, instead of treating the wallet as empty', async () => {
+    user = ref({ wallet: null })
     loadBudget.mockRejectedValueOnce(new Error('RPC read failed'))
-    unlinkWallet.mockRejectedValueOnce(
-      Object.assign(new Error('Monthly allowance is open'), { statusCode: 409 })
-    )
     const wallet = useWalletDisconnect()
 
     await wallet.disconnectNow()
 
-    expect(unlinkWallet).toHaveBeenCalledOnce()
-    expect(wallet.blocked.value).toBe(true)
-    expect(wallet.failure.value).toBe('profile.unlinkBlocked')
+    expect(unlinkWallet).not.toHaveBeenCalled()
+    expect(disconnect).not.toHaveBeenCalled()
+    expect(wallet.blocked.value).toBe(false)
+    expect(wallet.failure.value).toBe('RPC read failed')
+    expect(wallet.disconnecting.value).toBe(false)
   })
 })

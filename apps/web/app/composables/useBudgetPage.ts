@@ -18,7 +18,6 @@ import { useBudgetReclaim } from './useBudgetReclaim'
 export function useBudgetPage() {
   const { publicKey, connected } = useSolanaWallet()
   const { client } = useSolanaClient()
-  const { execute, loading: txLoading } = useSolanaSignAndSendTransaction()
   const budgetApi = useBudget()
 
   const state = useBudgetPageState()
@@ -41,7 +40,6 @@ export function useBudgetPage() {
     messages,
     budgetApi,
     client,
-    execute,
     publicKey,
     activeMint,
     tokenBudget,
@@ -57,7 +55,6 @@ export function useBudgetPage() {
     messages,
     budgetApi,
     client,
-    execute,
     publicKey,
     view,
     openCurrencies,
@@ -69,7 +66,6 @@ export function useBudgetPage() {
 
   return {
     connected,
-    txLoading,
     currencies,
     activeCurrency,
     limitAmount,

@@ -58,6 +58,9 @@ let wallets: ReturnType<typeof ref<{ name: string, capabilities?: { signIn?: boo
 let walletSignInInput: ReturnType<typeof vi.fn>
 let signIn: Mock<(input: unknown) => Promise<unknown>>
 let replace: ReturnType<typeof vi.fn>
+let disconnectNow: ReturnType<typeof vi.fn>
+let disconnectFailure: ReturnType<typeof ref<string>>
+let disconnectBlocked: ReturnType<typeof ref<boolean>>
 
 const SIGN_IN_INPUT = {
   domain: 'localhost:3000',
@@ -94,6 +97,9 @@ beforeEach(() => {
     signature: new Uint8Array([1])
   }))
   replace = vi.fn(async () => {})
+  disconnectNow = vi.fn(async () => {})
+  disconnectFailure = ref('')
+  disconnectBlocked = ref(false)
 
   vi.stubGlobal('ref', ref)
   vi.stubGlobal('computed', computed)
@@ -128,6 +134,12 @@ beforeEach(() => {
     wallets,
     selectedWallet,
     selectWallet
+  }))
+  vi.stubGlobal('useWalletDisconnect', () => ({
+    disconnecting: ref(false),
+    failure: disconnectFailure,
+    blocked: disconnectBlocked,
+    disconnectNow
   }))
   vi.stubGlobal('safeNextPath', () => '/')
   vi.stubGlobal('apiErrorMessage', (error: unknown, fallback: string) =>
@@ -240,6 +252,61 @@ describe('signin wallet flow', () => {
     await vi.waitFor(() => expect(wrapper.text()).toContain('signin.cannotSignIn'))
     expect(signIn).not.toHaveBeenCalled()
     expect(signinWithWallet).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+})
+
+describe('signin wallet disconnect', () => {
+  const AlertStub = defineComponent({
+    props: { title: { type: String, default: '' } },
+    setup(props, { slots }) {
+      return () => h('div', [props.title, slots.description?.()])
+    }
+  })
+
+  function mountPage() {
+    return mount(Signin, {
+      global: {
+        stubs: {
+          UButton: UButtonStub,
+          UFormField: Stub,
+          UInput: Stub,
+          PasswordField: Stub,
+          UAlert: AlertStub,
+          USeparator: Stub,
+          UIcon: Stub,
+          NuxtLink: Stub
+        },
+        mocks: { $t: (key: string) => key }
+      }
+    })
+  }
+
+  it('goes through the shared guarded disconnect action', async () => {
+    connected.value = true
+    publicKey.value = ADDRESS
+    const wrapper = mountPage()
+    await nextTick()
+
+    const button = wrapper.findAll('button')
+      .find(b => b.text() === 'signin.disconnect')!
+    await button.trigger('click')
+
+    expect(disconnectNow).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
+  it('shows the open-allowance warning when disconnect is blocked', async () => {
+    connected.value = true
+    publicKey.value = ADDRESS
+    disconnectBlocked.value = true
+    disconnectFailure.value = 'profile.unlinkBlocked'
+    const wrapper = mountPage()
+    await nextTick()
+
+    expect(wrapper.text()).toContain('profile.unlinkBlockedTitle')
+    expect(wrapper.text()).toContain('profile.unlinkBlocked')
+    expect(wrapper.text()).toContain('profile.unlinkBlockedAction')
     wrapper.unmount()
   })
 })

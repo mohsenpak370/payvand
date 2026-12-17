@@ -35,9 +35,16 @@ export function useBudgetMessages(state: BudgetPageState) {
       case 'TRANSACTION_TIMEOUT':
         return t('budget.errors.timeout')
       default:
-        return error instanceof Error && error.message
-          ? error.message
-          : t('budget.errors.rejectedFallback')
+        if (isRpcTransportError(error)) return t('budget.errors.networkBusy')
+        // Any other Kit error is a code to decode ("Solana error #-32002; …"),
+        // which reads as nothing. The page simulated the transaction before the
+        // wallet signed it, so a refusal now means the chain moved under it.
+        if (error instanceof Error && error.message.startsWith('Solana error #')) {
+          return appT('errors.rejectedOnChain')
+        }
+        // The API answers with a sentence of its own (`{ "error": "..." }`);
+        // ofetch's message only names the request.
+        return apiErrorMessage(error, t('budget.errors.rejectedFallback'))
     }
   }
 

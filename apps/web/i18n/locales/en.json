@@ -71,7 +71,7 @@
   },
   "home": {
     "hero": {
-      "title": "Take payments with a QR code",
+      "title": "Easy payments on Solana",
       "description": "Type an amount, show the code, and your customer pays from their phone. The money reaches your wallet in seconds, and it never passes through us.",
       "createCta": "Create a payment QR",
       "scanCta": "Scan and pay",
@@ -503,6 +503,7 @@
       "notSentTitle": "Transaction not sent",
       "rejected": "You rejected the request in your wallet.",
       "rpcFailure": "Your wallet could not submit the transaction. If it warned that it could not simulate the transaction, the wallet most likely lacks SOL for this limit — check its balance, then try again.",
+      "networkBusy": "The Solana network is busy and turned the request away. Wait a moment, then try again.",
       "timeout": "The network is taking longer than usual to confirm. Check your wallet activity before retrying.",
       "rejectedFallback": "The wallet rejected the request.",
       "badLimit": "Enter a monthly limit greater than 0 {currency}.",

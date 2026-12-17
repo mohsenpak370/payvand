@@ -118,6 +118,7 @@ async fn a_chain_error_is_not_retried_elsewhere() {
 /// reading or a zero balance for an invoice nobody could read.
 #[tokio::test]
 async fn both_endpoints_failing_is_still_an_error() {
+    let _guard = lock().await;
     let call = |url: String| async move {
         Err::<String, _>(format!("HTTP 429 Too Many Requests from {url}"))
     };
@@ -269,11 +270,88 @@ async fn a_refused_transaction_is_not_sent_again() {
         }
     };
 
-    let sent =
-        send_with_fallback("devnet", "https://primary.example/v2/key", signature, call).await;
+    let sent = send_checking_landed(
+        "devnet",
+        "https://primary.example/v2/key",
+        signature,
+        call,
+        |_| async { false },
+    )
+    .await;
 
     assert!(sent.is_err());
     assert_eq!(*attempts.lock().unwrap(), 1);
+}
+
+/// A send that comes back refused but had reached the cluster anyway (the
+/// provider timed out after forwarding it, and the retry's preflight then ran
+/// against the state it had already changed) is the transaction having landed.
+/// Reporting a failure would tell the buyer to try again for something done.
+#[tokio::test]
+async fn a_refused_send_that_landed_anyway_counts_as_accepted() {
+    let _guard = lock().await;
+    let signature = Signature::default();
+    let call = |url: String| async move {
+        if url.contains("primary") {
+            Err::<Signature, String>("operation timed out".to_string())
+        } else {
+            Err("RPC response error -32002: Transaction simulation failed: \
+                 InstructionError(1, Custom(6003))"
+                .to_string())
+        }
+    };
+    let asked = std::sync::Mutex::new(Vec::new());
+
+    let sent = send_checking_landed(
+        "devnet",
+        "https://primary.example/v2/key",
+        signature,
+        call,
+        |known| {
+            asked.lock().unwrap().push(known);
+            async { true }
+        },
+    )
+    .await;
+
+    assert_eq!(sent.unwrap(), signature);
+    assert_eq!(*asked.lock().unwrap(), vec![signature]);
+}
+
+/// While the breaker is open the public endpoint answers alone, and it paces far
+/// harder than the provider. When it refuses too, the provider is asked once
+/// more instead of failing the request: its own pacing has usually cleared, and
+/// its success closes the breaker.
+#[tokio::test]
+async fn a_refusing_fallback_gives_the_primary_another_chance() {
+    let _guard = lock().await;
+    note_failure(
+        "HTTP 429 Too Many Requests",
+        "https://primary.example/v2/key",
+    );
+    let asked = std::sync::Mutex::new(Vec::new());
+    let call = |url: String| {
+        asked.lock().unwrap().push(url.clone());
+        async move {
+            if url.contains("primary") {
+                Ok::<u8, String>(1)
+            } else {
+                Err("HTTP status client error (429 Too Many Requests)".to_string())
+            }
+        }
+    };
+
+    let answer = with_fallback("devnet", "https://primary.example/v2/key", call).await;
+
+    assert_eq!(answer.unwrap(), 1);
+    assert_eq!(
+        *asked.lock().unwrap(),
+        vec![
+            "https://api.devnet.solana.com".to_string(),
+            "https://primary.example/v2/key".to_string()
+        ]
+    );
+    assert!(!provider_open(), "the primary answering closes the breaker");
 }
 
 /// A read the client reports as a missing account because the key was refused

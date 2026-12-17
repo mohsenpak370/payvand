@@ -133,7 +133,7 @@ const ctaLinks = computed<ButtonProps[]>(() => [{
       />
 
       <div class="mx-auto flex w-full max-w-3xl flex-col items-center gap-6 text-center">
-        <h1 class="text-4xl font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+        <h1 class="text-4xl leading-tight font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
           {{ $t('home.hero.title') }}
         </h1>
         <p class="text-muted max-w-2xl text-lg text-pretty sm:text-xl">
