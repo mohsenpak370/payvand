@@ -169,10 +169,32 @@ pay for getting their deposit back.
 
 ### Solana Pay (a code scanned by an external wallet)
 
-`POST /api/solana-pay/{token}` returns the SOL settle already signed by the
+`POST /api/solana-pay/{token}` returns the settle already signed by the
 relayer as fee payer (`sponsor::solana_pay_settle`), and the wallet signs and
-sends it. The money is the SOL table above. When no relayer is available, the
-wallet gets the self-paid fallback instead (`sponsor::self_paid_solana_pay_settle`).
+sends it. When no relayer is available, the wallet gets the self-paid fallback
+instead (`sponsor::self_paid_solana_pay_settle`).
+
+The currency is the one the buyer picked on the page. The checkout's "Open in
+a Solana Wallet" link names it before the token for a stablecoin
+(`/api/solana-pay/usdc/{token}`, `/api/solana-pay/eurc/{token}`), and the API
+builds `settle_token_payment` in that mint, through the same `settle_instruction`
+the page's relayer path uses. The money is then the token table above: the buyer
+spends only the tokens and needs no SOL while the relayer pays. A link that names
+no currency is the SOL price, or the invoice's only currency on a code that
+takes no SOL. The money is then the SOL table.
+
+The mint is never read from the code: `Invoice::charges` takes it from the
+cluster's list for the currency (`mint_for`) and refuses an option that names
+another one. Every option's address is re-derived from seller, reference, mint
+and price before anything is built, so an edited price is refused like an edited
+SOL price. The program's own `MintNotPriced` and `FeeNotPriced` checks still
+apply, and the dry run turns them into the self-paid fallback, whose wallet
+preview shows the failure.
+
+On the self-paid fallback a token payment needs SOL in the wallet to front the
+rents, as on the page. The page checks for that before the prompt
+(`errors.paymentNeedsSol`), but a Solana Pay wallet has no such check. It sees
+the failure in its own simulation instead.
 
 ## The record: one event and one marker
 
@@ -370,9 +392,10 @@ the same with the signature it holds when `budget/settle` itself fails.
 `POST /api/sponsor/prepare` and `/settle` are also throttled per caller address
 (`throttle.rs`), `settle` per wallet (6 a minute), and the allowance endpoints
 per caller (10 a minute, plus 6 a minute for `budget/settle` per wallet).
-`POST /api/solana-pay/{token}` is limited on the same rule as `prepare`,
-30 a minute per caller address: it asks the relayer to sign the same settle,
-for a wallet that never signed in.
+`POST /api/solana-pay/{token}` and `/api/solana-pay/{currency}/{token}` are
+limited on the same rule as `prepare`, 30 a minute per caller address in one
+shared bucket: they ask the relayer to sign the same settle, for a wallet that
+never signed in.
 
 ## Invariants and the tests that pin them
 
@@ -386,6 +409,7 @@ for a wallet that never signed in.
 | 5b | A failure pauses only the caller who caused it: an address after 3 in an hour (for 1 h, lifted by signing in), an account after 5 (30 min, doubling); a paused caller is offered no payment and told why | `blocks.rs`, `check_limits`, `relayerAddress` | `three_failures_pause_an_address_that_is_not_signed_in`; `an_accounts_pause_starts_at_five_and_grows`; `a paused caller` in `usePaymentCheckout.test.ts` |
 | 5a | The relayer signs nothing that fails its dry run | `dry_run` (`sponsor/handler.rs`) | needs a cluster: covered by the devnet run, not a unit test |
 | 6 | The self-paid fallback names a compute-unit limit, so the buyer's net stays `− amount` | `settleThroughRelayer`, `self_paid_solana_pay_settle` | `lets a funded wallet pay its own way behind a compute-unit limit`; `the_self_paid_solana_pay_settle_is_the_programs_settle` |
+| 6b | A Solana Pay link settles in the currency it names, with the mint taken from the cluster's list and every option's address re-derived, never from the code | `Invoice::charges`, `Invoice::verify` (`solana_pay/invoice.rs`) | `a_token_only_code_is_paid_in_its_token`; `a_multi_currency_code_pays_in_the_named_currency`; `rejects_an_option_that_names_another_mint`; `a_token_solana_pay_settle_is_the_programs_token_settle` |
 | 7 | The sponsor is refunded both rents and `network × signatures` in the same instruction, and the refund goes to the sponsor, never to the payer | `settle_split`, `token_split` | `apps/contracts/programs/payvand/tests/settle.rs` |
 | 8b | A token invoice can only be settled in a mint the fee policy prices (USDC or EURC); any other mint is refused with `MintNotPriced` before any transfer | `ensure_priced_mint` (`helpers.rs`), both token settle paths and the budget spend path | `a_token_settle_in_an_unpriced_mint_is_refused`; `a_token_budget_cannot_spend_a_mint_the_policy_does_not_price` |
 | 8c | A named mint whose flat is zero (a fresh migration, a zeroed policy) is refused with `FeeNotPriced`: a settle with no floor would charge the seller nothing for the record the pool pays | `ensure_priced_mint` (`helpers.rs`), both token paths | `a_migrated_config_refuses_a_token_settle_until_the_price_is_anchored`; `a_token_budget_cannot_spend_without_a_priced_floor` |

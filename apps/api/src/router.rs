@@ -52,6 +52,7 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/reusable/{id}/invoice",
     "/api/solana-pay/icon.svg",
     "/api/solana-pay/{token}",
+    "/api/solana-pay/{currency}/{token}",
     "/api/sponsor",
     "/api/sponsor/prepare",
     "/api/sponsor/settle",
@@ -428,6 +429,11 @@ fn integration_routes() -> Router<AppState> {
         .route(
             "/api/solana-pay/{token}",
             get(solana_pay::info).post(solana_pay::transaction),
+        )
+        // The same request in the currency the buyer picked on the page.
+        .route(
+            "/api/solana-pay/{currency}/{token}",
+            get(solana_pay::info_in).post(solana_pay::transaction_in),
         )
         // The relayer that pays a token invoice's network fee and record rents
         // for a buyer who holds only the token. `info` is what the checkout

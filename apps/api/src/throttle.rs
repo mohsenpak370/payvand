@@ -58,6 +58,14 @@ const THROTTLED: &[(&str, &str, u32, u64)] = &[
     // through the Solana Pay request: the same pace bounds it per address,
     // and the in-flight and daily caps stay the second line.
     ("/api/solana-pay/{token}", "solana-pay", 30, MINUTE),
+    // The same request with the currency named: one bucket, so naming a
+    // currency is no way around the pace.
+    (
+        "/api/solana-pay/{currency}/{token}",
+        "solana-pay",
+        30,
+        MINUTE,
+    ),
     // An allowance is set up once in a while, not in a loop: this bounds a
     // script in front of the relayer's daily open caps.
     (
@@ -206,6 +214,10 @@ mod tests {
         };
         assert_eq!(
             pace("/api/solana-pay/{token}"),
+            pace("/api/sponsor/prepare")
+        );
+        assert_eq!(
+            pace("/api/solana-pay/{currency}/{token}"),
             pace("/api/sponsor/prepare")
         );
     }

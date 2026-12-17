@@ -322,7 +322,8 @@ const origin = useRequestURL().origin
 const walletLink = computed(() => {
   if (!payload.value) return ''
   const apiBase = (config.public.apiBase as string) || origin
-  return solanaPayUrl(JSON.stringify(payload.value), apiBase)
+  // In the currency the buyer picked: a USDC checkout opens a USDC settle.
+  return solanaPayUrl(JSON.stringify(payload.value), apiBase, selected.value.currency)
 })
 
 // Only shown where a wallet app can actually take it over; on a desktop this

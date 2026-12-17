@@ -24,6 +24,7 @@ fn sample_invoice() -> (Invoice, String) {
         description: String::new(),
         seller_user: None,
         discount: None,
+        options: Vec::new(),
         cluster: "devnet".to_string(),
     };
     let token = URL_SAFE_NO_PAD.encode(serde_json::to_vec(&invoice).expect("json"));
@@ -88,7 +89,10 @@ async fn prices_the_discount_from_the_invoices_seller() {
     });
     invoice.seller_user = Some("buyer-b".into());
     assert!(
-        invoice.payable_lamports(&db).await.is_err(),
+        invoice
+            .payable(&db, &invoice.charge(None).expect("sol"))
+            .await
+            .is_err(),
         "a buyer's own code must not price the seller's invoice"
     );
 
@@ -98,7 +102,10 @@ async fn prices_the_discount_from_the_invoices_seller() {
         percent_off: 99,
     });
     assert_eq!(
-        invoice.payable_lamports(&db).await.expect("priced"),
+        invoice
+            .payable(&db, &invoice.charge(None).expect("sol"))
+            .await
+            .expect("priced"),
         9_000_000
     );
 }
@@ -130,7 +137,111 @@ fn rejects_an_unknown_payload_version() {
 
 #[test]
 fn formats_amounts_without_trailing_zeroes() {
-    assert_eq!(format_lamports(10_000_000), "0.01");
-    assert_eq!(format_lamports(1_000_000_000), "1");
-    assert_eq!(format_lamports(1_500_000_000), "1.5");
+    assert_eq!(format_units(10_000_000, 9), "0.01");
+    assert_eq!(format_units(1_000_000_000, 9), "1");
+    assert_eq!(format_units(1_500_000_000, 9), "1.5");
+    assert_eq!(format_units(4_500_000, 6), "4.5");
+    assert_eq!(format_units(1, 6), "0.000001");
+}
+
+/// An option as the API writes it into a code: its address derived from the
+/// seller, reference, mint and price.
+fn option(invoice: &Invoice, currency: &str, amount: u64) -> PaymentOption {
+    let mint = (currency != SOL_CURRENCY)
+        .then(|| mint_for(currency, &invoice.cluster).expect("a devnet mint"));
+    let charge = Charge {
+        currency: currency.to_string(),
+        mint,
+        decimals: if mint.is_some() {
+            STABLE_DECIMALS
+        } else {
+            SOL_DECIMALS
+        },
+        amount,
+    };
+    PaymentOption {
+        currency: currency.to_string(),
+        mint: mint.map(|mint| mint.to_string()).unwrap_or_default(),
+        decimals: charge.decimals,
+        amount,
+        payment_pda: invoice
+            .address_for(&charge, amount)
+            .expect("address")
+            .to_string(),
+    }
+}
+
+fn token_of(invoice: &Invoice) -> String {
+    URL_SAFE_NO_PAD.encode(serde_json::to_vec(invoice).expect("json"))
+}
+
+/// A code priced only in USDC used to be refused outright, which a wallet
+/// shows as a broken Solana Pay QR. It now settles in USDC.
+#[test]
+fn a_token_only_code_is_paid_in_its_token() {
+    let (mut invoice, _) = sample_invoice();
+    let usdc = option(&invoice, "usdc", 4_500_000);
+    invoice.id = usdc.payment_pda.clone();
+    invoice.amount_lamports = 0;
+    invoice.options = vec![usdc];
+
+    let decoded = decode_invoice(&token_of(&invoice)).expect("decodes");
+    let charge = decoded.charge(None).expect("its only currency");
+    assert_eq!(charge.currency, "usdc");
+    assert_eq!(charge.mint, mint_for("usdc", "devnet"));
+    assert_eq!(charge.amount, 4_500_000);
+    assert_eq!(charge.format(charge.amount), "4.5 USDC");
+    assert!(decoded.charge(Some("sol")).is_err(), "SOL is not offered");
+}
+
+/// A code that takes SOL and USDC pays in whichever the link names, and in
+/// SOL when it names none — what every link made before currencies meant.
+#[test]
+fn a_multi_currency_code_pays_in_the_named_currency() {
+    let (mut invoice, _) = sample_invoice();
+    let sol = option(&invoice, "sol", invoice.amount_lamports);
+    let eurc = option(&invoice, "eurc", 2_000_000);
+    invoice.options = vec![sol, eurc];
+
+    let decoded = decode_invoice(&token_of(&invoice)).expect("decodes");
+    assert_eq!(decoded.charge(None).expect("sol").currency, "sol");
+    let charge = decoded.charge(Some("EURC")).expect("eurc");
+    assert_eq!(charge.mint, mint_for("eurc", "devnet"));
+    assert_eq!(charge.amount, 2_000_000);
+    assert!(decoded.charge(Some("usdc")).is_err(), "USDC is not offered");
+}
+
+/// A token price edited apart from its address is refused like a SOL one:
+/// the settle would otherwise be built at a price the seller never set.
+#[test]
+fn rejects_a_token_price_that_does_not_match_its_address() {
+    let (mut invoice, _) = sample_invoice();
+    let sol = option(&invoice, "sol", invoice.amount_lamports);
+    let mut usdc = option(&invoice, "usdc", 4_500_000);
+    usdc.amount = 1;
+    invoice.options = vec![sol, usdc];
+    assert!(decode_invoice(&token_of(&invoice)).is_err());
+}
+
+/// An option cannot swap in a mint of its own: the mint is the cluster's for
+/// the currency, and a code naming another is refused.
+#[test]
+fn rejects_an_option_that_names_another_mint() {
+    let (mut invoice, _) = sample_invoice();
+    let sol = option(&invoice, "sol", invoice.amount_lamports);
+    let mut usdc = option(&invoice, "usdc", 4_500_000);
+    usdc.mint = Pubkey::new_from_array([9; 32]).to_string();
+    invoice.options = vec![sol, usdc];
+    assert!(decode_invoice(&token_of(&invoice)).is_err());
+}
+
+/// The code's `id` must be one of its options' addresses, as the API writes
+/// it, so a code cannot carry an id that points nowhere.
+#[test]
+fn rejects_an_id_that_is_none_of_the_options() {
+    let (mut invoice, _) = sample_invoice();
+    let usdc = option(&invoice, "usdc", 4_500_000);
+    invoice.options = vec![usdc];
+    // `id` is still the SOL address, which this code no longer offers.
+    assert!(decode_invoice(&token_of(&invoice)).is_err());
 }

@@ -9,12 +9,10 @@ use std::str::FromStr;
 
 use crate::discounts::{discounted_lamports, resolve_for_seller};
 use crate::payments::{
-    bad, parse_pubkey, ApiError, ApiResult, PaymentDiscount, MAX_MEMO_LEN, PAYVAND_PROGRAM_ID,
-    QR_PAYLOAD_VERSION,
+    bad, mint_for, parse_pubkey, ApiError, ApiResult, PaymentDiscount, PaymentOption, MAX_MEMO_LEN,
+    MAX_OPTIONS, PAYMENT_SEED, PAYVAND_PROGRAM_ID, QR_PAYLOAD_VERSION, SOL_CURRENCY, SOL_DECIMALS,
+    STABLE_DECIMALS, TOKEN_PAYMENT_SEED,
 };
-
-/// Seed prefix for every payment PDA, mirroring the Anchor program.
-const PAYMENT_SEED: &[u8] = b"payment";
 
 /// The invoice a QR code hands out. Unknown fields in the token are ignored,
 /// so the web app can add detail without breaking an older API.
@@ -40,7 +38,37 @@ pub struct Invoice {
     /// token: a buyer can edit a QR, so the code is re-priced server-side.
     #[serde(default)]
     pub discount: Option<PaymentDiscount>,
+    /// Every currency the invoice accepts, each bound to its own address.
+    /// Absent on a SOL-only code, whose `id` and `amount_lamports` say it all.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<PaymentOption>,
     pub cluster: String,
+}
+
+/// One currency a wallet can pay the invoice in: the price and the mint are
+/// taken from the verified option, and the mint from the cluster's own list,
+/// never from the code.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Charge {
+    /// `sol`, `usdc` or `eurc`.
+    pub currency: String,
+    /// `None` is native SOL.
+    pub mint: Option<Pubkey>,
+    pub decimals: u8,
+    /// The full price in the currency's base units, before any discount.
+    pub amount: u64,
+}
+
+impl Charge {
+    /// `SOL`, `USDC`, `EURC` — what the wallet shows beside the number.
+    pub fn symbol(&self) -> String {
+        self.currency.to_ascii_uppercase()
+    }
+
+    /// `1.5 USDC` — an amount in this currency, without trailing zeroes.
+    pub fn format(&self, amount: u64) -> String {
+        format!("{} {}", format_units(amount, self.decimals), self.symbol())
+    }
 }
 
 /// Decodes the base64url token from the QR path back into an invoice.
@@ -54,13 +82,6 @@ pub fn decode_invoice(token: &str) -> ApiResult<Invoice> {
 
     if invoice.v != QR_PAYLOAD_VERSION {
         return Err(bad("This payment code version is not supported."));
-    }
-    if invoice.amount_lamports == 0 {
-        // A token invoice has no lamport price: the wallet transaction this
-        // route builds is a SOL transfer, so the buyer pays it on the page.
-        return Err(bad(
-            "This invoice is priced in a token. Open the payment page to pay it.",
-        ));
     }
     if invoice.memo.len() > MAX_MEMO_LEN {
         return Err(bad("This payment code has an overlong memo."));
@@ -80,37 +101,139 @@ impl Invoice {
         parse_pubkey(&self.reference, "reference")
     }
 
-    /// The invoice address for a given price. The amount is part of the PDA
-    /// seeds, so each price — full or discounted — has its own address.
-    pub(super) fn address_for(&self, amount: u64) -> ApiResult<Pubkey> {
+    /// Every currency this code can be paid in, read from the code and checked
+    /// against what the program settles: a code made before currencies existed
+    /// is one SOL price. The mint comes from the cluster's list for the
+    /// currency, so an option cannot point the settle at a mint of its own.
+    fn charges(&self) -> ApiResult<Vec<(Charge, &str)>> {
+        if self.options.is_empty() {
+            if self.amount_lamports == 0 {
+                return Err(bad("This payment code has no price."));
+            }
+            let sol = Charge {
+                currency: SOL_CURRENCY.to_string(),
+                mint: None,
+                decimals: SOL_DECIMALS,
+                amount: self.amount_lamports,
+            };
+            return Ok(vec![(sol, self.id.as_str())]);
+        }
+        if self.options.len() > MAX_OPTIONS {
+            return Err(bad("This payment code offers too many currencies."));
+        }
+
+        let mut charges: Vec<(Charge, &str)> = Vec::with_capacity(self.options.len());
+        for option in &self.options {
+            let currency = option.currency.trim().to_ascii_lowercase();
+            if option.amount == 0 {
+                return Err(bad("This payment code has no price."));
+            }
+            if charges
+                .iter()
+                .any(|(charge, _)| charge.currency == currency)
+            {
+                return Err(bad("This payment code offers a currency twice."));
+            }
+            let charge = if currency == SOL_CURRENCY {
+                Charge {
+                    currency,
+                    mint: None,
+                    decimals: SOL_DECIMALS,
+                    amount: option.amount,
+                }
+            } else {
+                let mint = mint_for(&currency, &self.cluster).ok_or_else(|| {
+                    bad("This payment code names a currency this network cannot settle.")
+                })?;
+                if !option.mint.trim().is_empty() && option.mint.trim() != mint.to_string() {
+                    return Err(bad(
+                        "This payment code does not match its details. Ask the seller for a new one.",
+                    ));
+                }
+                Charge {
+                    currency,
+                    mint: Some(mint),
+                    decimals: STABLE_DECIMALS,
+                    amount: option.amount,
+                }
+            };
+            charges.push((charge, option.payment_pda.as_str()));
+        }
+        Ok(charges)
+    }
+
+    /// The invoice address for a currency at a given price. The amount (and,
+    /// for a token, the mint) is part of the PDA seeds, so each price — full or
+    /// discounted — has its own address.
+    pub(super) fn address_for(&self, charge: &Charge, amount: u64) -> ApiResult<Pubkey> {
         let seller = self.seller()?;
         let reference = self.reference()?;
-        let (address, _) = Pubkey::find_program_address(
-            &[
-                PAYMENT_SEED,
+        let amount = amount.to_le_bytes();
+        let seeds: Vec<&[u8]> = match &charge.mint {
+            None => vec![PAYMENT_SEED, seller.as_ref(), reference.as_ref(), &amount],
+            Some(mint) => vec![
+                TOKEN_PAYMENT_SEED,
                 seller.as_ref(),
                 reference.as_ref(),
-                &amount.to_le_bytes(),
+                mint.as_ref(),
+                &amount,
             ],
-            &program_id()?,
-        );
+        };
+        let (address, _) = Pubkey::find_program_address(&seeds, &program_id()?);
         Ok(address)
     }
 
-    /// Proves the address, seller, reference and full price were not edited
-    /// apart before anything is built from them.
+    /// Proves every address, the seller, the reference and every full price
+    /// were not edited apart before anything is built from them, and that the
+    /// code's own `id` is one of those addresses.
     fn verify(&self) -> ApiResult<()> {
-        let derived = self.address_for(self.amount_lamports)?;
-        let declared = parse_pubkey(&self.id, "id")?;
-        if derived != declared {
-            return Err(bad(
-                "This payment code does not match its details. Ask the seller for a new one.",
-            ));
+        let mismatch =
+            || bad("This payment code does not match its details. Ask the seller for a new one.");
+        let declared_id = parse_pubkey(&self.id, "id")?;
+        let mut id_found = false;
+        for (charge, declared) in self.charges()? {
+            let derived = self.address_for(&charge, charge.amount)?;
+            if derived != parse_pubkey(declared, "id")? {
+                return Err(mismatch());
+            }
+            id_found |= derived == declared_id;
+        }
+        if !id_found {
+            return Err(mismatch());
         }
         Ok(())
     }
 
-    /// What the buyer actually pays. A discount code is re-priced against the
+    /// The currency the wallet was sent to pay in. A link that names none is
+    /// the SOL price when the invoice takes SOL — every link made before
+    /// currencies existed — and otherwise the invoice's first currency.
+    pub fn charge(&self, currency: Option<&str>) -> ApiResult<Charge> {
+        let charges = self.charges()?;
+        let picked = match currency.map(|value| value.trim().to_ascii_lowercase()) {
+            Some(wanted) => charges
+                .into_iter()
+                .find(|(charge, _)| charge.currency == wanted)
+                .ok_or_else(|| {
+                    bad(format!(
+                        "This invoice cannot be paid in {}.",
+                        wanted.to_ascii_uppercase()
+                    ))
+                })?,
+            None => {
+                let sol = charges
+                    .iter()
+                    .position(|(charge, _)| charge.currency == SOL_CURRENCY)
+                    .unwrap_or(0);
+                charges
+                    .into_iter()
+                    .nth(sol)
+                    .ok_or_else(|| bad("This payment code has no price."))?
+            }
+        };
+        Ok(picked.0)
+    }
+
+    /// What the buyer actually pays in `charge`'s currency. A discount code is re-priced against the
     /// seller's own list rather than trusting the percentage in the code: a
     /// QR is data a buyer can edit, and an invented discount must never turn
     /// into a cheaper transaction.
@@ -119,9 +242,9 @@ impl Invoice {
     /// was derived from, not from `seller_user` in the token. That field is
     /// writable by anyone who edits the code, so trusting it here would let a
     /// buyer attach a 99% code of their own to someone else's invoice.
-    pub(super) async fn payable_lamports(&self, db: &libsql::Database) -> ApiResult<u64> {
+    pub(super) async fn payable(&self, db: &libsql::Database, charge: &Charge) -> ApiResult<u64> {
         let Some(discount) = &self.discount else {
-            return Ok(self.amount_lamports);
+            return Ok(charge.amount);
         };
         let seller_user = crate::auth::seller_account(db, &self.seller)
             .await?
@@ -137,10 +260,8 @@ impl Invoice {
                 }
                 other => other,
             })?;
-        Ok(discounted_lamports(
-            self.amount_lamports,
-            resolved.percent_off,
-        ))
+        // The same percentage on every currency, as the checkout applies it.
+        Ok(discounted_lamports(charge.amount, resolved.percent_off))
     }
 
     pub(super) fn label(&self) -> String {
@@ -155,14 +276,14 @@ impl Invoice {
         "Payvand payment".to_string()
     }
 
-    pub(super) fn description(&self, payable: u64) -> String {
+    pub(super) fn description(&self, charge: &Charge, payable: u64) -> String {
         let description = self.description.trim();
         if !description.is_empty() {
             return description.to_string();
         }
         format!(
-            "{} SOL — scan with a Solana wallet to pay",
-            format_lamports(payable)
+            "{} — scan with a Solana wallet to pay",
+            charge.format(payable)
         )
     }
 }
@@ -172,14 +293,16 @@ pub(super) fn program_id() -> ApiResult<Pubkey> {
         .map_err(|error| ApiError::Internal(format!("bad program id: {error}")))
 }
 
-/// `0.01` rather than `0.010000000`: the number the seller typed.
-pub(super) fn format_lamports(lamports: u64) -> String {
-    let whole = lamports / 1_000_000_000;
-    let fraction = lamports % 1_000_000_000;
+/// An amount in base units at `decimals`, without trailing zeroes: `0.01`
+/// rather than `0.010000000`, the number the seller typed.
+pub(super) fn format_units(amount: u64, decimals: u8) -> String {
+    let scale = 10u64.pow(u32::from(decimals));
+    let whole = amount / scale;
+    let fraction = amount % scale;
     if fraction == 0 {
         return whole.to_string();
     }
-    let digits = format!("{fraction:09}");
+    let digits = format!("{fraction:0width$}", width = usize::from(decimals));
     format!("{whole}.{}", digits.trim_end_matches('0'))
 }
 

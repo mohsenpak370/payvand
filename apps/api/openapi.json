@@ -665,6 +665,28 @@
         "responses": { "200": { "description": "A base64 wire transaction" }, "400": { "$ref": "#/components/responses/BadRequest" } }
       }
     },
+    "/api/solana-pay/{currency}/{token}": {
+      "get": {
+        "tags": ["solana-pay"],
+        "summary": "Payment request metadata, in the named currency",
+        "parameters": [
+          { "name": "currency", "in": "path", "required": true, "schema": { "type": "string", "enum": ["sol", "usdc", "eurc"] } },
+          { "name": "token", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "label, icon and the price in that currency" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      },
+      "post": {
+        "tags": ["solana-pay"],
+        "summary": "Build the transaction for a scanned invoice, in the named currency",
+        "description": "`settle_token_payment` for USDC or EURC, `settle_payment` for SOL; the relayer is the fee payer when one is available. A currency the invoice does not accept is a 400.",
+        "parameters": [
+          { "name": "currency", "in": "path", "required": true, "schema": { "type": "string", "enum": ["sol", "usdc", "eurc"] } },
+          { "name": "token", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["account"], "properties": { "account": { "type": "string" } } } } } },
+        "responses": { "200": { "description": "A base64 wire transaction" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      }
+    },
     "/api/reusable": {
       "get": {
         "tags": ["payments"],

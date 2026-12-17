@@ -138,6 +138,7 @@ fn the_self_paid_solana_pay_settle_is_the_programs_settle() {
         buyer,
         seller: Pubkey::new_from_array([2; 32]),
         reference: Pubkey::new_from_array([3; 32]),
+        mint: None,
         amount: 10_000_000,
         memo: "Coffee",
         cluster: "devnet",
@@ -164,6 +165,44 @@ fn the_self_paid_solana_pay_settle_is_the_programs_settle() {
         transaction.message.instructions().len(),
         2,
         "limit, then settle"
+    );
+}
+
+/// A Solana Pay link opened from a USDC checkout gets the program's
+/// `settle_token_payment` — fourteen accounts, the mint among them, the wallet
+/// as its own sponsor last — not a SOL transfer.
+#[test]
+fn a_token_solana_pay_settle_is_the_programs_token_settle() {
+    let buyer = Pubkey::new_from_array([1; 32]);
+    let mint = crate::payments::mint_for("usdc", "devnet").expect("USDC on devnet");
+    let wire = self_paid_solana_pay_settle(&SolanaPaySettle {
+        buyer,
+        seller: Pubkey::new_from_array([2; 32]),
+        reference: Pubkey::new_from_array([3; 32]),
+        mint: Some(mint),
+        amount: 4_500_000,
+        memo: "Coffee",
+        cluster: "devnet",
+        blockhash: Hash::new_from_array([7; 32]),
+        caller: "203.0.113.1",
+    })
+    .expect("serializes");
+    let transaction: VersionedTransaction = bincode::deserialize(&wire).expect("decodes");
+    let keys = transaction.message.static_account_keys();
+    let settle = transaction
+        .message
+        .instructions()
+        .last()
+        .expect("the settle");
+    assert_eq!(
+        settle.data[..8],
+        super::super::message::discriminator("settle_token_payment")
+    );
+    assert_eq!(settle.accounts.len(), 14);
+    assert_eq!(keys[settle.accounts[5] as usize], mint, "the mint is named");
+    assert_eq!(
+        keys[settle.accounts[13] as usize], buyer,
+        "the wallet sponsors itself"
     );
 }
 

@@ -1219,6 +1219,9 @@ pub struct SolanaPaySettle<'a> {
     pub buyer: Pubkey,
     pub seller: Pubkey,
     pub reference: Pubkey,
+    /// `None` settles in SOL (`settle_payment`); a USDC or EURC mint settles
+    /// in that token (`settle_token_payment`).
+    pub mint: Option<Pubkey>,
     pub amount: u64,
     pub memo: &'a str,
     pub cluster: &'a str,
@@ -1228,7 +1231,7 @@ pub struct SolanaPaySettle<'a> {
     pub caller: &'a str,
 }
 
-/// The SOL settle a Solana Pay wallet signs and sends itself, with the relayer as
+/// The settle a Solana Pay wallet signs and sends itself, SOL or token, with the relayer as
 /// fee payer and its signature already on it — legacy wire bytes. `Ok(None)`
 /// when no relayer will pay (none configured, a limit reached, or the settle
 /// failed its dry run): the caller hands the wallet its own self-paid settle
@@ -1248,7 +1251,7 @@ pub async fn solana_pay_settle(
         buyer: request.buyer,
         seller: request.seller,
         reference: request.reference,
-        mint: None,
+        mint: request.mint,
         amount: request.amount,
         memo: request.memo.to_owned(),
     };
@@ -1302,7 +1305,7 @@ pub fn self_paid_solana_pay_settle(request: &SolanaPaySettle<'_>) -> ApiResult<V
         buyer: request.buyer,
         seller: request.seller,
         reference: request.reference,
-        mint: None,
+        mint: request.mint,
         amount: request.amount,
         memo: request.memo.to_owned(),
     };
