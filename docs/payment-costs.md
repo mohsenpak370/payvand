@@ -174,10 +174,15 @@ relayer as fee payer (`sponsor::solana_pay_settle`), and the wallet signs and
 sends it. When no relayer is available, the wallet gets the self-paid fallback
 instead (`sponsor::self_paid_solana_pay_settle`).
 
-The currency is the one the buyer picked on the page. The checkout's "Open in
-a Solana Wallet" link names it before the token for a stablecoin
-(`/api/solana-pay/usdc/{token}`, `/api/solana-pay/eurc/{token}`), and the API
-builds `settle_token_payment` in that mint, through the same `settle_instruction`
+The checkout no longer links to this route. Its "Open in a Solana Wallet" link
+was removed (2026-12-17): wallets on devnet received the settle from the API and
+still reported the code as broken, so buyers on a phone pay through Mobile
+Wallet Adapter on the page instead. The route stays for a wallet that scans a
+`solana:` code made from it.
+
+A stablecoin is named before the token (`/api/solana-pay/usdc/{token}`,
+`/api/solana-pay/eurc/{token}`), and the API builds `settle_token_payment` in
+that mint, through the same `settle_instruction`
 the page's relayer path uses. The money is then the token table above: the buyer
 spends only the tokens and needs no SOL while the relayer pays. A link that names
 no currency is the SOL price, or the invoice's only currency on a code that

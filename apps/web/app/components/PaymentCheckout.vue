@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { cardDesignClass } from '~/utils/cardDesigns'
+import { isHandheld, walletBrowseLinks, type WalletBrowseLink } from '~/utils/walletBrowse'
 
 const props = withDefaults(
   defineProps<{
@@ -312,24 +313,6 @@ const receiptLines = computed(() => {
   }))
 })
 
-/**
- * The code a Solana wallet understands, offered as a link for someone whose
- * wallet registers the `solana:` scheme (Phantom and Solflare both do). The
- * page stays the default: this is the escape hatch, not the main path.
- */
-const config = useRuntimeConfig()
-const origin = useRequestURL().origin
-const walletLink = computed(() => {
-  if (!payload.value) return ''
-  const apiBase = (config.public.apiBase as string) || origin
-  // In the currency the buyer picked: a USDC checkout opens a USDC settle.
-  return solanaPayUrl(JSON.stringify(payload.value), apiBase, selected.value.currency)
-})
-
-// Only shown where a wallet app can actually take it over; on a desktop this
-// link would land on a browser error page.
-const handheld = ref(false)
-
 /** Wallets that open their own app (iOS/Android) rather than inject a provider. */
 function opensApp(wallet: { source?: string, platform?: string }) {
   return wallet.platform === 'mobile' || wallet.source === 'deep-link'
@@ -365,13 +348,72 @@ watch(connecting, (isConnecting) => {
   if (!isConnecting) interrupted.value = false
 })
 
+/**
+ * Picking a wallet is the decision to pay with it, so once it is connected the
+ * payment goes straight to the wallet's approval instead of waiting for a
+ * second tap on "Pay". Only for a wallet in this browser (an extension, or the
+ * page opened inside the wallet app): a wallet app on a phone is opened by a
+ * navigation the browser allows only right after a tap, so there the buyer
+ * still presses "Pay" once they are back.
+ *
+ * The intent expires: a wallet that lands on an allowance stage, a pause, or
+ * simply takes too long to become payable never starts a payment unasked.
+ */
+const PAY_AFTER_CONNECT_MS = 20_000
+const payAfterConnect = ref(false)
+let payAfterConnectTimer: ReturnType<typeof setTimeout> | undefined
+
+function forgetPayAfterConnect() {
+  payAfterConnect.value = false
+  if (payAfterConnectTimer) clearTimeout(payAfterConnectTimer)
+  payAfterConnectTimer = undefined
+}
+
+watch(
+  [payAfterConnect, connected, stage, canPayWithWallet, sponsorPause, busy],
+  () => {
+    if (!payAfterConnect.value || !connected.value || busy.value) return
+    if (stage.value !== 'wallet') {
+      // An allowance or a device to set up: that stage asks its own question.
+      if (stage.value === 'silent' || stage.value === 'setup') forgetPayAfterConnect()
+      return
+    }
+    if (sponsorPause.value) {
+      forgetPayAfterConnect()
+      return
+    }
+    if (!canPayWithWallet.value) return
+    forgetPayAfterConnect()
+    void pay()
+  }
+)
+
 async function pick(wallet: NonNullable<typeof selectedWallet.value>) {
   interrupted.value = false
   forgetReturnLost()
+  forgetPayAfterConnect()
   selectWallet(wallet)
   await nextTick()
-  if (canConnect.value && !connected.value) await connect()
+  if (!canConnect.value || connected.value) return
+  await connect()
+  if (connected.value && !opensApp(wallet)) {
+    payAfterConnect.value = true
+    payAfterConnectTimer = setTimeout(forgetPayAfterConnect, PAY_AFTER_CONNECT_MS)
+  }
 }
+
+/**
+ * On a phone with no wallet in this browser, the checkout can open itself
+ * inside Phantom or Solflare, where connecting and paying happen in one app.
+ */
+const pageOnPhone = ref<string | null>(null)
+const browseLinks = computed<WalletBrowseLink[]>(() => {
+  if (!pageOnPhone.value) return []
+  // Inside a wallet's browser the wallet is injected (and may register after
+  // mount), so the links would only reopen the same page in the same app.
+  if (wallets.value.some(wallet => !opensApp(wallet))) return []
+  return walletBrowseLinks(pageOnPhone.value)
+})
 
 /** Opening the code field is a decision to price this differently first. */
 function openDiscount() {
@@ -380,7 +422,7 @@ function openDiscount() {
 }
 
 onMounted(async () => {
-  handheld.value = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  if (isHandheld(navigator.userAgent)) pageOnPhone.value = window.location.href
   document.addEventListener('visibilitychange', stopWaitingWhenBack)
   if (props.source) await load(props.source)
 
@@ -388,6 +430,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  forgetPayAfterConnect()
   document.removeEventListener('visibilitychange', stopWaitingWhenBack)
 })
 
@@ -881,15 +924,21 @@ if (!props.embedded) {
                 >
                   {{ $t('checkout.pick.none') }}
                 </p>
-                <UButton
-                  v-if="handheld && walletLink"
-                  :to="walletLink"
-                  :label="$t('checkout.pick.openInWallet')"
-                  icon="i-lucide-external-link"
-                  color="neutral"
-                  variant="ghost"
-                  size="sm"
-                />
+                <template v-if="browseLinks.length">
+                  <p class="mt-2 text-xs text-muted">
+                    {{ $t('checkout.pick.browseHint') }}
+                  </p>
+                  <UButton
+                    v-for="link in browseLinks"
+                    :key="link.wallet"
+                    :to="link.href"
+                    :label="$t('checkout.pick.browseIn', { wallet: link.wallet })"
+                    icon="i-lucide-external-link"
+                    color="neutral"
+                    variant="soft"
+                    block
+                  />
+                </template>
               </div>
 
               <UAlert

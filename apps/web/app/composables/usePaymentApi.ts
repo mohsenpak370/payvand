@@ -412,24 +412,6 @@ export function decodePaymentToken(token: string): string {
 }
 
 /**
- * A Solana Pay transaction request pointing at the API. A wallet recognizes the
- * `solana:` URL, asks the API for the settle transaction and signs it — the
- * same instruction the in-app checkout sends. The invoice itself rides in the
- * path, so the link stays stateless.
- *
- * `currency` is the one the buyer picked. SOL keeps the original
- * `/api/solana-pay/<token>` shape; a token names itself before the token
- * (`/api/solana-pay/usdc/<token>`), so the API builds `settle_token_payment`
- * in that mint. The token stays the last path segment either way, which is
- * where `unwrapQrText` reads it.
- */
-export function solanaPayUrl(payload: string, apiBase: string, currency: SupportedCurrency = 'sol'): string {
-  const base = `${apiBase.replace(/\/+$/, '')}/api/solana-pay`
-  const path = currency === 'sol' ? '' : `/${currency}`
-  return `solana:${base}${path}/${encodePaymentToken(payload)}`
-}
-
-/**
  * Reduces every accepted form of a payment code — raw JSON, `/p/<token>`, the
  * legacy `?p=` link, a `solana:` request or a bare token — to the JSON the
  * invoice is made of. The QR re-encodes this, so it must be the invoice text

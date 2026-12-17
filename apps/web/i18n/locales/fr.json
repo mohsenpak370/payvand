@@ -606,7 +606,8 @@
     "pick": {
       "title": "Choisissez un portefeuille pour payer",
       "none": "Aucun portefeuille Solana trouvé dans ce navigateur. Installez-en un et rechargez, ou scannez le code de cette page avec votre téléphone.",
-      "openInWallet": "Ouvrir dans un portefeuille Solana"
+      "browseHint": "Ou payez directement dans votre application de portefeuille, sans aller-retour :",
+      "browseIn": "Payer dans {wallet}"
     },
     "failureTitle": "Le paiement a échoué",
     "discount": {

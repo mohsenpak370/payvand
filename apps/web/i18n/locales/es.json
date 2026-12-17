@@ -606,7 +606,8 @@
     "pick": {
       "title": "Elige una cartera para pagar",
       "none": "No se ha encontrado ninguna cartera de Solana en este navegador. Instala una y recarga, o escanea el código de esta página con el móvil.",
-      "openInWallet": "Abrir en una cartera de Solana"
+      "browseHint": "O paga dentro de tu app de cartera, sin ir y volver:",
+      "browseIn": "Pagar dentro de {wallet}"
     },
     "failureTitle": "El pago ha fallado",
     "discount": {

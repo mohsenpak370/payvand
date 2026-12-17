@@ -606,7 +606,8 @@
     "pick": {
       "title": "Choose a wallet to pay",
       "none": "No Solana wallet found in this browser. Install one and reload, or scan this page's code with your phone.",
-      "openInWallet": "Open in a Solana wallet"
+      "browseHint": "Or pay inside your wallet app, without switching back and forth:",
+      "browseIn": "Pay inside {wallet}"
     },
     "failureTitle": "Payment failed",
     "discount": {

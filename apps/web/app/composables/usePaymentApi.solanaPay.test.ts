@@ -1,24 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { solanaPayUrl, unwrapQrText } from './usePaymentApi'
+import { encodePaymentToken, unwrapQrText } from './usePaymentApi'
 
 const invoice = JSON.stringify({ v: 1, id: 'pda', seller: 's', reference: 'r', amount_lamports: 0, memo: '', cluster: 'devnet' })
 
-describe('solanaPayUrl', () => {
-  it('keeps the original shape for SOL, so a link works against an older API', () => {
-    expect(solanaPayUrl(invoice, 'https://api.payvand.example/')).toMatch(
-      /^solana:https:\/\/api\.payvand\.example\/api\/solana-pay\/[\w-]+$/
-    )
-  })
-
-  it('names a token before the invoice, so the wallet is handed a token settle', () => {
-    expect(solanaPayUrl(invoice, 'https://api.payvand.example', 'usdc')).toMatch(
-      /^solana:https:\/\/api\.payvand\.example\/api\/solana-pay\/usdc\/[\w-]+$/
-    )
-  })
-
-  it('still reads back as the invoice, whichever currency it names', () => {
-    for (const currency of ['sol', 'usdc', 'eurc'] as const) {
-      expect(unwrapQrText(solanaPayUrl(invoice, 'https://api.payvand.example', currency))).toBe(invoice)
+/**
+ * The checkout no longer offers a `solana:` link, but a code a wallet made
+ * from the API's Solana Pay route still reads back as the invoice, with or
+ * without the currency segment in front of the token.
+ */
+describe('unwrapQrText on a Solana Pay request', () => {
+  it('reads the invoice from the last path segment', () => {
+    const token = encodePaymentToken(invoice)
+    for (const path of [token, `usdc/${token}`]) {
+      expect(unwrapQrText(`solana:https://api.payvand.example/api/solana-pay/${path}`)).toBe(invoice)
     }
   })
 })
