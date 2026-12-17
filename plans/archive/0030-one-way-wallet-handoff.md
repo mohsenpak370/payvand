@@ -2,8 +2,11 @@
 
 ## Status
 
-In Progress. Recorded on 2026-12-18; Phases 1–3 and Task 5.1 built the same
-day, Phase 4 not started. A fallback to `0022`, not a rival: see *Relation to
+Completed 2026-12-18 — every phase is built and tested on
+`feat/installed-app-wallet-handoff`; what is left is checking on a real iPhone
+and on devnet, listed in [`../REMAINING.md`](../REMAINING.md). Closing an
+allowance from the installed app was deferred by decision (see *Progress*).
+Archived 2026-12-18. A fallback to `0022`, not a rival: see *Relation to
 0022*. Started before `0022`'s iPhone checkpoint ran, at the product owner's
 call; Phase 1 and Task 5.1 are useful whichever plan wins.
 

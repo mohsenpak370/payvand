@@ -294,7 +294,7 @@ storage apart from Safari's. iOS opens every link from another app in Safari,
 so a wallet's answer can never come back to the installed app. Each wallet step
 there is handed to the wallet's own browser one way, and the app reads the
 result itself when the person switches back (plan
-[`0030`](plans/0030-one-way-wallet-handoff.md)):
+[`0030`](plans/archive/0030-one-way-wallet-handoff.md)):
 
 - **Linking a wallet**: the profile opens `/link?ticket=` in the wallet; the
   app re-reads the account whenever it comes back to the front.

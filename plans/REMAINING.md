@@ -4,6 +4,9 @@ Active and deferred plans keep their own checkboxes; this file is the short
 cross-plan index. An **archived** plan is not reopened to see what it still owes:
 its design and code have shipped, and what remains is checking, not building.
 
+Re-audited 2026-12-18: `0030` and `0014` archived; their remaining checks are
+the first two sections below.
+
 Re-audited 2026-12-10: `0021` archived, and its remaining deployment items are
 the first section below.
 
@@ -16,6 +19,36 @@ suite and the API suite beside lint, typecheck and the contract tests.
 
 `0013` archived on 2026-12-03 as well; its remaining items are the first section
 below.
+
+## Archived `0030` — One-way wallet handoff for the installed iPhone app
+
+Archived 2026-12-18 ([archive/0030-one-way-wallet-handoff.md](archive/0030-one-way-wallet-handoff.md)).
+Every phase is built and tested on `feat/installed-app-wallet-handoff` (web 539,
+API 314 tests at `8b03e38`). Left, all needing a phone or a person:
+
+- [ ] On a real iPhone, installed app: sign up with email, link a wallet from
+      the profile, approve an allowance in the wallet's browser, come back and
+      see it ready, pay inside it with no wallet, and pay one invoice outside
+      it in the wallet's browser and see the receipt on return. The phone must
+      reach the web app: a preview deploy (the branch pushed) or a tunnel.
+- [ ] Devnet by hand: `/approve` in Phantom's and Solflare's browser, sponsored
+      and self-paid.
+- [ ] Deploy order: the API (table `allowance_tickets`, schema version 7) before
+      the web app.
+- Deferred by decision: closing an allowance from the installed app. The open
+  question is in the plan.
+
+## Archived `0014` — Vue Solana 4.14 adoption and integration cleanup
+
+Archived 2026-12-18 ([archive/0014-vue-solana-4-10-adoption.md](archive/0014-vue-solana-4-10-adoption.md)).
+All five phases shipped and the automated half is green. Left: the manual
+checks in the plan's *Manual Checks Left (Wallet And Camera)* section.
+
+- [ ] Wallet reconnect on a desktop extension: connect, reload, delayed
+      injection, disconnect, rejection (steps 1–5 in the plan).
+- [ ] QR camera scan on a phone: the 400 px and 320 px codes, the failure paths,
+      and a phone without `BarcodeDetector` (steps 1–5 in the plan).
+- [ ] Deploy the web app once those pass.
 
 ## Follow-up from `0021` — the invoice account is 8 bytes (deployed to devnet)
 

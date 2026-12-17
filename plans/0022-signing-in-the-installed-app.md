@@ -8,11 +8,11 @@ Draft
 
 - `README.md` — install and PWA notes
 - `plans/README.md` — plan index
-- `plans/0014-vue-solana-4-10-adoption.md` — the library this plan stops using for
+- `plans/archive/0014-vue-solana-4-10-adoption.md` — the library this plan stops using for
   deep links
 - `docs/payment-costs.md` — the transactions this plan signs; the split itself
   does not change
-- `plans/0030-one-way-wallet-handoff.md` — the fallback if the iPhone checkpoint
+- `plans/archive/0030-one-way-wallet-handoff.md` — the fallback if the iPhone checkpoint
   in Phase 1 fails or wallets block deep-link signing for `payvand.app`
 
 ## Objective
