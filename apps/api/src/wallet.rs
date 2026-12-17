@@ -22,6 +22,8 @@
 //! - `account`: linking, signing in with and unlinking a wallet
 //! - `ticket`: finishing a link in the wallet's own browser, which has no
 //!   session of this app
+//! - `allowance_ticket`: approving the installed app's allowance key from the
+//!   wallet's own browser (plan 0030)
 //! - `transactions`: `GET /api/me/transactions`
 //! - `shop_transactions`: `GET /api/shops/{id}/transactions`, one shop's share
 //!   of the same rows
@@ -32,6 +34,7 @@
 //! - `model`: the request and response bodies
 
 mod account;
+mod allowance_ticket;
 mod matching;
 mod meta;
 mod model;
@@ -55,9 +58,13 @@ mod fixtures;
 mod tests;
 
 pub use account::{link, signin, unlink};
+pub use allowance_ticket::{
+    done as allowance_ticket_done, issue as allowance_ticket_issue, read as allowance_ticket_read,
+    ALLOWANCE_TICKET_TTL_SECS,
+};
 pub use model::{
-    ChallengePurpose, FeedQuery, LinkTicketResponse, MyTransaction, TicketLinkRequest,
-    TransactionsResponse, WalletSignatureRequest,
+    AllowanceTicket, AllowanceTicketRequest, ChallengePurpose, FeedQuery, LinkTicketResponse,
+    MyTransaction, TicketLinkRequest, TransactionsResponse, WalletSignatureRequest,
 };
 pub use shop_export::shop_transactions_csv;
 pub use shop_transactions::shop_transactions;

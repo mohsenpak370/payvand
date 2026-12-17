@@ -5,7 +5,7 @@
 /// row, `key = 'version'`) — not in `PRAGMA user_version`, which Turso refuses.
 /// Bump it in the same change as any statement here or in `upgrades.rs`: a
 /// database already at this version skips the whole pass.
-pub(super) const VERSION: i64 = 6;
+pub(super) const VERSION: i64 = 7;
 
 pub(super) const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS users (
@@ -120,6 +120,11 @@ pub(super) const SCHEMA: &[&str] = &[
     // attach it to. Single use, ten minutes, and worth nothing without a
     // signature from the wallet itself.
     "CREATE TABLE IF NOT EXISTS wallet_link_tickets (\n        ticket     TEXT PRIMARY KEY,\n        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n        created_at INTEGER NOT NULL,\n        used_at    INTEGER\n    )",
+    // Plan 0030: the installed iPhone app's session key, waiting for the wallet's
+    // own browser to approve an allowance for it. Only the public key is here;
+    // the ticket binds the request to the account whose linked wallet must sign.
+    // Single use, ten minutes.
+    "CREATE TABLE IF NOT EXISTS allowance_tickets (\n        ticket        TEXT PRIMARY KEY,\n        user_id       TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n        session_key   TEXT NOT NULL,\n        currency      TEXT NOT NULL,\n        monthly_limit REAL NOT NULL,\n        intent        TEXT NOT NULL,\n        created_at    INTEGER NOT NULL,\n        used_at       INTEGER\n    )",
     // Plan 0022: a wallet's answer is posted in one browser and read in another,
     // so it waits here for ten minutes. The two secrets are stored as digests,
     // the answer is sealed to the app's own key, and the row cannot be turned
@@ -250,7 +255,7 @@ mod tests {
     /// The `SCHEMA` this `VERSION` was stamped with. A database already at
     /// `VERSION` skips every statement, so a table added without a bump never
     /// reaches it: fresh test databases pass, and production answers 500.
-    const PINNED: (i64, u64) = (6, 12_412_077_317_937_500_229);
+    const PINNED: (i64, u64) = (7, 5_601_293_952_249_601_226);
 
     /// FNV-1a over every statement, so any edit to `SCHEMA` changes it.
     fn fingerprint() -> u64 {

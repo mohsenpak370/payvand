@@ -363,6 +363,50 @@
     "/api/openapi.json": {
       "get": { "tags": ["misc"], "summary": "This OpenAPI document", "responses": { "200": { "description": "The raw specification", "content": { "application/json": { "schema": { "type": "object" } } } } } }
     },
+    "/api/wallet/allowance-tickets": {
+      "post": {
+        "tags": ["wallet"],
+        "summary": "Ask the wallet's own browser to approve an allowance for this app's key",
+        "description": "For the installed iPhone app, which no wallet answer can reach. The app names its session key (public half only), the currency, the monthly limit and the intent (`save`, `refill` or `rotate`). The account must have a linked wallet: only that wallet can approve the ticket. Single use, ten minutes.",
+        "security": [{ "session": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["session_key", "currency", "limit", "intent"],
+                "properties": {
+                  "session_key": { "type": "string" },
+                  "currency": { "type": "string", "enum": ["sol", "usdc", "eurc"] },
+                  "limit": { "type": "number" },
+                  "intent": { "type": "string", "enum": ["save", "refill", "rotate"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "The ticket and its expiry" }, "400": { "description": "No linked wallet, or an invalid request" } }
+      }
+    },
+    "/api/wallet/allowance-tickets/{ticket}": {
+      "get": {
+        "tags": ["wallet"],
+        "summary": "Read what to approve, and which wallet must sign it",
+        "description": "Called from the wallet's own browser, which has no session. The ticket is all it needs.",
+        "parameters": [{ "name": "ticket", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "The session key, currency, limit, intent, the account's linked wallet and the expiry" }, "404": { "description": "Unknown, expired, used, or the wallet was unlinked" } }
+      }
+    },
+    "/api/wallet/allowance-tickets/{ticket}/done": {
+      "post": {
+        "tags": ["wallet"],
+        "summary": "Close a ticket once the wallet has signed",
+        "description": "Whether the allowance exists is the chain's to say; this only stops the ticket being shown again.",
+        "parameters": [{ "name": "ticket", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Closed" }, "404": { "description": "Unknown, expired or already closed" } }
+      }
+    },
     "/api/config": {
       "get": {
         "tags": ["misc"],

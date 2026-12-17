@@ -44,6 +44,9 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/wallet/sessions",
     "/api/wallet/sessions/{id}",
     "/api/wallet/sessions/{id}/answer",
+    "/api/wallet/allowance-tickets",
+    "/api/wallet/allowance-tickets/{ticket}",
+    "/api/wallet/allowance-tickets/{ticket}/done",
     "/api/config",
     "/api/payments",
     "/api/payments/watch",
@@ -388,6 +391,20 @@ fn auth_routes() -> Router<AppState> {
         .route(
             "/api/wallet/sessions/{id}/answer",
             post(wallet::session_answer),
+        )
+        // Plan 0030: the installed app's allowance key, approved from the
+        // wallet's own browser. The ticket names the account; the wallet signs.
+        .route(
+            "/api/wallet/allowance-tickets",
+            post(wallet::allowance_ticket_issue),
+        )
+        .route(
+            "/api/wallet/allowance-tickets/{ticket}",
+            get(wallet::allowance_ticket_read),
+        )
+        .route(
+            "/api/wallet/allowance-tickets/{ticket}/done",
+            post(wallet::allowance_ticket_done),
         );
     // Plan 0022, Phase 1: a throwaway slot that proves a wallet's answer, posted
     // in the browser the wallet opened, reaches the app. A release build has no
