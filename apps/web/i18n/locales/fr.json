@@ -618,7 +618,8 @@
       "title": "Choisissez un portefeuille pour payer",
       "none": "Aucun portefeuille Solana trouvé dans ce navigateur. Installez-en un et rechargez, ou scannez le code de cette page avec votre téléphone.",
       "browseHint": "Ou payez directement dans votre application de portefeuille, sans aller-retour :",
-      "browseIn": "Payer dans {wallet}"
+      "browseIn": "Payer dans {wallet}",
+      "payInWallet": "Payvand s’ouvre dans votre portefeuille. Payez là-bas, puis revenez ici pour le reçu."
     },
     "failureTitle": "Le paiement a échoué",
     "discount": {

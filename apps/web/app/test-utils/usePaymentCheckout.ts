@@ -100,7 +100,14 @@ export const buildInstructionMock = vi.fn(() => ({
 }))
 
 /** What the wallet reports about its own signer, per test. */
-export const wallet = { canSign: true }
+export const wallet = {
+  canSign: true,
+  /** False for the installed iPhone app, which never holds a connection. */
+  connected: true,
+  /** Plan 0030: the installed iPhone app, and the account's linked wallet. */
+  homeScreenApp: false,
+  linked: null as string | null
+}
 
 /** A 1.5 USDC (or EURC) invoice, priced the way the program prices one. */
 export function quoteFor(
@@ -260,6 +267,9 @@ export function setupCheckout() {
   // minimum would otherwise answer the next test's question.
   clearRentCache()
   wallet.canSign = true
+  wallet.connected = true
+  wallet.homeScreenApp = false
+  wallet.linked = null
   funnelCapture.mockClear()
 
   vi.stubGlobal('ref', ref)
@@ -306,10 +316,12 @@ export function setupCheckout() {
   // The factory reads `wallet` when the composable is set up, so a test can
   // flip the signer before constructing its checkout.
   vi.stubGlobal('useSolanaWallet', () => ({
-    publicKey: ref(payer),
-    connected: ref(true),
+    publicKey: ref(wallet.connected ? payer : null),
+    connected: ref(wallet.connected),
     canSignTransaction: ref(wallet.canSign)
   }))
+  vi.stubGlobal('useAuth', () => ({ user: ref(wallet.linked ? { wallet: wallet.linked } : null) }))
+  vi.stubGlobal('detectIosHomeScreenApp', () => wallet.homeScreenApp)
   vi.stubGlobal('useSolanaSignAndSendTransaction', () => ({ execute }))
   vi.stubGlobal('useSolanaSignTransactions', () => ({ execute: signTransactions }))
   vi.stubGlobal('useBudget', () => ({ sendSilentTokenPayment, tokenFloatTopUpInstructions }))

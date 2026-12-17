@@ -1,3 +1,4 @@
+import { address, type Address } from '@vue-solana/nuxt/kit'
 import { useCheckoutBudget } from './useCheckoutBudget'
 import { useCheckoutChain } from './useCheckoutChain'
 import { useCheckoutCosts } from './useCheckoutCosts'
@@ -31,6 +32,19 @@ export function usePaymentCheckout() {
   const { execute: signTransactions } = useSolanaSignTransactions()
   const budget = useBudget()
 
+  /**
+   * Plan 0030: the installed iPhone app never holds a wallet connection, so the
+   * buyer there is the account's linked wallet. It pays from an allowance this
+   * app holds the key for; a wallet payment opens the wallet's own browser.
+   */
+  const { user } = useAuth()
+  const homeScreenApp = detectIosHomeScreenApp()
+  const standIn = computed<Address | null>(() =>
+    homeScreenApp && !publicKey.value && user.value?.wallet ? address(user.value.wallet) : null
+  )
+  /** Who pays: the connected wallet, or the installed app's linked one. */
+  const payerKey = () => publicKey.value ?? standIn.value
+
   const state = useCheckoutState()
   const {
     payload, code, record, loading, error, failure, busy, signature,
@@ -57,7 +71,7 @@ export function usePaymentCheckout() {
     activeBudget,
     canPaySilently
   } = useCheckoutBudget({
-    payer: () => publicKey.value,
+    payer: payerKey,
     payload,
     selected,
     payableAmount,
@@ -66,6 +80,7 @@ export function usePaymentCheckout() {
 
   const {
     settled,
+    standingIn,
     canPayFromAllowance,
     canPayWithWallet,
     blockedReason,
@@ -76,10 +91,12 @@ export function usePaymentCheckout() {
     treasuryTokenAccountMissing,
     canPaySilently,
     activeBudget,
-    sessionReady
+    sessionReady,
+    standIn
   })
 
   const {
+    checkNow,
     stopPolling,
     startPolling,
     watchAddresses,
@@ -108,7 +125,7 @@ export function usePaymentCheckout() {
     restartChainReads,
     execute,
     signTransactions,
-    payer: () => publicKey.value,
+    payer: payerKey,
     payload,
     record,
     busy,
@@ -154,12 +171,16 @@ export function usePaymentCheckout() {
     priceAmount,
     payableAmount,
     selected,
-    buyer: () => publicKey.value?.toString() ?? null,
+    buyer: () => payerKey()?.toString() ?? null,
     stopHold,
     refreshCosts,
     refreshBudget,
     addressFor
   })
+
+  // The session arrives after the page: once the linked wallet is known, its
+  // allowance decides which button the installed app can offer.
+  watch(standIn, () => void refreshBudget())
 
   const { load, selectCurrency } = useCheckoutLoader({
     state,
@@ -224,6 +245,9 @@ export function usePaymentCheckout() {
     blockedReason,
     treasuryTokenAccountMissing,
     stage,
+    standingIn,
+    homeScreenApp,
+    checkNow,
     load,
     pay,
     applyDiscount,

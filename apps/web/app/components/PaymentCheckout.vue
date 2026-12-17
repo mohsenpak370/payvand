@@ -88,6 +88,9 @@ const {
   blockedReason,
   treasuryTokenAccountMissing,
   stage,
+  standingIn,
+  homeScreenApp,
+  checkNow,
   load,
   pay,
   applyDiscount,
@@ -347,9 +350,28 @@ watch(connected, (isConnected) => {
 })
 
 function stopWaitingWhenBack() {
-  if (document.visibilityState === 'visible' && connecting.value && !connected.value) {
-    interrupted.value = true
-  }
+  if (document.visibilityState !== 'visible') return
+  if (connecting.value && !connected.value) interrupted.value = true
+  // Back from a wallet (or anywhere): the invoice may have been paid meanwhile,
+  // and the poll slept while the page was hidden.
+  checkNow()
+}
+
+/**
+ * Plan 0030: the installed iPhone app cannot connect a wallet app, because the
+ * answer would open in Safari. Picking one reopens this checkout inside that
+ * wallet, where connecting and paying happen in one app; when the buyer comes
+ * back, the receipt is read here. The wallet used last time goes first.
+ */
+const pickList = computed(() =>
+  homeScreenApp ? rememberedFirst(wallets.value, readLastWallet()) : wallets.value
+)
+
+function payInWalletBrowser(wallet: { name: string }) {
+  const link = walletBrowserLink(wallet, window.location.href, window.location.origin)
+  if (!link) return
+  writeLastWallet(wallet.name)
+  window.location.assign(link)
 }
 
 watch(connecting, (isConnecting) => {
@@ -453,6 +475,11 @@ async function payInOneVisit(wallet: NonNullable<typeof selectedWallet.value>) {
 }
 
 async function pick(wallet: NonNullable<typeof selectedWallet.value>) {
+  if (homeScreenApp && opensApp(wallet)) {
+    failure.value = ''
+    payInWalletBrowser(wallet)
+    return
+  }
   interrupted.value = false
   forgetReturnLost()
   forgetPayAfterConnect()
@@ -493,7 +520,8 @@ async function pick(wallet: NonNullable<typeof selectedWallet.value>) {
  */
 const pageOnPhone = ref<string | null>(null)
 const browseLinks = computed<WalletBrowseLink[]>(() => {
-  if (!pageOnPhone.value) return []
+  // The installed app's wallet buttons already open the wallet's browser.
+  if (!pageOnPhone.value || homeScreenApp) return []
   // Inside a wallet's browser the wallet is injected (and may register after
   // mount), so the links would only reopen the same page in the same app.
   if (wallets.value.some(wallet => !opensApp(wallet))) return []
@@ -931,7 +959,9 @@ if (!props.embedded) {
                   :label="$t('checkout.deviceSetup.action')"
                   block
                 />
+                <!-- The installed app has no wallet to pay with here. -->
                 <UButton
+                  v-if="!standingIn"
                   :label="$t('checkout.payWith', { wallet: selectedWallet?.name || $t('checkout.yourWallet') })"
                   :loading="busy"
                   :disabled="!canPayWithWallet || Boolean(sponsorPause)"
@@ -993,8 +1023,14 @@ if (!props.embedded) {
                 <p class="text-sm font-medium">
                   {{ $t('checkout.pick.title') }}
                 </p>
+                <p
+                  v-if="homeScreenApp && wallets.length"
+                  class="text-xs text-muted"
+                >
+                  {{ $t('checkout.pick.payInWallet') }}
+                </p>
                 <UButton
-                  v-for="wallet in wallets"
+                  v-for="wallet in pickList"
                   :key="wallet.name"
                   :label="walletLabel(wallet)"
                   color="primary"

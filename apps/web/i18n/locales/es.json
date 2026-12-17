@@ -618,7 +618,8 @@
       "title": "Elige una cartera para pagar",
       "none": "No se ha encontrado ninguna cartera de Solana en este navegador. Instala una y recarga, o escanea el código de esta página con el móvil.",
       "browseHint": "O paga dentro de tu app de cartera, sin ir y volver:",
-      "browseIn": "Pagar dentro de {wallet}"
+      "browseIn": "Pagar dentro de {wallet}",
+      "payInWallet": "Payvand se abre en tu cartera. Paga allí y luego vuelve aquí para ver el recibo."
     },
     "failureTitle": "El pago ha fallado",
     "discount": {

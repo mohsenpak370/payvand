@@ -618,7 +618,8 @@
       "title": "Wallet zum Bezahlen wählen",
       "none": "In diesem Browser wurde kein Solana-Wallet gefunden. Installiere eines und lade neu, oder scanne den Code dieser Seite mit deinem Handy.",
       "browseHint": "Oder direkt in deiner Wallet-App bezahlen, ohne hin und her zu wechseln:",
-      "browseIn": "In {wallet} bezahlen"
+      "browseIn": "In {wallet} bezahlen",
+      "payInWallet": "Payvand öffnet sich in deinem Wallet. Bezahle dort und komm dann für die Quittung hierher zurück."
     },
     "failureTitle": "Zahlung fehlgeschlagen",
     "discount": {

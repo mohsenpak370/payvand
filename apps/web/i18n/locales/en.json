@@ -618,7 +618,8 @@
       "title": "Choose a wallet to pay",
       "none": "No Solana wallet found in this browser. Install one and reload, or scan this page's code with your phone.",
       "browseHint": "Or pay inside your wallet app, without switching back and forth:",
-      "browseIn": "Pay inside {wallet}"
+      "browseIn": "Pay inside {wallet}",
+      "payInWallet": "Payvand opens in your wallet. Pay there, then come back here for the receipt."
     },
     "failureTitle": "Payment failed",
     "discount": {

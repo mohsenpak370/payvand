@@ -45,8 +45,38 @@ Decided while building:
   signature and `/budget` needs a session the wallet's browser lacks. A close
   ticket is the follow-up; until then, close from a browser with the wallet.
 
-Still owed: Phase 4, the iPhone run in the third checkpoint, and the README /
-install card text.
+- There is no `NUXT_PUBLIC_WALLET_HANDOFF` flag: the installed-app path is
+  gated only by `isIosHomeScreenApp()`, so Safari, Android and desktop are
+  unchanged without one.
+
+Commits on `feat/installed-app-wallet-handoff` (not pushed): `75fa11a` (this
+plan), `1038e4f` (API), `4b55938` (web, version 0.52.0). At `4b55938`: web
+532 tests, API 313 tests, clippy and fmt clean; lint and typecheck show only
+the warnings and the two `useMobileWalletCheckout` errors already on `main`.
+
+Phase 4 (2026-12-18, uncommitted on the branch):
+
+- Found while building it: the checkout paid from an allowance only for a
+  *connected* wallet (`payer: () => publicKey.value`), and the installed app
+  never has one, so Phase 3's allowance could not pay there at all. The
+  checkout now takes the account's linked wallet as the buyer in the installed
+  app when nothing is connected (`standIn` in `usePaymentCheckout`), and
+  `useCheckoutEligibility` lets that buyer reach the allowance stage, or the
+  setup stage for a key the app does not hold, and nothing else: no wallet
+  payment, and the setup stage's "pay with your wallet" button is hidden.
+- With no usable allowance, the installed app's wallet buttons reopen the
+  checkout in the wallet's own browser (remembered wallet first, a line saying
+  to come back for the receipt); the separate "Pay inside" links are not shown
+  there, since they would repeat the same buttons.
+- On every return to the front, the checkout reads the API and the chain at
+  once (`checkNow` in `useCheckoutChain`) instead of waiting for a poll iOS
+  paused in the background. This applies to every browser, not only the app.
+- Tests: four installed-app cases in `usePaymentCheckout.allowance.test.ts`
+  and `useCheckoutChain.test.ts`. `PaymentCheckout.vue` has no component test,
+  so its pick branch is untested.
+
+Still owed: the iPhone run in the third checkpoint, devnet by hand for Phase 4,
+and the README / install card text.
 
 ## Linked Docs
 
@@ -202,11 +232,12 @@ Acceptance criteria:
 
 - [ ] Linking from `/link` in the wallet's browser, then switching back, shows
       the linked wallet on the profile within a second or two.
-- [ ] No extra request while the app stays in the background.
+- [x] No extra request while the app stays in the background.
 
 Verification:
 
-- [ ] Unit test: a `visibilitychange` to visible re-reads the user once.
+- [x] Unit test: the return rule (visible, at most once per 5 s) in
+      `utils/refreshOnReturn.test.ts`; the plugin wiring is untested.
 - [ ] Manual: iPhone, installed app.
 
 Files likely touched: `app/composables/useAuth.ts` or
@@ -216,7 +247,7 @@ Dependencies: None. Estimated scope: Small.
 
 ### Phase 2: Allowance tickets in the API
 
-#### Task 2.1: `budget_handoff_tickets` and three endpoints
+#### Task 2.1: `allowance_tickets` and three endpoints
 
 Description:
 
@@ -229,18 +260,19 @@ Description:
 
 Acceptance criteria:
 
-- [ ] A ticket cannot be issued without a linked wallet (400) or by a signed-out
+- [x] A ticket cannot be issued without a linked wallet (400) or by a signed-out
       caller (401).
-- [ ] `session_key` must be a valid address; `currency` one of the live
+- [x] `session_key` must be a valid address; `currency` one of the live
       currencies; `limit` positive and within the same bounds the budget page
       enforces.
-- [ ] Expired and used tickets are 404; the sweep deletes them.
-- [ ] Issue and read are rate limited like `link-ticket`.
+- [ ] Expired and used tickets are 404; the sweep deletes them. Used: tested.
+      Expired: by the query only, no test yet.
+- [x] Issue and read are rate limited like `link-ticket`.
 
 Verification:
 
-- [ ] `cargo test --lib`, with a test per refusal above.
-- [ ] `cargo clippy --all-targets -- -D warnings`, `cargo fmt`.
+- [x] `cargo test --lib`, with a test per refusal above.
+- [x] `cargo clippy --all-targets -- -D warnings`, `cargo fmt`.
 
 Files likely touched: `apps/api/src/budget_handoff.rs` (new), `db/schema.rs`
 (table, version bump), `router.rs`, the route list and `openapi.json`,
@@ -258,8 +290,8 @@ it keeps using this device's key.
 
 Acceptance criteria:
 
-- [ ] The budget page behaves exactly as before.
-- [ ] With an address given, the transaction's `session_key`, the cost calls and
+- [x] The budget page behaves exactly as before (its existing tests pass).
+- [ ] With an address given (built, no direct test yet), the transaction's `session_key`, the cost calls and
       the sponsored request all use it, and no key is created in this browser.
 
 Verification: the existing budget tests, plus one with a given address.
@@ -268,7 +300,7 @@ Files likely touched: `app/composables/useBudgetApply.ts`, `.test.ts`.
 
 Dependencies: None. Estimated scope: Small.
 
-#### Task 3.2: `/budget/approve?ticket=`
+#### Task 3.2: `/approve?ticket=` (planned as `/budget/approve`)
 
 Description: A page for the wallet's browser. It shows the request in plain
 words (currency, monthly limit, "this moves your allowance to the Payvand app on
@@ -278,15 +310,15 @@ Payvand app."
 
 Acceptance criteria:
 
-- [ ] A wallet other than the account's linked wallet gets a clear refusal and
+- [x] A wallet other than the account's linked wallet gets a clear refusal and
       no signature request.
-- [ ] An expired or used ticket says so and points back to the app.
+- [x] An expired or used ticket says so and points back to the app.
 - [ ] A refused signature leaves the ticket usable until it expires.
 - [ ] Sponsored and self-paid paths both work, as on the budget page.
 
 Verification:
 
-- [ ] Component tests for the refusals.
+- [x] Component tests for the refusals.
 - [ ] Devnet, by hand: from the app, approve in Phantom's and Solflare's browser.
 
 Files likely touched: `app/pages/budget/approve.vue` (new), i18n in all five
@@ -304,14 +336,14 @@ this app's key.
 
 Acceptance criteria:
 
-- [ ] The app never asks a wallet to sign the allowance itself.
-- [ ] Back in the app, the allowance shows as ready without a reload.
+- [x] The app never asks a wallet to sign the allowance itself.
+- [x] Back in the app, the allowance shows as ready without a reload.
 - [ ] If the account holds another key, the app says the allowance is on another
       device and offers to move it here (a `rotate` ticket).
 
 Verification:
 
-- [ ] Unit test: return with a matching key shows ready; a different key shows the
+- [x] Unit test: return with a matching key shows ready; a different key shows the
       other-device state.
 - [ ] Manual on an iPhone: set up, then pay inside the allowance with no wallet.
 
@@ -331,12 +363,14 @@ instead of waiting for a signature.
 Acceptance criteria:
 
 - [ ] Paid in the wallet's browser, the invoice shows as paid in the app on
-      return, with the usual receipt.
-- [ ] An unpaid invoice still offers the wallet buttons.
+      return, with the usual receipt. Built (`checkNow`); needs the iPhone run.
+- [x] Paying inside the allowance works in the installed app with no wallet
+      connected (added: the checkout used to require a connection).
+- [x] An unpaid invoice still offers the wallet buttons.
 
 Verification:
 
-- [ ] Unit test of the status check on return.
+- [x] Unit test of the status check on return (`useCheckoutChain.test.ts`).
 - [ ] Devnet by hand, sponsored and self-paid.
 
 Files likely touched: `app/components/PaymentCheckout.vue`,
@@ -356,8 +390,8 @@ wallet buttons with "Finish in your wallet, then come back to Payvand."
 
 Acceptance criteria:
 
-- [ ] False in Safari, in a wallet's browser, on Android and on desktop.
-- [ ] No wallet connect is started in the installed iPhone app.
+- [x] False in Safari, in a wallet's browser, on Android and on desktop.
+- [x] No wallet connect is started in the installed iPhone app.
 
 Verification: unit tests with stubbed user agents and display modes.
 
