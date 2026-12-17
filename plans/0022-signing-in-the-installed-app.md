@@ -12,6 +12,8 @@ Draft
   deep links
 - `docs/payment-costs.md` — the transactions this plan signs; the split itself
   does not change
+- `plans/0030-one-way-wallet-handoff.md` — the fallback if the iPhone checkpoint
+  in Phase 1 fails or wallets block deep-link signing for `payvand.app`
 
 ## Objective
 
