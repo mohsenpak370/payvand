@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { currencySymbol, type SupportedCurrency } from '~/composables/usePaymentApi'
-import type { BudgetOpenCost, OpenFeeReason } from '~/composables/useBudgetQuote'
 
 /**
- * The limit being set and what applying it costs.
+ * The limit being set.
  *
  * Both branches of the card use it — an existing allowance can be raised or
  * lowered, and a buyer with no allowance sets the first one — so the warning
@@ -20,11 +19,6 @@ withDefaults(
      * the next signature. A first setup is that signature, so it adds nothing.
      */
     help?: boolean
-    cost: BudgetOpenCost | null
-    /** Why the network fee is the wallet's, when Payvand does not cover it. */
-    feeReason?: OpenFeeReason
-    /** The chain could not price a real limit: say so instead of promising one. */
-    costMissing: boolean
   }>(),
   { help: false }
 )
@@ -44,17 +38,6 @@ withDefaults(
       :placeholder="placeholder"
     />
   </UFormField>
-
-  <BudgetOpenCost
-    :cost="cost"
-    :fee-reason="feeReason"
-  />
-  <p
-    v-if="costMissing"
-    class="text-xs text-muted"
-  >
-    {{ $t('budget.cost.unavailable') }}
-  </p>
 
   <UAlert
     color="warning"

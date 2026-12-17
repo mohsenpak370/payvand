@@ -24,9 +24,6 @@ const {
   recoverableFloat,
   sweeping,
   refillNeeded,
-  openCost,
-  openCostMissing,
-  openFeeReason,
   budgetsRead,
   openCurrencies,
   saveLimit,
@@ -129,9 +126,6 @@ const refillLabel = computed(() =>
             :currency="activeCurrency"
             :placeholder="defaultLimits[activeCurrency]"
             help
-            :cost="openCost"
-            :fee-reason="openFeeReason"
-            :cost-missing="openCostMissing"
           />
 
           <BudgetAllowanceActions
@@ -157,9 +151,6 @@ const refillLabel = computed(() =>
           v-model="limitAmount"
           :currency="activeCurrency"
           :placeholder="defaultLimits[activeCurrency]"
-          :cost="openCost"
-          :fee-reason="openFeeReason"
-          :cost-missing="openCostMissing"
           :busy="working"
           @submit="saveLimit"
         />

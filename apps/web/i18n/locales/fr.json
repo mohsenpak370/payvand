@@ -533,23 +533,6 @@
       "closedAll": "Les {count} budgets sont fermés — tout ce qui restait en {currencies} est revenu dans ton portefeuille.",
       "closedAllFloatElsewhere": "{currencies} fermés — les cagnottes sont revenues, mais {amount} SOL du solde de la clé de session restent sur la clé de session, que cet appareil ne détient pas. Seul un appareil qui la détient peut les renvoyer.",
       "floatRecovered": "{amount} SOL récupérés depuis la clé de session."
-    },
-    "cost": {
-      "title": "Cette signature coûte",
-      "topUp": "Vers la réserve du budget",
-      "feeFloat": "Sur la clé de session (marge de frais)",
-      "rent": "Loyer du compte",
-      "fee": "Frais de réseau",
-      "total": "Total",
-      "note": "La marge est ce que le programme dépose sur la clé de session pour payer sans approbation.",
-      "unavailable": "Les coûts n'ont pas pu être lus depuis le cluster.",
-      "feeCovered": "Payé par Payvand",
-      "feeWhy": {
-        "noRelayer": "Payvand ne paie pas les frais de réseau dans cette version, ces frais sont donc les vôtres.",
-        "paused": "Payvand a suspendu les paiements gratuits pour vous après plusieurs paiements échoués. Ces frais sont les vôtres jusqu'à la fin de la suspension.",
-        "openCap": "Ce portefeuille a utilisé ses configurations gratuites du jour. Ces frais sont les vôtres jusqu'à demain.",
-        "other": "Payvand ne peut pas payer ces frais pour le moment, ils apparaissent donc comme les vôtres."
-      }
     }
   },
   "calculator": {

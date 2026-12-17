@@ -533,23 +533,6 @@
       "closedAll": "All {count} allowances closed — everything left in {currencies} went back to your wallet.",
       "closedAllFloatElsewhere": "{currencies} closed — the pots came back, but {amount} SOL of session-key float is still on the session key, which this device does not hold. Only a device that holds it can send it back.",
       "floatRecovered": "Recovered {amount} SOL from the session key."
-    },
-    "cost": {
-      "title": "This signature costs",
-      "topUp": "Into the budget pot",
-      "feeFloat": "On the session key (fee float)",
-      "rent": "Account rent",
-      "fee": "Network fee",
-      "total": "Total",
-      "note": "The float is what the program parks on the session key so payments need no approval.",
-      "unavailable": "Costs could not be read from the cluster right now.",
-      "feeCovered": "Paid by Payvand",
-      "feeWhy": {
-        "noRelayer": "Payvand is not paying network fees in this build, so this fee is yours.",
-        "paused": "Payvand paused free payments for you after some payments failed. This fee is yours until the pause ends.",
-        "openCap": "This wallet has used its free allowance setups for today. This fee is yours until tomorrow.",
-        "other": "Payvand cannot pay this fee right now, so it is shown as yours."
-      }
     }
   },
   "calculator": {

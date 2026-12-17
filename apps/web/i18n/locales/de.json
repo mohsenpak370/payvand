@@ -533,23 +533,6 @@
       "closedAll": "Alle {count} Budgets sind geschlossen — alles, was in {currencies} lag, ist zurück in deiner Wallet.",
       "closedAllFloatElsewhere": "{currencies} geschlossen — die Töpfe sind zurück, aber {amount} SOL des Sitzungsschlüssel-Restbetrags liegen noch auf dem Sitzungsschlüssel, den dieses Gerät nicht hat. Nur ein Gerät, das ihn hält, kann sie zurückschicken.",
       "floatRecovered": "{amount} SOL vom Sitzungsschlüssel zurückgeholt."
-    },
-    "cost": {
-      "title": "Diese Signatur kostet",
-      "topUp": "In den Budgettopf",
-      "feeFloat": "Auf dem Sitzungsschlüssel (Gebührenpuffer)",
-      "rent": "Kontomiete",
-      "fee": "Netzwerkgebühr",
-      "total": "Gesamt",
-      "note": "Der Puffer ist, was das Programm auf dem Sitzungsschlüssel hinterlegt, damit Zahlungen ohne Freigabe laufen.",
-      "unavailable": "Die Kosten konnten gerade nicht vom Cluster gelesen werden.",
-      "feeCovered": "Von Payvand bezahlt",
-      "feeWhy": {
-        "noRelayer": "Payvand zahlt in dieser Version keine Netzwerkgebühren, darum ist diese Gebühr deine.",
-        "paused": "Payvand hat kostenlose Zahlungen für dich pausiert, nachdem einige Zahlungen fehlgeschlagen sind. Bis die Pause endet, ist diese Gebühr deine.",
-        "openCap": "Dieses Wallet hat seine kostenlosen Einrichtungen für heute aufgebraucht. Bis morgen ist diese Gebühr deine.",
-        "other": "Payvand kann diese Gebühr gerade nicht zahlen, darum steht sie als deine hier."
-      }
     }
   },
   "calculator": {

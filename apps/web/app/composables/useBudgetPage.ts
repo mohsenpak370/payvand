@@ -3,7 +3,6 @@ import { useBudgetApply } from './useBudgetApply'
 import { useBudgetLimit } from './useBudgetLimit'
 import { useBudgetMessages } from './useBudgetMessages'
 import { useBudgetPageState } from './useBudgetPageState'
-import { useBudgetQuote } from './useBudgetQuote'
 import { useBudgetReclaim } from './useBudgetReclaim'
 
 /**
@@ -12,8 +11,8 @@ import { useBudgetReclaim } from './useBudgetReclaim'
  * This function is only the wiring: it creates the shared state, composes the
  * modules around it in dependency order, and hands back one flat API. The
  * state owns the refs, the allowances module reads the chain and derives what
- * the card shows, the quote prices the limit on screen, and the apply and
- * reclaim modules are the two directions money can move. The page itself only
+ * the card shows, and the apply and reclaim modules are the two directions
+ * money can move. The page itself only
  * decides which of those actions to offer.
  */
 export function useBudgetPage() {
@@ -36,14 +35,6 @@ export function useBudgetPage() {
   const { unitLabel, amountLabel, toBaseUnits, defaultLimits } = useBudgetLimit(state)
 
   const messages = useBudgetMessages(state)
-
-  const { openCost, openCostMissing, openFeeReason } = useBudgetQuote({
-    state,
-    budgetApi,
-    publicKey,
-    activeMint,
-    view
-  })
 
   const { saveLimit, rotateToThisDevice, refill } = useBudgetApply({
     state,
@@ -93,9 +84,6 @@ export function useBudgetPage() {
     recoverableFloat,
     sweeping,
     refillNeeded,
-    openCost,
-    openCostMissing,
-    openFeeReason,
     budgetsRead,
     openCurrencies,
     saveLimit,

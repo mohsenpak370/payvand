@@ -533,23 +533,6 @@
       "closedAll": "Los {count} presupuestos están cerrados — todo lo que quedaba en {currencies} volvió a tu cartera.",
       "closedAllFloatElsewhere": "{currencies} cerrados — las reservas han vuelto, pero {amount} SOL del saldo de la clave de sesión siguen en la clave de sesión, que este dispositivo no tiene. Solo un dispositivo que la tenga puede devolverlos.",
       "floatRecovered": "Recuperados {amount} SOL de la clave de sesión."
-    },
-    "cost": {
-      "title": "Esta firma cuesta",
-      "topUp": "Al bote del presupuesto",
-      "feeFloat": "En la clave de sesión (flotante de comisiones)",
-      "rent": "Alquiler de la cuenta",
-      "fee": "Comisión de red",
-      "total": "Total",
-      "note": "El flotante es lo que el programa deja en la clave de sesión para pagar sin aprobación.",
-      "unavailable": "No se pudieron leer los costes del clúster ahora mismo.",
-      "feeCovered": "Pagada por Payvand",
-      "feeWhy": {
-        "noRelayer": "Payvand no paga las comisiones de red en esta versión, así que esta comisión es tuya.",
-        "paused": "Payvand pausó los pagos gratuitos para ti después de que algunos pagos fallaran. Esta comisión es tuya hasta que termine la pausa.",
-        "openCap": "Esta cartera ya usó sus configuraciones gratuitas de hoy. Esta comisión es tuya hasta mañana.",
-        "other": "Payvand no puede pagar esta comisión ahora mismo, así que aparece como tuya."
-      }
     }
   },
   "calculator": {
