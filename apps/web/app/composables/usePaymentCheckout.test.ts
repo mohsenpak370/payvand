@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   buildInstructionMock,
   checkoutFor,
@@ -118,6 +118,25 @@ describe('the platform pays the settle', () => {
       mint: tokenMint
     })
     expect(checkout.signature.value).toBe('SPONSORED_SIGNATURE')
+    expect(checkout.failure.value).toBe('')
+  })
+
+  it('signs with a one-visit wallet session instead of the connected wallet', async () => {
+    const price = 1_000_000_000
+    walletLamports.value = price + 1_000_000_000
+    const checkout = checkoutForSol(price)
+    const sessionSign = vi.fn(async (wires: unknown[]) => wires as ArrayLike<number>[])
+
+    await checkout.pay(undefined, {
+      address: payer,
+      signTransactions: sessionSign
+    })
+
+    // The relayer still pays: the session only changes who is asked to sign.
+    expect(sponsorPrepare.mock.calls[0]![0]).toMatchObject({ buyer: payer, mint: '', amount: price })
+    expect(sessionSign).toHaveBeenCalledWith([preparedWire])
+    expect(signTransactions).not.toHaveBeenCalled()
+    expect(sponsorSettle).toHaveBeenCalledTimes(1)
     expect(checkout.failure.value).toBe('')
   })
 

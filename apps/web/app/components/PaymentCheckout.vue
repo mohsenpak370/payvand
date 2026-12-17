@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { cardDesignClass } from '~/utils/cardDesigns'
+import { checkoutFailure } from '~/utils/checkoutError'
 import { isHandheld, walletBrowseLinks, type WalletBrowseLink } from '~/utils/walletBrowse'
 
 const props = withDefaults(
@@ -40,7 +41,14 @@ const emit = defineEmits<{ settled: [] }>()
 
 const { t } = useI18n()
 const api = usePaymentApi()
-const { ensureSession } = useAuth()
+const { ensureSession, user } = useAuth()
+const { signinWithWallet } = useWalletAuth()
+const {
+  prepare: prepareSignIn,
+  release: releaseSignIn,
+  connectInput,
+  sign: signInWithWallet
+} = useWalletSignIn()
 const route = useRoute()
 const { wallets, selectedWallet, selectWallet } = useSolanaWallets()
 const { connect, connecting, canConnect, connected, publicKey } = useSolanaWallet()
@@ -388,14 +396,91 @@ watch(
   }
 )
 
+/**
+ * A buyer who is not signed in connects with Sign In With Solana: one approval
+ * that connects the wallet and signs Payvand's domain-bound message. A wallet
+ * linked to an account signs them in along the way; any other wallet simply
+ * pays signed out. The fields are fetched ahead and kept fresh, because an
+ * Android wallet has to be opened during the tap.
+ */
+watch(
+  () => !user.value && wallets.value.length > 0 && Boolean(payload.value),
+  (ready) => {
+    if (ready) void prepareSignIn('signin')
+    else releaseSignIn('signin')
+  },
+  { immediate: true }
+)
+
+/** Opens a session for the wallet's account; a wallet with none pays signed out. */
+async function signInIfLinked(proof: { address: string, signature: string, nonce: string }) {
+  try {
+    await signinWithWallet(proof.address, proof.signature, proof.nonce)
+  } catch {
+    // Not linked to an account (or the API refused): nothing to sign in to.
+  }
+}
+
+/** The wallet button that is mid-way through Android's one-visit payment. */
+const oneVisitWallet = ref<string | null>(null)
+
+/**
+ * Android: one Mobile Wallet Adapter visit connects, signs in when the wallet
+ * is linked to an account, and approves the payment (`payInOneMobileVisit`).
+ */
+async function payInOneVisit(wallet: NonNullable<typeof selectedWallet.value>) {
+  if (!payload.value) return
+  const cluster = payload.value.cluster
+  // Already fetched while the page was open: the wallet must launch in the tap.
+  const signInInput = !user.value && wallet.capabilities?.signIn
+    ? await connectInput('signin')
+    : null
+  oneVisitWallet.value = wallet.name
+  try {
+    await payInOneMobileVisit({
+      cluster,
+      signInInput,
+      signIn: signInIfLinked,
+      pay: session => pay(undefined, session)
+    })
+  } catch (cause) {
+    const failed = checkoutFailure(cause, t('errors.notSent'))
+    // The buyer closed the wallet: nothing went wrong.
+    if (failed.code !== 'wallet_rejected') failure.value = failed.message
+  } finally {
+    oneVisitWallet.value = null
+  }
+}
+
 async function pick(wallet: NonNullable<typeof selectedWallet.value>) {
   interrupted.value = false
   forgetReturnLost()
   forgetPayAfterConnect()
+  failure.value = ''
+  // Android opens the wallet once per request, and only from a tap: the whole
+  // payment has to fit in one visit.
+  if (walletNeedsTapPerRequest(wallet.name) && !connected.value) {
+    await payInOneVisit(wallet)
+    return
+  }
   selectWallet(wallet)
   await nextTick()
   if (!canConnect.value || connected.value) return
-  await connect()
+  const signInInput = !user.value && wallet.capabilities?.signIn
+    ? await connectInput('signin')
+    : null
+  if (signInInput) {
+    try {
+      // Connects and signs in with one approval.
+      await signInIfLinked(await signInWithWallet(signInInput))
+    } catch (cause) {
+      if (checkoutFailure(cause, '').code === 'wallet_rejected') return
+      // This wallet's sign-in failed for another reason: connect plainly.
+      if (!connected.value) await connect()
+    }
+  } else {
+    await connect()
+  }
   if (connected.value && !opensApp(wallet)) {
     payAfterConnect.value = true
     payAfterConnectTimer = setTimeout(forgetPayAfterConnect, PAY_AFTER_CONNECT_MS)
@@ -915,7 +1000,7 @@ if (!props.embedded) {
                   color="primary"
                   variant="soft"
                   block
-                  :loading="connecting && !interrupted && selectedWallet?.name === wallet.name"
+                  :loading="oneVisitWallet === wallet.name || (connecting && !interrupted && selectedWallet?.name === wallet.name)"
                   @click="pick(wallet)"
                 />
                 <p

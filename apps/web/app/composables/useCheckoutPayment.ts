@@ -8,7 +8,8 @@ import {
   deriveConfigPda,
   derivePaymentReceiptPda,
   deriveTreasuryPda,
-  deriveTreasuryTokenAccount
+  deriveTreasuryTokenAccount,
+  type WireBytes
 } from './usePaymentProgram'
 import {
   formatTokenAmount,
@@ -116,6 +117,17 @@ export function pausedMessage(who: 'anonymous' | 'account', until?: number | nul
 }
 
 /** The two ways of paying: the held allowance press and the wallet's approval. */
+/**
+ * A wallet the page holds only for one payment, outside the connected-wallet
+ * state: Android's one-visit checkout (`useMobileWalletCheckout`) authorizes,
+ * signs in and signs the settle in a single Mobile Wallet Adapter session, so
+ * the session's own signer is used rather than the connected wallet's.
+ */
+export interface PayingWallet {
+  address: Address
+  signTransactions: (wires: WireBytes[]) => Promise<ArrayLike<number>[]>
+}
+
 export function useCheckoutPayment(deps: {
   api: ReturnType<typeof usePaymentApi>
   budget: ReturnType<typeof useBudget>
@@ -154,6 +166,8 @@ export function useCheckoutPayment(deps: {
   const method = ref<PaymentMethod>('wallet_relayer')
   /** How far the attempt in flight had reached, for the failure it reports. */
   let reached: CheckoutStage = 'price'
+  /** The one-visit session paying the attempt in flight, if any. */
+  let paying: PayingWallet | undefined
 
   /**
    * The relayer to hand this settlement to, or null when the wallet has to pay
@@ -240,7 +254,9 @@ export function useCheckoutPayment(deps: {
         throw new CheckoutFailure('prepared_mismatch', appT('errors.preparedMismatch'))
       }
       reached = 'sign'
-      const [signed] = await signTransactions([wire])
+      const [signed] = paying
+        ? await paying.signTransactions([wire])
+        : await signTransactions([wire])
       funnel.capture('checkout_wallet_signed', {
         currency: selected.value.currency,
         method: 'wallet_relayer'
@@ -286,6 +302,17 @@ export function useCheckoutPayment(deps: {
     funnel.capture('checkout_self_paid', { currency: selected.value.currency })
     reached = 'send'
     method.value = 'self_paid'
+    if (paying) {
+      // The session signs and the page sends: the connected-wallet sender is
+      // not this wallet. The receipt reads that follow confirm it.
+      const [signed] = await paying.signTransactions([wire])
+      return await client.rpc
+        .sendTransaction(base64WireTransaction(signed!) as Parameters<typeof client.rpc.sendTransaction>[0], {
+          encoding: 'base64',
+          preflightCommitment: 'confirmed'
+        })
+        .send()
+    }
     return await execute(wire, {
       confirm: true,
       confirmation: { commitment: 'confirmed', timeoutMs: 120_000 }
@@ -340,9 +367,13 @@ export function useCheckoutPayment(deps: {
    * at all, so it runs only when the button's hold completed: `fromHold` is
    * that confirmation, and nothing else may claim it.
    */
-  async function pay(fromHold?: true) {
+  /**
+   * Pays the invoice. `session` is a wallet held for this payment only (see
+   * `PayingWallet`); without it, the connected wallet pays.
+   */
+  async function pay(fromHold?: true, session?: PayingWallet) {
     const current = payload.value
-    const payerAddress = payer()
+    const payerAddress = session?.address ?? payer()
     // A payment attempt always ends the press. If this one turns out to be a
     // no-op, the interval must not call it again on every tick.
     stopHold()
@@ -352,11 +383,14 @@ export function useCheckoutPayment(deps: {
     // Read once: this browser's session key signs without a prompt, so only a
     // completed hold may ask for that. Reading it again after the awaits below
     // would let a budget that appears mid-flight turn a tap into a silent send.
-    const fromAllowance = canPaySilently.value
+    // A one-visit session is a wallet approval by definition, never the
+    // allowance's silent key.
+    const fromAllowance = !session && canPaySilently.value
     if (fromAllowance && !fromHold) return
 
     failure.value = ''
     busy.value = true
+    paying = session
     // The funnel's per-attempt state starts over with the attempt: a second
     // press on the same page must not report the first one's stage or method.
     reached = 'price'
@@ -530,6 +564,7 @@ export function useCheckoutPayment(deps: {
       funnel.capture('checkout_failed', { stage: reached, reason: failed.code })
     } finally {
       busy.value = false
+      paying = undefined
     }
   }
 

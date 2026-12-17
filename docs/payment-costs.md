@@ -260,6 +260,14 @@ With the relayer's signature already on it, the wallet is handed a transaction
 that only lacks its own signature, which is the normal multi-signer case. It can
 simulate that transaction and show the buyer "− 1.50 USDC".
 
+On Android the wallet that signs can be a one-visit Mobile Wallet Adapter
+session (`useMobileWalletCheckout.ts`): it authorizes with Sign In With Solana,
+the page signs a linked buyer in, and the same session signs the settle, so the
+wallet app opens once. Only the signer changes. The relayer still prepares, pays
+and sends, and `preparedSettleMatches` still runs before the session is asked to
+sign. On the self-paid fallback the session signs the same compute-limited
+settle and the page sends it.
+
 The page does not trust the API's bytes blindly. `preparedSettleMatches`
 (`usePaymentProgram.ts`) checks that the relayer is the fee payer, that there is
 no lookup table, and that the message is exactly a compute-unit limit plus the
