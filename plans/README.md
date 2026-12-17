@@ -72,6 +72,7 @@ sequential filename. Templates live in `plans/templates/`.
 | ---- | ---- | -------- |
 | 0014 | [Vue Solana 4.14 adoption and integration cleanup](0014-vue-solana-4-10-adoption.md) | In Progress |
 | 0022 | [Signing in the installed iPhone web app](0022-signing-in-the-installed-app.md) | Draft |
+| 0029 | [Marketing and early users](0029-marketing-and-early-users.md) | Draft |
 
 The 2026-11-09 contract review originally lived in one plan. It was split on
 2026-11-12: `0001` ships the theft, replay, and status fixes, and `0002` builds
@@ -146,6 +147,12 @@ checkboxes are in each plan and in
 | ---- | ---- | -------- | ------- |
 | 0003 | [Token-2022 migration (`token_interface`)](deferred/0003-token-interface-migration.md) | Deferred | A named Token-2022 mint is actually wanted |
 | 0006 | [Compressed payment receipts (4 sharded trees + rotation)](deferred/0006-compressed-receipts.md) | Deferred | ~700,000 expected settlements |
+| 0023 | [Refund a settled payment](deferred/0023-refund-a-settled-payment.md) | Deferred | A mainnet seller asks for refunds in the app |
+| 0024 | [Buyer marks an order as received](deferred/0024-order-received-confirmation.md) | Deferred | Shops with physical or shipped goods ask for an order status |
+| 0025 | [Counter pickup code](deferred/0025-pickup-code.md) | Deferred | A counter seller asks how to check a paid order at hand-over |
+| 0026 | [Deposit now, balance later](deferred/0026-deposit-and-balance.md) | Deferred | A seller asks for a deposit or pre-order payment |
+| 0027 | [Deliver a digital item after payment](deferred/0027-digital-delivery.md) | Deferred | A shop sells a file, licence key or link |
+| 0028 | [On-chain escrow](deferred/0028-escrow.md) | Deferred | Sellers ask for buyer protection beyond the "received" mark |
 
 `0003` moved here on 2026-11-26 after the decision not to implement Token-2022
 support for now. Its Task C is shipped and stays in place; Tasks B/D/E/F are
@@ -160,6 +167,17 @@ Phase 1–5 has started. **It makes sense only when traffic justifies it**: the
 though rent alone breaks even at ~7,700–8,000. Even then, the compatible
 compression program gate and the replay-rule reconciliation in the plan must
 pass first.
+
+`0023`–`0028` were added on 2026-12-17 as shop feature suggestions. Nothing is
+built and none is approved. They are parked until a seller asks for one. Each
+plan starts with its product decisions, and any change to a settle path must
+read and update `docs/payment-costs.md` in the same change. Escrow (`0028`) is
+the largest: the money would sit in a program account, never in a Payvand
+wallet.
+
+`0029` is the marketing plan: the devnet tester push, the first shop pilots and
+the later mainnet/public launch. It is not a code plan, and it promises none of
+the deferred shop features before they ship.
 
 ## Archived Plans
 

@@ -195,6 +195,15 @@ shipped, and `0003`–`0006` came out of it. What is left is verification:
 
 ## Deferred
 
+- `0023`–`0028` — Shop feature suggestions added on 2026-12-17, nothing built:
+  [`0023` refund](deferred/0023-refund-a-settled-payment.md),
+  [`0024` buyer received mark](deferred/0024-order-received-confirmation.md),
+  [`0025` pickup code](deferred/0025-pickup-code.md),
+  [`0026` deposit and balance](deferred/0026-deposit-and-balance.md),
+  [`0027` digital delivery](deferred/0027-digital-delivery.md),
+  [`0028` on-chain escrow](deferred/0028-escrow.md).
+  Start one only when a seller asks for it; each plan lists its open product
+  questions first.
 - `0003` — Moved to [`deferred/0003-token-interface-migration.md`](deferred/0003-token-interface-migration.md)
   on 2026-11-26 after the decision not to implement Token-2022 support for now.
   Task C (the interface CPIs) shipped and stays in place; Tasks B/D/E/F are
