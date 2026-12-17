@@ -1399,7 +1399,7 @@
     "installAppDescription": "Open it from your Home Screen or desktop, without the browser bar.",
     "installAppAction": "Install",
     "installIosTitle": "Add Payvand to your Home Screen",
-    "installIosDescription": "Safari installs it in two taps. It then opens from your Home Screen like an app, without the browser bar.",
+    "installIosDescription": "Safari installs it in two taps. It then opens from your Home Screen like an app, without the browser bar. Wallet steps open in your wallet app: finish there, then come back.",
     "installIosStepSafari": "Open payvand.app in Safari. A link opened inside another app runs in that app’s own browser, which cannot install it.",
     "installIosStepShare": "Tap Share, the square with the arrow.",
     "installIosStepAdd": "Tap Add to Home Screen, then Add.",

@@ -164,3 +164,65 @@ async fn an_allowance_ticket_dies_with_the_link() {
 
     let _ = std::fs::remove_file(path);
 }
+
+/// A ticket past its ten minutes can be neither read nor closed, and the next
+/// issue sweeps it away.
+#[tokio::test]
+async fn an_expired_allowance_ticket_is_gone() {
+    let (state, path) = test_state().await;
+    let token = signup(&state, "slow@example.com").await;
+    let (wallet, _) = wallet_fixture(37);
+    let (session_key, _) = wallet_fixture(38);
+    link_directly(&state, "slow@example.com", &wallet).await;
+
+    let ticket = allowance_ticket_issue(
+        StateExtractor(state.clone()),
+        bearer(&token),
+        JsonExtractor(request(&session_key)),
+    )
+    .await
+    .expect("ticket")
+    .0
+    .ticket;
+
+    let connection = state.db.connect().expect("connect");
+    connection
+        .execute(
+            "UPDATE allowance_tickets SET created_at = created_at - ?1 WHERE ticket = ?2",
+            (ALLOWANCE_TICKET_TTL_SECS, ticket.clone()),
+        )
+        .await
+        .expect("age");
+
+    let read =
+        allowance_ticket_read(StateExtractor(state.clone()), PathExtractor(ticket.clone())).await;
+    assert!(matches!(read, Err(ApiError::NotFound(_))));
+    let closed =
+        allowance_ticket_done(StateExtractor(state.clone()), PathExtractor(ticket.clone())).await;
+    assert!(matches!(closed, Err(ApiError::NotFound(_))));
+
+    let _next = allowance_ticket_issue(
+        StateExtractor(state.clone()),
+        bearer(&token),
+        JsonExtractor(request(&session_key)),
+    )
+    .await
+    .expect("another ticket");
+    let mut rows = connection
+        .query(
+            "SELECT COUNT(*) FROM allowance_tickets WHERE ticket = ?1",
+            [ticket.as_str()],
+        )
+        .await
+        .expect("count");
+    let left: i64 = rows
+        .next()
+        .await
+        .expect("row")
+        .expect("a row")
+        .get(0)
+        .expect("count");
+    assert_eq!(left, 0, "the sweep removes an expired ticket");
+
+    let _ = std::fs::remove_file(path);
+}

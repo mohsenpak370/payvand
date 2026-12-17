@@ -75,8 +75,12 @@ Phase 4 (2026-12-18, uncommitted on the branch):
   and `useCheckoutChain.test.ts`. `PaymentCheckout.vue` has no component test,
   so its pick branch is untested.
 
-Still owed: the iPhone run in the third checkpoint, devnet by hand for Phase 4,
-and the README / install card text.
+Docs (2026-12-18): `README.md` has a section on the installed iPhone app and
+wallets, and the iOS install card adds that wallet steps open in the wallet app.
+
+Still owed: the iPhone run in the third checkpoint, devnet by hand for Phases
+3 and 4, and a close ticket so an allowance can be closed from the installed
+app.
 
 ## Linked Docs
 
@@ -265,8 +269,8 @@ Acceptance criteria:
 - [x] `session_key` must be a valid address; `currency` one of the live
       currencies; `limit` positive and within the same bounds the budget page
       enforces.
-- [ ] Expired and used tickets are 404; the sweep deletes them. Used: tested.
-      Expired: by the query only, no test yet.
+- [x] Expired and used tickets are 404; the sweep deletes them
+      (`an_expired_allowance_ticket_is_gone`).
 - [x] Issue and read are rate limited like `link-ticket`.
 
 Verification:
@@ -291,7 +295,7 @@ it keeps using this device's key.
 Acceptance criteria:
 
 - [x] The budget page behaves exactly as before (its existing tests pass).
-- [ ] With an address given (built, no direct test yet), the transaction's `session_key`, the cost calls and
+- [x] With an address given (`useBudgetApply.test.ts`), the transaction's `session_key`, the cost calls and
       the sponsored request all use it, and no key is created in this browser.
 
 Verification: the existing budget tests, plus one with a given address.
@@ -408,9 +412,9 @@ Dependencies: None. Estimated scope: Small.
 - [ ] After Phase 3: on a real iPhone, a new user signs up with email in the
       installed app, links a wallet, sets an allowance and pays inside it, all
       without a round trip back into the app.
-- [ ] Before completion: `README.md`, the install card and
+- [x] Before completion: `README.md`, the install card and
       `docs/payment-costs.md` (if its wording about the allowance changes) are
-      current.
+      current. `docs/payment-costs.md` needs no change: who pays is the same.
 
 ## Risks And Mitigations
 

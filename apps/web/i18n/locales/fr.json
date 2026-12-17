@@ -1399,7 +1399,7 @@
     "installAppDescription": "Ouvrez-le depuis l’écran d’accueil ou le bureau, sans la barre du navigateur.",
     "installAppAction": "Installer",
     "installIosTitle": "Ajoutez Payvand à votre écran d’accueil",
-    "installIosDescription": "Safari l’installe en deux gestes. Il s’ouvre ensuite depuis votre écran d’accueil comme une app, sans la barre du navigateur.",
+    "installIosDescription": "Safari l’installe en deux gestes. Il s’ouvre ensuite depuis votre écran d’accueil comme une app, sans la barre du navigateur. Les étapes du portefeuille s’ouvrent dans l’app de votre portefeuille : terminez-les là-bas, puis revenez.",
     "installIosStepSafari": "Ouvrez payvand.app dans Safari. Un lien ouvert dans une autre app utilise le navigateur de cette app, qui ne peut pas l’installer.",
     "installIosStepShare": "Touchez Partager, le carré avec la flèche.",
     "installIosStepAdd": "Touchez Sur l’écran d’accueil, puis Ajouter.",

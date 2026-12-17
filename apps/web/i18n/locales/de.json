@@ -1399,7 +1399,7 @@
     "installAppDescription": "Öffne es vom Home-Bildschirm oder Desktop, ohne Browserleiste.",
     "installAppAction": "Installieren",
     "installIosTitle": "Payvand zum Home-Bildschirm hinzufügen",
-    "installIosDescription": "Safari installiert es mit zwei Tipps. Danach öffnet es sich vom Home-Bildschirm wie eine App, ohne Browserleiste.",
+    "installIosDescription": "Safari installiert es mit zwei Tipps. Danach öffnet es sich vom Home-Bildschirm wie eine App, ohne Browserleiste. Wallet-Schritte öffnen sich in deiner Wallet-App: Schließ sie dort ab und komm dann zurück.",
     "installIosStepSafari": "Öffne payvand.app in Safari. Ein Link, der in einer anderen App geöffnet wird, läuft im Browser dieser App, und der kann nicht installieren.",
     "installIosStepShare": "Tippe auf Teilen, das Quadrat mit dem Pfeil.",
     "installIosStepAdd": "Tippe auf Zum Home-Bildschirm, dann auf Hinzufügen.",

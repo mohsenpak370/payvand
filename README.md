@@ -287,6 +287,32 @@ configured, so the reset link is printed to its console (the equivalent of
 Django's console backend); with `EMAIL_HOST` set it is delivered over SMTP —
 Gmail SMTP with an app password is the free production setup.
 
+### The installed iPhone app and wallets
+
+On an iPhone, Payvand added to the Home Screen opens as its own app, with
+storage apart from Safari's. iOS opens every link from another app in Safari,
+so a wallet's answer can never come back to the installed app. Each wallet step
+there is handed to the wallet's own browser one way, and the app reads the
+result itself when the person switches back (plan
+[`0030`](plans/0030-one-way-wallet-handoff.md)):
+
+- **Linking a wallet**: the profile opens `/link?ticket=` in the wallet; the
+  app re-reads the account whenever it comes back to the front.
+- **The monthly allowance**: the app keeps its session key and asks for a
+  ticket naming the key's public half (`POST /api/wallet/allowance-tickets`).
+  `/approve?ticket=` in the wallet signs the usual allowance transaction for
+  that key, and only with the account's linked wallet. `open_budget` takes the
+  session key as a plain account, so no program change was needed. Back in the
+  app, the chain says when it landed.
+- **Paying**: inside the allowance, the app pays as the linked wallet with no
+  wallet at all. Otherwise its wallet buttons reopen the checkout in the
+  wallet, and the app reads the receipt when the buyer comes back.
+- Closing an allowance is not offered in the installed app yet; it needs the
+  wallet's signature and a signed-in page together.
+
+Safari tabs, Android and desktop are unchanged: only the installed iPhone app
+(`isIosHomeScreenApp()`) takes this path.
+
 ### Admin
 
 There is one admin UI: the Nuxt web app's `/admin` page. The API host serves
