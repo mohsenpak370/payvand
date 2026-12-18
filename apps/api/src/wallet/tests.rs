@@ -3,6 +3,7 @@
 //! `fixtures`.
 
 mod account;
+mod allowance_ticket;
 mod link;
 mod sessions;
 mod sign_in;

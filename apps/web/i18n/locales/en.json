@@ -521,7 +521,8 @@
       "closeAllNone": "No allowance closed — {reason}. Nothing moved; you can try again.",
       "floatNotRecovered": "Budget closed, float not recovered",
       "floatUnsweptBody": "{reason} The pot is back in your wallet, but {amount} SOL is still on this device's key — recover it below.",
-      "preparedMismatch": "Payvand returned an allowance transaction that is not the one this page built, so it was not sent to your wallet. Reload the page and try again."
+      "preparedMismatch": "Payvand returned an allowance transaction that is not the one this page built, so it was not sent to your wallet. Reload the page and try again.",
+      "noSessionKey": "This request has no key to approve. Start again from the Payvand app."
     },
     "success": {
       "rotated": "This device now pays silently, and the key the other device held stopped working at once. Nothing moved: the limit is now {limit}, what the pot already held, and this month's spending still counts against it. Top up from here whenever you want a bigger one.",
@@ -534,6 +535,18 @@
       "closedAll": "All {count} allowances closed — everything left in {currencies} went back to your wallet.",
       "closedAllFloatElsewhere": "{currencies} closed — the pots came back, but {amount} SOL of session-key float is still on the session key, which this device does not hold. Only a device that holds it can send it back.",
       "floatRecovered": "Recovered {amount} SOL from the session key."
+    },
+    "handoff": {
+      "linkFirst": "Link a wallet to your account first. The allowance is approved by that wallet.",
+      "linkFirstAction": "Link a wallet",
+      "whichWallet": "Which wallet app is linked to your account?",
+      "waitingTitle": "Approve in your wallet",
+      "waiting": "Payvand opened in your wallet. Approve there, then come back here: this page updates by itself.",
+      "ready": "Your allowance is ready. Payments inside it need no wallet.",
+      "failureTitle": "Could not open your wallet",
+      "failure": "The approval could not be started. Try again in a moment.",
+      "finishInWalletInstead": "Finish in your wallet instead",
+      "key": "This app's key is {key}. Approve only a request that shows this key."
     }
   },
   "calculator": {
@@ -607,7 +620,8 @@
       "title": "Choose a wallet to pay",
       "none": "No Solana wallet found in this browser. Install one and reload, or scan this page's code with your phone.",
       "browseHint": "Or pay inside your wallet app, without switching back and forth:",
-      "browseIn": "Pay inside {wallet}"
+      "browseIn": "Pay inside {wallet}",
+      "payInWallet": "Payvand opens in your wallet. Pay there, then come back here for the receipt."
     },
     "failureTitle": "Payment failed",
     "discount": {
@@ -885,9 +899,29 @@
     "noTicketTitle": "This page needs a link from your profile",
     "noTicket": "Open Payvand from your profile in this wallet's browser. The page it opens carries a one-time request that links the wallet.",
     "doneTitle": "Wallet linked",
-    "doneBody": "Go back to the browser where you started and reload the profile page. The wallet is yours there too now.",
+    "doneBody": "Go back to Payvand. The wallet shows as linked there.",
     "failureTitle": "The wallet was not linked",
     "failure": "The link could not be finished. Go back to your profile and start it again."
+  },
+  "approve": {
+    "metaTitle": "Approve your allowance",
+    "title": "Approve the allowance for your Payvand app",
+    "description": "Your Payvand app on this phone asked for this. Connect the wallet linked to your account and approve one transaction.",
+    "save": "Set a monthly allowance of {limit}. Payments inside it then need no wallet.",
+    "refill": "Refill your allowance to its monthly limit.",
+    "rotate": "Let your Payvand app pay from your allowance, at the same limit.",
+    "moves": "Your Payvand app will pay from this allowance. Any other device that paid from it stops until you move it back there.",
+    "approve": "Approve",
+    "noTicketTitle": "This page needs a request from the Payvand app",
+    "noTicket": "Start from the allowance page in the Payvand app. It opens this page with a one-time request.",
+    "goneTitle": "This request is no longer valid",
+    "gone": "This approval expired or was already used. Start again from the Payvand app.",
+    "wrongWalletTitle": "This is not the wallet linked to your account",
+    "wrongWallet": "Connect the wallet linked to your Payvand account: {wallet}.",
+    "failureTitle": "The allowance was not approved",
+    "doneTitle": "Approved",
+    "doneBody": "Go back to the Payvand app. Your allowance is ready there, and payments inside it need no wallet.",
+    "key": "For the app key {key}. Approve only if your Payvand app shows the same key."
   },
   "profile": {
     "metaTitle": "Profile — Payvand",
@@ -1368,7 +1402,7 @@
     "installAppDescription": "Open it from your Home Screen or desktop, without the browser bar.",
     "installAppAction": "Install",
     "installIosTitle": "Add Payvand to your Home Screen",
-    "installIosDescription": "Safari installs it in two taps. It then opens from your Home Screen like an app, without the browser bar.",
+    "installIosDescription": "Safari installs it in two taps. It then opens from your Home Screen like an app, without the browser bar. Wallet steps open in your wallet app: finish there, then come back.",
     "installIosStepSafari": "Open payvand.app in Safari. A link opened inside another app runs in that app’s own browser, which cannot install it.",
     "installIosStepShare": "Tap Share, the square with the arrow.",
     "installIosStepAdd": "Tap Add to Home Screen, then Add.",
@@ -1452,12 +1486,13 @@
   "wallet": {
     "disconnect": "Disconnect",
     "none": "No wallet detected. Install a Solana wallet extension and reload.",
-    "browserTitle": "Connect inside your wallet",
-    "browserBody": "On iPhone, open Payvand in your wallet's own browser and connect there. The page and the wallet then talk directly, with no extra tab.",
-    "openInBrowser": "Open Payvand in {wallet}",
-    "fallbackLead": "Or connect from this browser. A wallet that connects this way cannot sign the linking message.",
+    "connectTitle": "Connect wallet",
+    "otherWallets": "Other wallets",
+    "finishInWallet": "Payvand opens in your wallet. Finish there, then come back here.",
     "returnLostTitle": "The connection did not complete",
-    "returnLost": "Your wallet answered, but this tab has nothing waiting for it. Pick your wallet again here to connect."
+    "returnLost": "Your wallet answered, but this tab has nothing waiting for it. Pick your wallet again here to connect.",
+    "linkConnectFailed": "The wallet did not connect. Try again.",
+    "finishInWalletInstead": "Finish in {wallet} instead"
   },
   "qr": {
     "generating": "Generating QR code…"
@@ -1564,5 +1599,14 @@
     "pageTitle": "Create a payment",
     "pageDescription": "Price from this shop’s menu or type an amount, attach a discount code or let buyers bring one, then show the code.",
     "backToShop": "Back to this shop"
+  },
+  "walletReturn": {
+    "metaTitle": "Wallet answer",
+    "title": "Back from your wallet",
+    "posting": "Passing your wallet’s answer to Payvand…",
+    "postedTitle": "Done",
+    "posted": "Go back to Payvand. It picks up your wallet’s answer by itself; you can close this page.",
+    "failedTitle": "The answer did not reach Payvand",
+    "failed": "The request may have expired. Go back to Payvand and try again."
   }
 }

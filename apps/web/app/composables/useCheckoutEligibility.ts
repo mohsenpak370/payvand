@@ -1,3 +1,4 @@
+import type { Address } from '@vue-solana/nuxt/kit'
 import type { ComputedRef, Ref } from 'vue'
 import type { BudgetState, TokenBudgetState } from './budgetMath'
 import type { CheckoutOfferStage } from './checkoutVerification'
@@ -15,6 +16,13 @@ export function useCheckoutEligibility(deps: {
   canPaySilently: ComputedRef<boolean>
   activeBudget: ComputedRef<BudgetState | TokenBudgetState | null>
   sessionReady: Ref<boolean>
+  /**
+   * Plan 0030: the installed iPhone app's buyer when no wallet is connected,
+   * which there is always: the account's linked wallet. It can pay from an
+   * allowance this app holds the key for, and nothing else, because nothing
+   * here can sign a wallet payment.
+   */
+  standIn?: ComputedRef<Address | null>
 }) {
   const { state, wallet, treasuryTokenAccountMissing, canPaySilently, activeBudget, sessionReady } = deps
   const { publicKey, connected, canSignTransaction } = wallet
@@ -54,6 +62,9 @@ export function useCheckoutEligibility(deps: {
   /** Both payment paths send as a connected wallet, whatever signs the payment. */
   const walletReady = computed(() => connected.value && Boolean(publicKey.value))
 
+  /** No wallet connected, and the installed app's linked wallet stands in. */
+  const standingIn = computed(() => !walletReady.value && Boolean(deps.standIn?.value))
+
   /**
    * The session key signs an allowance payment, so a wallet that cannot sign is
    * no obstacle to it — the wallet only says who is paying. Gating this path on
@@ -61,7 +72,7 @@ export function useCheckoutEligibility(deps: {
    * report they cannot sign.
    */
   const canPayFromAllowance = computed(
-    () => walletReady.value && invoicePayable.value && canPaySilently.value
+    () => (walletReady.value || standingIn.value) && invoicePayable.value && canPaySilently.value
   )
 
   /** A wallet payment is the wallet's own approval, so that wallet must sign. */
@@ -88,7 +99,13 @@ export function useCheckoutEligibility(deps: {
     // Sent from here, not yet settled: the button stays out of reach while the
     // record catches up, and the poll below is what brings it in.
     if (signature.value) return 'confirming'
-    if (!connected.value || !publicKey.value) return 'pick'
+    if (!connected.value || !publicKey.value) {
+      // The installed app pays from its allowance with no wallet, or is sent to
+      // set its key up; anything else is a wallet's job, picked below.
+      if (standingIn.value && canPaySilently.value) return 'silent'
+      if (standingIn.value && activeBudget.value && !sessionReady.value) return 'setup'
+      return 'pick'
+    }
     if (canPaySilently.value) return 'silent'
     // A budget this device cannot sign for is a one-time setup step, not a
     // reason to fall back to a popup on every payment.
@@ -101,6 +118,7 @@ export function useCheckoutEligibility(deps: {
     expired,
     invoicePayable,
     walletReady,
+    standingIn,
     canPayFromAllowance,
     canPayWithWallet,
     blockedReason,

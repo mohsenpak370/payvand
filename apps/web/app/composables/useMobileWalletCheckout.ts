@@ -8,7 +8,7 @@ import type { WireBytes } from './usePaymentProgram'
 /**
  * The Mobile Wallet Adapter chain for a cluster name as invoices carry it.
  */
-export function mobileWalletChain(cluster: string): string {
+export function mobileWalletChain(cluster: string): `solana:${string}` {
   if (cluster === 'mainnet-beta' || cluster === 'mainnet') return 'solana:mainnet'
   return `solana:${cluster}`
 }

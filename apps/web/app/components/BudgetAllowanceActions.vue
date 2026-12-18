@@ -21,6 +21,12 @@ const props = defineProps<{
   busy: boolean
   /** Every currency with an allowance open now. */
   openCurrencies?: SupportedCurrency[]
+  /**
+   * The installed iPhone app cannot sign a close, and the closing page needs a
+   * signed-in browser the wallet's own browser is not. Closing stays on a
+   * device with a wallet connection for now (plan 0030).
+   */
+  hideClose?: boolean
 }>()
 
 const emit = defineEmits<{ refill: [], save: [], close: [], closeAll: [] }>()
@@ -54,6 +60,7 @@ const confirmOpen = ref(false)
       @click="emit('save')"
     />
     <UButton
+      v-if="!hideClose"
       :label="$t('budget.closeBudget', { currency: currencySymbol(currency) })"
       color="error"
       variant="soft"
@@ -62,7 +69,7 @@ const confirmOpen = ref(false)
       @click="emit('close')"
     />
     <UButton
-      v-if="showsCloseAll"
+      v-if="showsCloseAll && !hideClose"
       :label="$t('budget.closeAll', { count: openCount })"
       color="error"
       variant="outline"

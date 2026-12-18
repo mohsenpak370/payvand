@@ -27,6 +27,8 @@ defineProps<{
   unlinking: boolean
   /** Connects a picked wallet and links it in one wallet visit, when it can. */
   connectWith?: (wallet: Parameters<typeof walletSignsInOnConnect>[0]) => Promise<boolean>
+  /** In the installed iPhone app, links a picked wallet from its own browser. */
+  handOff?: (wallet: { name?: string }) => Promise<void>
 }>()
 
 const emit = defineEmits<{
@@ -73,10 +75,14 @@ const emit = defineEmits<{
       <!-- A linked wallet has one action here: disconnect, which also removes it
            from the account. The plain disconnect in WalletConnect would hide
            that second step, so it is off and the button below does both. -->
+      <!-- A linked wallet signs in and pays without a live connection here, so
+           the connect choices are only for a card with nothing linked yet. -->
       <WalletConnect
+        v-if="!linkedWallet || connected"
         :hide-disconnect="!!linkedWallet"
         hide-link
         :connect-with="connectWith"
+        :hand-off="handOff"
         @picked="emit('walletPicked')"
       />
 

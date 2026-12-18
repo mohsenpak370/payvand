@@ -521,7 +521,8 @@
       "closeAllNone": "Kein Budget wurde geschlossen — {reason}. Es hat sich nichts bewegt; du kannst es erneut versuchen.",
       "floatNotRecovered": "Budget geschlossen, Restbetrag nicht zurückgeholt",
       "floatUnsweptBody": "{reason} Der Topf ist zurück in deinem Wallet, aber {amount} SOL liegen noch auf dem Schlüssel dieses Geräts — hol sie unten zurück.",
-      "preparedMismatch": "Payvand hat eine Budgettransaktion zurückgegeben, die nicht der auf dieser Seite erstellten entspricht, deshalb wurde sie nicht an deine Wallet geschickt. Lade die Seite neu und versuche es erneut."
+      "preparedMismatch": "Payvand hat eine Budgettransaktion zurückgegeben, die nicht der auf dieser Seite erstellten entspricht, deshalb wurde sie nicht an deine Wallet geschickt. Lade die Seite neu und versuche es erneut.",
+      "noSessionKey": "Diese Anfrage enthält keinen Schlüssel zum Bestätigen. Starte erneut in der Payvand-App."
     },
     "success": {
       "rotated": "Dieses Gerät zahlt jetzt ohne Nachfrage, und der Schlüssel des anderen Geräts funktioniert sofort nicht mehr. Nichts wurde bewegt: Das Limit ist jetzt {limit}, das war bereits im Topf, und die Ausgaben dieses Monats zählen weiter dagegen. Füll hier auf, wenn du ein größeres Limit willst.",
@@ -534,6 +535,18 @@
       "closedAll": "Alle {count} Budgets sind geschlossen — alles, was in {currencies} lag, ist zurück in deiner Wallet.",
       "closedAllFloatElsewhere": "{currencies} geschlossen — die Töpfe sind zurück, aber {amount} SOL des Sitzungsschlüssel-Restbetrags liegen noch auf dem Sitzungsschlüssel, den dieses Gerät nicht hat. Nur ein Gerät, das ihn hält, kann sie zurückschicken.",
       "floatRecovered": "{amount} SOL vom Sitzungsschlüssel zurückgeholt."
+    },
+    "handoff": {
+      "linkFirst": "Verknüpfe zuerst ein Wallet mit deinem Konto. Das Budget wird von diesem Wallet bestätigt.",
+      "linkFirstAction": "Wallet verknüpfen",
+      "whichWallet": "Welche Wallet-App ist mit deinem Konto verknüpft?",
+      "waitingTitle": "Im Wallet bestätigen",
+      "waiting": "Payvand hat sich in deinem Wallet geöffnet. Bestätige dort und komm dann hierher zurück: Diese Seite aktualisiert sich von selbst.",
+      "ready": "Dein Budget ist bereit. Zahlungen innerhalb davon brauchen kein Wallet.",
+      "failureTitle": "Dein Wallet konnte nicht geöffnet werden",
+      "failure": "Die Bestätigung konnte nicht gestartet werden. Versuch es gleich noch einmal.",
+      "finishInWalletInstead": "Stattdessen in deiner Wallet abschließen",
+      "key": "Der Schlüssel dieser App ist {key}. Bestätige nur eine Anfrage, die diesen Schlüssel zeigt."
     }
   },
   "calculator": {
@@ -607,7 +620,8 @@
       "title": "Wallet zum Bezahlen wählen",
       "none": "In diesem Browser wurde kein Solana-Wallet gefunden. Installiere eines und lade neu, oder scanne den Code dieser Seite mit deinem Handy.",
       "browseHint": "Oder direkt in deiner Wallet-App bezahlen, ohne hin und her zu wechseln:",
-      "browseIn": "In {wallet} bezahlen"
+      "browseIn": "In {wallet} bezahlen",
+      "payInWallet": "Payvand öffnet sich in deinem Wallet. Bezahle dort und komm dann für die Quittung hierher zurück."
     },
     "failureTitle": "Zahlung fehlgeschlagen",
     "discount": {
@@ -885,9 +899,29 @@
     "noTicketTitle": "Diese Seite braucht einen Link aus deinem Profil",
     "noTicket": "Öffne Payvand aus deinem Profil im Browser dieses Wallets. Die Seite enthält eine einmalige Anfrage, die das Wallet verknüpft.",
     "doneTitle": "Wallet verknüpft",
-    "doneBody": "Geh zurück in den Browser, in dem du angefangen hast, und lade die Profilseite neu. Das Wallet gehört dort jetzt auch dir.",
+    "doneBody": "Geh zurück zu Payvand. Das Wallet ist dort als verknüpft zu sehen.",
     "failureTitle": "Das Wallet wurde nicht verknüpft",
     "failure": "Die Verknüpfung konnte nicht abgeschlossen werden. Geh zurück in dein Profil und starte sie erneut."
+  },
+  "approve": {
+    "metaTitle": "Budget bestätigen",
+    "title": "Budget für deine Payvand-App bestätigen",
+    "description": "Deine Payvand-App auf diesem Telefon hat das angefragt. Verbinde das mit deinem Konto verknüpfte Wallet und bestätige eine Transaktion.",
+    "save": "Ein Monatsbudget von {limit} festlegen. Zahlungen innerhalb davon brauchen dann kein Wallet.",
+    "refill": "Dein Budget auf das Monatslimit auffüllen.",
+    "rotate": "Deine Payvand-App aus deinem Budget zahlen lassen, mit demselben Limit.",
+    "moves": "Deine Payvand-App zahlt dann aus diesem Budget. Ein anderes Gerät, das daraus gezahlt hat, hört damit auf, bis du es dorthin zurückholst.",
+    "approve": "Bestätigen",
+    "noTicketTitle": "Diese Seite braucht eine Anfrage aus der Payvand-App",
+    "noTicket": "Starte auf der Budgetseite der Payvand-App. Sie öffnet diese Seite mit einer einmaligen Anfrage.",
+    "goneTitle": "Diese Anfrage ist nicht mehr gültig",
+    "gone": "Diese Bestätigung ist abgelaufen oder wurde schon verwendet. Starte erneut in der Payvand-App.",
+    "wrongWalletTitle": "Das ist nicht das mit deinem Konto verknüpfte Wallet",
+    "wrongWallet": "Verbinde das mit deinem Payvand-Konto verknüpfte Wallet: {wallet}.",
+    "failureTitle": "Das Budget wurde nicht bestätigt",
+    "doneTitle": "Bestätigt",
+    "doneBody": "Geh zurück zur Payvand-App. Dein Budget ist dort bereit, und Zahlungen innerhalb davon brauchen kein Wallet.",
+    "key": "Für den App-Schlüssel {key}. Bestätige nur, wenn deine Payvand-App denselben Schlüssel zeigt."
   },
   "profile": {
     "metaTitle": "Profil — Payvand",
@@ -1368,7 +1402,7 @@
     "installAppDescription": "Öffne es vom Home-Bildschirm oder Desktop, ohne Browserleiste.",
     "installAppAction": "Installieren",
     "installIosTitle": "Payvand zum Home-Bildschirm hinzufügen",
-    "installIosDescription": "Safari installiert es mit zwei Tipps. Danach öffnet es sich vom Home-Bildschirm wie eine App, ohne Browserleiste.",
+    "installIosDescription": "Safari installiert es mit zwei Tipps. Danach öffnet es sich vom Home-Bildschirm wie eine App, ohne Browserleiste. Wallet-Schritte öffnen sich in deiner Wallet-App: Schließ sie dort ab und komm dann zurück.",
     "installIosStepSafari": "Öffne payvand.app in Safari. Ein Link, der in einer anderen App geöffnet wird, läuft im Browser dieser App, und der kann nicht installieren.",
     "installIosStepShare": "Tippe auf Teilen, das Quadrat mit dem Pfeil.",
     "installIosStepAdd": "Tippe auf Zum Home-Bildschirm, dann auf Hinzufügen.",
@@ -1452,12 +1486,13 @@
   "wallet": {
     "disconnect": "Trennen",
     "none": "Kein Wallet gefunden. Installiere eine Solana-Wallet-Erweiterung und lade neu.",
-    "browserTitle": "Im Wallet verbinden",
-    "browserBody": "Öffne Payvand auf dem iPhone im Browser deines Wallets und verbinde dich dort. Seite und Wallet sprechen dann direkt miteinander, ohne zusätzlichen Tab.",
-    "openInBrowser": "Payvand in {wallet} öffnen",
-    "fallbackLead": "Oder verbinde dich aus diesem Browser. Ein Wallet, das so verbunden wird, kann die Nachricht zum Verknüpfen nicht signieren.",
+    "connectTitle": "Wallet verbinden",
+    "otherWallets": "Andere Wallets",
+    "finishInWallet": "Payvand öffnet sich in deinem Wallet. Schließ es dort ab und komm dann hierher zurück.",
     "returnLostTitle": "Die Verbindung wurde nicht abgeschlossen",
-    "returnLost": "Dein Wallet hat geantwortet, aber in diesem Tab wartet nichts darauf. Wähle dein Wallet hier erneut, um dich zu verbinden."
+    "returnLost": "Dein Wallet hat geantwortet, aber in diesem Tab wartet nichts darauf. Wähle dein Wallet hier erneut, um dich zu verbinden.",
+    "linkConnectFailed": "Die Wallet hat sich nicht verbunden. Versuche es erneut.",
+    "finishInWalletInstead": "Stattdessen in {wallet} abschließen"
   },
   "qr": {
     "generating": "QR-Code wird erzeugt…"
@@ -1564,5 +1599,14 @@
     "pageTitle": "Zahlung erstellen",
     "pageDescription": "Preis aus der Karte dieses Shops oder ein Betrag, ein Rabattcode oder die Wahl für Käufer — dann den Code zeigen.",
     "backToShop": "Zurück zu diesem Shop"
+  },
+  "walletReturn": {
+    "metaTitle": "Antwort des Wallets",
+    "title": "Zurück von deinem Wallet",
+    "posting": "Die Antwort deines Wallets geht an Payvand…",
+    "postedTitle": "Fertig",
+    "posted": "Geh zurück zu Payvand. Es holt sich die Antwort deines Wallets selbst; diese Seite kannst du schließen.",
+    "failedTitle": "Die Antwort hat Payvand nicht erreicht",
+    "failed": "Die Anfrage ist vielleicht abgelaufen. Geh zurück zu Payvand und versuch es noch einmal."
   }
 }

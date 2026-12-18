@@ -2,7 +2,11 @@
 
 ## Status
 
-In Progress — all five phases are implemented and every check that does not need a wallet account or a phone passes (2026-12-08): lint, typecheck, test and build; every app route loads in a dev server and in the production build with no plugin, `ws` or CJS error; the prerendered pages render; a QR renders from the production build; and the ops-script flags and the new endpoint behavior were re-checked. Only the wallet and camera smoke checks remain, listed under Manual Checks Left (Wallet And Camera) at the end of this file.
+Completed 2026-12-18 and archived: all five phases are built, and the wallet
+and camera smoke checks below are what is left, listed in
+[`../REMAINING.md`](../REMAINING.md).
+
+Earlier: all five phases are implemented and every check that does not need a wallet account or a phone passes (2026-12-08): lint, typecheck, test and build; every app route loads in a dev server and in the production build with no plugin, `ws` or CJS error; the prerendered pages render; a QR renders from the production build; and the ops-script flags and the new endpoint behavior were re-checked. Only the wallet and camera smoke checks remain, listed under Manual Checks Left (Wallet And Camera) at the end of this file.
 
 2026-12-11: the automated half was run again on `main` after plans 0020 and 0021
 landed, and it is still green — `eslint .` 0 errors and 2 warnings, `nuxt

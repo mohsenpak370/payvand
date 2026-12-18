@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { shallowRef } from 'vue'
+import { linkWalletFor, useLinkWallet, relayedWalletSigningOn } from '~/composables/useLinkWallet'
+
 type PickedWallet = ReturnType<typeof useSolanaWallets>['wallets']['value'][number]
 
 const props = defineProps<{
@@ -15,6 +18,12 @@ const props = defineProps<{
    * again here, and false to leave the plain connect to this component.
    */
   connectWith?: (wallet: PickedWallet) => Promise<boolean>
+  /**
+   * In the installed iPhone app, how the page hands a picked wallet to the
+   * wallet's own browser (the profile sends a link ticket). Without it, the
+   * current page reopens there.
+   */
+  handOff?: (wallet: PickedWallet) => Promise<void>
 }>()
 
 const emit = defineEmits<{
@@ -58,23 +67,65 @@ const linkWalletNow = linkFlow?.linkWalletNow ?? (async () => {})
 const noteWalletPick = linkFlow?.noteWalletPick ?? (() => {})
 const connectAndLink = linkFlow?.connectAndLink ?? (async () => false)
 
+/**
+ * Behind `NUXT_PUBLIC_RELAYED_WALLET_SIGNING` (plan 0022): a deep-link wallet connects
+ * through the link client, whose answer reaches this page even in the installed
+ * iPhone app. The wallet is not asked to sign right after: opening it again
+ * needs a fresh tap, so the page's own link button asks for the signature.
+ */
+const linkRoad = relayedWalletSigningOn() ? useLinkWallet() : null
+const linkConnectFailed = ref(false)
+/** The wallet whose relayed connect failed, which the handoff can still reach. */
+const linkFailedWallet = shallowRef<PickedWallet | null>(null)
+
 /** A wallet answered in this tab with no request left to finish it. */
 const { lost: returnLost, forget: forgetReturnLost } = useWalletReturnNotice()
 
 /**
- * The wallets that open Payvand in their own browser. On iOS these are the
- * reliable way to connect: the page runs where the wallet can inject itself,
- * so nothing has to travel back through another browser tab.
+ * The wallets that live in this browser: an extension, or the wallet whose own
+ * browser this page is running in. When there is one, it is the only way in.
  */
-const deepLinkWallets = computed(
-  () => wallets.value.filter(wallet => wallet.source === 'deep-link')
+const browserWallets = computed(
+  () => wallets.value.filter(wallet => wallet.source !== 'deep-link')
 )
 
-/** Where to reopen this page in that wallet, or null when it has no such link. */
-function browserLink(wallet: { name?: string }) {
-  if (typeof window === 'undefined') return null
-  return walletBrowserLink(wallet, window.location.href, window.location.origin)
-}
+/**
+ * The wallets to connect here. On an iPhone browser with no wallet inside it,
+ * vue-solana lists a fixed set of wallet apps that connect by deep link: a web
+ * page cannot tell which apps are installed.
+ */
+const connectWallets = computed(
+  () => browserWallets.value.length ? browserWallets.value : wallets.value
+)
+
+/**
+ * The wallet picked last time on this device goes first. In the iPhone list,
+ * which is not what is installed, the others fold behind "Other wallets" so the
+ * one this person has is the only obvious choice. Read on mount: the server
+ * render has no storage, and the first client render must match it.
+ */
+const lastWallet = ref<string | null>(null)
+const showOthers = ref(false)
+const fixedList = computed(() => !browserWallets.value.length)
+
+/**
+ * The installed iPhone app. A wallet's answer would open in Safari, which does
+ * not share this app's storage, so a connect started here never finishes. A
+ * pick hands the step to the wallet's own browser instead, one way, and the app
+ * reads the result when the person comes back. Read on mount, like the list.
+ */
+const homeScreenApp = ref(false)
+const orderedWallets = computed(() => rememberedFirst(connectWallets.value, lastWallet.value))
+const remembered = computed(() => {
+  const first = orderedWallets.value[0]
+  return first && first.name === lastWallet.value ? first : null
+})
+const foldOthers = computed(
+  () => fixedList.value && !!remembered.value && orderedWallets.value.length > 1 && !showOthers.value
+)
+const shownWallets = computed(
+  () => foldOthers.value ? orderedWallets.value.slice(0, 1) : orderedWallets.value
+)
 
 watch(connected, (isConnected) => {
   if (isConnected) forgetReturnLost()
@@ -133,6 +184,8 @@ watch(connecting, (isConnecting) => {
 })
 
 onMounted(() => {
+  lastWallet.value = readLastWallet()
+  homeScreenApp.value = detectIosHomeScreenApp()
   retryTimers = RETRY_DELAYS_MS.map(delay => setTimeout(retry, delay))
   document.addEventListener('visibilitychange', stopWaitingWhenBack)
 })
@@ -151,13 +204,59 @@ async function handleDisconnect() {
   await disconnectNow()
 }
 
+/** Sends the picked wallet's step to its own browser; this app stays put. */
+async function handOffToWallet(wallet: PickedWallet) {
+  handing.value = wallet.name
+  try {
+    if (props.handOff) {
+      await props.handOff(wallet)
+      return
+    }
+    const link = walletBrowserLink(wallet, window.location.href, window.location.origin)
+    if (link) window.location.assign(link)
+  } finally {
+    handing.value = null
+  }
+}
+
+async function connectByLink(wallet: PickedWallet) {
+  userDisconnected = false
+  interrupted.value = false
+  linkConnectFailed.value = false
+  forgetReturnLost()
+  writeLastWallet(wallet.name)
+  handing.value = wallet.name
+  try {
+    await linkRoad!.connect(wallet)
+  } catch (cause) {
+    if ((cause as { code?: string }).code !== 'USER_REJECTED') {
+      linkConnectFailed.value = true
+      linkFailedWallet.value = wallet
+    }
+  } finally {
+    handing.value = null
+  }
+}
+
 async function pick(wallet: PickedWallet) {
   // A wallet is already open for `connectWith`; a second request would race it.
   if (handing.value) return
+  if (linkRoad && linkWalletFor(wallet)) {
+    await connectByLink(wallet)
+    return
+  }
+  if (homeScreenApp.value && wallet.source === 'deep-link') {
+    writeLastWallet(wallet.name)
+    await handOffToWallet(wallet)
+    return
+  }
   userDisconnected = false
   interrupted.value = false
   forgetReturnLost()
   emit('picked')
+  // Stored for the next visit only: reordering the list under the finger that
+  // just picked would move the buttons mid-tap.
+  writeLastWallet(wallet.name)
   selectWallet(wallet)
   await nextTick()
   // The shared link flow needs the same pick signal the profile card emits.
@@ -210,6 +309,31 @@ function shorten(value: string) {
         >
           {{ $t('profile.unlinkBlockedAction') }}
         </NuxtLink>
+      </template>
+    </UAlert>
+
+    <UAlert
+      v-if="linkConnectFailed && !connected"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      :title="$t('wallet.linkConnectFailed')"
+      class="text-start"
+    >
+      <!-- Plan 0030's one-way handoff, the way out when the relay fails. -->
+      <template
+        v-if="homeScreenApp && linkFailedWallet"
+        #description
+      >
+        <UButton
+          :label="$t('wallet.finishInWalletInstead', { wallet: linkFailedWallet.name })"
+          icon="i-lucide-external-link"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          class="mt-1"
+          @click="handOffToWallet(linkFailedWallet)"
+        />
       </template>
     </UAlert>
 
@@ -278,32 +402,22 @@ function shorten(value: string) {
       </template>
 
       <template v-else>
-        <!-- On iPhone the wallet's own browser is the way in: the page there can
-             connect and sign, which a browser tab outside it cannot. -->
-        <template v-if="deepLinkWallets.length">
-          <UAlert
-            color="info"
-            variant="subtle"
-            icon="i-lucide-smartphone"
-            :title="$t('wallet.browserTitle')"
-            :description="$t('wallet.browserBody')"
-            class="w-full text-start"
-          />
-          <UButton
-            v-for="wallet in deepLinkWallets"
-            :key="`${wallet.name}-browser`"
-            :to="browserLink(wallet) ?? undefined"
-            :label="$t('wallet.openInBrowser', { wallet: wallet.name })"
-            icon="i-lucide-external-link"
-            color="primary"
-          />
-          <p class="w-full text-sm text-muted">
-            {{ $t('wallet.fallbackLead') }}
-          </p>
-        </template>
-
+        <!-- An iPhone browser lists wallet apps rather than wallets it found, so
+             the buttons get a heading saying what they do. -->
+        <p
+          v-if="fixedList && connectWallets.length"
+          class="w-full text-start text-sm font-medium"
+        >
+          {{ $t('wallet.connectTitle') }}
+        </p>
+        <p
+          v-if="fixedList && homeScreenApp && connectWallets.length"
+          class="w-full text-start text-sm text-muted"
+        >
+          {{ $t('wallet.finishInWallet') }}
+        </p>
         <UButton
-          v-for="wallet in wallets"
+          v-for="wallet in shownWallets"
           :key="wallet.name"
           :label="wallet.name"
           color="primary"
@@ -312,8 +426,16 @@ function shorten(value: string) {
           :loading="(connecting && !interrupted && selectedWallet?.name === wallet.name) || handing === wallet.name || (linking && selectedWallet?.name === wallet.name)"
           @click="pick(wallet)"
         />
+        <UButton
+          v-if="foldOthers"
+          :label="$t('wallet.otherWallets')"
+          color="neutral"
+          variant="link"
+          size="sm"
+          @click="showOthers = true"
+        />
         <p
-          v-if="!wallets.length"
+          v-if="!connectWallets.length"
           class="text-sm text-muted"
         >
           {{ $t('wallet.none') }}

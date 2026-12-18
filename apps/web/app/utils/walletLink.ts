@@ -20,7 +20,7 @@ export const LINK_STORAGE_KEY = 'payvand.wallet.link'
 /** A wallet forgets a request after ten minutes; so do we. */
 export const LINK_TTL_MS = 10 * 60 * 1000
 
-export type LinkMethod = 'connect' | 'signTransaction' | 'signAndSendTransaction'
+export type LinkMethod = 'connect' | 'signTransaction' | 'signAndSendTransaction' | 'signMessage'
 
 export interface LinkWallet {
   id: string
@@ -28,6 +28,7 @@ export interface LinkWallet {
   connectUrl: string
   signTransactionUrl: string
   signAndSendTransactionUrl: string
+  signMessageUrl: string
   /** The query parameter this wallet puts its encryption public key in. */
   keyParam: string
 }
@@ -39,6 +40,7 @@ export const LINK_WALLETS: LinkWallet[] = [
     connectUrl: 'https://phantom.app/ul/v1/connect',
     signTransactionUrl: 'https://phantom.app/ul/v1/signTransaction',
     signAndSendTransactionUrl: 'https://phantom.app/ul/v1/signAndSendTransaction',
+    signMessageUrl: 'https://phantom.app/ul/v1/signMessage',
     keyParam: 'phantom_encryption_public_key'
   },
   {
@@ -47,6 +49,7 @@ export const LINK_WALLETS: LinkWallet[] = [
     connectUrl: 'https://solflare.com/ul/v1/connect',
     signTransactionUrl: 'https://solflare.com/ul/v1/signTransaction',
     signAndSendTransactionUrl: 'https://solflare.com/ul/v1/signAndSendTransaction',
+    signMessageUrl: 'https://solflare.com/ul/v1/signMessage',
     keyParam: 'solflare_encryption_public_key'
   },
   {
@@ -55,6 +58,7 @@ export const LINK_WALLETS: LinkWallet[] = [
     connectUrl: 'https://backpack.app/ul/v1/connect',
     signTransactionUrl: 'https://backpack.app/ul/v1/signTransaction',
     signAndSendTransactionUrl: 'https://backpack.app/ul/v1/signAndSendTransaction',
+    signMessageUrl: 'https://backpack.app/ul/v1/signMessage',
     keyParam: 'wallet_encryption_public_key'
   }
 ]
@@ -84,6 +88,12 @@ export interface LinkWalletSession {
   walletSession: string
   /** The wallet's encryption public key, base58, from the connect answer. */
   walletEncryptionKey: string
+  /**
+   * The secret half of the key pair the connect was made with, base58. Every
+   * later request must come from that same key: the wallet's session is bound
+   * to it, so a fresh pair per request would be refused.
+   */
+  dappSecretKey?: string
 }
 
 interface StoredLink {
@@ -154,6 +164,13 @@ export function newLinkKeyPair(): { publicKey: Uint8Array, secretKey: string } {
   return { publicKey: pair.publicKey, secretKey: encodeBase58(pair.secretKey) }
 }
 
+/** The key pair a connect was made with, which every later request reuses. */
+export function sessionKeyPair(session: LinkWalletSession): { publicKey: Uint8Array, secretKey: string } | null {
+  if (!session.dappSecretKey) return null
+  const pair = nacl.box.keyPair.fromSecretKey(decodeBase58(session.dappSecretKey))
+  return { publicKey: pair.publicKey, secretKey: session.dappSecretKey }
+}
+
 export interface LinkRequest {
   wallet: LinkWallet
   method: LinkMethod
@@ -165,8 +182,10 @@ export interface LinkRequest {
   appUrl: string
   redirectUrl: string
   cluster: string
-  /** For a sign: the wire transaction, base64, and the wallet session to use. */
+  /** For a transaction sign: the wire transaction, base58, as the wallets take it. */
   transaction?: string
+  /** For a message sign: the message bytes, base58. */
+  message?: string
   walletSession?: string
 }
 
@@ -175,17 +194,17 @@ export interface LinkRequest {
  * sign carries its transaction and session encrypted to the wallet.
  */
 export function buildLinkUrl(request: LinkRequest): string {
-  const base
-    = request.method === 'connect'
-      ? request.wallet.connectUrl
-      : request.method === 'signTransaction'
-        ? request.wallet.signTransactionUrl
-        : request.wallet.signAndSendTransactionUrl
+  const base = {
+    connect: request.wallet.connectUrl,
+    signTransaction: request.wallet.signTransactionUrl,
+    signAndSendTransaction: request.wallet.signAndSendTransactionUrl,
+    signMessage: request.wallet.signMessageUrl
+  }[request.method]
   const url = new URL(base)
-  url.searchParams.set('dapp_encryption_public_key', encodeBase58(request.dappPublicKey))
   url.searchParams.set('redirect_link', redirectUrlWith(request.redirectUrl, request))
 
   if (request.method === 'connect') {
+    url.searchParams.set('dapp_encryption_public_key', encodeBase58(request.dappPublicKey))
     url.searchParams.set('app_url', request.appUrl)
     url.searchParams.set('cluster', request.cluster)
     return url.toString()
@@ -196,13 +215,25 @@ export function buildLinkUrl(request: LinkRequest): string {
   if (!walletKey) throw new Error('This wallet is not connected yet.')
   const session = request.walletSession ?? wallet?.walletSession
   if (!session) throw new Error('This wallet is not connected yet.')
-  if (!request.transaction) throw new Error('A sign needs a transaction.')
 
-  const payload = new TextEncoder().encode(
-    JSON.stringify({ transaction: request.transaction, session })
-  )
+  // The connect's own key pair, when the session kept it: the wallet ties its
+  // session to that key and refuses a request sealed with any other.
+  const pair = (wallet && sessionKeyPair(wallet))
+    ?? { publicKey: request.dappPublicKey, secretKey: request.dappSecretKey }
+  url.searchParams.set('dapp_encryption_public_key', encodeBase58(pair.publicKey))
+
+  let body: Record<string, string>
+  if (request.method === 'signMessage') {
+    if (!request.message) throw new Error('A message sign needs a message.')
+    body = { message: request.message, session, display: 'utf8' }
+  } else {
+    if (!request.transaction) throw new Error('A sign needs a transaction.')
+    body = { transaction: request.transaction, session }
+  }
+
+  const payload = new TextEncoder().encode(JSON.stringify(body))
   const nonce = nacl.randomBytes(nacl.box.nonceLength)
-  const shared = nacl.box.before(decodeBase58(walletKey), decodeBase58(request.dappSecretKey))
+  const shared = nacl.box.before(decodeBase58(walletKey), decodeBase58(pair.secretKey))
   const sealed = nacl.box.after(payload, nonce, shared)
 
   url.searchParams.set('payload', encodeBase58(sealed))
@@ -228,6 +259,8 @@ export type LinkAnswer
   }
   | { kind: 'signed', transaction: string }
   | { kind: 'sent', signature: string }
+  /** A message signature, base58. */
+  | { kind: 'signedMessage', signature: string }
 
 /**
  * Opens the answer the wallet returned. `pending` is the request this app wrote
@@ -281,5 +314,6 @@ export function readLinkAnswer(
     return { kind: 'signed', transaction: payload.transaction }
   }
   if (!payload.signature) throw new Error('The answer has no signature.')
+  if (pending.method === 'signMessage') return { kind: 'signedMessage', signature: payload.signature }
   return { kind: 'sent', signature: payload.signature }
 }

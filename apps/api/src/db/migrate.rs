@@ -72,6 +72,18 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
             (),
         )
         .await?;
+    // Plan 0030: an allowance ticket names the wallet linked when it was issued.
+    // A table made before the column gets it empty, and an empty wallet never
+    // matches a linked one, so those tickets read as gone; they lived ten
+    // minutes anyway.
+    if !has_column(connection, "allowance_tickets", "wallet").await? {
+        connection
+            .execute(
+                "ALTER TABLE allowance_tickets ADD COLUMN wallet TEXT NOT NULL DEFAULT ''",
+                (),
+            )
+            .await?;
+    }
     // A sponsored settle is recorded when the relayer signs it, and
     // `submitted_at` says it was also sent from here. Every row older than the
     // column was written after the cluster accepted it, so it was submitted.

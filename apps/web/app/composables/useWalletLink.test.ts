@@ -72,6 +72,8 @@ const options = {
 }
 
 beforeEach(() => {
+  vi.stubGlobal('useRuntimeConfig', () => ({ public: { apiBase: '', cluster: 'devnet' } }))
+  vi.stubGlobal('authHeaders', () => ({}))
   Object.defineProperty(globalThis, 'localStorage', {
     value: memoryStorage(),
     configurable: true,
@@ -220,6 +222,55 @@ describe('follow', () => {
     expect(api.mock.calls.length).toBe(asked)
     stop()
     vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+})
+
+describe('the connect key pair', () => {
+  it('signs with the key pair the connect was made with', async () => {
+    withDocument()
+    vi.stubGlobal('$fetch', apiWith())
+    const link = useWalletLink()
+    const connectUrl = (await link.start(PHANTOM, 'connect', undefined, options))!
+    vi.stubGlobal('$fetch', apiWith({ state: 'answered', answer: answerFor(connectUrl) }))
+    await link.resume()
+
+    vi.stubGlobal('$fetch', apiWith())
+    const signUrl = (await link.start(PHANTOM, 'signTransaction', '3Bxs', options))!
+
+    // The wallet's session is bound to the connect's key: a fresh one is refused.
+    expect(new URL(signUrl).searchParams.get('dapp_encryption_public_key'))
+      .toBe(new URL(connectUrl).searchParams.get('dapp_encryption_public_key'))
+    vi.unstubAllGlobals()
+  })
+})
+
+describe('request', () => {
+  it('resolves with the answer once the wallet has given one', async () => {
+    withDocument()
+    const link = useWalletLink()
+    let connectUrl = ''
+    const api = vi.fn(async (path: string) => {
+      if (path === '/api/wallet/sessions') return SESSION
+      return { state: 'answered', answer: answerFor(connectUrl) }
+    })
+    vi.stubGlobal('$fetch', api)
+    vi.stubGlobal('window', { location: { origin: 'https://payvand.app', assign: (url: string) => (connectUrl = url) } })
+
+    const answer = await link.request(PHANTOM, 'connect')
+
+    expect(answer).toMatchObject({ kind: 'connect', address: ADDRESS })
+    vi.unstubAllGlobals()
+  })
+
+  it('rejects when the request cannot start', async () => {
+    withDocument()
+    vi.stubGlobal('$fetch', vi.fn(async () => {
+      throw new Error('the API is down')
+    }))
+    const link = useWalletLink()
+
+    await expect(link.request(PHANTOM, 'connect')).rejects.toThrow('the API is down')
     vi.unstubAllGlobals()
   })
 })

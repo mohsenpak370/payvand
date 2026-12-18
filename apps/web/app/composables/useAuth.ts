@@ -121,9 +121,29 @@ export function useAuth() {
     return result
   }
 
+  /**
+   * Re-reads the signed-in account. A step finished elsewhere — a wallet linked
+   * from the wallet's own browser — changes the account without this page
+   * knowing, and the installed iPhone app cannot be told: it can only look
+   * again when it comes back to the front.
+   */
+  async function refreshUser(): Promise<void> {
+    if (import.meta.server || !token.value) return
+    try {
+      const me = await $fetch<AuthUser>(`${base}/api/auth/me`, {
+        headers: authHeaders(),
+        signal: AbortSignal.timeout(SESSION_CHECK_TIMEOUT_MS)
+      })
+      setUser(me)
+    } catch (error) {
+      if (isAuthRejection(error)) clear()
+    }
+  }
+
   return {
     user,
     token,
+    refreshUser,
     signup,
     signin,
     signout,

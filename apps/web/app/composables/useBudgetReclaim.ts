@@ -18,6 +18,7 @@ import { currencySymbol, type SupportedCurrency } from './usePaymentApi'
 import type { BudgetAllowanceView } from './useBudgetAllowances'
 import type { useBudgetMessages } from './useBudgetMessages'
 import type { BudgetPageState } from './useBudgetPageState'
+import { useWalletSignTransactions } from './useWalletSignTransaction'
 
 /**
  * Takes money back out: closing one currency's allowance, and sweeping the
@@ -49,7 +50,7 @@ export function useBudgetReclaim(deps: {
   } = state
   const { recordFailure, describeFailure, resetMessages } = messages
   const { t } = useI18n()
-  const { execute: signTransactions } = useSolanaSignTransactions()
+  const { execute: signTransactions } = useWalletSignTransactions()
 
   /**
    * The relayer's address when it will pay this close's network fee, or null

@@ -12,6 +12,7 @@ import {
   deriveAssociatedTokenAddress,
   mintForCurrency
 } from './usePaymentProgram'
+import { useWalletSignAndSendTransaction } from './useWalletSignTransaction'
 
 const SYSTEM_PROGRAM_ID = address('11111111111111111111111111111111')
 
@@ -50,7 +51,7 @@ export function openTokenAccountInstruction(
  */
 export function useSellerTokenAccount() {
   const { client } = useSolanaClient()
-  const { execute } = useSolanaSignAndSendTransaction()
+  const { execute } = useWalletSignAndSendTransaction()
 
   async function ensureSellerTokenAccount(
     seller: Address,

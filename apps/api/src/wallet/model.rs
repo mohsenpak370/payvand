@@ -21,6 +21,32 @@ pub struct LinkTicketResponse {
     pub expires_at: i64,
 }
 
+/// `POST /api/wallet/allowance-tickets` — the allowance the installed app wants
+/// approved for its own session key (plan 0030).
+#[derive(Debug, Deserialize)]
+pub struct AllowanceTicketRequest {
+    pub session_key: String,
+    /// `sol`, `usdc` or `eurc`.
+    pub currency: String,
+    /// The monthly limit in the currency's display units, as the budget page
+    /// takes it.
+    pub limit: f64,
+    /// `save`, `refill` or `rotate`, as the budget page's three buttons.
+    pub intent: String,
+}
+
+/// `GET /api/wallet/allowance-tickets/{ticket}` — what the wallet's browser is
+/// asked to approve, and the only wallet that may sign it.
+#[derive(Debug, Serialize)]
+pub struct AllowanceTicket {
+    pub session_key: String,
+    pub currency: String,
+    pub limit: f64,
+    pub intent: String,
+    pub wallet: String,
+    pub expires_at: i64,
+}
+
 /// `POST /api/auth/wallet/link-ticket/complete` — the wallet's signature and the
 /// ticket that says which account to attach it to.
 #[derive(Debug, Deserialize)]

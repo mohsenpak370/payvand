@@ -163,7 +163,20 @@ export function useCheckoutChain(deps: {
     }, STATUS_POLL_MS)
   }
 
+  /**
+   * Reads now instead of on the next tick. iOS pauses the poll while the page
+   * is in the background, and a buyer back from paying in the wallet's own
+   * browser should see the receipt at once, not after the timer wakes. The
+   * chain leads the API there, so its reads start over too.
+   */
+  function checkNow() {
+    restartChainReads()
+    void refreshRecord()
+    void readChainIfDue()
+  }
+
   return {
+    checkNow,
     stopPolling,
     startPolling,
     watchAddresses,

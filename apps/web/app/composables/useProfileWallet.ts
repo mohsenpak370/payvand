@@ -64,11 +64,14 @@ export function useProfileWallet({
    *
    * That browser has no session of this app, so it cannot link as this account.
    * The page it opens carries a one-time ticket instead, and finishes the link
-   * with one signature from the wallet. The person comes back to this tab and
-   * reloads.
+   * with one signature from the wallet. The person comes back here, and the
+   * account is re-read when this page is in front again.
+   *
+   * The installed iPhone app passes the wallet just picked: it never connects
+   * one, so nothing is selected.
    */
-  async function openInWalletNow() {
-    const wallet = selectedWallet.value
+  async function openInWalletNow(picked?: { name?: string }) {
+    const wallet = picked ?? selectedWallet.value
     if (!wallet || typeof window === 'undefined') return
 
     linkFailure.value = ''

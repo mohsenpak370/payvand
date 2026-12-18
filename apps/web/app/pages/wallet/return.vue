@@ -1,22 +1,38 @@
 <script setup lang="ts">
 /**
- * Plan 0022, Phase 1 probe — throwaway.
+ * Plan 0022: where a wallet's deep link sends its answer.
  *
- * Where a wallet's deep link sends its answer. It runs in whichever browser iOS
- * chose, which is the whole point: it posts the query string to the API and the
- * installed app reads it back. It has no session of this app and needs none.
+ * It runs in whichever browser the wallet chose — on iOS that is Safari, never
+ * the installed app — and has no session of this app. It posts the answer to
+ * the wallet session the app opened, and the app reads it when the person goes
+ * back to it. The answer is sealed to the app's own key, so nothing here or on
+ * the server can read it.
+ *
+ * Without a session in the link this is the Phase 1 probe's return, which only
+ * a development build serves.
  */
-definePageMeta({ layout: 'default' })
-useSeoMeta({ title: 'Wallet answer' })
+import { splitWalletReturn } from '~/utils/walletReturn'
 
+const { t } = useI18n()
+useSeoMeta({ title: t('walletReturn.metaTitle') })
+
+const base = useRuntimeConfig().public.apiBase ?? ''
 const state = ref<'posting' | 'posted' | 'failed'>('posting')
 
 onMounted(async () => {
+  const parts = splitWalletReturn(window.location.search)
   try {
-    await $fetch('/api/wallet/probe', {
-      method: 'POST',
-      body: { answer: window.location.search }
-    })
+    if (parts) {
+      await $fetch(`${base}/api/wallet/sessions/${encodeURIComponent(parts.sessionId)}/answer`, {
+        method: 'POST',
+        body: { key: parts.answerKey, answer: parts.answer }
+      })
+    } else {
+      await $fetch(`${base}/api/wallet/probe`, {
+        method: 'POST',
+        body: { answer: window.location.search }
+      })
+    }
     state.value = 'posted'
   } catch {
     state.value = 'failed'
@@ -25,43 +41,31 @@ onMounted(async () => {
 </script>
 
 <template>
-  <UPageSection
-    title="Wallet answer"
-    description="Phase 1 probe: this page posts the wallet's answer so the app can read it."
-  >
+  <UPageSection :title="$t('walletReturn.title')">
     <div class="mx-auto flex w-full max-w-xl flex-col gap-4">
       <UAlert
         v-if="state === 'posting'"
         color="neutral"
         variant="subtle"
         icon="i-lucide-loader"
-        description="Posting the answer…"
+        :description="$t('walletReturn.posting')"
       />
       <UAlert
         v-else-if="state === 'posted'"
         color="success"
         variant="subtle"
         icon="i-lucide-check"
-        title="The answer is posted"
-        description="Close this page and open Payvand from your Home Screen. The app is waiting for it."
+        :title="$t('walletReturn.postedTitle')"
+        :description="$t('walletReturn.posted')"
       />
       <UAlert
         v-else
         color="error"
         variant="subtle"
         icon="i-lucide-circle-alert"
-        title="The answer was not posted"
-        description="The API did not take it. Check that the API is running, then try the connect again."
+        :title="$t('walletReturn.failedTitle')"
+        :description="$t('walletReturn.failed')"
       />
-
-      <div class="flex justify-center">
-        <UButton
-          to="/wallet/probe"
-          label="Back to the probe"
-          color="neutral"
-          variant="soft"
-        />
-      </div>
     </div>
   </UPageSection>
 </template>

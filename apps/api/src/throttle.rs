@@ -30,6 +30,21 @@ const THROTTLED: &[(&str, &str, u32, u64)] = &[
         20,
         HOUR,
     ),
+    // Plan 0030: like a link ticket. Issuing needs an account; closing one
+    // needs only the ticket, which is as random as a session id. Reading it is
+    // a GET, which this middleware never counts: 128 random bits are its guard.
+    (
+        "/api/wallet/allowance-tickets",
+        "allowance-ticket",
+        20,
+        HOUR,
+    ),
+    (
+        "/api/wallet/allowance-tickets/{ticket}/done",
+        "allowance-ticket-done",
+        30,
+        MINUTE,
+    ),
     // Low on purpose: a person applies a code or two, while guessing one
     // is the only way to find another seller's discount.
     ("/api/discounts/validate", "discount", 12, MINUTE),

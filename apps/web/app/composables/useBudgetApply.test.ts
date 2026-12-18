@@ -1,12 +1,13 @@
 import type { SolanaClient } from '@vue-solana/nuxt'
-import { address } from '@vue-solana/nuxt/kit'
-import { computed, ref } from 'vue'
+import { address, type Address } from '@vue-solana/nuxt/kit'
+import { computed, ref, type Ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BudgetPageState } from './useBudgetPageState'
 import type { useBudgetMessages } from './useBudgetMessages'
 import type { useBudget } from './useBudget'
 import { useBudgetApply } from './useBudgetApply'
 import { confirmSignature, signAndSendOurselves } from './budgetTransactions'
+import { ensureSessionSigner } from './useSessionKey'
 
 vi.mock('./useSessionKey', () => ({
   ensureSessionSigner: vi.fn(async () => ({ address: '7Ytt1gCkR5NuMVV6sHYrC3Wt8UwdgVspZGJXjLcU4Vqy' }))
@@ -78,7 +79,7 @@ const refresh = vi.fn(async () => {})
 const recordFailure = vi.fn()
 const resetMessages = vi.fn()
 
-function setup() {
+function setup(sessionKey?: Ref<Address | null>) {
   const state: BudgetPageState = {
     cluster: 'devnet',
     currencies: ['sol', 'usdc', 'eurc'],
@@ -140,9 +141,10 @@ function setup() {
     refresh,
     amountLabel: (amount: number) => `${amount}`,
     toBaseUnits: (amount: number) => Math.round(amount * 1e9),
-    unitLabel: computed(() => 'SOL')
+    unitLabel: computed(() => 'SOL'),
+    sessionKey
   })
-  return { state, saveLimit }
+  return { state, saveLimit, budgetApi }
 }
 
 describe('sponsored allowance open', () => {
@@ -201,5 +203,43 @@ describe('sponsored allowance open', () => {
     expect(confirmSignature).toHaveBeenCalledWith(expect.anything(), 'wallet-signature')
     expect(recordFailure).not.toHaveBeenCalled()
     expect(state.success.value).toBe('budget.success.enabled')
+  })
+})
+
+/**
+ * Plan 0030: the wallet's own browser signs the installed app's allowance for
+ * the app's key. It never creates or stores a key of its own.
+ */
+describe('an allowance for a key held elsewhere', () => {
+  const appKey = address('BPFLoaderUpgradeab1e11111111111111111111111')
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(confirmSignature).mockImplementation(async (_client, signature) => signature)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('names the given key everywhere and creates none here', async () => {
+    const { state, saveLimit, budgetApi } = setup(ref(appKey))
+
+    await saveLimit()
+
+    expect(ensureSessionSigner).not.toHaveBeenCalled()
+    expect(budgetApi.openBudgetCost).toHaveBeenCalledWith(buyer, expect.any(Number), appKey)
+    expect(sponsorPrepareBudget).toHaveBeenCalledWith(expect.objectContaining({ session_key: appKey }))
+    expect(state.success.value).toBe('budget.success.enabled')
+  })
+
+  it('refuses when the key has not arrived, and signs nothing', async () => {
+    const { saveLimit } = setup(ref(null))
+
+    await saveLimit()
+
+    expect(recordFailure).toHaveBeenCalledOnce()
+    expect(signTransactions).not.toHaveBeenCalled()
+    expect(ensureSessionSigner).not.toHaveBeenCalled()
   })
 })

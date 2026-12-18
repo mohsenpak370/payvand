@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   checkoutFor,
   execute,
+  payer,
   quoteFor,
   reference,
   sendSilentTokenPayment,
@@ -225,5 +226,78 @@ describe('the hold on the allowance button', () => {
     expect(sendSilentTokenPayment).not.toHaveBeenCalled()
     expect(checkout.signature.value).toBeNull()
     expect(checkout.failure.value).toBe('')
+  })
+})
+
+/**
+ * Plan 0030: the installed iPhone app never holds a wallet connection. Its buyer
+ * is the account's linked wallet, which pays from an allowance this app holds
+ * the key for, and from nothing else.
+ */
+describe('the installed iPhone app', () => {
+  beforeEach(() => {
+    wallet.connected = false
+    wallet.homeScreenApp = true
+    wallet.linked = payer
+  })
+
+  it('pays from its allowance as the linked wallet, with no wallet connected', async () => {
+    const checkout = withAllowance(checkoutFor(quoteFor(false)))
+    checkout.loading.value = false
+
+    expect(checkout.stage.value).toBe('silent')
+    expect(checkout.standingIn.value).toBe(true)
+    expect(checkout.canPayFromAllowance.value).toBe(true)
+    expect(checkout.canPayWithWallet.value).toBe(false)
+
+    await checkout.pay(true)
+    expect(sendSilentTokenPayment).toHaveBeenCalledTimes(1)
+    expect(sendSilentTokenPayment).toHaveBeenCalledWith(payer, expect.anything())
+  })
+
+  it('sends nothing when the allowance goes out of reach before the send', async () => {
+    const checkout = withAllowance(checkoutFor(quoteFor(false)))
+    checkout.loading.value = false
+    expect(checkout.stage.value).toBe('silent')
+
+    // The hold finished, but the key is gone by the time the send reads it:
+    // the linked wallet cannot sign a wallet payment here.
+    checkout.sessionReady.value = false
+    await checkout.pay(true)
+
+    expect(sendSilentTokenPayment).not.toHaveBeenCalled()
+    expect(execute).not.toHaveBeenCalled()
+    expect(checkout.busy.value).toBe(false)
+    expect(checkout.signature.value).toBeNull()
+  })
+
+  it('offers the wallet list when it has no allowance', () => {
+    const checkout = checkoutFor(quoteFor(false))
+    checkout.loading.value = false
+
+    expect(checkout.stage.value).toBe('pick')
+    expect(checkout.canPayFromAllowance.value).toBe(false)
+  })
+
+  it('sends a key it does not hold to set up, not to a wallet payment', () => {
+    const checkout = withAllowance(checkoutFor(quoteFor(false)))
+    checkout.sessionReady.value = false
+    checkout.loading.value = false
+
+    expect(checkout.stage.value).toBe('setup')
+    expect(checkout.canPayWithWallet.value).toBe(false)
+  })
+
+  it('stands in for nobody in a browser tab, or when signed out', () => {
+    wallet.homeScreenApp = false
+    const tab = withAllowance(checkoutFor(quoteFor(false)))
+    tab.loading.value = false
+    expect(tab.stage.value).toBe('pick')
+
+    wallet.homeScreenApp = true
+    wallet.linked = null
+    const signedOut = withAllowance(checkoutFor(quoteFor(false)))
+    signedOut.loading.value = false
+    expect(signedOut.stage.value).toBe('pick')
   })
 })

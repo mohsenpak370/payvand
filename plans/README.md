@@ -70,8 +70,7 @@ sequential filename. Templates live in `plans/templates/`.
 
 | ID | Plan | Status |
 | ---- | ---- | -------- |
-| 0014 | [Vue Solana 4.14 adoption and integration cleanup](0014-vue-solana-4-10-adoption.md) | In Progress |
-| 0022 | [Signing in the installed iPhone web app](0022-signing-in-the-installed-app.md) | Draft |
+| 0022 | [Signing in the installed iPhone web app](0022-signing-in-the-installed-app.md) | In progress |
 | 0029 | [Marketing and early users](0029-marketing-and-early-users.md) | Draft |
 
 The 2026-11-09 contract review originally lived in one plan. It was split on
@@ -200,6 +199,7 @@ to be reopened for it.
 | 0011 | [Emailed buyer receipt and seller CSV export](archive/0011-receipts-and-csv-export.md) | Completed |
 | 0012 | [Error tracking, payment funnel and rent-exempt preflight](archive/0012-observability-and-rent-preflight.md) | Completed |
 | 0013 | [Alchemy as the RPC provider](archive/0013-alchemy-rpc.md) | Completed |
+| 0014 | [Vue Solana 4.14 adoption and integration cleanup](archive/0014-vue-solana-4-10-adoption.md) | Completed |
 | 0015 | [Expiring one-time invoice links](archive/0015-expiring-invoice-links.md) | Completed |
 | 0016 | [A shop menu that reads as the shop and is quick to search](archive/0016-shop-menu-browse.md) | Completed |
 | 0017 | [A picture for a shop and for its products](archive/0017-shop-and-product-images.md) | Completed |
@@ -207,3 +207,4 @@ to be reopened for it.
 | 0019 | [Retire saving invoice codes to a shop](archive/0019-retire-saved-invoice-codes.md) | Completed |
 | 0020 | [API review and improvements](archive/0020-api-review-and-improvements.md) | Completed |
 | 0021 | [Contract review and improvements](archive/0021-contract-review-and-improvements.md) | Completed |
+| 0030 | [One-way wallet handoff for the installed iPhone app](archive/0030-one-way-wallet-handoff.md) | Completed |

@@ -109,6 +109,10 @@ export default defineNuxtConfig({
       // NUXT_PUBLIC_SOLANA_ENDPOINT did not answer. Empty means the cluster's
       // public endpoint (plugins/rpc-fallback.client.ts, plan 0013).
       solanaFallbackEndpoint: '',
+      // 'on' routes deep-link wallets (iPhone) through the server-relayed
+      // answers of plan 0022, so signing finishes in the installed app.
+      // Off by default until a real iPhone run proves the round trip.
+      relayedWalletSigning: '',
       version,
       // Where the app is served from, for the metadata a crawler cannot resolve
       // relative to the page (`og:image`). The production origin by default;
@@ -157,6 +161,9 @@ export default defineNuxtConfig({
     '/scan': { ssr: false },
     // Budget state lives in the wallet + localStorage, same reason.
     '/budget': { ssr: false },
+    // Plan 0030: the wallet's own browser approving the installed app's
+    // allowance. It reads the wallet and the chain, so nothing renders server-side.
+    '/approve': { ssr: false },
     // The currency and the shops switch are browser preferences, so the server
     // has nothing to render — and would otherwise paint today's default first.
     '/settings': { ssr: false },
