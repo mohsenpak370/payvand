@@ -174,6 +174,7 @@ onMounted(async () => {
     <PaymentCheckout
       v-else
       :source="scanned"
+      :wallet-browse="false"
     >
       <template #actions>
         <UButton

@@ -26,8 +26,14 @@ const props = withDefaults(
      * around it already has one, as a shop's menu does at its foot.
      */
     footer?: boolean
+    /**
+     * Whether a phone with no wallet here is offered to reopen this page
+     * inside Phantom or Solflare. Off on the scan page: what reopens there is
+     * the camera, and a wallet's browser cannot open it.
+     */
+    walletBrowse?: boolean
   }>(),
-  { embedded: false, announceResult: true, footer: true }
+  { embedded: false, announceResult: true, footer: true, walletBrowse: true }
 )
 
 const emit = defineEmits<{ settled: [] }>()
@@ -552,7 +558,7 @@ async function pick(wallet: NonNullable<typeof selectedWallet.value>) {
 const pageOnPhone = ref<string | null>(null)
 const browseLinks = computed<WalletBrowseLink[]>(() => {
   // The installed app's wallet buttons already open the wallet's browser.
-  if (!pageOnPhone.value || homeScreenApp) return []
+  if (!props.walletBrowse || !pageOnPhone.value || homeScreenApp) return []
   // Inside a wallet's browser the wallet is injected (and may register after
   // mount), so the links would only reopen the same page in the same app.
   if (wallets.value.some(wallet => !opensApp(wallet))) return []
