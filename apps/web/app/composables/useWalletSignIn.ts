@@ -1,7 +1,7 @@
 import { getCurrentScope, onScopeDispose, ref, triggerRef } from 'vue'
 import { createSolanaError, normalizeSolanaError } from '@vue-solana/nuxt/core'
 import type { WalletPurpose, WalletSignInInput } from './useWalletAuth'
-import { linkWalletFor, useLinkWallet, walletLinkOn } from './useLinkWallet'
+import { linkWalletFor, useLinkWallet, relayedWalletSigningOn } from './useLinkWallet'
 
 /** What the API needs to check a sign-in: who signed, the signature, the nonce. */
 export interface WalletSignInProof {
@@ -47,10 +47,10 @@ export function useWalletSignIn() {
   const signingIn = ref(false)
 
   /**
-   * Behind `NUXT_PUBLIC_WALLET_LINK` (plan 0022): a deep-link wallet has no
+   * Behind `NUXT_PUBLIC_RELAYED_WALLET_SIGNING` (plan 0022): a deep-link wallet has no
    * `signIn`, so it signs the same sign-in text through the link client.
    */
-  const linkOn = walletLinkOn()
+  const linkOn = relayedWalletSigningOn()
   const link = linkOn ? useLinkWallet() : null
   const selectedWallet = linkOn ? useSolanaWallets().selectedWallet : ref(null)
   const linkWallet = computed(() => linkWalletFor(selectedWallet.value))

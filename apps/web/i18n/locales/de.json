@@ -544,7 +544,8 @@
       "waiting": "Payvand hat sich in deinem Wallet geöffnet. Bestätige dort und komm dann hierher zurück: Diese Seite aktualisiert sich von selbst.",
       "ready": "Dein Budget ist bereit. Zahlungen innerhalb davon brauchen kein Wallet.",
       "failureTitle": "Dein Wallet konnte nicht geöffnet werden",
-      "failure": "Die Bestätigung konnte nicht gestartet werden. Versuch es gleich noch einmal."
+      "failure": "Die Bestätigung konnte nicht gestartet werden. Versuch es gleich noch einmal.",
+      "finishInWalletInstead": "Stattdessen in deiner Wallet abschließen"
     }
   },
   "calculator": {
@@ -1488,7 +1489,8 @@
     "finishInWallet": "Payvand öffnet sich in deinem Wallet. Schließ es dort ab und komm dann hierher zurück.",
     "returnLostTitle": "Die Verbindung wurde nicht abgeschlossen",
     "returnLost": "Dein Wallet hat geantwortet, aber in diesem Tab wartet nichts darauf. Wähle dein Wallet hier erneut, um dich zu verbinden.",
-    "linkConnectFailed": "Die Wallet hat sich nicht verbunden. Versuche es erneut."
+    "linkConnectFailed": "Die Wallet hat sich nicht verbunden. Versuche es erneut.",
+    "finishInWalletInstead": "Stattdessen in {wallet} abschließen"
   },
   "qr": {
     "generating": "QR-Code wird erzeugt…"

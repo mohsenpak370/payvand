@@ -1,15 +1,15 @@
-import { linkWalletFor, useLinkWallet, walletLinkOn } from './useLinkWallet'
+import { linkWalletFor, useLinkWallet, relayedWalletSigningOn } from './useLinkWallet'
 
 /**
  * The two transaction signs every wallet step uses, with the library's own
  * shape, so the call sites change nothing but the name. A deep-link wallet goes
- * through the link client when `NUXT_PUBLIC_WALLET_LINK` is on (plan 0022), and
+ * through the link client when `NUXT_PUBLIC_RELAYED_WALLET_SIGNING` is on (plan 0022), and
  * every other wallet — and every wallet while the flag is off — through
  * vue-solana as before.
  */
 export function useWalletSignTransactions() {
   const library = useSolanaSignTransactions()
-  if (!walletLinkOn()) return { execute: library.execute }
+  if (!relayedWalletSigningOn()) return { execute: library.execute }
 
   const link = useLinkWallet()
   const { selectedWallet } = useSolanaWallets()
@@ -27,7 +27,7 @@ export function useWalletSignTransactions() {
 
 export function useWalletSignAndSendTransaction() {
   const library = useSolanaSignAndSendTransaction()
-  if (!walletLinkOn()) return { execute: library.execute }
+  if (!relayedWalletSigningOn()) return { execute: library.execute }
 
   const link = useLinkWallet()
   const { selectedWallet } = useSolanaWallets()

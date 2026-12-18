@@ -544,7 +544,8 @@
       "waiting": "Payvand se abrió en tu cartera. Aprueba allí y luego vuelve aquí: esta página se actualiza sola.",
       "ready": "Tu asignación está lista. Los pagos dentro de ella no necesitan cartera.",
       "failureTitle": "No se pudo abrir tu cartera",
-      "failure": "No se pudo iniciar la aprobación. Inténtalo de nuevo en un momento."
+      "failure": "No se pudo iniciar la aprobación. Inténtalo de nuevo en un momento.",
+      "finishInWalletInstead": "Terminar en tu billetera"
     }
   },
   "calculator": {
@@ -1488,7 +1489,8 @@
     "finishInWallet": "Payvand se abre en tu cartera. Termina allí y luego vuelve aquí.",
     "returnLostTitle": "La conexión no se completó",
     "returnLost": "Tu cartera respondió, pero esta pestaña no tiene nada esperando. Elige tu cartera otra vez aquí para conectarte.",
-    "linkConnectFailed": "La billetera no se conectó. Inténtalo de nuevo."
+    "linkConnectFailed": "La billetera no se conectó. Inténtalo de nuevo.",
+    "finishInWalletInstead": "Terminar en {wallet}"
   },
   "qr": {
     "generating": "Generando el código QR…"

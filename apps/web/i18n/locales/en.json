@@ -544,7 +544,8 @@
       "waiting": "Payvand opened in your wallet. Approve there, then come back here: this page updates by itself.",
       "ready": "Your allowance is ready. Payments inside it need no wallet.",
       "failureTitle": "Could not open your wallet",
-      "failure": "The approval could not be started. Try again in a moment."
+      "failure": "The approval could not be started. Try again in a moment.",
+      "finishInWalletInstead": "Finish in your wallet instead"
     }
   },
   "calculator": {
@@ -1488,7 +1489,8 @@
     "finishInWallet": "Payvand opens in your wallet. Finish there, then come back here.",
     "returnLostTitle": "The connection did not complete",
     "returnLost": "Your wallet answered, but this tab has nothing waiting for it. Pick your wallet again here to connect.",
-    "linkConnectFailed": "The wallet did not connect. Try again."
+    "linkConnectFailed": "The wallet did not connect. Try again.",
+    "finishInWalletInstead": "Finish in {wallet} instead"
   },
   "qr": {
     "generating": "Generating QR code…"

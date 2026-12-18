@@ -8,6 +8,15 @@ import { walletBrowserLink } from '~/utils/walletBrowserLinks'
 
 const WALLET = 'Phantom'
 
+/** Relayed signing (plan 0022), off unless a test turns it on. */
+const relay = vi.hoisted(() => ({ on: false, connect: vi.fn() }))
+vi.mock('~/composables/useLinkWallet', () => ({
+  relayedWalletSigningOn: () => relay.on,
+  linkWalletFor: (wallet: { name: string, source?: string } | null) =>
+    relay.on && wallet?.source === 'deep-link' ? { id: wallet.name.toLowerCase() } : null,
+  useLinkWallet: () => ({ connect: relay.connect })
+}))
+
 const UButtonStub = defineComponent({
   props: {
     label: { type: String, default: '' },
@@ -274,6 +283,69 @@ describe('WalletConnect in the installed iPhone app', () => {
 
     expect(assign).toHaveBeenCalledWith(expect.stringContaining('https://phantom.com/ul/browse/'))
     expect(connect).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+})
+
+describe('WalletConnect with relayed signing', () => {
+  const IPHONE_APPS = ['Phantom', 'Solflare'].map(name => ({ name, source: 'deep-link' }))
+
+  afterEach(() => {
+    relay.on = false
+    relay.connect.mockReset()
+    localStorage.clear()
+  })
+
+  it('connects a wallet app in place instead of handing it off', async () => {
+    relay.on = true
+    relay.connect.mockResolvedValue('address')
+    const handOff = vi.fn(async () => {})
+    const { wrapper, connect } = mountConnect({
+      homeScreenApp: true,
+      wallets: IPHONE_APPS,
+      props: { hideLink: true, handOff }
+    })
+    await nextTick()
+
+    await wrapper.findAll('button').find(node => node.text() === 'Solflare')!.trigger('click')
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(relay.connect).toHaveBeenCalledWith(expect.objectContaining({ name: 'Solflare' }))
+    expect(handOff).not.toHaveBeenCalled()
+    expect(connect).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('offers the handoff when the relayed connect fails', async () => {
+    relay.on = true
+    relay.connect.mockRejectedValue(Object.assign(new Error('expired'), { code: 'WALLET_FAILURE' }))
+    const handOff = vi.fn(async () => {})
+    const { wrapper } = mountConnect({
+      homeScreenApp: true,
+      wallets: IPHONE_APPS,
+      props: { hideLink: true, handOff }
+    })
+    await nextTick()
+
+    await wrapper.findAll('button').find(node => node.text() === 'Phantom')!.trigger('click')
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(wrapper.find('[data-alert-title="wallet.linkConnectFailed"]').exists()).toBe(true)
+    await wrapper.findAll('button').find(node => node.text() === 'wallet.finishInWalletInstead')!.trigger('click')
+    expect(handOff).toHaveBeenCalledWith(expect.objectContaining({ name: 'Phantom' }))
+    wrapper.unmount()
+  })
+
+  it('says nothing when the person cancels in the wallet', async () => {
+    relay.on = true
+    relay.connect.mockRejectedValue(Object.assign(new Error('cancelled'), { code: 'USER_REJECTED' }))
+    const { wrapper } = mountConnect({ homeScreenApp: true, wallets: IPHONE_APPS, props: { hideLink: true } })
+    await nextTick()
+
+    await wrapper.findAll('button').find(node => node.text() === 'Phantom')!.trigger('click')
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(wrapper.find('[data-alert-title="wallet.linkConnectFailed"]').exists()).toBe(false)
     wrapper.unmount()
   })
 })

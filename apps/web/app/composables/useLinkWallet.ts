@@ -8,12 +8,12 @@ import type { WalletSignInInput } from './useWalletAuth'
 
 /**
  * Whether deep-link wallets take the relayed road of plan 0022. Off unless
- * `NUXT_PUBLIC_WALLET_LINK` is `on`; a page or test without the runtime config
+ * `NUXT_PUBLIC_RELAYED_WALLET_SIGNING` is `on`; a page or test without the runtime config
  * reads it as off, so nothing changes until the flag is set.
  */
-export function walletLinkOn(): boolean {
+export function relayedWalletSigningOn(): boolean {
   try {
-    const value = useRuntimeConfig().public.walletLink as unknown
+    const value = useRuntimeConfig().public.relayedWalletSigning as unknown
     return value === 'on' || value === true || value === 'true' || value === '1'
   } catch {
     return false
@@ -32,7 +32,7 @@ interface ListedWallet {
  * does not know it.
  */
 export function linkWalletFor(wallet: ListedWallet | null | undefined): LinkWallet | null {
-  if (!wallet || wallet.source !== 'deep-link' || !walletLinkOn()) return null
+  if (!wallet || wallet.source !== 'deep-link' || !relayedWalletSigningOn()) return null
   return linkWalletById(wallet.name.toLowerCase())
 }
 

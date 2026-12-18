@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { linkWalletFor, useLinkWallet, walletLinkOn } from '~/composables/useLinkWallet'
+import { shallowRef } from 'vue'
+import { linkWalletFor, useLinkWallet, relayedWalletSigningOn } from '~/composables/useLinkWallet'
 
 type PickedWallet = ReturnType<typeof useSolanaWallets>['wallets']['value'][number]
 
@@ -67,13 +68,15 @@ const noteWalletPick = linkFlow?.noteWalletPick ?? (() => {})
 const connectAndLink = linkFlow?.connectAndLink ?? (async () => false)
 
 /**
- * Behind `NUXT_PUBLIC_WALLET_LINK` (plan 0022): a deep-link wallet connects
+ * Behind `NUXT_PUBLIC_RELAYED_WALLET_SIGNING` (plan 0022): a deep-link wallet connects
  * through the link client, whose answer reaches this page even in the installed
  * iPhone app. The wallet is not asked to sign right after: opening it again
  * needs a fresh tap, so the page's own link button asks for the signature.
  */
-const linkRoad = walletLinkOn() ? useLinkWallet() : null
+const linkRoad = relayedWalletSigningOn() ? useLinkWallet() : null
 const linkConnectFailed = ref(false)
+/** The wallet whose relayed connect failed, which the handoff can still reach. */
+const linkFailedWallet = shallowRef<PickedWallet | null>(null)
 
 /** A wallet answered in this tab with no request left to finish it. */
 const { lost: returnLost, forget: forgetReturnLost } = useWalletReturnNotice()
@@ -226,7 +229,10 @@ async function connectByLink(wallet: PickedWallet) {
   try {
     await linkRoad!.connect(wallet)
   } catch (cause) {
-    if ((cause as { code?: string }).code !== 'USER_REJECTED') linkConnectFailed.value = true
+    if ((cause as { code?: string }).code !== 'USER_REJECTED') {
+      linkConnectFailed.value = true
+      linkFailedWallet.value = wallet
+    }
   } finally {
     handing.value = null
   }
@@ -313,7 +319,23 @@ function shorten(value: string) {
       icon="i-lucide-circle-alert"
       :title="$t('wallet.linkConnectFailed')"
       class="text-start"
-    />
+    >
+      <!-- Plan 0030's one-way handoff, the way out when the relay fails. -->
+      <template
+        v-if="homeScreenApp && linkFailedWallet"
+        #description
+      >
+        <UButton
+          :label="$t('wallet.finishInWalletInstead', { wallet: linkFailedWallet.name })"
+          icon="i-lucide-external-link"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          class="mt-1"
+          @click="handOffToWallet(linkFailedWallet)"
+        />
+      </template>
+    </UAlert>
 
     <UAlert
       v-if="ownsLink && linkFailure"

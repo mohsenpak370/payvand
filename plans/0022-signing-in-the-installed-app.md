@@ -2,7 +2,7 @@
 
 ## Status
 
-In progress — Phases 2–6 are built, behind `NUXT_PUBLIC_WALLET_LINK=on` (off by
+In progress — Phases 2–6 are built, behind `NUXT_PUBLIC_RELAYED_WALLET_SIGNING=on` (off by
 default). Nothing here has run on a real iPhone yet, so plan 0030's handoff
 stays the default path, and Task 1.2 and Phase 7 wait for that run.
 
@@ -17,7 +17,7 @@ stays the default path, and Task 1.2 and Phase 7 wait for that run.
   `/api/wallet/sessions/{s}/answer` with `s` and `k` taken out
   (`utils/walletReturn.ts`), and falls back to the probe only when they are
   missing.
-- **Phase 4.** `composables/useLinkWallet.ts` holds the flag (`walletLinkOn`),
+- **Phase 4.** `composables/useLinkWallet.ts` holds the flag (`relayedWalletSigningOn`),
   picks the wallets it takes (`linkWalletFor`: deep-link wallets it knows), and
   connects. After a connect, `utils/walletLinkMirror.ts` writes the session in
   vue-solana's own format (`vue-solana:ios-wallet:session:<id>`), so the
@@ -41,8 +41,17 @@ stays the default path, and Task 1.2 and Phase 7 wait for that run.
   wallet's signature and waits for confirmation only when the caller asks.
   Who pays is unchanged: the sponsored path still signs only, and the relayer
   sends.
-- **Checks.** Web: 83 files, 559 tests pass. Typecheck: only the two errors
+- **Checks.** Web: 83 files, 562 tests pass. Typecheck: only the two errors
   that already exist on `main` (`useMobileWalletCheckout*`). Lint: 0 errors.
+- **The flag** is `NUXT_PUBLIC_RELAYED_WALLET_SIGNING=on` (runtime
+  `public.relayedWalletSigning`, read by `relayedWalletSigningOn()`); it was
+  called `NUXT_PUBLIC_WALLET_LINK` in the first draft.
+- **The allowance page** signs in place in the installed app when the flag is
+  on, and offers closing an allowance there too.
+- **Both roads together.** When a relayed step fails for any reason but the
+  person cancelling, WalletConnect, the checkout and the allowance page offer
+  "Finish in your wallet instead", which is plan 0030's handoff. `AGENTS.md`
+  says to keep both roads.
 - **Still owed.** The Phase 1 iPhone run, then the manual checks below on the
   four targets with the flag on. Task 1.2 (delete the probe) and Phase 7
   (remove the wallet-browser routes plan 0030 uses) wait for that run.
@@ -423,6 +432,11 @@ Dependencies: Phase 5. Estimated scope: Large.
 
 ### Phase 7: Retire the roads that cost the app
 
+**Changed (2026-12-18):** the handoff of plan 0030 is now the fallback for a
+relayed step that fails, so this phase runs only if the iPhone checks show no
+wallet needs it. Until then, the files named below stay.
+
+
 #### Task 7.1: Remove the wallet-browser route
 
 Description: With signing working inside the app, the buttons that open the
@@ -470,7 +484,7 @@ Dependencies: Phase 6. Estimated scope: Medium.
 ## Rollout / Deployment
 
 - [ ] API: table and endpoints first; they are inert until the client uses them.
-- [ ] Client: behind `NUXT_PUBLIC_WALLET_LINK=on`, then default on, then the old
+- [ ] Client: behind `NUXT_PUBLIC_RELAYED_WALLET_SIGNING=on`, then default on, then the old
       code is removed in Phase 7.
 - [ ] Smoke tests: connect, link, allowance, sponsored payment and self-paid
       payment on devnet, from the installed app and from a desktop browser.

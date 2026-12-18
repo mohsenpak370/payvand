@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { address } from '@vue-solana/nuxt/kit'
 import { currencySymbol } from '~/composables/usePaymentApi'
+import { relayedWalletSigningOn } from '~/composables/useLinkWallet'
 
 const { t } = useI18n()
 
@@ -15,6 +16,15 @@ definePageMeta({ middleware: 'auth' })
  * is client-only, so this is known before the first render.
  */
 const homeScreenApp = detectIosHomeScreenApp()
+/**
+ * Plan 0022, behind `NUXT_PUBLIC_RELAYED_WALLET_SIGNING`: the wallet's answer
+ * reaches the installed app through the API, so the page connects and signs in
+ * place as it does in a browser. The handoff stays as the way out when a
+ * relayed sign fails.
+ */
+const relayed = homeScreenApp && relayedWalletSigningOn()
+/** The installed app without relayed signing: every approval is handed off. */
+const handsOff = homeScreenApp && !relayed
 const { user } = useAuth()
 const linkedWallet = computed(() => (user.value?.wallet ? address(user.value.wallet) : null))
 const { wallets } = useSolanaWallets()
@@ -45,7 +55,7 @@ const {
   closeAll,
   recoverFloat,
   refresh
-} = useBudgetPage(homeScreenApp ? { buyer: linkedWallet } : {})
+} = useBudgetPage(handsOff ? { buyer: linkedWallet } : {})
 
 const handoff = homeScreenApp
   ? useBudgetHandoff({
@@ -61,10 +71,25 @@ const handoff = homeScreenApp
     })
   : null
 
+type Intent = Parameters<NonNullable<typeof handoff>['handOff']>[0]
+
+/** The approval last tried here, offered to the wallet's browser if it failed. */
+const lastIntent = ref<Intent | null>(null)
+
+function signHere(intent: Intent, run: () => Promise<unknown> | unknown) {
+  lastIntent.value = intent
+  return run()
+}
+
 /** Each approval signs here, or goes to the wallet's own browser in the app. */
-const onSave = () => (handoff ? handoff.handOff('save') : saveLimit())
-const onRefill = () => (handoff ? handoff.handOff('refill') : refill())
-const onTakeOver = () => (handoff ? handoff.handOff('rotate') : rotateToThisDevice())
+const onSave = () => (handsOff ? handoff!.handOff('save') : signHere('save', saveLimit))
+const onRefill = () => (handsOff ? handoff!.handOff('refill') : signHere('refill', refill))
+const onTakeOver = () => (handsOff ? handoff!.handOff('rotate') : signHere('rotate', rotateToThisDevice))
+
+/** A relayed sign failed: the one-way handoff can still finish it. */
+const offerHandoff = computed(
+  () => relayed && !!handoff && !!linkedWallet.value && !!lastIntent.value && !!failure.value && !busy.value
+)
 
 /** Every action waits while a signature — or the quote feeding it — is in flight. */
 const working = computed(() => busy.value || Boolean(handoff?.opening.value))
@@ -101,7 +126,7 @@ const refillLabel = computed(() =>
           <h2 class="text-base font-semibold whitespace-nowrap">
             {{ $t('budget.cardTitle') }}
           </h2>
-          <WalletConnect v-if="!homeScreenApp" />
+          <WalletConnect v-if="!handsOff" />
         </div>
       </template>
 
@@ -166,7 +191,7 @@ const refillLabel = computed(() =>
             :refill-needed="refillNeeded"
             :busy="working"
             :open-currencies="openCurrencies"
-            :hide-close="homeScreenApp"
+            :hide-close="handsOff"
             @refill="onRefill"
             @save="onSave"
             @close="closeBudget"
@@ -189,7 +214,7 @@ const refillLabel = computed(() =>
         />
 
         <p
-          v-else-if="homeScreenApp"
+          v-else-if="handsOff"
           class="text-sm text-muted"
         >
           {{ $t('budget.handoff.linkFirst') }}
@@ -238,7 +263,7 @@ const refillLabel = computed(() =>
         />
 
         <BudgetRecoverAlert
-          v-if="!homeScreenApp && connected && budgetsRead && recoverableFloat > 0 && !busy"
+          v-if="!handsOff && connected && budgetsRead && recoverableFloat > 0 && !busy"
           :amount="recoverableFloat"
           :busy="working || sweeping"
           @recover="recoverFloat"
@@ -248,6 +273,18 @@ const refillLabel = computed(() =>
           :failure="failure"
           :failure-title="failureTitle"
           :success="success"
+        />
+
+        <UButton
+          v-if="offerHandoff"
+          :label="$t('budget.handoff.finishInWalletInstead')"
+          icon="i-lucide-external-link"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          class="self-start"
+          :loading="Boolean(handoff?.opening.value)"
+          @click="handoff!.handOff(lastIntent!)"
         />
       </div>
     </UCard>

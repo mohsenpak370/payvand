@@ -112,7 +112,7 @@ export default defineNuxtConfig({
       // 'on' routes deep-link wallets (iPhone) through the server-relayed
       // answers of plan 0022, so signing finishes in the installed app.
       // Off by default until a real iPhone run proves the round trip.
-      walletLink: '',
+      relayedWalletSigning: '',
       version,
       // Where the app is served from, for the metadata a crawler cannot resolve
       // relative to the page (`og:image`). The production origin by default;

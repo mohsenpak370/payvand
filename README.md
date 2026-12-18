@@ -313,7 +313,7 @@ result itself when the person switches back (plan
 Safari tabs, Android and desktop are unchanged: only the installed iPhone app
 (`isIosHomeScreenApp()`) takes this path.
 
-`NUXT_PUBLIC_WALLET_LINK=on` turns on a second road, still being tested (plan
+`NUXT_PUBLIC_RELAYED_WALLET_SIGNING=on` turns on a second road, still being tested (plan
 [`0022`](plans/0022-signing-in-the-installed-app.md)). Phantom, Solflare and
 Backpack connect and sign by deep link. The wallet's answer goes to
 `/wallet/return` wherever iOS opens it, that page hands it to the API sealed,

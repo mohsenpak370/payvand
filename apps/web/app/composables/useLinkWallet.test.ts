@@ -4,7 +4,7 @@ import nacl from 'tweetnacl'
 import { decodeBase58, encodeBase58 } from '~/utils/base58'
 import { saveWalletSession } from '~/utils/walletLink'
 import { VUE_SOLANA_SESSION_PREFIX } from '~/utils/walletLinkMirror'
-import { linkWalletFor, signInMessageText, useLinkWallet, walletLinkOn } from './useLinkWallet'
+import { linkWalletFor, signInMessageText, useLinkWallet, relayedWalletSigningOn } from './useLinkWallet'
 
 const confirmTransactionSignature = vi.hoisted(() => vi.fn(async () => ({})))
 vi.mock('@vue-solana/nuxt/core', async importOriginal => ({
@@ -40,7 +40,7 @@ let request: ReturnType<typeof vi.fn>
 let selectWallet: ReturnType<typeof vi.fn>
 
 function flag(value: string) {
-  vi.stubGlobal('useRuntimeConfig', () => ({ public: { walletLink: value } }))
+  vi.stubGlobal('useRuntimeConfig', () => ({ public: { relayedWalletSigning: value } }))
 }
 
 /** What a connect leaves behind: the session, with the connect's key pair. */
@@ -78,11 +78,11 @@ describe('the flag', () => {
     vi.stubGlobal('useRuntimeConfig', () => {
       throw new Error('no Nuxt here')
     })
-    expect(walletLinkOn()).toBe(false)
+    expect(relayedWalletSigningOn()).toBe(false)
     flag('')
-    expect(walletLinkOn()).toBe(false)
+    expect(relayedWalletSigningOn()).toBe(false)
     flag('on')
-    expect(walletLinkOn()).toBe(true)
+    expect(relayedWalletSigningOn()).toBe(true)
   })
 
   it('takes only deep-link wallets it knows, and only while on', () => {

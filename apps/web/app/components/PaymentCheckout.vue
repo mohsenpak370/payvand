@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { cardDesignClass } from '~/utils/cardDesigns'
 import { checkoutFailure } from '~/utils/checkoutError'
-import { linkWalletFor, useLinkWallet, walletLinkOn } from '~/composables/useLinkWallet'
+import { shallowRef } from 'vue'
+import { linkWalletFor, useLinkWallet, relayedWalletSigningOn } from '~/composables/useLinkWallet'
 import { isHandheld, walletBrowseLinks, type WalletBrowseLink } from '~/utils/walletBrowse'
 
 const props = withDefaults(
@@ -54,11 +55,18 @@ const route = useRoute()
 const { wallets, selectedWallet, selectWallet } = useSolanaWallets()
 const { connect, connecting, canConnect, connected, publicKey } = useSolanaWallet()
 /**
- * Behind `NUXT_PUBLIC_WALLET_LINK` (plan 0022): a deep-link wallet connects
+ * Behind `NUXT_PUBLIC_RELAYED_WALLET_SIGNING` (plan 0022): a deep-link wallet connects
  * through the link client, so the installed iPhone app pays in place instead
  * of handing the checkout to the wallet's browser.
  */
-const linkRoad = walletLinkOn() ? useLinkWallet() : null
+const linkRoad = relayedWalletSigningOn() ? useLinkWallet() : null
+/** The wallet the relay last tried, for the handoff when a relayed step fails. */
+const linkPicked = shallowRef<{ name: string } | null>(null)
+const linkTried = computed(() =>
+  linkPicked.value ?? (linkRoad && linkWalletFor(selectedWallet.value) ? selectedWallet.value : null)
+)
+/** In the installed app, a failed relayed step can still finish in the wallet. */
+const offerWalletBrowser = computed(() => Boolean(homeScreenApp && linkTried.value && failure.value))
 
 const {
   payload,
@@ -483,6 +491,7 @@ async function payInOneVisit(wallet: NonNullable<typeof selectedWallet.value>) {
 
 async function pick(wallet: NonNullable<typeof selectedWallet.value>) {
   if (linkRoad && linkWalletFor(wallet)) {
+    linkPicked.value = wallet
     interrupted.value = false
     forgetReturnLost()
     forgetPayAfterConnect()
@@ -1092,6 +1101,16 @@ if (!props.embedded) {
                 :title="$t('checkout.failureTitle')"
                 :description="failure"
                 class="mt-3 text-start"
+              />
+              <UButton
+                v-if="offerWalletBrowser"
+                :label="$t('wallet.finishInWalletInstead', { wallet: linkTried!.name })"
+                icon="i-lucide-external-link"
+                color="neutral"
+                variant="outline"
+                size="sm"
+                class="mt-2"
+                @click="payInWalletBrowser(linkTried!)"
               />
             </div>
 

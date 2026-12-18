@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useWaitForVisible } from '~/composables/useWaitForVisible'
-import { linkWalletFor, useLinkWallet, walletLinkOn } from '~/composables/useLinkWallet'
+import { linkWalletFor, useLinkWallet, relayedWalletSigningOn } from '~/composables/useLinkWallet'
 
 const { t } = useI18n()
 
@@ -14,8 +14,8 @@ const { signin, ensureSession } = useAuth()
 const { signinWithWallet } = useWalletAuth()
 const { publicKey, connected, connecting, canConnect, connect } = useSolanaWallet()
 const { wallets, selectedWallet, selectWallet } = useSolanaWallets()
-/** Behind `NUXT_PUBLIC_WALLET_LINK`: deep-link wallets connect by link (plan 0022). */
-const linkRoad = walletLinkOn() ? useLinkWallet() : null
+/** Behind `NUXT_PUBLIC_RELAYED_WALLET_SIGNING`: deep-link wallets connect by link (plan 0022). */
+const linkRoad = relayedWalletSigningOn() ? useLinkWallet() : null
 const {
   disconnecting,
   failure: disconnectFailure,

@@ -544,7 +544,8 @@
       "waiting": "Payvand s’est ouvert dans votre portefeuille. Approuvez là-bas, puis revenez ici : cette page se met à jour toute seule.",
       "ready": "Votre budget est prêt. Les paiements dans ce budget n’ont pas besoin du portefeuille.",
       "failureTitle": "Impossible d’ouvrir votre portefeuille",
-      "failure": "L’approbation n’a pas pu démarrer. Réessayez dans un instant."
+      "failure": "L’approbation n’a pas pu démarrer. Réessayez dans un instant.",
+      "finishInWalletInstead": "Terminer plutôt dans votre portefeuille"
     }
   },
   "calculator": {
@@ -1488,7 +1489,8 @@
     "finishInWallet": "Payvand s’ouvre dans votre portefeuille. Terminez là-bas, puis revenez ici.",
     "returnLostTitle": "La connexion n'a pas abouti",
     "returnLost": "Votre portefeuille a répondu, mais cet onglet n'attend rien. Choisissez de nouveau votre portefeuille ici pour vous connecter.",
-    "linkConnectFailed": "Le portefeuille ne s’est pas connecté. Réessayez."
+    "linkConnectFailed": "Le portefeuille ne s’est pas connecté. Réessayez.",
+    "finishInWalletInstead": "Terminer plutôt dans {wallet}"
   },
   "qr": {
     "generating": "Génération du QR code…"
