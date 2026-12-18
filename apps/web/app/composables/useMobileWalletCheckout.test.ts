@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { encodeBase58 } from '~/utils/base58'
+import type { PayingWallet } from './useCheckoutPayment'
 
 const authorize = vi.fn()
 const signTransactions = vi.fn()
@@ -47,7 +48,7 @@ describe('payInOneMobileVisit', () => {
     const signIn = vi.fn(async () => {
       order.push('signin')
     })
-    const pay = vi.fn(async (wallet: { address: string, signTransactions: (wires: Uint8Array[]) => Promise<ArrayLike<number>[]> }) => {
+    const pay = vi.fn(async (wallet: PayingWallet) => {
       order.push('pay')
       expect(wallet.address).toBe(encodeBase58(BUYER))
       const [signed] = await wallet.signTransactions([Uint8Array.from([1, 2, 3])])
