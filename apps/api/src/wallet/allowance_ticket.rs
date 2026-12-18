@@ -13,6 +13,11 @@
 //! with that account's linked wallet. Without it, anyone could hand out a link
 //! naming their own key and have a victim fund a pot that key can spend.
 //!
+//! What the ticket cannot stop is someone holding this account's login: they
+//! can name their own key too. So the ticket keeps the wallet linked when it
+//! was issued, and the approve page and the app both show the key, for the
+//! person to match before signing.
+//!
 //! Single use, ten minutes, like a link ticket. No `RETURNING` on the shared
 //! Turso connection: a checked `UPDATE`, then a `SELECT`.
 
@@ -71,11 +76,11 @@ pub async fn issue(
     Json(request): Json<AllowanceTicketRequest>,
 ) -> ApiResult<Json<LinkTicketResponse>> {
     let user = auth::require_user(&state.db, &headers).await?;
-    if user.wallet.is_none() {
+    let Some(wallet) = user.wallet else {
         return Err(ApiError::BadRequest(
             "Link a wallet before setting an allowance.".into(),
         ));
-    }
+    };
     check(&request)?;
 
     let connection = state.db.connect().map_err(auth::internal)?;
@@ -84,12 +89,13 @@ pub async fn issue(
     connection
         .execute(
             "INSERT INTO allowance_tickets \
-             (ticket, user_id, session_key, currency, monthly_limit, intent, created_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+             (ticket, user_id, session_key, wallet, currency, monthly_limit, intent, created_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             libsql::params![
                 ticket.clone(),
                 user.id,
                 request.session_key.trim().to_string(),
+                wallet,
                 request.currency,
                 request.limit,
                 request.intent,
@@ -123,9 +129,10 @@ pub async fn read(
     let now = auth::unix_now();
     let mut rows = connection
         .query(
-            "SELECT t.session_key, t.currency, t.monthly_limit, t.intent, t.created_at, u.wallet \
+            "SELECT t.session_key, t.currency, t.monthly_limit, t.intent, t.created_at, t.wallet \
              FROM allowance_tickets t JOIN users u ON u.id = t.user_id \
-             WHERE t.ticket = ?1 AND t.used_at IS NULL AND t.created_at > ?2",
+             WHERE t.ticket = ?1 AND t.used_at IS NULL AND t.created_at > ?2 \
+             AND u.wallet = t.wallet",
             libsql::params![ticket.trim().to_string(), now - ALLOWANCE_TICKET_TTL_SECS],
         )
         .await
@@ -136,9 +143,10 @@ pub async fn read(
         .map_err(auth::internal)?
         .ok_or_else(|| ApiError::NotFound(GONE.into()))?;
 
-    // A wallet unlinked since the ticket was issued has nobody to sign for.
-    let wallet: Option<String> = row.get(5).map_err(auth::internal)?;
-    let wallet = wallet.ok_or_else(|| ApiError::NotFound(GONE.into()))?;
+    // The wallet linked when the ticket was issued, and still linked now: one
+    // unlinked or swapped for another since has nobody to sign for, so the
+    // query above finds no row.
+    let wallet: String = row.get(5).map_err(auth::internal)?;
     let created_at: i64 = row.get(4).map_err(auth::internal)?;
 
     Ok(Json(AllowanceTicket {

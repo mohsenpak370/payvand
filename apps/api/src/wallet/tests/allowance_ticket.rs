@@ -165,6 +165,34 @@ async fn an_allowance_ticket_dies_with_the_link() {
     let _ = std::fs::remove_file(path);
 }
 
+/// A ticket names the wallet linked when it was issued. Swapping in another
+/// wallet since does not hand the approval to it.
+#[tokio::test]
+async fn an_allowance_ticket_is_not_moved_to_a_wallet_linked_after_it() {
+    let (state, path) = test_state().await;
+    let token = signup(&state, "relinks@example.com").await;
+    let (wallet, _) = wallet_fixture(39);
+    let (other, _) = wallet_fixture(40);
+    let (session_key, _) = wallet_fixture(41);
+    link_directly(&state, "relinks@example.com", &wallet).await;
+
+    let ticket = allowance_ticket_issue(
+        StateExtractor(state.clone()),
+        bearer(&token),
+        JsonExtractor(request(&session_key)),
+    )
+    .await
+    .expect("ticket")
+    .0
+    .ticket;
+
+    link_directly(&state, "relinks@example.com", &other).await;
+    let read = allowance_ticket_read(StateExtractor(state.clone()), PathExtractor(ticket)).await;
+    assert!(matches!(read, Err(ApiError::NotFound(_))));
+
+    let _ = std::fs::remove_file(path);
+}
+
 /// A ticket past its ten minutes can be neither read nor closed, and the next
 /// issue sweeps it away.
 #[tokio::test]

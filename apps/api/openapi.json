@@ -395,7 +395,7 @@
         "summary": "Read what to approve, and which wallet must sign it",
         "description": "Called from the wallet's own browser, which has no session. The ticket is all it needs.",
         "parameters": [{ "name": "ticket", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "The session key, currency, limit, intent, the account's linked wallet and the expiry" }, "404": { "description": "Unknown, expired, used, or the wallet was unlinked" } }
+        "responses": { "200": { "description": "The session key, currency, limit, intent, the account's linked wallet and the expiry" }, "404": { "description": "Unknown, expired, used, or the wallet it was issued for is no longer the linked one" } }
       }
     },
     "/api/wallet/allowance-tickets/{ticket}/done": {
