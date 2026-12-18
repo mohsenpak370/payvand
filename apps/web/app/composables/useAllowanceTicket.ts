@@ -1,5 +1,14 @@
 import type { SupportedCurrency } from './usePaymentApi'
 
+/**
+ * The app key as both screens show it, so the person can see the request in
+ * the wallet is the one their own app made. Six characters at each end: a key
+ * ground to match four would be within an attacker's reach, twelve is not.
+ */
+export function allowanceKeyLabel(key: string): string {
+  return key.length > 14 ? `${key.slice(0, 6)}…${key.slice(-6)}` : key
+}
+
 /** The three things the budget page can ask a wallet to approve. */
 export type AllowanceIntent = 'save' | 'refill' | 'rotate'
 

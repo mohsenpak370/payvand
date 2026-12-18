@@ -545,7 +545,8 @@
       "ready": "Tu asignación está lista. Los pagos dentro de ella no necesitan cartera.",
       "failureTitle": "No se pudo abrir tu cartera",
       "failure": "No se pudo iniciar la aprobación. Inténtalo de nuevo en un momento.",
-      "finishInWalletInstead": "Terminar en tu billetera"
+      "finishInWalletInstead": "Terminar en tu billetera",
+      "key": "La clave de esta app es {key}. Aprueba solo una solicitud que muestre esta clave."
     }
   },
   "calculator": {
@@ -919,7 +920,8 @@
     "wrongWallet": "Conecta la cartera vinculada a tu cuenta de Payvand: {wallet}.",
     "failureTitle": "La asignación no se aprobó",
     "doneTitle": "Aprobado",
-    "doneBody": "Vuelve a la app de Payvand. Tu asignación está lista allí y los pagos dentro de ella no necesitan cartera."
+    "doneBody": "Vuelve a la app de Payvand. Tu asignación está lista allí y los pagos dentro de ella no necesitan cartera.",
+    "key": "Para la clave de la app {key}. Aprueba solo si tu app de Payvand muestra la misma clave."
   },
   "profile": {
     "metaTitle": "Perfil — Payvand",

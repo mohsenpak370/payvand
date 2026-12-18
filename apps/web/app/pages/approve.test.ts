@@ -95,7 +95,10 @@ function mountPage() {
   return mount(Approve, {
     global: {
       stubs: { UPageSection: Slot, UCard: Slot, UAlert: UAlertStub, UButton: UButtonStub, WalletConnect: true },
-      mocks: { $t: (key: string) => key }
+      mocks: {
+        $t: (key: string, params?: Record<string, unknown>) =>
+          params ? `${key} ${JSON.stringify(params)}` : key
+      }
     }
   })
 }
@@ -112,6 +115,13 @@ describe('approve page', () => {
     expect(saveLimit).toHaveBeenCalledOnce()
     expect(close).toHaveBeenCalledWith('ticket-1')
     expect(wrapper.find('[data-alert-title="approve.doneTitle"]').exists()).toBe(true)
+  })
+
+  it('shows the app key the ticket names, for the person to match with their app', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(`approve.key {"key":"${APP_KEY.slice(0, 6)}…${APP_KEY.slice(-6)}"}`)
   })
 
   it('offers nothing to sign to a wallet that is not the linked one', async () => {

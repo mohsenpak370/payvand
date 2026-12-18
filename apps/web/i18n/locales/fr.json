@@ -545,7 +545,8 @@
       "ready": "Votre budget est prêt. Les paiements dans ce budget n’ont pas besoin du portefeuille.",
       "failureTitle": "Impossible d’ouvrir votre portefeuille",
       "failure": "L’approbation n’a pas pu démarrer. Réessayez dans un instant.",
-      "finishInWalletInstead": "Terminer plutôt dans votre portefeuille"
+      "finishInWalletInstead": "Terminer plutôt dans votre portefeuille",
+      "key": "La clé de cette app est {key}. N’approuvez qu’une demande qui affiche cette clé."
     }
   },
   "calculator": {
@@ -919,7 +920,8 @@
     "wrongWallet": "Connectez le portefeuille lié à votre compte Payvand : {wallet}.",
     "failureTitle": "Le budget n’a pas été approuvé",
     "doneTitle": "Approuvé",
-    "doneBody": "Retournez dans l’app Payvand. Votre budget y est prêt, et les paiements dans ce budget n’ont pas besoin du portefeuille."
+    "doneBody": "Retournez dans l’app Payvand. Votre budget y est prêt, et les paiements dans ce budget n’ont pas besoin du portefeuille.",
+    "key": "Pour la clé de l’app {key}. N’approuvez que si votre app Payvand affiche la même clé."
   },
   "profile": {
     "metaTitle": "Profil — Payvand",

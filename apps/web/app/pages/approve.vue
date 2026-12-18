@@ -13,7 +13,8 @@
  * stranger's wallet fund someone else's key.
  */
 import { address, type Address } from '@vue-solana/nuxt/kit'
-import type { AllowanceTicket } from '~/composables/useAllowanceTicket'
+import { allowanceKeyLabel, type AllowanceTicket } from '~/composables/useAllowanceTicket'
+import { shorten } from '~/utils/profileFormat'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -137,6 +138,11 @@ async function approve() {
             <p class="text-sm text-muted">
               {{ $t('approve.moves') }}
             </p>
+            <!-- A ticket can be made by anyone holding this account's login, so
+                 the person matches the key with the one their own app shows. -->
+            <p class="text-sm font-medium">
+              {{ $t('approve.key', { key: allowanceKeyLabel(request.session_key) }) }}
+            </p>
 
             <!-- This page signs for the app's key itself, so WalletConnect only
                  connects here and starts no link. -->
@@ -148,7 +154,7 @@ async function approve() {
               variant="subtle"
               icon="i-lucide-wallet"
               :title="$t('approve.wrongWalletTitle')"
-              :description="$t('approve.wrongWallet', { wallet: request.wallet })"
+              :description="$t('approve.wrongWallet', { wallet: shorten(request.wallet) })"
               class="text-start"
             />
 

@@ -167,6 +167,13 @@ small daily caps rather than sharing the settle limits. A close returns the
 buyer's own funds, so the sponsored fee is the only thing they would otherwise
 pay for getting their deposit back.
 
+In the installed iPhone app (plan 0030) no wallet is connected, and the
+account's linked wallet stands in as the buyer. It can pay from an allowance
+this app holds the key for and from nothing else: if the allowance goes out of
+reach between the hold and the send, `pay` stops instead of falling through to
+a wallet payment (`standingIn` in `useCheckoutPayment.ts`). Who pays what is
+the same as for any allowance payment.
+
 ### Solana Pay (a code scanned by an external wallet)
 
 `POST /api/solana-pay/{token}` returns the settle already signed by the

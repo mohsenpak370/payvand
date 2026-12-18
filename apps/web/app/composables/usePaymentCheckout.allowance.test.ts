@@ -255,6 +255,22 @@ describe('the installed iPhone app', () => {
     expect(sendSilentTokenPayment).toHaveBeenCalledWith(payer, expect.anything())
   })
 
+  it('sends nothing when the allowance goes out of reach before the send', async () => {
+    const checkout = withAllowance(checkoutFor(quoteFor(false)))
+    checkout.loading.value = false
+    expect(checkout.stage.value).toBe('silent')
+
+    // The hold finished, but the key is gone by the time the send reads it:
+    // the linked wallet cannot sign a wallet payment here.
+    checkout.sessionReady.value = false
+    await checkout.pay(true)
+
+    expect(sendSilentTokenPayment).not.toHaveBeenCalled()
+    expect(execute).not.toHaveBeenCalled()
+    expect(checkout.busy.value).toBe(false)
+    expect(checkout.signature.value).toBeNull()
+  })
+
   it('offers the wallet list when it has no allowance', () => {
     const checkout = checkoutFor(quoteFor(false))
     checkout.loading.value = false

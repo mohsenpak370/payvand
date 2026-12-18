@@ -95,6 +95,8 @@ describe('useBudgetHandoff', () => {
     expect(link).toContain('https://solflare.com/ul/v1/browse/')
     expect(decodeURIComponent(link)).toContain('https://payvand.app/approve?ticket=ticket-1')
     expect(handoff.pending.value).toBe('save')
+    // The waiting notice shows the key, for matching against the wallet's page.
+    expect(handoff.pendingKey.value).toBe('AppSessionKey1111111111111111111111111111111')
     wrapper.unmount()
   })
 
@@ -113,6 +115,7 @@ describe('useBudgetHandoff', () => {
     await handoff.checkOnReturn()
     expect(deps.success.value).toBe('budget.handoff.ready')
     expect(handoff.pending.value).toBeNull()
+    expect(handoff.pendingKey.value).toBeNull()
     wrapper.unmount()
   })
 

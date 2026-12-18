@@ -31,6 +31,8 @@ export function useBudgetHandoff(deps: {
 
   /** Sent to the wallet and not seen on chain yet. */
   const pending = ref<AllowanceIntent | null>(null)
+  /** The key the pending request names, shown so the wallet's page can be matched. */
+  const pendingKey = ref<string | null>(null)
   /** Waiting for the person to say which wallet app they use. */
   const choosing = ref<AllowanceIntent | null>(null)
   const opening = ref(false)
@@ -76,6 +78,7 @@ export function useBudgetHandoff(deps: {
       writeLastWallet(name)
       expectedLimit = intent === 'save' ? budgetBaseUnits(deps.activeCurrency.value, typed) : 0
       pending.value = intent
+      pendingKey.value = key.address
       window.location.assign(link)
     } catch (error) {
       deps.failureTitle.value = t('budget.handoff.failureTitle')
@@ -105,6 +108,7 @@ export function useBudgetHandoff(deps: {
     await deps.refresh()
     if (landed(intent)) {
       pending.value = null
+      pendingKey.value = null
       deps.success.value = t('budget.handoff.ready')
     }
   }
@@ -112,5 +116,5 @@ export function useBudgetHandoff(deps: {
   onMounted(() => document.addEventListener('visibilitychange', checkOnReturn))
   onUnmounted(() => document.removeEventListener('visibilitychange', checkOnReturn))
 
-  return { handOff, pending, choosing, opening, checkOnReturn }
+  return { handOff, pending, pendingKey, choosing, opening, checkOnReturn }
 }

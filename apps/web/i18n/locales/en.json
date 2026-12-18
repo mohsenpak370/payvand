@@ -545,7 +545,8 @@
       "ready": "Your allowance is ready. Payments inside it need no wallet.",
       "failureTitle": "Could not open your wallet",
       "failure": "The approval could not be started. Try again in a moment.",
-      "finishInWalletInstead": "Finish in your wallet instead"
+      "finishInWalletInstead": "Finish in your wallet instead",
+      "key": "This app's key is {key}. Approve only a request that shows this key."
     }
   },
   "calculator": {
@@ -919,7 +920,8 @@
     "wrongWallet": "Connect the wallet linked to your Payvand account: {wallet}.",
     "failureTitle": "The allowance was not approved",
     "doneTitle": "Approved",
-    "doneBody": "Go back to the Payvand app. Your allowance is ready there, and payments inside it need no wallet."
+    "doneBody": "Go back to the Payvand app. Your allowance is ready there, and payments inside it need no wallet.",
+    "key": "For the app key {key}. Approve only if your Payvand app shows the same key."
   },
   "profile": {
     "metaTitle": "Profile — Payvand",

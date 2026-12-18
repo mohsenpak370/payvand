@@ -259,8 +259,17 @@ const refillLabel = computed(() =>
           variant="subtle"
           icon="i-lucide-smartphone"
           :title="$t('budget.handoff.waitingTitle')"
-          :description="$t('budget.handoff.waiting')"
-        />
+        >
+          <template #description>
+            <p>{{ $t('budget.handoff.waiting') }}</p>
+            <p
+              v-if="handoff.pendingKey.value"
+              class="mt-1"
+            >
+              {{ $t('budget.handoff.key', { key: allowanceKeyLabel(handoff.pendingKey.value) }) }}
+            </p>
+          </template>
+        </UAlert>
 
         <BudgetRecoverAlert
           v-if="!handsOff && connected && budgetsRead && recoverableFloat > 0 && !busy"

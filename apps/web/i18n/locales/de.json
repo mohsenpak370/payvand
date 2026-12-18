@@ -545,7 +545,8 @@
       "ready": "Dein Budget ist bereit. Zahlungen innerhalb davon brauchen kein Wallet.",
       "failureTitle": "Dein Wallet konnte nicht geöffnet werden",
       "failure": "Die Bestätigung konnte nicht gestartet werden. Versuch es gleich noch einmal.",
-      "finishInWalletInstead": "Stattdessen in deiner Wallet abschließen"
+      "finishInWalletInstead": "Stattdessen in deiner Wallet abschließen",
+      "key": "Der Schlüssel dieser App ist {key}. Bestätige nur eine Anfrage, die diesen Schlüssel zeigt."
     }
   },
   "calculator": {
@@ -919,7 +920,8 @@
     "wrongWallet": "Verbinde das mit deinem Payvand-Konto verknüpfte Wallet: {wallet}.",
     "failureTitle": "Das Budget wurde nicht bestätigt",
     "doneTitle": "Bestätigt",
-    "doneBody": "Geh zurück zur Payvand-App. Dein Budget ist dort bereit, und Zahlungen innerhalb davon brauchen kein Wallet."
+    "doneBody": "Geh zurück zur Payvand-App. Dein Budget ist dort bereit, und Zahlungen innerhalb davon brauchen kein Wallet.",
+    "key": "Für den App-Schlüssel {key}. Bestätige nur, wenn deine Payvand-App denselben Schlüssel zeigt."
   },
   "profile": {
     "metaTitle": "Profil — Payvand",

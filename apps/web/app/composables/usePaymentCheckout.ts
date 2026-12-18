@@ -141,7 +141,8 @@ export function usePaymentCheckout() {
     costsError,
     refreshCosts,
     addressFor,
-    rentMinimum: rentExemptMinimum
+    rentMinimum: rentExemptMinimum,
+    standingIn
   })
 
   // The funnel's last stage: one settle per page load, timed from the load, and

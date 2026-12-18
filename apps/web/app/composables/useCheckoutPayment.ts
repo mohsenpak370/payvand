@@ -153,6 +153,11 @@ export function useCheckoutPayment(deps: {
   addressFor: (option: PaymentOption, amount: number) => Promise<Address>
   /** The cluster's rent-exempt minimum in lamports, or null when unknown. */
   rentMinimum: () => Promise<number | null>
+  /**
+   * Plan 0030: the installed iPhone app's linked wallet is the payer, with no
+   * wallet connected. Only the allowance can pay for it.
+   */
+  standingIn?: ComputedRef<boolean>
 }) {
   const {
     api, budget, client, execute, signTransactions, payer, payload, record, busy,
@@ -387,6 +392,10 @@ export function useCheckoutPayment(deps: {
     // allowance's silent key.
     const fromAllowance = !session && canPaySilently.value
     if (fromAllowance && !fromHold) return
+    // A stand-in has nothing to sign a wallet payment with. When its allowance
+    // went out of reach between the hold and this send, stop here rather than
+    // fall through to a wallet payment that can only fail.
+    if (!fromAllowance && !session && deps.standingIn?.value) return
 
     failure.value = ''
     busy.value = true

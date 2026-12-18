@@ -11,8 +11,15 @@
 /** The headers that carry a credential, deleted rather than redacted. */
 const SECRET_HEADERS = ['authorization', 'cookie', 'set-cookie', 'x-api-key']
 
-/** A query parameter whose value names a person's wallet or an invoice. */
-const SENSITIVE_PARAM = /\b(wallet|address|endpoint|invoice|payment|token|key|email)=[^&\s]*/gi
+/**
+ * A query parameter whose value names a person's wallet or an invoice, or opens
+ * a wallet step: a link or allowance ticket (`ticket`), and on `/wallet/return`
+ * the relay session, its answer key and the wallet's sealed answer (`s`, `k`,
+ * `data`, `nonce`). A name ending in one of the words counts too, so a wallet's
+ * `phantom_encryption_public_key` is caught as `key`.
+ */
+const SENSITIVE_PARAM
+  = /(^|[?&\s])(\w*(?:wallet|address|endpoint|invoice|payment|token|key|email)|ticket|data|nonce|s|k)=[^&\s]*/gi
 
 type ScrubbableEvent = {
   request?: {
@@ -25,7 +32,7 @@ type ScrubbableEvent = {
 
 /** A query string with every wallet-shaped value reduced to its key. */
 export function scrubQuery(query: string): string {
-  return query.replace(SENSITIVE_PARAM, '$1=[Filtered]')
+  return query.replace(SENSITIVE_PARAM, '$1$2=[Filtered]')
 }
 
 /**

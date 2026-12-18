@@ -33,8 +33,14 @@ API 314 tests at `8b03e38`). Left, all needing a phone or a person:
       reach the web app: a preview deploy (the branch pushed) or a tunnel.
 - [ ] Devnet by hand: `/approve` in Phantom's and Solflare's browser, sponsored
       and self-paid.
-- [ ] Deploy order: the API (table `allowance_tickets`, schema version 7) before
-      the web app.
+- [ ] Deploy order: the API (table `allowance_tickets` with its `wallet`
+      column, schema version 8) before the web app.
+- [ ] iPhone Safari (not installed): connect Phantom and Solflare from the one
+      "Connect wallet" list. The "Open in <wallet>" buttons that used to sit
+      above it are gone, and the plain deep-link connect only finishes if the
+      wallet's answer comes back to the same tab.
+- [ ] On the iPhone run above, check that `/approve` and the budget page's
+      waiting notice show the same app key.
 - Deferred by decision: closing an allowance from the installed app. The open
   question is in the plan.
 

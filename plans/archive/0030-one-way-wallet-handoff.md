@@ -21,6 +21,14 @@ Built and tested, not yet run on a real iPhone:
 - Phase 2: `wallet/allowance_ticket.rs`, table `allowance_tickets` (schema
   version 7), three routes in `ROUTES`, `THROTTLED` and `openapi.json`; three
   tests in `wallet/tests/allowance_ticket.rs`.
+- Review fixes (2026-12-18): a ticket stores the wallet linked when it was
+  issued and reads as gone once another is linked (schema version 8, with an
+  upgrade step for a table made at 7). `/approve` and the budget page's waiting
+  notice show the app key (`allowanceKeyLabel`), because anyone holding the
+  account's login can issue a ticket and the key is what the person can match.
+  The read route's throttle row is gone: the middleware counts only POST. A
+  stand-in buyer whose allowance goes out of reach mid-send sends nothing.
+  Sentry's query scrubber filters `ticket` and `/wallet/return`'s values.
 - Task 3.1: `useBudgetPage({ sessionKey })` flows to `useBudgetAllowances`
   (whose device key it is) and `useBudgetApply` (whose key is signed for); no
   key is created when it is given.
