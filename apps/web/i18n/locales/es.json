@@ -1487,7 +1487,8 @@
     "otherWallets": "Otras carteras",
     "finishInWallet": "Payvand se abre en tu cartera. Termina allí y luego vuelve aquí.",
     "returnLostTitle": "La conexión no se completó",
-    "returnLost": "Tu cartera respondió, pero esta pestaña no tiene nada esperando. Elige tu cartera otra vez aquí para conectarte."
+    "returnLost": "Tu cartera respondió, pero esta pestaña no tiene nada esperando. Elige tu cartera otra vez aquí para conectarte.",
+    "linkConnectFailed": "La billetera no se conectó. Inténtalo de nuevo."
   },
   "qr": {
     "generating": "Generando el código QR…"
@@ -1594,5 +1595,14 @@
     "pageTitle": "Crear un pago",
     "pageDescription": "Pon precio desde la carta de este comercio o escribe un importe, añade un código o deja que el comprador elija, y muestra el código.",
     "backToShop": "Volver a este comercio"
+  },
+  "walletReturn": {
+    "metaTitle": "Respuesta de la cartera",
+    "title": "De vuelta de tu cartera",
+    "posting": "Pasando la respuesta de tu cartera a Payvand…",
+    "postedTitle": "Listo",
+    "posted": "Vuelve a Payvand. Recoge la respuesta de tu cartera por sí solo; puedes cerrar esta página.",
+    "failedTitle": "La respuesta no llegó a Payvand",
+    "failed": "Puede que la solicitud haya caducado. Vuelve a Payvand e inténtalo de nuevo."
   }
 }

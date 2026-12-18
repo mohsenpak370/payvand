@@ -9,7 +9,9 @@ import {
   pendingLink,
   readLinkAnswer,
   savePendingLink,
-  saveWalletSession
+  saveWalletSession,
+  sessionKeyPair,
+  walletSession
 } from '~/utils/walletLink'
 
 /**
@@ -33,13 +35,33 @@ interface SessionCreated {
   expires_at: number
 }
 
+/** Where this deployment is, for the wallet's `app_url` and the return page. */
+function linkOptions(): { appUrl: string, redirectUrl: string, cluster: string } {
+  const origin = typeof window === 'undefined' ? 'https://payvand.app' : window.location.origin
+  const cluster = String(useRuntimeConfig().public.cluster ?? 'devnet')
+  return {
+    appUrl: origin,
+    redirectUrl: `${origin}/wallet/return`,
+    // The wallets name mainnet `mainnet-beta`, as the cluster config does.
+    cluster: cluster === 'mainnet' ? 'mainnet-beta' : cluster
+  }
+}
+
 export function useWalletLink() {
+  const base = useRuntimeConfig().public.apiBase ?? ''
   const waiting = ref(false)
   const failure = ref('')
   const pending = computed(() => pendingLink())
   /** The poll timer, running only while a request is open. */
   let timer: ReturnType<typeof setInterval> | undefined
   let answered: ((answer: LinkAnswer) => void) | undefined
+  /** Told when a request ends without an answer: refused, expired, unreadable. */
+  let failed: ((message: string) => void) | undefined
+
+  function fail(message: string): void {
+    failure.value = message
+    failed?.(message)
+  }
 
   function stopWaiting(): void {
     waiting.value = false
@@ -86,16 +108,21 @@ export function useWalletLink() {
     wallet: LinkWallet,
     method: LinkMethod,
     transaction?: string,
-    options: { appUrl: string, redirectUrl: string, cluster: string } = {
-      appUrl: 'https://payvand.app',
-      redirectUrl: 'https://payvand.app/wallet/return',
-      cluster: 'devnet'
-    }
+    options?: { appUrl: string, redirectUrl: string, cluster: string },
+    message?: string
   ): Promise<string | null> {
     failure.value = ''
+    const where = options ?? linkOptions()
     try {
-      const created = await $fetch<SessionCreated>('/api/wallet/sessions', { method: 'POST' })
-      const pair = newLinkKeyPair()
+      // A connect starts a fresh key pair; every later request reuses the
+      // connect's, because the wallet's session is bound to it.
+      const connected = method === 'connect' ? null : walletSession(wallet.id)
+      const pair = connected ? sessionKeyPair(connected) : newLinkKeyPair()
+      if (!pair) throw new Error('Connect this wallet again before signing.')
+      const created = await $fetch<SessionCreated>(`${base}/api/wallet/sessions`, {
+        method: 'POST',
+        headers: authHeaders()
+      })
       savePendingLink({
         sessionId: created.id,
         pollToken: created.poll_token,
@@ -110,10 +137,11 @@ export function useWalletLink() {
         answerKey: created.answer_key,
         dappPublicKey: pair.publicKey,
         dappSecretKey: pair.secretKey,
-        appUrl: options.appUrl,
-        redirectUrl: options.redirectUrl,
-        cluster: options.cluster,
-        transaction
+        appUrl: where.appUrl,
+        redirectUrl: where.redirectUrl,
+        cluster: where.cluster,
+        transaction,
+        message
       })
       waiting.value = true
       arm()
@@ -121,7 +149,7 @@ export function useWalletLink() {
       return url
     } catch (error) {
       forget()
-      failure.value = errorMessage(error)
+      fail(errorMessage(error))
       return null
     }
   }
@@ -140,7 +168,7 @@ export function useWalletLink() {
     let response: { state: string, answer?: string }
     try {
       response = await $fetch<{ state: string, answer?: string }>(
-        `/api/wallet/sessions/${request.sessionId}`,
+        `${base}/api/wallet/sessions/${request.sessionId}`,
         { headers: { 'x-poll-token': request.pollToken } }
       )
     } catch (error) {
@@ -149,9 +177,9 @@ export function useWalletLink() {
       const status = (error as { statusCode?: number }).statusCode
       if (status === 409 || status === 404) {
         forget()
-        failure.value = status === 409
+        fail(status === 409
           ? 'That answer was already read. Start again.'
-          : 'That request expired. Start again.'
+          : 'That request expired. Start again.')
       }
       return null
     }
@@ -168,7 +196,8 @@ export function useWalletLink() {
           walletId: request.walletId,
           address: answer.address,
           walletSession: answer.session,
-          walletEncryptionKey: answer.walletEncryptionKey
+          walletEncryptionKey: answer.walletEncryptionKey,
+          dappSecretKey: request.secretKey
         })
       }
       clearPendingLink()
@@ -176,7 +205,7 @@ export function useWalletLink() {
       return answer
     } catch (error) {
       forget()
-      failure.value = errorMessage(error)
+      fail(errorMessage(error))
       return null
     }
   }
@@ -208,9 +237,41 @@ export function useWalletLink() {
   function cancel(): void {
     forget()
     failure.value = ''
+    failed?.('cancelled')
   }
 
-  return { waiting, failure, pending, start, resume, follow, cancel }
+  /**
+   * One wallet request, start to answer, as a promise. The app is suspended
+   * while the wallet is open and resumes when the person comes back; the answer
+   * is collected then, from wherever the wallet sent it. It rejects when the
+   * wallet refuses, the request expires, or `cancel` is called.
+   */
+  function request(
+    wallet: LinkWallet,
+    method: LinkMethod,
+    input: { transaction?: string, message?: string } = {}
+  ): Promise<LinkAnswer> {
+    return new Promise((resolve, reject) => {
+      let stop: (() => void) | undefined
+      const finish = () => {
+        stop?.()
+        failed = undefined
+      }
+      failed = (message) => {
+        finish()
+        reject(new Error(message))
+      }
+      void start(wallet, method, input.transaction, undefined, input.message).then((url) => {
+        if (!url) return
+        stop = follow((answer) => {
+          finish()
+          resolve(answer)
+        })
+      })
+    })
+  }
+
+  return { waiting, failure, pending, start, resume, follow, cancel, request }
 }
 
 function open(url: string): void {

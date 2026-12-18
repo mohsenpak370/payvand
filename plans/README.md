@@ -70,7 +70,7 @@ sequential filename. Templates live in `plans/templates/`.
 
 | ID | Plan | Status |
 | ---- | ---- | -------- |
-| 0022 | [Signing in the installed iPhone web app](0022-signing-in-the-installed-app.md) | Draft |
+| 0022 | [Signing in the installed iPhone web app](0022-signing-in-the-installed-app.md) | In progress |
 | 0029 | [Marketing and early users](0029-marketing-and-early-users.md) | Draft |
 
 The 2026-11-09 contract review originally lived in one plan. It was split on

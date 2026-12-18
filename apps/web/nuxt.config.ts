@@ -109,6 +109,10 @@ export default defineNuxtConfig({
       // NUXT_PUBLIC_SOLANA_ENDPOINT did not answer. Empty means the cluster's
       // public endpoint (plugins/rpc-fallback.client.ts, plan 0013).
       solanaFallbackEndpoint: '',
+      // 'on' routes deep-link wallets (iPhone) through the server-relayed
+      // answers of plan 0022, so signing finishes in the installed app.
+      // Off by default until a real iPhone run proves the round trip.
+      walletLink: '',
       version,
       // Where the app is served from, for the metadata a crawler cannot resolve
       // relative to the page (`og:image`). The production origin by default;

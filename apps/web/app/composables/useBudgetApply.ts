@@ -18,6 +18,7 @@ import { ensureSessionSigner } from './useSessionKey'
 import type { BudgetAllowanceView } from './useBudgetAllowances'
 import type { useBudgetMessages } from './useBudgetMessages'
 import type { BudgetPageState } from './useBudgetPageState'
+import { useWalletSignTransactions } from './useWalletSignTransaction'
 
 /**
  * Sets, raises or lowers the allowance on screen.
@@ -54,7 +55,7 @@ export function useBudgetApply(deps: {
   const { busy, failure, failureTitle, success, activeCurrency, limitAmount, budget } = state
   const { recordFailure, resetMessages } = messages
   const { t } = useI18n()
-  const { execute: signTransactions } = useSolanaSignTransactions()
+  const { execute: signTransactions } = useWalletSignTransactions()
 
   /** One instruction in the allowance transaction, as the IDL and Kit build it. */
   type AllowanceInstruction = ReturnType<typeof computeUnitLimitInstruction>

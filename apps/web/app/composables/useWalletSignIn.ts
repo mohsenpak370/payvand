@@ -1,6 +1,7 @@
 import { getCurrentScope, onScopeDispose, ref, triggerRef } from 'vue'
 import { createSolanaError, normalizeSolanaError } from '@vue-solana/nuxt/core'
 import type { WalletPurpose, WalletSignInInput } from './useWalletAuth'
+import { linkWalletFor, useLinkWallet, walletLinkOn } from './useLinkWallet'
 
 /** What the API needs to check a sign-in: who signed, the signature, the nonce. */
 export interface WalletSignInProof {
@@ -45,8 +46,17 @@ export function useWalletSignIn() {
   const { wallet } = useSolanaWallet()
   const signingIn = ref(false)
 
+  /**
+   * Behind `NUXT_PUBLIC_WALLET_LINK` (plan 0022): a deep-link wallet has no
+   * `signIn`, so it signs the same sign-in text through the link client.
+   */
+  const linkOn = walletLinkOn()
+  const link = linkOn ? useLinkWallet() : null
+  const selectedWallet = linkOn ? useSolanaWallets().selectedWallet : ref(null)
+  const linkWallet = computed(() => linkWalletFor(selectedWallet.value))
+
   /** Whether the selected wallet can sign in at all; without it, it cannot link. */
-  const canSignIn = computed(() => Boolean(wallet.value?.signIn))
+  const canSignIn = computed(() => Boolean(wallet.value?.signIn) || Boolean(linkWallet.value))
 
   const prepared = new Map<WalletPurpose, Prepared>()
   /** The purposes this page keeps ready, until `release`. */
@@ -153,6 +163,7 @@ export function useWalletSignIn() {
    * and checks the signature it returns.
    */
   async function sign(input: WalletSignInInput): Promise<WalletSignInProof> {
+    if (link && linkWallet.value && selectedWallet.value) return await signByLink(input)
     const adapter = wallet.value
     if (!adapter?.signIn) {
       // Nothing was asked of the wallet, so this says nothing about it.
@@ -175,6 +186,23 @@ export function useWalletSignIn() {
       address: result.account.address,
       signature: encodeBase58(result.signature),
       nonce: input.nonce
+    }
+  }
+
+  /**
+   * The link road: the wallet signs the text the API checks, as plain text.
+   * The API verifies it exactly as it verifies a wallet's own sign-in.
+   */
+  async function signByLink(input: WalletSignInInput): Promise<WalletSignInProof> {
+    signingIn.value = true
+    try {
+      const signed = await link!.signIn(selectedWallet.value!, input)
+      return { ...signed, nonce: input.nonce }
+    } catch (cause) {
+      throw normalizeSolanaError(cause, 'WALLET_FAILURE')
+    } finally {
+      signingIn.value = false
+      triggerRef(wallet)
     }
   }
 

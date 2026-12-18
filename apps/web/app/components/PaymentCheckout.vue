@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { cardDesignClass } from '~/utils/cardDesigns'
 import { checkoutFailure } from '~/utils/checkoutError'
+import { linkWalletFor, useLinkWallet, walletLinkOn } from '~/composables/useLinkWallet'
 import { isHandheld, walletBrowseLinks, type WalletBrowseLink } from '~/utils/walletBrowse'
 
 const props = withDefaults(
@@ -52,6 +53,12 @@ const {
 const route = useRoute()
 const { wallets, selectedWallet, selectWallet } = useSolanaWallets()
 const { connect, connecting, canConnect, connected, publicKey } = useSolanaWallet()
+/**
+ * Behind `NUXT_PUBLIC_WALLET_LINK` (plan 0022): a deep-link wallet connects
+ * through the link client, so the installed iPhone app pays in place instead
+ * of handing the checkout to the wallet's browser.
+ */
+const linkRoad = walletLinkOn() ? useLinkWallet() : null
 
 const {
   payload,
@@ -475,6 +482,21 @@ async function payInOneVisit(wallet: NonNullable<typeof selectedWallet.value>) {
 }
 
 async function pick(wallet: NonNullable<typeof selectedWallet.value>) {
+  if (linkRoad && linkWalletFor(wallet)) {
+    interrupted.value = false
+    forgetReturnLost()
+    forgetPayAfterConnect()
+    failure.value = ''
+    try {
+      // The pay button asks for the signature: opening the wallet again
+      // needs a fresh tap, as for every wallet that opens its own app.
+      await linkRoad.connect(wallet)
+    } catch (cause) {
+      const failed = checkoutFailure(cause, t('errors.notSent'))
+      if (failed.code !== 'wallet_rejected') failure.value = failed.message
+    }
+    return
+  }
   if (homeScreenApp && opensApp(wallet)) {
     failure.value = ''
     payInWalletBrowser(wallet)

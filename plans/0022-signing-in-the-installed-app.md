@@ -2,7 +2,50 @@
 
 ## Status
 
-Draft
+In progress — Phases 2–6 are built, behind `NUXT_PUBLIC_WALLET_LINK=on` (off by
+default). Nothing here has run on a real iPhone yet, so plan 0030's handoff
+stays the default path, and Task 1.2 and Phase 7 wait for that run.
+
+## Progress (2026-12-18)
+
+- **Phase 3 fixes.** A sign now reuses the connect's key pair (the session keeps
+  `dappSecretKey`): a fresh pair per request would have been refused by the
+  wallet. `signMessage` joins the three methods. `useWalletLink.request()` wraps
+  start-and-follow in one promise. The client calls the API at
+  `public.apiBase` and sends the auth headers.
+- **Return page.** `/wallet/return` posts the answer to
+  `/api/wallet/sessions/{s}/answer` with `s` and `k` taken out
+  (`utils/walletReturn.ts`), and falls back to the probe only when they are
+  missing.
+- **Phase 4.** `composables/useLinkWallet.ts` holds the flag (`walletLinkOn`),
+  picks the wallets it takes (`linkWalletFor`: deep-link wallets it knows), and
+  connects. After a connect, `utils/walletLinkMirror.ts` writes the session in
+  vue-solana's own format (`vue-solana:ios-wallet:session:<id>`), so the
+  library's adapter reports the wallet connected with no change above it.
+  `plugins/wallet-link.client.ts` writes it again on start-up when vue-solana
+  remembers that wallet as connected. WalletConnect, the checkout and the
+  sign-in page pick the link road for those wallets. After a connect, none of
+  them asks the wallet to sign straight away: opening the wallet again needs a
+  fresh tap, so the page's own button (link, pay, sign in) asks.
+- **Phase 5.** `useWalletSignIn` signs the API's own sign-in text
+  (`signInMessageText`, the same text as `message_text` in `sign_in.rs`) by
+  deep-link `signMessage`. A wallet with no session here connects first.
+  **Open for review:** a plain message sign does not have the wallet compare
+  the domain with the page, which is the reason `useWalletSignIn` only accepts
+  `signIn` today. Decide this before the flag is turned on in production.
+- **Phase 6.** `composables/useWalletSignTransaction.ts` wraps the two library
+  composables with the same shape. The four call sites use it
+  (`usePaymentCheckout`, `useBudgetApply`, `useBudgetReclaim`,
+  `useSellerTokenAccount`); `useCheckoutPayment.ts` is untouched. A link sign
+  takes one transaction per wallet visit. A link sign-and-send returns the
+  wallet's signature and waits for confirmation only when the caller asks.
+  Who pays is unchanged: the sponsored path still signs only, and the relayer
+  sends.
+- **Checks.** Web: 83 files, 559 tests pass. Typecheck: only the two errors
+  that already exist on `main` (`useMobileWalletCheckout*`). Lint: 0 errors.
+- **Still owed.** The Phase 1 iPhone run, then the manual checks below on the
+  four targets with the flag on. Task 1.2 (delete the probe) and Phase 7
+  (remove the wallet-browser routes plan 0030 uses) wait for that run.
 
 ## Linked Docs
 
@@ -316,7 +359,7 @@ Acceptance criteria:
 Verification:
 
 - [ ] Manual: installed app on iPhone, Safari tab on iPhone, Android, desktop.
-- [ ] `pnpm typecheck`, `pnpm lint`, the existing composable tests.
+- [x] `pnpm typecheck`, `pnpm lint`, the existing composable tests.
 
 Files likely touched: `app/composables/useSolanaWallet` wrapper (new or adapted),
 `app/components/WalletConnect.vue`.
@@ -341,7 +384,7 @@ Acceptance criteria:
 Verification:
 
 - [ ] Manual on the four targets above.
-- [ ] The existing link and sign-in tests, plus one test that a link round trip
+- [x] The existing link and sign-in tests, plus one test that a link round trip
       returns a signature.
 
 Files likely touched: `app/composables/useWalletSignMessage.ts` (new),
@@ -369,9 +412,9 @@ Acceptance criteria:
 
 Verification:
 
-- [ ] `npx vitest run` for the checkout and budget composables.
+- [x] `npx vitest run` for the checkout and budget composables.
 - [ ] `pnpm smoke:checkout` on devnet from the installed app.
-- [ ] `docs/payment-costs.md` re-read: the split is unchanged, and its tests pass.
+- [x] `docs/payment-costs.md` re-read: the split is unchanged, and its tests pass.
 
 Files likely touched: `app/composables/useWalletSignTransaction.ts` (new), the
 four call sites.

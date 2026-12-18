@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useWaitForVisible } from '~/composables/useWaitForVisible'
+import { linkWalletFor, useLinkWallet, walletLinkOn } from '~/composables/useLinkWallet'
 
 const { t } = useI18n()
 
@@ -13,6 +14,8 @@ const { signin, ensureSession } = useAuth()
 const { signinWithWallet } = useWalletAuth()
 const { publicKey, connected, connecting, canConnect, connect } = useSolanaWallet()
 const { wallets, selectedWallet, selectWallet } = useSolanaWallets()
+/** Behind `NUXT_PUBLIC_WALLET_LINK`: deep-link wallets connect by link (plan 0022). */
+const linkRoad = walletLinkOn() ? useLinkWallet() : null
 const {
   disconnecting,
   failure: disconnectFailure,
@@ -137,8 +140,15 @@ async function submitWallet() {
       }
       selectWallet(wallet)
       await nextTick()
-      if (await signInInOneVisit(wallet)) return
-      if (canConnect.value) await connect()
+      if (linkRoad && linkWalletFor(wallet)) {
+        // Opening the wallet again for the signature needs a fresh tap: this
+        // button, once more, now that the wallet is connected.
+        await linkRoad.connect(wallet)
+        return
+      } else {
+        if (await signInInOneVisit(wallet)) return
+        if (canConnect.value) await connect()
+      }
       await nextTick()
     }
 

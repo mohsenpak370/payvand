@@ -9,6 +9,7 @@ import { useCheckoutLoader } from './useCheckoutLoader'
 import { useCheckoutPayment } from './useCheckoutPayment'
 import { useCheckoutState } from './useCheckoutState'
 import { rentMinimum } from './rents'
+import { useWalletSignAndSendTransaction, useWalletSignTransactions } from './useWalletSignTransaction'
 
 /**
  * Resolves an invoice from the shared link and carries it to payment.
@@ -28,8 +29,8 @@ export function usePaymentCheckout() {
   const { client } = useSolanaClient()
   const wallet = useSolanaWallet()
   const { publicKey } = wallet
-  const { execute } = useSolanaSignAndSendTransaction()
-  const { execute: signTransactions } = useSolanaSignTransactions()
+  const { execute } = useWalletSignAndSendTransaction()
+  const { execute: signTransactions } = useWalletSignTransactions()
   const budget = useBudget()
 
   /**

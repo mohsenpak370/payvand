@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { linkWalletFor, useLinkWallet, walletLinkOn } from '~/composables/useLinkWallet'
+
 type PickedWallet = ReturnType<typeof useSolanaWallets>['wallets']['value'][number]
 
 const props = defineProps<{
@@ -63,6 +65,15 @@ const switchNeeded = linkFlow?.switchNeeded ?? ref(false)
 const linkWalletNow = linkFlow?.linkWalletNow ?? (async () => {})
 const noteWalletPick = linkFlow?.noteWalletPick ?? (() => {})
 const connectAndLink = linkFlow?.connectAndLink ?? (async () => false)
+
+/**
+ * Behind `NUXT_PUBLIC_WALLET_LINK` (plan 0022): a deep-link wallet connects
+ * through the link client, whose answer reaches this page even in the installed
+ * iPhone app. The wallet is not asked to sign right after: opening it again
+ * needs a fresh tap, so the page's own link button asks for the signature.
+ */
+const linkRoad = walletLinkOn() ? useLinkWallet() : null
+const linkConnectFailed = ref(false)
 
 /** A wallet answered in this tab with no request left to finish it. */
 const { lost: returnLost, forget: forgetReturnLost } = useWalletReturnNotice()
@@ -205,9 +216,29 @@ async function handOffToWallet(wallet: PickedWallet) {
   }
 }
 
+async function connectByLink(wallet: PickedWallet) {
+  userDisconnected = false
+  interrupted.value = false
+  linkConnectFailed.value = false
+  forgetReturnLost()
+  writeLastWallet(wallet.name)
+  handing.value = wallet.name
+  try {
+    await linkRoad!.connect(wallet)
+  } catch (cause) {
+    if ((cause as { code?: string }).code !== 'USER_REJECTED') linkConnectFailed.value = true
+  } finally {
+    handing.value = null
+  }
+}
+
 async function pick(wallet: PickedWallet) {
   // A wallet is already open for `connectWith`; a second request would race it.
   if (handing.value) return
+  if (linkRoad && linkWalletFor(wallet)) {
+    await connectByLink(wallet)
+    return
+  }
   if (homeScreenApp.value && wallet.source === 'deep-link') {
     writeLastWallet(wallet.name)
     await handOffToWallet(wallet)
@@ -274,6 +305,15 @@ function shorten(value: string) {
         </NuxtLink>
       </template>
     </UAlert>
+
+    <UAlert
+      v-if="linkConnectFailed && !connected"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      :title="$t('wallet.linkConnectFailed')"
+      class="text-start"
+    />
 
     <UAlert
       v-if="ownsLink && linkFailure"

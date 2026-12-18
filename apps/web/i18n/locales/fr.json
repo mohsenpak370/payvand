@@ -1487,7 +1487,8 @@
     "otherWallets": "Autres portefeuilles",
     "finishInWallet": "Payvand s’ouvre dans votre portefeuille. Terminez là-bas, puis revenez ici.",
     "returnLostTitle": "La connexion n'a pas abouti",
-    "returnLost": "Votre portefeuille a répondu, mais cet onglet n'attend rien. Choisissez de nouveau votre portefeuille ici pour vous connecter."
+    "returnLost": "Votre portefeuille a répondu, mais cet onglet n'attend rien. Choisissez de nouveau votre portefeuille ici pour vous connecter.",
+    "linkConnectFailed": "Le portefeuille ne s’est pas connecté. Réessayez."
   },
   "qr": {
     "generating": "Génération du QR code…"
@@ -1594,5 +1595,14 @@
     "pageTitle": "Créer un paiement",
     "pageDescription": "Tarifez depuis le menu de cette boutique ou saisissez un montant, joignez un code de remise ou laissez l’acheteur en choisir un, puis montrez le code.",
     "backToShop": "Retour à cette boutique"
+  },
+  "walletReturn": {
+    "metaTitle": "Réponse du portefeuille",
+    "title": "De retour de votre portefeuille",
+    "posting": "Transmission de la réponse de votre portefeuille à Payvand…",
+    "postedTitle": "C’est fait",
+    "posted": "Retournez dans Payvand. Il récupère la réponse de votre portefeuille tout seul ; vous pouvez fermer cette page.",
+    "failedTitle": "La réponse n’est pas arrivée à Payvand",
+    "failed": "La demande a peut-être expiré. Retournez dans Payvand et réessayez."
   }
 }

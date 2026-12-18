@@ -1487,7 +1487,8 @@
     "otherWallets": "Other wallets",
     "finishInWallet": "Payvand opens in your wallet. Finish there, then come back here.",
     "returnLostTitle": "The connection did not complete",
-    "returnLost": "Your wallet answered, but this tab has nothing waiting for it. Pick your wallet again here to connect."
+    "returnLost": "Your wallet answered, but this tab has nothing waiting for it. Pick your wallet again here to connect.",
+    "linkConnectFailed": "The wallet did not connect. Try again."
   },
   "qr": {
     "generating": "Generating QR code…"
@@ -1594,5 +1595,14 @@
     "pageTitle": "Create a payment",
     "pageDescription": "Price from this shop’s menu or type an amount, attach a discount code or let buyers bring one, then show the code.",
     "backToShop": "Back to this shop"
+  },
+  "walletReturn": {
+    "metaTitle": "Wallet answer",
+    "title": "Back from your wallet",
+    "posting": "Passing your wallet’s answer to Payvand…",
+    "postedTitle": "Done",
+    "posted": "Go back to Payvand. It picks up your wallet’s answer by itself; you can close this page.",
+    "failedTitle": "The answer did not reach Payvand",
+    "failed": "The request may have expired. Go back to Payvand and try again."
   }
 }

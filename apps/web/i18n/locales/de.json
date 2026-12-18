@@ -1487,7 +1487,8 @@
     "otherWallets": "Andere Wallets",
     "finishInWallet": "Payvand öffnet sich in deinem Wallet. Schließ es dort ab und komm dann hierher zurück.",
     "returnLostTitle": "Die Verbindung wurde nicht abgeschlossen",
-    "returnLost": "Dein Wallet hat geantwortet, aber in diesem Tab wartet nichts darauf. Wähle dein Wallet hier erneut, um dich zu verbinden."
+    "returnLost": "Dein Wallet hat geantwortet, aber in diesem Tab wartet nichts darauf. Wähle dein Wallet hier erneut, um dich zu verbinden.",
+    "linkConnectFailed": "Die Wallet hat sich nicht verbunden. Versuche es erneut."
   },
   "qr": {
     "generating": "QR-Code wird erzeugt…"
@@ -1594,5 +1595,14 @@
     "pageTitle": "Zahlung erstellen",
     "pageDescription": "Preis aus der Karte dieses Shops oder ein Betrag, ein Rabattcode oder die Wahl für Käufer — dann den Code zeigen.",
     "backToShop": "Zurück zu diesem Shop"
+  },
+  "walletReturn": {
+    "metaTitle": "Antwort des Wallets",
+    "title": "Zurück von deinem Wallet",
+    "posting": "Die Antwort deines Wallets geht an Payvand…",
+    "postedTitle": "Fertig",
+    "posted": "Geh zurück zu Payvand. Es holt sich die Antwort deines Wallets selbst; diese Seite kannst du schließen.",
+    "failedTitle": "Die Antwort hat Payvand nicht erreicht",
+    "failed": "Die Anfrage ist vielleicht abgelaufen. Geh zurück zu Payvand und versuch es noch einmal."
   }
 }
