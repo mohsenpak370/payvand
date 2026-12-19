@@ -46,6 +46,7 @@ const exportTo = ref(isoDay(startOfMonth))
 const exporting = ref(false)
 const exportFailure = ref('')
 const exportTruncated = ref(false)
+const exportOpen = ref(false)
 
 function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10)
@@ -101,53 +102,74 @@ watch(linkedWallet, () => reload())
       the linked wallet like the list does, and the range is the only thing the
       seller has to pick.
     -->
-    <div
+    <UButton
       v-if="linkedWallet"
-      class="flex flex-col gap-2 rounded-xl border border-default p-3"
+      :label="$t('shopTransactions.exportCsv')"
+      icon="i-lucide-download"
+      color="neutral"
+      variant="outline"
+      @click="exportOpen = true"
+    />
+
+    <UModal
+      v-model:open="exportOpen"
+      :title="$t('shopTransactions.exportCsv')"
     >
-      <div class="flex flex-wrap items-end gap-2">
-        <UFormField
-          :label="$t('shopTransactions.exportFrom')"
-          size="sm"
+      <template #body>
+        <div class="flex flex-wrap items-end gap-2">
+          <UFormField
+            :label="$t('shopTransactions.exportFrom')"
+            size="sm"
+          >
+            <UInput
+              v-model="exportFrom"
+              type="date"
+              class="w-40"
+            />
+          </UFormField>
+          <UFormField
+            :label="$t('shopTransactions.exportTo')"
+            size="sm"
+          >
+            <UInput
+              v-model="exportTo"
+              type="date"
+              class="w-40"
+            />
+          </UFormField>
+        </div>
+        <p
+          v-if="exportFailure"
+          class="text-xs text-error mt-2"
         >
-          <UInput
-            v-model="exportFrom"
-            type="date"
-            class="w-40"
-          />
-        </UFormField>
-        <UFormField
-          :label="$t('shopTransactions.exportTo')"
-          size="sm"
+          {{ exportFailure }}
+        </p>
+        <p
+          v-else-if="exportTruncated"
+          class="text-xs text-warning mt-2"
         >
-          <UInput
-            v-model="exportTo"
-            type="date"
-            class="w-40"
+          {{ $t('shopTransactions.exportTruncated', { max: 5000 }) }}
+        </p>
+      </template>
+      <template #footer>
+        <div class="flex w-full items-center justify-end gap-2">
+          <UButton
+            :label="t('common.cancel')"
+            color="neutral"
+            variant="ghost"
+            @click="exportOpen = false"
           />
-        </UFormField>
-        <UButton
-          :label="$t('shopTransactions.exportCsv')"
-          icon="i-lucide-download"
-          color="neutral"
-          variant="outline"
-          :loading="exporting"
-          @click="exportCsv"
-        />
-      </div>
-      <p
-        v-if="exportFailure"
-        class="text-xs text-error"
-      >
-        {{ exportFailure }}
-      </p>
-      <p
-        v-else-if="exportTruncated"
-        class="text-xs text-warning"
-      >
-        {{ $t('shopTransactions.exportTruncated', { max: 5000 }) }}
-      </p>
-    </div>
+          <UButton
+            :label="$t('shopTransactions.exportCsv')"
+            icon="i-lucide-download"
+            color="neutral"
+            variant="outline"
+            :loading="exporting"
+            @click="exportCsv"
+          />
+        </div>
+      </template>
+    </UModal>
 
     <ProfileTransactionsCard
       :linked-wallet="linkedWallet"
