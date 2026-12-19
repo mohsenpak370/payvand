@@ -4,7 +4,7 @@ import {
   MAX_TOKEN_FEE_BASE_UNITS,
   type InvoiceCosts
 } from '~/utils/invoiceCost'
-import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
+import { currencySymbol, formatTokenAmountExact, lamportsToSolExact } from '~/composables/usePaymentApi'
 
 /**
  * What a code pays its seller, on one line: the price minus the fee. The info
@@ -17,8 +17,8 @@ const props = defineProps<{ costs: InvoiceCosts | null }>()
 
 function money(amount: number, currency: InvoiceCosts['currency']): string {
   return currency === 'sol'
-    ? `${lamportsToSol(amount)} SOL`
-    : `${formatTokenAmount(amount, 6)} ${currencySymbol(currency)}`
+    ? `${lamportsToSolExact(amount)} SOL`
+    : `${formatTokenAmountExact(amount, 6)} ${currencySymbol(currency)}`
 }
 
 const labels = computed(() => {
@@ -75,7 +75,7 @@ const labels = computed(() => {
           </p>
           <p>
             {{ costs.currency === 'sol'
-              ? $t('invoiceSplit.rentNote', { rent: lamportsToSol(costs.invoiceRent) })
+              ? $t('invoiceSplit.rentNote', { rent: lamportsToSolExact(costs.invoiceRent) })
               : $t('invoiceSplit.rentNoteToken') }}
           </p>
           <NuxtLink
