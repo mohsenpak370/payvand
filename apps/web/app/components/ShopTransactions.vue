@@ -102,75 +102,6 @@ watch(linkedWallet, () => reload())
       the linked wallet like the list does, and the range is the only thing the
       seller has to pick.
     -->
-    <UButton
-      v-if="linkedWallet"
-      :label="$t('shopTransactions.exportCsv')"
-      icon="i-lucide-download"
-      color="neutral"
-      variant="outline"
-      @click="exportOpen = true"
-    />
-
-    <UModal
-      v-model:open="exportOpen"
-      :title="$t('shopTransactions.exportCsv')"
-    >
-      <template #body>
-        <div class="flex flex-wrap items-end gap-2">
-          <UFormField
-            :label="$t('shopTransactions.exportFrom')"
-            size="sm"
-          >
-            <UInput
-              v-model="exportFrom"
-              type="date"
-              class="w-40"
-            />
-          </UFormField>
-          <UFormField
-            :label="$t('shopTransactions.exportTo')"
-            size="sm"
-          >
-            <UInput
-              v-model="exportTo"
-              type="date"
-              class="w-40"
-            />
-          </UFormField>
-        </div>
-        <p
-          v-if="exportFailure"
-          class="text-xs text-error mt-2"
-        >
-          {{ exportFailure }}
-        </p>
-        <p
-          v-else-if="exportTruncated"
-          class="text-xs text-warning mt-2"
-        >
-          {{ $t('shopTransactions.exportTruncated', { max: 5000 }) }}
-        </p>
-      </template>
-      <template #footer>
-        <div class="flex w-full items-center justify-end gap-2">
-          <UButton
-            :label="t('common.cancel')"
-            color="neutral"
-            variant="ghost"
-            @click="exportOpen = false"
-          />
-          <UButton
-            :label="$t('shopTransactions.exportCsv')"
-            icon="i-lucide-download"
-            color="neutral"
-            variant="outline"
-            :loading="exporting"
-            @click="exportCsv"
-          />
-        </div>
-      </template>
-    </UModal>
-
     <ProfileTransactionsCard
       :linked-wallet="linkedWallet"
       :transactions="history"
@@ -185,9 +116,19 @@ watch(linkedWallet, () => reload())
       :more-failure="moreFailure"
       :truncated="truncated"
       :page-size="pageSize"
+      :export-open="exportOpen"
+      :exporting="exporting"
+      :export-failure="exportFailure"
+      :export-truncated="exportTruncated"
+      :export-from="exportFrom"
+      :export-to="exportTo"
       @page-size="setPageSize"
       @refresh="reload"
       @load-more="loadMore"
+      @update:export-open="exportOpen = $event"
+      @update:export-from="exportFrom = $event"
+      @update:export-to="exportTo = $event"
+      @export="exportCsv"
     />
   </div>
 </template>

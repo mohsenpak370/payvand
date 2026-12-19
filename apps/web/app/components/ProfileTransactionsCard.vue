@@ -42,15 +42,50 @@ const props = defineProps<{
   truncated?: boolean
   /** How many rows one read asks for; the reader picks it in the filters. */
   pageSize?: number
+  /** Whether the CSV export is open. */
+  exportOpen?: boolean
+  /** Whether an export is in flight. */
+  exporting?: boolean
+  /** Why the last export failed, if it did. */
+  exportFailure?: string
+  /** Whether the last export was truncated by the server cap. */
+  exportTruncated?: boolean
+  /** Start of the export range. */
+  exportFrom?: string
+  /** End of the export range. */
+  exportTo?: string
 }>()
 
-const emit = defineEmits<{ refresh: [], loadMore: [], pageSize: [number] }>()
+const emit = defineEmits<{
+  'refresh': []
+  'loadMore': []
+  'pageSize': [number]
+  'update:exportOpen': [boolean]
+  'update:exportFrom': [string]
+  'update:exportTo': [string]
+  'export': []
+}>()
 
 const { t } = useI18n()
 
 // The list runs long, but these rows are the record of what happened and who
 // it happened with, so they start open and fold away by choice.
 const txOpen = ref(true)
+
+const exportModalOpen = computed({
+  get: () => props.exportOpen === true,
+  set: (open: boolean) => emit('update:exportOpen', open)
+})
+
+const exportFromModel = computed({
+  get: () => props.exportFrom ?? '',
+  set: (value: string) => emit('update:exportFrom', value)
+})
+
+const exportToModel = computed({
+  get: () => props.exportTo ?? '',
+  set: (value: string) => emit('update:exportTo', value)
+})
 
 const txQuery = ref('')
 const txFrom = ref('')
@@ -312,6 +347,15 @@ function paymentCount(count: number, shown?: number) {
           size="sm"
           :loading="loading"
           @click="emit('refresh')"
+        />
+        <UButton
+          v-if="linkedWallet && exportOpen != null"
+          icon="i-lucide-download"
+          :label="$t('shopTransactions.exportCsv')"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          @click="emit('update:exportOpen', true)"
         />
       </div>
     </template>
@@ -641,6 +685,66 @@ function paymentCount(count: number, shown?: number) {
           class="ms-auto"
           @click="detailOpen = false"
         />
+      </template>
+    </UModal>
+
+    <UModal
+      v-model:open="exportModalOpen"
+      :title="$t('shopTransactions.exportCsv')"
+    >
+      <template #body>
+        <div class="flex flex-wrap items-end gap-2">
+          <UFormField
+            :label="$t('shopTransactions.exportFrom')"
+            size="sm"
+          >
+            <UInput
+              v-model="exportFromModel"
+              type="date"
+              class="w-40"
+            />
+          </UFormField>
+          <UFormField
+            :label="$t('shopTransactions.exportTo')"
+            size="sm"
+          >
+            <UInput
+              v-model="exportToModel"
+              type="date"
+              class="w-40"
+            />
+          </UFormField>
+        </div>
+        <p
+          v-if="exportFailure"
+          class="text-xs text-error mt-2"
+        >
+          {{ exportFailure }}
+        </p>
+        <p
+          v-else-if="exportTruncated"
+          class="text-xs text-warning mt-2"
+        >
+          {{ $t('shopTransactions.exportTruncated', { max: 5000 }) }}
+        </p>
+      </template>
+      <template #footer>
+        <div class="flex w-full items-center justify-end gap-2">
+          <UButton
+            :label="$t('common.cancel')"
+            color="neutral"
+            variant="ghost"
+            @click="exportModalOpen = false"
+          />
+          <UButton
+            :label="$t('shopTransactions.exportCsv')"
+            icon="i-lucide-download"
+            color="neutral"
+            variant="outline"
+            :loading="exporting"
+            @click="emit('export')"
+          />
+        </div>
       </template>
     </UModal>
   </UCard>
