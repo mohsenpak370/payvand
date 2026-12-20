@@ -49,6 +49,97 @@ const shopDescription = ref('')
 const shopImage = ref('')
 const products = ref<Product[]>([])
 
+/**
+ * Narrowing the catalogue: by heading, by stock, and how it is shown. The
+ * heading list comes from the products themselves, so a heading no product uses
+ * is not offered as a filter that can only return nothing.
+ */
+type StockFilter = 'all' | 'available' | 'sold_out'
+type ProductView = 'list' | 'tree'
+const filtersOpen = ref(false)
+const categoryFilter = ref('all')
+const stockFilter = ref<StockFilter>('all')
+const viewMode = ref<ProductView>('list')
+
+const categoryFilterItems = computed(() => {
+  const names = new Set<string>()
+  for (const product of products.value) {
+    if (product.category) names.add(product.category)
+  }
+  const items: { label: string, value: string }[] = [
+    { label: t('shopEditor.allCategories'), value: 'all' },
+    ...[...names].sort((a, b) => a.localeCompare(b)).map(name => ({ label: name, value: name }))
+  ]
+  if (products.value.some(product => !product.category)) {
+    items.push({ label: t('shopEditor.noCategory'), value: 'none' })
+  }
+  return items
+})
+
+const stockItems = computed<{ label: string, value: StockFilter }[]>(() => [
+  { label: t('shopEditor.allProducts'), value: 'all' },
+  { label: t('shopEditor.inStock'), value: 'available' },
+  { label: t('common.soldOut'), value: 'sold_out' }
+])
+
+const viewItems = computed<{ label: string, value: ProductView }[]>(() => [
+  { label: t('shopEditor.viewList'), value: 'list' },
+  { label: t('shopEditor.viewTree'), value: 'tree' }
+])
+
+const filtersActive = computed(() =>
+  categoryFilter.value !== 'all' || stockFilter.value !== 'all' || viewMode.value === 'tree'
+)
+
+function resetFilters() {
+  categoryFilter.value = 'all'
+  stockFilter.value = 'all'
+  viewMode.value = 'list'
+}
+
+// Removing the last product in a heading, or editing its heading away, takes
+// that heading out of the list; a filter still pointing at it would show an
+// empty catalogue.
+watch(categoryFilterItems, (items) => {
+  if (!items.some(item => item.value === categoryFilter.value)) {
+    categoryFilter.value = 'all'
+  }
+})
+
+const filteredProducts = computed(() => products.value.filter((product) => {
+  if (stockFilter.value === 'available' && product.sold_out) return false
+  if (stockFilter.value === 'sold_out' && !product.sold_out) return false
+  if (categoryFilter.value === 'none') return !product.category
+  if (categoryFilter.value !== 'all') return product.category === categoryFilter.value
+  return true
+}))
+
+/**
+ * One shape for both views: the flat list is a single group with no heading,
+ * the tree view one group per heading, named headings in order and the
+ * uncategorised products last. The row markup lives once below it.
+ */
+const productGroups = computed(() => {
+  if (viewMode.value !== 'tree') {
+    return [{ key: 'all', label: '', items: filteredProducts.value }]
+  }
+  const groups = new Map<string, Product[]>()
+  for (const product of filteredProducts.value) {
+    const key = product.category || ''
+    const items = groups.get(key)
+    if (items) items.push(product)
+    else groups.set(key, [product])
+  }
+  const named = [...groups.entries()]
+    .filter(([key]) => key !== '')
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, items]) => ({ key, label: key, items }))
+  const uncategorized = groups.get('')
+  return uncategorized
+    ? [...named, { key: 'none', label: t('shopEditor.noCategory'), items: uncategorized }]
+    : named
+})
+
 const loading = ref(true)
 const savingShop = ref(false)
 /** Set when the shop itself could not be opened — the page shows nothing else. */
@@ -448,106 +539,187 @@ onMounted(() => {
             </div>
             <!-- The way to add a product stays at the top of the list: at sixty
                  products the form at the bottom was a page of scrolling away. -->
-            <UButton
-              :label="$t('shopEditor.addProduct')"
-              icon="i-lucide-plus"
-              size="sm"
-              class="shrink-0 self-start"
-              @click="openAdd"
-            />
+            <div class="flex shrink-0 items-center gap-2 self-start">
+              <UPopover v-model:open="filtersOpen">
+                <UButton
+                  icon="i-lucide-sliders-horizontal"
+                  :color="filtersActive ? 'primary' : 'neutral'"
+                  variant="soft"
+                  size="sm"
+                  square
+                  :aria-label="$t('shopEditor.filters')"
+                  :title="$t('shopEditor.filters')"
+                />
+                <template #content>
+                  <div class="flex w-72 flex-col gap-3 p-4">
+                    <UFormField :label="$t('shopEditor.filterCategory')">
+                      <USelect
+                        v-model="categoryFilter"
+                        :items="categoryFilterItems"
+                        class="w-full"
+                      />
+                    </UFormField>
+                    <UFormField :label="$t('shopEditor.filterStock')">
+                      <USelect
+                        v-model="stockFilter"
+                        :items="stockItems"
+                        class="w-full"
+                      />
+                    </UFormField>
+                    <UFormField :label="$t('shopEditor.viewLabel')">
+                      <USelect
+                        v-model="viewMode"
+                        :items="viewItems"
+                        class="w-full"
+                      />
+                    </UFormField>
+                    <div class="flex items-center justify-between gap-2">
+                      <UButton
+                        :label="$t('shopEditor.resetFilters')"
+                        color="neutral"
+                        variant="ghost"
+                        size="sm"
+                        :disabled="!filtersActive"
+                        @click="resetFilters"
+                      />
+                      <UButton
+                        :label="$t('common.done')"
+                        size="sm"
+                        @click="filtersOpen = false"
+                      />
+                    </div>
+                  </div>
+                </template>
+              </UPopover>
+              <UButton
+                :label="$t('shopEditor.addProduct')"
+                icon="i-lucide-plus"
+                size="sm"
+                @click="openAdd"
+              />
+            </div>
           </div>
         </template>
 
         <div class="flex flex-col gap-4">
-          <ul
-            v-if="products.length"
-            class="flex flex-col divide-y divide-default"
-          >
-            <li
-              v-for="product in products"
-              :key="product.id"
-              class="flex min-w-0 items-start justify-between gap-3 py-2"
+          <template v-if="products.length">
+            <p
+              v-if="!filteredProducts.length"
+              class="text-sm text-muted"
             >
-              <RemoteImage
-                :src="product.image_url"
-                :name="product.name"
-                :seed="product.id"
-                :alt="product.name"
-                class="size-10 shrink-0 rounded-lg"
-              />
+              {{ $t('shopEditor.noMatchingProducts') }}
+            </p>
+            <div
+              v-else
+              class="flex flex-col gap-4"
+            >
+              <div
+                v-for="group in productGroups"
+                :key="group.key"
+                class="flex flex-col gap-1"
+              >
+                <!-- The tree view files each product under its heading; the
+                     flat list is one group with no heading. -->
+                <h3
+                  v-if="group.label"
+                  class="flex items-center gap-1.5 text-xs font-medium text-muted uppercase tracking-wide"
+                >
+                  <UIcon
+                    name="i-lucide-folder"
+                    class="size-3.5 shrink-0"
+                  />
+                  {{ group.label }}
+                  <span class="font-normal normal-case tabular-nums">· {{ group.items.length }}</span>
+                </h3>
+                <ul class="flex flex-col divide-y divide-default">
+                  <li
+                    v-for="product in group.items"
+                    :key="product.id"
+                    class="flex min-w-0 items-start justify-between gap-3 py-2"
+                  >
+                    <RemoteImage
+                      :src="product.image_url"
+                      :name="product.name"
+                      :seed="product.id"
+                      :alt="product.name"
+                      class="size-10 shrink-0 rounded-lg"
+                    />
 
-              <div class="min-w-0 flex-1">
-                <p
-                  class="flex flex-wrap items-center gap-1.5 text-sm font-medium break-words"
-                  :class="product.sold_out ? 'text-muted' : ''"
-                >
-                  <!--
-                    Struck here rather than on the row: a flex row's line-through
-                    reaches every item in it, the "Sold out" badge included.
-                  -->
-                  <span :class="product.sold_out ? 'line-through' : ''">{{ product.name }}</span>
-                  <UBadge
-                    v-if="product.sold_out"
-                    color="error"
-                    variant="subtle"
-                    size="sm"
-                  >
-                    {{ $t('common.soldOut') }}
-                  </UBadge>
-                  <UBadge
-                    v-if="product.category"
-                    color="neutral"
-                    variant="subtle"
-                    size="sm"
-                    :class="product.sold_out ? 'line-through' : ''"
-                  >
-                    {{ product.category }}
-                  </UBadge>
-                </p>
-                <p
-                  v-if="product.details"
-                  class="text-xs text-muted break-words"
-                >
-                  {{ product.details }}
-                </p>
+                    <div class="min-w-0 flex-1">
+                      <p
+                        class="flex flex-wrap items-center gap-1.5 text-sm font-medium break-words"
+                        :class="product.sold_out ? 'text-muted' : ''"
+                      >
+                        <!--
+                          Struck here rather than on the row: a flex row's line-through
+                          reaches every item in it, the "Sold out" badge included.
+                        -->
+                        <span :class="product.sold_out ? 'line-through' : ''">{{ product.name }}</span>
+                        <UBadge
+                          v-if="product.sold_out"
+                          color="error"
+                          variant="subtle"
+                          size="sm"
+                        >
+                          {{ $t('common.soldOut') }}
+                        </UBadge>
+                        <UBadge
+                          v-if="product.category"
+                          color="neutral"
+                          variant="subtle"
+                          size="sm"
+                          :class="product.sold_out ? 'line-through' : ''"
+                        >
+                          {{ product.category }}
+                        </UBadge>
+                      </p>
+                      <p
+                        v-if="product.details"
+                        class="text-xs text-muted break-words"
+                      >
+                        {{ product.details }}
+                      </p>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-1.5">
+                      <!-- The price of the default variant, and how many ways the
+                           product is sold. The variants themselves are on the
+                           product's own page. -->
+                      <div class="flex flex-col items-end">
+                        <span class="text-sm tabular-nums">{{ priceInCurrency(product.price_lamports, shopCurrency) }}</span>
+                        <span
+                          v-if="priceHint(product.price_lamports)"
+                          class="text-xs text-muted tabular-nums"
+                        >
+                          ≈ {{ priceHint(product.price_lamports) }}
+                        </span>
+                        <span class="text-xs text-muted">
+                          {{ variantCount(product.variants.length) }}
+                        </span>
+                      </div>
+                      <UButton
+                        icon="i-lucide-pencil"
+                        color="neutral"
+                        variant="ghost"
+                        size="xs"
+                        square
+                        :aria-label="$t('shopEditor.editAria', { name: product.name })"
+                        @click="openEdit(product)"
+                      />
+                      <UButton
+                        icon="i-lucide-trash-2"
+                        color="error"
+                        variant="ghost"
+                        size="xs"
+                        square
+                        :aria-label="$t('shopEditor.removeAria', { name: product.name })"
+                        @click="removeProduct(product)"
+                      />
+                    </div>
+                  </li>
+                </ul>
               </div>
-              <div class="flex shrink-0 items-center gap-1.5">
-                <!-- The price of the default variant, and how many ways the
-                     product is sold. The variants themselves are on the
-                     product's own page. -->
-                <div class="flex flex-col items-end">
-                  <span class="text-sm tabular-nums">{{ priceInCurrency(product.price_lamports, shopCurrency) }}</span>
-                  <span
-                    v-if="priceHint(product.price_lamports)"
-                    class="text-xs text-muted tabular-nums"
-                  >
-                    ≈ {{ priceHint(product.price_lamports) }}
-                  </span>
-                  <span class="text-xs text-muted">
-                    {{ variantCount(product.variants.length) }}
-                  </span>
-                </div>
-                <UButton
-                  icon="i-lucide-pencil"
-                  color="neutral"
-                  variant="ghost"
-                  size="xs"
-                  square
-                  :aria-label="$t('shopEditor.editAria', { name: product.name })"
-                  @click="openEdit(product)"
-                />
-                <UButton
-                  icon="i-lucide-trash-2"
-                  color="error"
-                  variant="ghost"
-                  size="xs"
-                  square
-                  :aria-label="$t('shopEditor.removeAria', { name: product.name })"
-                  @click="removeProduct(product)"
-                />
-              </div>
-            </li>
-          </ul>
+            </div>
+          </template>
           <p
             v-else
             class="text-sm text-muted"

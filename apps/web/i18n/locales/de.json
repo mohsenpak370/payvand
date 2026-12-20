@@ -1319,7 +1319,19 @@
     "categoryHelp": "Optional — die Überschrift, unter der das hier steht, etwa „Getränke“.",
     "categoryPlaceholder": "Getränke",
     "categoryDelete": "Kategorie {name} löschen",
-    "categoryNew": "Neue Kategorie — sie wird beim Speichern zur Liste dieses Ladens hinzugefügt."
+    "categoryNew": "Neue Kategorie — sie wird beim Speichern zur Liste dieses Ladens hinzugefügt.",
+    "filters": "Filter",
+    "filterCategory": "Kategorie",
+    "allCategories": "Alle Kategorien",
+    "noCategory": "Ohne Kategorie",
+    "filterStock": "Verfügbarkeit",
+    "allProducts": "Alle Produkte",
+    "inStock": "Auf Lager",
+    "viewLabel": "Ansicht",
+    "viewList": "Liste",
+    "viewTree": "Nach Kategorie",
+    "noMatchingProducts": "Keine Produkte passen zu diesen Filtern.",
+    "resetFilters": "Filter zurücksetzen"
   },
   "reusable": {
     "metaTitle": "Bezahlen — Payvand",
@@ -1361,13 +1373,7 @@
     "backToShops": "Zurück zu deinen Shops",
     "createPaymentTitle": "Zahlung erstellen",
     "createPaymentDescription": "Das ganze Zahlungsformular, bepreist aus der Karte dieses Shops, mit deinen Rabattcodes.",
-    "createPayment": "Zahlung erstellen",
-    "notificationsTitle": "Zahlungshinweise auf diesem Gerät",
-    "notificationsDescription": "Erhalte eine Push-Benachrichtigung, wenn ein Käufer dich bezahlt, in diesem Shop oder bei jeder anderen Zahlung, die du erstellt hast. Der Schalter gilt für dein ganzes Konto, sodass jedes abonnierte Gerät benachrichtigt wird.",
-    "notificationsLabel": "Zahlungshinweise",
-    "notificationsSwitch": "Mich benachrichtigen, wenn eine Zahlung eingeht",
-    "notificationsNeedsInstall": "Benachrichtigungen funktionieren nur, wenn Payvand vom Home-Bildschirm geöffnet wird.",
-    "notificationsStepsLink": "Die Schritte stehen in den Einstellungen."
+    "createPayment": "Zahlung erstellen"
   },
   "settings": {
     "metaTitle": "Einstellungen — Payvand",

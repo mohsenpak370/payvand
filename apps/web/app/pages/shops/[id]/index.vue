@@ -4,9 +4,9 @@
 //
 // The page has two jobs, and they are used at different moments: taking money
 // (a payment priced from the menu, and the codes already handed out) and
-// keeping the shop itself (its name and its products). Stacked, the catalogue
-// pushed the payment card out of sight and the payment card buried the
-// catalogue; a tab each keeps whichever one is wanted in view.
+// keeping the shop itself (its customer page, its name and its products).
+// Stacked, the catalogue pushed the payment card out of sight and the payment
+// card buried the catalogue; a tab each keeps whichever one is wanted in view.
 const { t } = useI18n()
 
 useSeoMeta({ title: t('shops.shopMetaTitle') })
@@ -71,7 +71,8 @@ const tab = ref<'payments' | 'shop'>('payments')
 
       <!--
         Both panels stay mounted: a product halfway typed in the shop tab is
-        still there after a look at the codes, and switching tabs costs no read.
+        still there after a look at the payments, and switching tabs costs no
+        read.
       -->
       <div
         v-show="tab === 'payments'"
@@ -100,17 +101,6 @@ const tab = ref<'payments' | 'shop'>('payments')
           </div>
         </UCard>
 
-        <!-- The shop's own doorway: the code on its counter that opens the
-             customer's menu, and the sheet it is printed from. -->
-        <ShopQrCard
-          :key="`qr-${shopId}`"
-          :shop-id="shopId"
-        />
-
-        <!-- Payment alerts for this shop's owner: the same switch as Settings,
-             placed where the seller is actually working. -->
-        <ShopNotificationsCard />
-
         <!-- The permanent codes on this shop's counter: what gets printed again
              without being made again. -->
         <ShopPermanentCodes
@@ -131,7 +121,15 @@ const tab = ref<'payments' | 'shop'>('payments')
         id="shop-panel-shop"
         role="tabpanel"
         aria-labelledby="shop-tab-shop"
+        class="flex flex-col gap-4"
       >
+        <!-- The shop's own doorway: the code on its counter that opens the
+             customer's menu, and the sheet it is printed from. -->
+        <ShopQrCard
+          :key="`qr-${shopId}`"
+          :shop-id="shopId"
+        />
+
         <ShopEditor :shop-id="shopId" />
       </div>
     </div>

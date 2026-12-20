@@ -206,6 +206,17 @@ export default defineNuxtConfig({
     prerender: {
       routes: ['/learn', ...learnGuides, '/sitemap.xml']
     },
+    // The mobile wallet adapter drags in two versions of @noble/curves and
+    // @noble/hashes (1.x for @solana/wallet-standard-util, 2.x for the protocol
+    // itself). Nitro externalizes each into .nitro/<name>@version, where the
+    // 1.x copy's own `@noble/hashes/crypto` import resolves through the hoisted
+    // 2.x package and fails on Node ("Package subpath './crypto' is not
+    // defined"), turning every server-rendered page that imports the checkout
+    // (/r, /s) into a 500. Bundling the adapter with its @noble dependencies
+    // keeps each lookup inside the right copy.
+    externals: {
+      inline: ['@noble/', '@solana-mobile/']
+    },
     // `pnpm dev` forwards API calls to the local Axum server. The prefixes
     // are listed explicitly instead of a single `/api` rule: Nuxt Icon also
     // serves its collections from `/api/_nuxt_icon/*`, and a blanket `/api`

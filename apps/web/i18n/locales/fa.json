@@ -1319,7 +1319,19 @@
     "categoryHelp": "اختیاری — عنوانی که این محصول زیر آن می‌آید، مثل «نوشیدنی».",
     "categoryPlaceholder": "نوشیدنی",
     "categoryDelete": "حذف دستهٔ {name}",
-    "categoryNew": "دستهٔ تازه — با ذخیره به فهرست این فروشگاه اضافه می‌شود."
+    "categoryNew": "دستهٔ تازه — با ذخیره به فهرست این فروشگاه اضافه می‌شود.",
+    "filters": "فیلترها",
+    "filterCategory": "دسته‌بندی",
+    "allCategories": "همهٔ دسته‌ها",
+    "noCategory": "بدون دسته",
+    "filterStock": "موجودی",
+    "allProducts": "همهٔ محصولات",
+    "inStock": "موجود",
+    "viewLabel": "نمایش",
+    "viewList": "فهرست",
+    "viewTree": "بر پایهٔ دسته",
+    "noMatchingProducts": "هیچ محصولی با این فیلترها نمی‌خواند.",
+    "resetFilters": "بازنشانی فیلترها"
   },
   "reusable": {
     "metaTitle": "پرداخت — پیوند",
@@ -1361,13 +1373,7 @@
     "backToShops": "بازگشت به فروشگاه‌های شما",
     "createPaymentTitle": "ساخت پرداخت",
     "createPaymentDescription": "همهٔ فرم پرداخت، با قیمت‌های منوی این فروشگاه و کدهای تخفیف شما.",
-    "createPayment": "ساخت پرداخت",
-    "notificationsTitle": "هشدارهای پرداخت روی این دستگاه",
-    "notificationsDescription": "وقتی خریداری به شما پرداخت کرد، در این فروشگاه یا هر پرداخت دیگری که ساخته‌اید، یک اعلان فوری دریافت کنید. این کلید برای کل حساب شماست، پس هر دستگاهی که مشترک شده باشد خبردار می‌شود.",
-    "notificationsLabel": "هشدارهای پرداخت",
-    "notificationsSwitch": "وقتی پرداختی رسید به من خبر بده",
-    "notificationsNeedsInstall": "اعلان‌ها فقط وقتی کار می‌کنند که پیوند از صفحهٔ خانه باز شود.",
-    "notificationsStepsLink": "برای گام‌ها تنظیمات را باز کنید."
+    "createPayment": "ساخت پرداخت"
   },
   "settings": {
     "metaTitle": "تنظیمات — پیوند",

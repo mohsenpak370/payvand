@@ -1319,7 +1319,19 @@
     "categoryHelp": "Opcional — el encabezado bajo el que aparece, como «Bebidas».",
     "categoryPlaceholder": "Bebidas",
     "categoryDelete": "Eliminar la categoría {name}",
-    "categoryNew": "Categoría nueva — se añadirá a la lista del comercio al guardar."
+    "categoryNew": "Categoría nueva — se añadirá a la lista del comercio al guardar.",
+    "filters": "Filtros",
+    "filterCategory": "Categoría",
+    "allCategories": "Todas las categorías",
+    "noCategory": "Sin categoría",
+    "filterStock": "Disponibilidad",
+    "allProducts": "Todos los productos",
+    "inStock": "En stock",
+    "viewLabel": "Vista",
+    "viewList": "Lista",
+    "viewTree": "Por categoría",
+    "noMatchingProducts": "Ningún producto coincide con estos filtros.",
+    "resetFilters": "Restablecer filtros"
   },
   "reusable": {
     "metaTitle": "Pagar — Payvand",
@@ -1361,13 +1373,7 @@
     "backToShops": "Volver a tus comercios",
     "createPaymentTitle": "Crear un pago",
     "createPaymentDescription": "Todo el formulario de pago, con precios de la carta de este comercio y tus códigos de descuento.",
-    "createPayment": "Crear pago",
-    "notificationsTitle": "Avisos de pago en este dispositivo",
-    "notificationsDescription": "Recibe una notificación push cuando un comprador te pague, en esta tienda o en cualquier otro pago que hayas creado. El interruptor es para toda tu cuenta, así que cada dispositivo suscrito recibirá el aviso.",
-    "notificationsLabel": "Avisos de pago",
-    "notificationsSwitch": "Avisarme cuando llegue un pago",
-    "notificationsNeedsInstall": "Las notificaciones solo funcionan cuando Payvand se abre desde la pantalla de inicio.",
-    "notificationsStepsLink": "Abre Ajustes para ver los pasos."
+    "createPayment": "Crear pago"
   },
   "settings": {
     "metaTitle": "Ajustes — Payvand",

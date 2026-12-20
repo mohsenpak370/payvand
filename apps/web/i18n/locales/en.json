@@ -1319,7 +1319,19 @@
     "categoryHelp": "Optional — the heading this sits under, like “Drinks”.",
     "categoryPlaceholder": "Drinks",
     "categoryDelete": "Delete category {name}",
-    "categoryNew": "New category — it will be added to this shop's list when you save."
+    "categoryNew": "New category — it will be added to this shop's list when you save.",
+    "filters": "Filters",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "noCategory": "No category",
+    "filterStock": "Availability",
+    "allProducts": "All products",
+    "inStock": "In stock",
+    "viewLabel": "View",
+    "viewList": "List",
+    "viewTree": "By category",
+    "noMatchingProducts": "No products match these filters.",
+    "resetFilters": "Reset filters"
   },
   "reusable": {
     "metaTitle": "Pay — Payvand",
@@ -1361,13 +1373,7 @@
     "backToShops": "Back to your shops",
     "createPaymentTitle": "Create a payment",
     "createPaymentDescription": "The whole payment form, priced from this shop’s menu, with your discount codes.",
-    "createPayment": "Create payment",
-    "notificationsTitle": "Payment alerts on this device",
-    "notificationsDescription": "Get a push notification when a buyer pays you, on this shop or on any other payment you created. The switch is for your whole account, so every device you have subscribed gets alerted.",
-    "notificationsLabel": "Payment alerts",
-    "notificationsSwitch": "Notify me when a payment arrives",
-    "notificationsNeedsInstall": "Notifications only work when Payvand opens from your Home Screen.",
-    "notificationsStepsLink": "Open Settings for the steps."
+    "createPayment": "Create payment"
   },
   "settings": {
     "metaTitle": "Settings — Payvand",

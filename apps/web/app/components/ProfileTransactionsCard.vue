@@ -326,7 +326,7 @@ function paymentCount(count: number, shown?: number) {
   <UCard class="min-w-0">
     <template #header>
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-        <div>
+        <div class="min-w-0">
           <h2 class="text-base font-semibold whitespace-nowrap">
             {{ title ?? $t('profile.txTitle') }}
           </h2>
@@ -338,25 +338,29 @@ function paymentCount(count: number, shown?: number) {
             }}
           </p>
         </div>
-        <UButton
+        <div
           v-if="linkedWallet"
-          icon="i-lucide-refresh-cw"
-          :label="$t('profile.refresh')"
-          color="neutral"
-          variant="soft"
-          size="sm"
-          :loading="loading"
-          @click="emit('refresh')"
-        />
-        <UButton
-          v-if="linkedWallet && exportOpen != null"
-          icon="i-lucide-download"
-          :label="$t('shopTransactions.exportCsv')"
-          color="neutral"
-          variant="outline"
-          size="sm"
-          @click="emit('update:exportOpen', true)"
-        />
+          class="flex shrink-0 items-center gap-2"
+        >
+          <UButton
+            icon="i-lucide-refresh-cw"
+            :label="$t('profile.refresh')"
+            color="neutral"
+            variant="soft"
+            size="sm"
+            :loading="loading"
+            @click="emit('refresh')"
+          />
+          <UButton
+            v-if="exportOpen != null"
+            icon="i-lucide-download"
+            :label="$t('shopTransactions.exportCsv')"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            @click="emit('update:exportOpen', true)"
+          />
+        </div>
       </div>
     </template>
 
