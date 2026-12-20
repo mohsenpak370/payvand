@@ -103,6 +103,7 @@ watch(linkedWallet, () => reload())
       seller has to pick.
     -->
     <ProfileTransactionsCard
+      :filter-key="`shop-${shopId}`"
       :linked-wallet="linkedWallet"
       :transactions="history"
       :loading="loading"

@@ -130,6 +130,7 @@ function openBudget() {
       />
 
       <ProfileTransactionsCard
+        filter-key="profile"
         :linked-wallet="linkedWallet"
         :transactions="transactions"
         :loading="txLoading"

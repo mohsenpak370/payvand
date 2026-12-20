@@ -43,6 +43,17 @@ jobs:
         run: pnpm run test
         working-directory: apps/web
 
+      # Server rendering can fail only once Nuxt bundles the server for
+      # production: a split @noble/hashes copy answered 500 on /r and /s while
+      # local dev was fine. Build the real server and fetch both routes.
+      - name: Build
+        run: pnpm run build
+        working-directory: apps/web
+
+      - name: SSR smoke
+        run: pnpm run smoke:ssr
+        working-directory: apps/web
+
   contracts:
     runs-on: ubuntu-latest
 

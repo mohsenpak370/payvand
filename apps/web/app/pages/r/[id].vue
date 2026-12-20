@@ -34,6 +34,7 @@ useSeoMeta({ title: t('reusable.metaTitle') })
 
   <div
     v-else
+    :data-reusable-state="loading ? 'loading' : 'failure'"
     class="flex min-h-[100svh] items-center justify-center px-5 py-10"
   >
     <div class="w-full max-w-sm text-center">

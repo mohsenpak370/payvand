@@ -2,6 +2,7 @@
 import type { Product } from '~/composables/useShop'
 import { priceInCurrency } from '~/composables/useShop'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
+import { readStoredObject, writeStoredObject } from '~/utils/persistedJson'
 
 // One shop's page: its name, its description, the currency its menu is priced
 // in, and what it sells. Everything here is the seller's own menu — the shop's
@@ -30,14 +31,6 @@ async function loadCategories(): Promise<void> {
   }
 }
 
-async function deleteCategory(name: string): Promise<void> {
-  try {
-    categoryOptions.value = await api.deleteCategory(props.shopId, name)
-  } catch {
-    // The list it came from is still what the shop has.
-  }
-}
-
 function pickCategory(name: string): void {
   productCategory.value = name
   categoryOpen.value = false
@@ -56,19 +49,38 @@ const products = ref<Product[]>([])
  */
 type StockFilter = 'all' | 'available' | 'sold_out'
 type ProductView = 'list' | 'tree'
+const filtersStorageKey = `payvand.shop-filters.v1.${props.shopId}`
+const storedFilters = readStoredObject(filtersStorageKey)
+const storedStock = storedFilters?.stock
+const storedView = storedFilters?.view
 const filtersOpen = ref(false)
-const categoryFilter = ref('all')
-const stockFilter = ref<StockFilter>('all')
-const viewMode = ref<ProductView>('list')
+const productQuery = ref(typeof storedFilters?.query === 'string' ? storedFilters.query : '')
+const categoryFilter = ref(typeof storedFilters?.category === 'string' ? storedFilters.category : 'all')
+const stockFilter = ref<StockFilter>(storedStock === 'available' || storedStock === 'sold_out' ? storedStock : 'all')
+const viewMode = ref<ProductView>(storedView === 'tree' ? 'tree' : 'list')
+watch([productQuery, categoryFilter, stockFilter, viewMode], () => {
+  writeStoredObject(filtersStorageKey, {
+    query: productQuery.value,
+    category: categoryFilter.value,
+    stock: stockFilter.value,
+    view: viewMode.value
+  })
+})
+
+const productCategories = computed(() => {
+  const counts = new Map<string, number>()
+  for (const product of products.value) {
+    if (product.category) counts.set(product.category, (counts.get(product.category) ?? 0) + 1)
+  }
+  return [...counts.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, count]) => ({ name, count }))
+})
 
 const categoryFilterItems = computed(() => {
-  const names = new Set<string>()
-  for (const product of products.value) {
-    if (product.category) names.add(product.category)
-  }
   const items: { label: string, value: string }[] = [
     { label: t('shopEditor.allCategories'), value: 'all' },
-    ...[...names].sort((a, b) => a.localeCompare(b)).map(name => ({ label: name, value: name }))
+    ...productCategories.value.map(({ name }) => ({ label: name, value: name }))
   ]
   if (products.value.some(product => !product.category)) {
     items.push({ label: t('shopEditor.noCategory'), value: 'none' })
@@ -97,6 +109,19 @@ function resetFilters() {
   viewMode.value = 'list'
 }
 
+/** Anything narrowing the list, so the clear button shows beside the search. */
+const productsNarrowing = computed(() =>
+  Boolean(productQuery.value.trim())
+  || categoryFilter.value !== 'all'
+  || stockFilter.value !== 'all'
+)
+
+function clearProductFilters() {
+  productQuery.value = ''
+  categoryFilter.value = 'all'
+  stockFilter.value = 'all'
+}
+
 // Removing the last product in a heading, or editing its heading away, takes
 // that heading out of the list; a filter still pointing at it would show an
 // empty catalogue.
@@ -106,19 +131,34 @@ watch(categoryFilterItems, (items) => {
   }
 })
 
-const filteredProducts = computed(() => products.value.filter((product) => {
-  if (stockFilter.value === 'available' && product.sold_out) return false
-  if (stockFilter.value === 'sold_out' && !product.sold_out) return false
-  if (categoryFilter.value === 'none') return !product.category
-  if (categoryFilter.value !== 'all') return product.category === categoryFilter.value
-  return true
-}))
+const filteredProducts = computed(() => {
+  const needle = productQuery.value.trim().toLowerCase()
+  return products.value.filter((product) => {
+    if (stockFilter.value === 'available' && product.sold_out) return false
+    if (stockFilter.value === 'sold_out' && !product.sold_out) return false
+    if (categoryFilter.value === 'none') {
+      if (product.category) return false
+    } else if (categoryFilter.value !== 'all' && product.category !== categoryFilter.value) {
+      return false
+    }
+    if (needle && !product.name.toLowerCase().includes(needle)) return false
+    return true
+  })
+})
 
 /**
  * One shape for both views: the flat list is a single group with no heading,
  * the tree view one group per heading, named headings in order and the
  * uncategorised products last. The row markup lives once below it.
  */
+const collapsedGroups = ref<string[]>([])
+const isGroupCollapsed = (key: string) => collapsedGroups.value.includes(key)
+function toggleGroup(key: string) {
+  collapsedGroups.value = isGroupCollapsed(key)
+    ? collapsedGroups.value.filter(item => item !== key)
+    : [...collapsedGroups.value, key]
+}
+
 const productGroups = computed(() => {
   if (viewMode.value !== 'tree') {
     return [{ key: 'all', label: '', items: filteredProducts.value }]
@@ -188,6 +228,81 @@ const canSubmitProduct = computed(() =>
   && productName.value.trim().length > 0
   && priceBaseUnits.value > 0
 )
+
+// Renaming and deleting here reach every product under the heading at once.
+const categoriesOpen = ref(false)
+const editingCategory = ref<string | null>(null)
+const renameCategoryValue = ref('')
+const categoryBusy = ref(false)
+const categoryFailure = ref('')
+const canSaveRename = computed(() => {
+  const next = renameCategoryValue.value.trim()
+  return !categoryBusy.value && next.length > 0 && next !== editingCategory.value
+})
+
+function openCategories() {
+  categoryFailure.value = ''
+  editingCategory.value = null
+  renameCategoryValue.value = ''
+  categoriesOpen.value = true
+}
+
+function startRename(name: string) {
+  categoryFailure.value = ''
+  editingCategory.value = name
+  renameCategoryValue.value = name
+}
+
+function cancelRename() {
+  editingCategory.value = null
+  renameCategoryValue.value = ''
+}
+
+async function renameCategory(name: string): Promise<void> {
+  if (!canSaveRename.value) return
+  const next = renameCategoryValue.value.trim()
+  categoryBusy.value = true
+  categoryFailure.value = ''
+  try {
+    categoryOptions.value = await api.renameCategory(props.shopId, name, next)
+    products.value = products.value.map(product =>
+      product.category === name ? { ...product, category: next } : product
+    )
+    if (categoryFilter.value === name) categoryFilter.value = next
+    if (productCategory.value === name) productCategory.value = next
+    editingCategory.value = null
+    renameCategoryValue.value = ''
+  } catch (error) {
+    categoryFailure.value = apiErrorMessage(error, t('shopEditor.categoryRenameFailure'))
+  } finally {
+    categoryBusy.value = false
+  }
+}
+
+async function deleteCategory(name: string): Promise<void> {
+  const confirmed = window.confirm(
+    t('shopEditor.categoryDeleteConfirm', { name })
+  )
+  if (!confirmed) return
+  categoryBusy.value = true
+  categoryFailure.value = ''
+  productFailure.value = ''
+  try {
+    categoryOptions.value = await api.deleteCategory(props.shopId, name)
+    products.value = products.value.map(product =>
+      product.category === name ? { ...product, category: '' } : product
+    )
+    if (categoryFilter.value === name) categoryFilter.value = 'all'
+    if (productCategory.value === name) productCategory.value = ''
+    if (editingCategory.value === name) cancelRename()
+  } catch (error) {
+    const message = apiErrorMessage(error, t('shopEditor.categoryDeleteFailure'))
+    if (categoriesOpen.value) categoryFailure.value = message
+    else productFailure.value = message
+  } finally {
+    categoryBusy.value = false
+  }
+}
 
 /** A stored price in the reader's own money, when the rate is known. */
 function priceHint(amount: number): string | null {
@@ -439,7 +554,9 @@ onMounted(() => {
               variant="subtle"
               class="shrink-0 whitespace-nowrap"
             >
-              {{ productCount(products.length) }}
+              {{ productsNarrowing
+                ? $t('shopEditor.productsFiltered', { shown: filteredProducts.length, total: products.length }, products.length)
+                : productCount(products.length) }}
             </UBadge>
           </div>
         </template>
@@ -540,6 +657,17 @@ onMounted(() => {
             <!-- The way to add a product stays at the top of the list: at sixty
                  products the form at the bottom was a page of scrolling away. -->
             <div class="flex shrink-0 items-center gap-2 self-start">
+              <UButton
+                icon="i-lucide-tags"
+                color="neutral"
+                variant="soft"
+                size="sm"
+                square
+                :disabled="!productCategories.length || categoryBusy"
+                :aria-label="$t('shopEditor.manageCategories')"
+                :title="$t('shopEditor.manageCategories')"
+                @click="openCategories"
+              />
               <UPopover v-model:open="filtersOpen">
                 <UButton
                   icon="i-lucide-sliders-horizontal"
@@ -603,6 +731,32 @@ onMounted(() => {
 
         <div class="flex flex-col gap-4">
           <template v-if="products.length">
+            <!-- Finding one product by name, like the reference search on the
+                 history; the filter popover stays in the header beside Add. -->
+            <div class="flex items-end gap-2">
+              <UFormField
+                :label="$t('shopEditor.searchLabel')"
+                class="min-w-0 flex-1"
+              >
+                <UInput
+                  v-model="productQuery"
+                  icon="i-lucide-search"
+                  :placeholder="$t('shopEditor.searchPlaceholder')"
+                  class="w-full"
+                  spellcheck="false"
+                />
+              </UFormField>
+              <UButton
+                v-if="productsNarrowing"
+                :label="$t('common.clear')"
+                icon="i-lucide-x"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                class="shrink-0"
+                @click="clearProductFilters"
+              />
+            </div>
             <p
               v-if="!filteredProducts.length"
               class="text-sm text-muted"
@@ -620,18 +774,32 @@ onMounted(() => {
               >
                 <!-- The tree view files each product under its heading; the
                      flat list is one group with no heading. -->
-                <h3
-                  v-if="group.label"
-                  class="flex items-center gap-1.5 text-xs font-medium text-muted uppercase tracking-wide"
-                >
-                  <UIcon
-                    name="i-lucide-folder"
-                    class="size-3.5 shrink-0"
-                  />
-                  {{ group.label }}
-                  <span class="font-normal normal-case tabular-nums">· {{ group.items.length }}</span>
+                <h3 v-if="group.label">
+                  <button
+                    type="button"
+                    class="flex w-full items-center gap-1.5 text-start text-xs font-medium text-muted uppercase tracking-wide transition-colors hover:text-default"
+                    :aria-expanded="!isGroupCollapsed(group.key)"
+                    @click="toggleGroup(group.key)"
+                  >
+                    <UIcon
+                      name="i-lucide-chevron-right"
+                      class="size-3.5 shrink-0 transition-transform"
+                      :class="isGroupCollapsed(group.key) ? '' : 'rotate-90'"
+                      aria-hidden="true"
+                    />
+                    <UIcon
+                      name="i-lucide-folder"
+                      class="size-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    {{ group.label }}
+                    <span class="font-normal normal-case tabular-nums">· {{ group.items.length }}</span>
+                  </button>
                 </h3>
-                <ul class="flex flex-col divide-y divide-default">
+                <ul
+                  v-if="!group.label || !isGroupCollapsed(group.key)"
+                  class="flex flex-col divide-y divide-default"
+                >
                   <li
                     v-for="product in group.items"
                     :key="product.id"
@@ -811,6 +979,7 @@ onMounted(() => {
                       color="neutral"
                       variant="ghost"
                       size="xs"
+                      :disabled="categoryBusy"
                       :aria-label="$t('shopEditor.categoryDelete', { name })"
                       @click.stop="deleteCategory(name)"
                     />
@@ -892,6 +1061,102 @@ onMounted(() => {
             :loading="productBusy"
             :disabled="!canSubmitProduct"
             @click="submitProduct"
+          />
+        </div>
+      </template>
+    </UModal>
+
+    <!-- Every product under a heading moves, or loses it, in one action. -->
+    <UModal
+      v-model:open="categoriesOpen"
+      :title="$t('shopEditor.categoriesTitle')"
+      :description="$t('shopEditor.categoriesSubtitle')"
+    >
+      <template #body>
+        <div class="flex flex-col gap-3">
+          <UAlert
+            v-if="categoryFailure"
+            color="error"
+            variant="subtle"
+            icon="i-lucide-circle-alert"
+            :title="$t('shopEditor.categoryFailureTitle')"
+            :description="categoryFailure"
+          />
+          <ul class="flex max-h-80 flex-col divide-y divide-default overflow-y-auto">
+            <li
+              v-for="category in productCategories"
+              :key="category.name"
+              class="flex items-center gap-1.5 py-2"
+            >
+              <template v-if="editingCategory === category.name">
+                <UInput
+                  v-model="renameCategoryValue"
+                  class="min-w-0 flex-1"
+                  :maxlength="32"
+                  :aria-label="$t('shopEditor.categoryNewLabel')"
+                  @keydown.enter="renameCategory(category.name)"
+                  @keydown.esc="cancelRename"
+                />
+                <UButton
+                  icon="i-lucide-check"
+                  size="sm"
+                  square
+                  :loading="categoryBusy"
+                  :disabled="!canSaveRename"
+                  :aria-label="$t('shopEditor.categorySave')"
+                  :title="$t('shopEditor.categorySave')"
+                  @click="renameCategory(category.name)"
+                />
+                <UButton
+                  icon="i-lucide-x"
+                  color="neutral"
+                  variant="ghost"
+                  size="sm"
+                  square
+                  :disabled="categoryBusy"
+                  :aria-label="$t('common.cancel')"
+                  :title="$t('common.cancel')"
+                  @click="cancelRename"
+                />
+              </template>
+              <template v-else>
+                <span class="min-w-0 flex-1 truncate text-sm">{{ category.name }}</span>
+                <span class="shrink-0 text-xs text-muted tabular-nums whitespace-nowrap">
+                  {{ productCount(category.count) }}
+                </span>
+                <UButton
+                  icon="i-lucide-pencil"
+                  color="neutral"
+                  variant="ghost"
+                  size="xs"
+                  square
+                  :disabled="categoryBusy"
+                  :aria-label="$t('shopEditor.categoryRenameAria', { name: category.name })"
+                  :title="$t('shopEditor.categoryRenameAria', { name: category.name })"
+                  @click="startRename(category.name)"
+                />
+                <UButton
+                  icon="i-lucide-trash-2"
+                  color="error"
+                  variant="ghost"
+                  size="xs"
+                  square
+                  :disabled="categoryBusy"
+                  :aria-label="$t('shopEditor.categoryDelete', { name: category.name })"
+                  :title="$t('shopEditor.categoryDelete', { name: category.name })"
+                  @click="deleteCategory(category.name)"
+                />
+              </template>
+            </li>
+          </ul>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex w-full justify-end">
+          <UButton
+            :label="$t('common.done')"
+            size="sm"
+            @click="categoriesOpen = false"
           />
         </div>
       </template>

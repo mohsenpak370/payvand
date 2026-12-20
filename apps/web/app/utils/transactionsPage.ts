@@ -89,6 +89,16 @@ export interface TransactionsResponse {
  */
 export const TRANSACTIONS_PAGE = 10
 
+/**
+ * The page sizes the filters popover offers. Kept with the default so the
+ * reader's saved choice can be checked against the same list.
+ */
+export const TRANSACTIONS_PAGE_SIZES: readonly number[] = [10, 25, 50]
+
+export function isTransactionsPageSize(value: unknown): value is number {
+  return typeof value === 'number' && TRANSACTIONS_PAGE_SIZES.includes(value)
+}
+
 /** Every figure at zero: a history with nothing in it yet. */
 export function emptyTotals(): HistoryTotals {
   const coins = () => ({ sol: 0, usdc: 0, eurc: 0 })

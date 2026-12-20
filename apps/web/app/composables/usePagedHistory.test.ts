@@ -59,6 +59,7 @@ function historyWith(pages: TransactionsPage[]) {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   vi.stubGlobal('ref', ref)
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('apiErrorMessage', (_error: unknown, fallback: string) => fallback)

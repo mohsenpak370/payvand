@@ -989,6 +989,161 @@ async fn a_sold_out_product_stays_on_the_menu_but_cannot_be_paid_for() {
 }
 
 #[tokio::test]
+async fn renaming_and_deleting_a_category_updates_every_product() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "categories@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let seller = bearer(&token);
+
+    let shop = create(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Bakery".into(),
+            description: String::new(),
+            currency: None,
+            image_url: None,
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+    let with_category = |name: &'static str, category: &'static str| SaveProductRequest {
+        category: category.into(),
+        ..product(name, 2_000_000)
+    };
+    for (name, category) in [
+        ("Croissant", "Pastry"),
+        ("Baguette", "Pastry"),
+        ("Tea", "Drinks"),
+    ] {
+        let _ = create_product(
+            StateExtractor(state.clone()),
+            seller.clone(),
+            Path(shop.id.clone()),
+            JsonExtractor(with_category(name, category)),
+        )
+        .await
+        .expect("product");
+    }
+
+    // Renaming moves every product under the heading and the heading itself.
+    let renamed = rename_category(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), "Pastry".into())),
+        JsonExtractor(CategoryRequest {
+            name: "Bread".into(),
+        }),
+    )
+    .await
+    .expect("rename")
+    .0;
+    assert!(renamed.categories.contains(&"Bread".to_string()));
+    assert!(!renamed.categories.contains(&"Pastry".to_string()));
+    let opened = get(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+    )
+    .await
+    .expect("open")
+    .0;
+    let category_of = |name: &str| {
+        opened
+            .products
+            .iter()
+            .find(|p| p.name == name)
+            .expect("product")
+            .category
+            .clone()
+    };
+    assert_eq!(category_of("Croissant"), "Bread");
+    assert_eq!(category_of("Baguette"), "Bread");
+    assert_eq!(category_of("Tea"), "Drinks");
+
+    // Renaming onto an existing heading merges the two groups.
+    let merged = rename_category(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), "Drinks".into())),
+        JsonExtractor(CategoryRequest {
+            name: "Bread".into(),
+        }),
+    )
+    .await
+    .expect("merge")
+    .0;
+    assert_eq!(merged.categories, vec!["Bread".to_string()]);
+    let opened = get(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+    )
+    .await
+    .expect("open")
+    .0;
+    assert!(opened.products.iter().all(|p| p.category == "Bread"));
+
+    // A blank new name is refused.
+    let blank = rename_category(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), "Bread".into())),
+        JsonExtractor(CategoryRequest { name: "   ".into() }),
+    )
+    .await;
+    assert!(matches!(
+        blank,
+        Err(crate::payments::ApiError::BadRequest(_))
+    ));
+
+    // Deleting clears the heading from every product and from the list.
+    let deleted = delete_category(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), "Bread".into())),
+    )
+    .await
+    .expect("delete")
+    .0;
+    assert!(deleted.categories.is_empty());
+    let opened = get(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+    )
+    .await
+    .expect("open")
+    .0;
+    assert!(opened.products.iter().all(|p| p.category.is_empty()));
+
+    // Another account cannot touch this shop's headings.
+    let (other_token, other_id) = signup_with_id(&state, "other-categories@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &other_id).await;
+    let other = bearer(&other_token);
+    let refused = rename_category(
+        StateExtractor(state.clone()),
+        other.clone(),
+        Path((shop.id.clone(), "Bread".into())),
+        JsonExtractor(CategoryRequest {
+            name: "Cakes".into(),
+        }),
+    )
+    .await;
+    assert!(refused.is_err());
+    let refused = delete_category(
+        StateExtractor(state.clone()),
+        other,
+        Path((shop.id, "Bread".into())),
+    )
+    .await;
+    assert!(refused.is_err());
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
 async fn keeps_an_image_link_and_never_fetches_it() {
     let (state, path) = test_state().await;
     let (token, id) = signup_with_id(&state, "pictures@example.com").await;

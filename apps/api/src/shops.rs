@@ -29,7 +29,7 @@ mod shop;
 mod store;
 mod validate;
 
-pub use category::{add_category, categories, delete_category};
+pub use category::{add_category, categories, delete_category, rename_category};
 pub use menu::{invoice as shop_invoice, menu, ShopInvoiceItem, ShopInvoiceRequest};
 pub use model::{
     CategoryNames, CategoryRequest, Product, ProductVariant, SaveProductRequest, SaveShopRequest,

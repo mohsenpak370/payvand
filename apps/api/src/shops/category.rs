@@ -81,8 +81,51 @@ pub async fn add_category(
     categories(State(state), headers, Path(shop_id)).await
 }
 
-/// Forgets a heading. Products keep the text they were saved with, so nothing a
-/// customer already sees disappears; the list simply stops suggesting it.
+/// Renames a heading on every product of the shop that uses it, and carries the
+/// shop's heading list with it. Renaming onto a heading the shop already has
+/// merges the two groups.
+pub async fn rename_category(
+    State(state): State<crate::AppState>,
+    headers: HeaderMap,
+    Path((shop_id, name)): Path<(String, String)>,
+    Json(request): Json<CategoryRequest>,
+) -> ApiResult<Json<CategoryNames>> {
+    let user = auth::require_user(&state.db, &headers).await?;
+    let new_name = required_text(&request.name, MAX_PRODUCT_CATEGORY_LEN, "The category name")?;
+    let connection = state.db.connect().map_err(auth::internal)?;
+    require_shop(&connection, &user.id, &shop_id).await?;
+    crate::subscription::require_active(&state, &user.id).await?;
+    if new_name != name {
+        connection
+            .execute(
+                "UPDATE products SET category = ?1 \
+                 WHERE user_id = ?2 AND shop_id = ?3 AND category = ?4",
+                (
+                    new_name.clone(),
+                    user.id.clone(),
+                    shop_id.clone(),
+                    name.clone(),
+                ),
+            )
+            .await
+            .map_err(auth::internal)?;
+        connection
+            .execute(
+                "DELETE FROM shop_categories WHERE user_id = ?1 AND shop_id = ?2 AND name = ?3",
+                (user.id.clone(), shop_id.clone(), name),
+            )
+            .await
+            .map_err(auth::internal)?;
+        drop(connection);
+        remember_category(&state.db, &user.id, &shop_id, &new_name).await?;
+    } else {
+        drop(connection);
+    }
+    categories(State(state), headers, Path(shop_id)).await
+}
+
+/// Removes a heading from every product of the shop and from its heading list.
+/// A product left without one keeps its place on the menu under no heading.
 pub async fn delete_category(
     State(state): State<crate::AppState>,
     headers: HeaderMap,
@@ -91,6 +134,15 @@ pub async fn delete_category(
     let user = auth::require_user(&state.db, &headers).await?;
     let connection = state.db.connect().map_err(auth::internal)?;
     require_shop(&connection, &user.id, &shop_id).await?;
+    crate::subscription::require_active(&state, &user.id).await?;
+    connection
+        .execute(
+            "UPDATE products SET category = '' \
+             WHERE user_id = ?1 AND shop_id = ?2 AND category = ?3",
+            (user.id.clone(), shop_id.clone(), name.clone()),
+        )
+        .await
+        .map_err(auth::internal)?;
     connection
         .execute(
             "DELETE FROM shop_categories WHERE user_id = ?1 AND shop_id = ?2 AND name = ?3",

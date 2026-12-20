@@ -579,7 +579,7 @@ fn shop_routes() -> Router<AppState> {
         )
         .route(
             "/api/shops/{id}/categories/{name}",
-            delete(shops::delete_category),
+            patch(shops::rename_category).delete(shops::delete_category),
         )
         .route(
             "/api/shops/{id}/products/{product_id}",

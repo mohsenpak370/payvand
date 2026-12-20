@@ -167,6 +167,7 @@ pub struct CategoryNames {
     pub categories: Vec<String>,
 }
 
+/// Adds a heading, or names the new one when renaming an existing heading.
 #[derive(Debug, Deserialize)]
 pub struct CategoryRequest {
     pub name: String,

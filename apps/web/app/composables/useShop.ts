@@ -362,7 +362,16 @@ export function useShopApi() {
     return answer.categories
   }
 
-  /** Forgets a heading; products keep the text they were saved with. */
+  /** Renames a heading on every product of the shop that uses it. */
+  async function renameCategory(shopId: string, name: string, newName: string): Promise<string[]> {
+    const answer: { categories: string[] } = await $fetch(
+      `${base}/api/shops/${shopId}/categories/${encodeURIComponent(name)}`,
+      { method: 'PATCH', body: { name: newName }, headers: authHeaders() }
+    )
+    return answer.categories
+  }
+
+  /** Removes a heading from every product of the shop and from its suggestions. */
   async function deleteCategory(shopId: string, name: string): Promise<string[]> {
     const answer: { categories: string[] } = await $fetch(
       `${base}/api/shops/${shopId}/categories/${encodeURIComponent(name)}`,
@@ -409,6 +418,7 @@ export function useShopApi() {
     exportTransactions,
     categories,
     addCategory,
+    renameCategory,
     deleteCategory,
     transactions
   }

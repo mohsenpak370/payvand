@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { type MyTransaction, type TransactionsResponse, TRANSACTIONS_PAGE } from '~/utils/transactionsPage'
+import { type MyTransaction, type TransactionsResponse, TRANSACTIONS_PAGE, TRANSACTIONS_PAGE_SIZES } from '~/utils/transactionsPage'
 import { useCurrencyPreference, useSolRates } from '~/composables/useFiat'
 import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
 import type { TxCoin, TxSort } from '~/utils/profileTxFilter'
 import { fiatSortValue, filterTransactions, sortTransactions } from '~/utils/profileTxFilter'
 import { sellerProceedsOf } from '~/utils/profileTotals'
+import { readStoredObject, writeStoredObject } from '~/utils/persistedJson'
 
 /**
  * The wallet's payment history. The fetch lives in useProfileTransactions;
@@ -29,6 +30,8 @@ const props = defineProps<{
    * a choice worth offering.
    */
   shopFilter?: boolean
+  /** Which saved filter set this card uses; the profile and each shop keep their own. */
+  filterKey: string
   /** Whether the API holds rows this card has not asked for yet. */
   hasMore?: boolean
   /** A "load more" read is on its way. */
@@ -87,22 +90,46 @@ const exportToModel = computed({
   set: (value: string) => emit('update:exportTo', value)
 })
 
-const txQuery = ref('')
-const txFrom = ref('')
-const txTo = ref('')
+// Filters survive a reload and a trip to another page. The profile and each
+// shop have their own set, so one page's search does not narrow another's.
+const filtersStorageKey = `payvand.tx-filters.v1.${props.filterKey}`
+const storedFilters = readStoredObject(filtersStorageKey)
+const storedSort = storedFilters?.sort
+const storedCoin = storedFilters?.coin
+const txQuery = ref(typeof storedFilters?.query === 'string' ? storedFilters.query : '')
+const txFrom = ref(typeof storedFilters?.from === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(storedFilters.from) ? storedFilters.from : '')
+const txTo = ref(typeof storedFilters?.to === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(storedFilters.to) ? storedFilters.to : '')
 // The dates live in a popover next to the search field: they are the occasional
 // filter, while the code is what someone reaches for every time.
 const filtersOpen = ref(false)
 
 // The order, the coin and whether shop payments are shown: the rest of that
 // popover, beside the dates.
-const txSort = ref<TxSort>('newest')
-const txCoin = ref<TxCoin>('all')
-const hideShopPayments = ref(false)
+const txSort = ref<TxSort>(storedSort === 'amount-desc' || storedSort === 'amount-asc' ? storedSort : 'newest')
+const txCoin = ref<TxCoin>(storedCoin === 'sol' || storedCoin === 'usdc' || storedCoin === 'eurc' ? storedCoin : 'all')
+const hideShopPayments = ref(props.shopFilter !== false && storedFilters?.hideShopPayments === true)
+watch([txQuery, txFrom, txTo, txSort, txCoin, hideShopPayments], () => {
+  const isDefault = !txQuery.value
+    && !txFrom.value
+    && !txTo.value
+    && txSort.value === 'newest'
+    && txCoin.value === 'all'
+    && !hideShopPayments.value
+  writeStoredObject(filtersStorageKey, isDefault
+    ? null
+    : {
+        query: txQuery.value,
+        from: txFrom.value,
+        to: txTo.value,
+        sort: txSort.value,
+        coin: txCoin.value,
+        hideShopPayments: hideShopPayments.value
+      })
+})
 
 // The page size is read, not filtered: choosing one reads the newest rows again
 // at that size, so the list never mixes two lengths.
-const pageSizeItems = [10, 25, 50].map(size => ({ label: String(size), value: size }))
+const pageSizeItems = TRANSACTIONS_PAGE_SIZES.map(size => ({ label: String(size), value: size }))
 const pageSizeChoice = computed({
   get: () => props.pageSize ?? TRANSACTIONS_PAGE,
   set: (size: number) => emit('pageSize', size)

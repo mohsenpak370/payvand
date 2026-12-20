@@ -5,8 +5,21 @@ import {
   type TransactionsResponse,
   TRANSACTIONS_PAGE,
   addTransactionsPage,
-  emptyTotals
+  emptyTotals,
+  isTransactionsPageSize
 } from '~/utils/transactionsPage'
+
+const PAGE_SIZE_STORAGE_KEY = 'payvand.tx-page-size.v1'
+
+function storedPageSize(): number {
+  try {
+    if (typeof localStorage === 'undefined') return TRANSACTIONS_PAGE
+    const stored = Number(localStorage.getItem(PAGE_SIZE_STORAGE_KEY))
+    return isTransactionsPageSize(stored) ? stored : TRANSACTIONS_PAGE
+  } catch {
+    return TRANSACTIONS_PAGE
+  }
+}
 
 interface PagedHistoryOptions {
   /** Whether there is a history to read: without a linked wallet there is none. */
@@ -39,7 +52,7 @@ export function usePagedHistory({ enabled, fetchPage, failureText }: PagedHistor
    */
   const exhausted = ref(false)
   /** How many rows one read asks for; the reader may change it. */
-  const pageSize = ref(TRANSACTIONS_PAGE)
+  const pageSize = ref(storedPageSize())
 
   /** How many payments the whole history holds, as a plain number. */
   const total = computed(() => history.value?.total ?? 0)
@@ -120,6 +133,11 @@ export function usePagedHistory({ enabled, fetchPage, failureText }: PagedHistor
   function setPageSize(size: number) {
     if (size === pageSize.value) return
     pageSize.value = size
+    try {
+      localStorage.setItem(PAGE_SIZE_STORAGE_KEY, String(size))
+    } catch {
+      // Private mode without storage: the chosen size still holds for this visit.
+    }
     void reload()
   }
 

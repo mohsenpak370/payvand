@@ -1,6 +1,6 @@
 {
   "name": "payvand",
-  "version": "0.55.0",
+  "version": "0.56.0",
   "license": "BUSL-1.1",
   "type": "module",
   "pnpm": {
@@ -23,6 +23,7 @@
     "prepare": "husky",
     "test:web": "pnpm -C apps/web test",
     "smoke:shop": "node apps/web/scripts/smoke-shop.mjs",
+    "smoke:ssr": "pnpm -C apps/web smoke:ssr",
     "smoke:api": "node apps/api/scripts/smoke.mjs"
   },
   "packageManager": "pnpm@12.18.0",

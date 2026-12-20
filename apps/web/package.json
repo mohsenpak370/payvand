@@ -11,6 +11,7 @@
     "fee:refresh": "node scripts/refresh-fee-price.mjs",
     "treasury:open": "node scripts/open-treasury-token-account.mjs",
     "smoke:guards": "node scripts/devnet-token-guard-smoke.mjs",
+    "smoke:ssr": "node scripts/smoke-ssr.mjs",
     "lint": "eslint .",
     "typecheck": "nuxt typecheck",
     "postinstall": "nuxt prepare",
