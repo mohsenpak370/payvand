@@ -71,7 +71,6 @@ sequential filename. Templates live in `plans/templates/`.
 | ID | Plan | Status |
 | ---- | ---- | -------- |
 | 0022 | [Signing in the installed iPhone web app](0022-signing-in-the-installed-app.md) | In Progress |
-| 0023 | [Refund a settled payment](0023-refund-a-settled-payment.md) | In Progress |
 | 0029 | [Marketing and early users](0029-marketing-and-early-users.md) | Draft |
 
 `0022` moved back from the archive on 2026-12-21: the owner's iPhone check ran
@@ -79,10 +78,13 @@ on production, where the relayed-signing flag was off, so it did not test the
 relayed road. The flag is now on by default for a real check, and Phase 7 is
 decided (keep the handoff road from `0030` as the fallback).
 
-`0023` moved from the deferred list to active on 2026-12-21: Phase 1 and Phase 2
-are built (refund route, verification, refund button in the transaction details
-modal for shop payments, `refunded` status, receipt, CSV and totals). Task 4
-(the on-chain mark) is skipped by decision; a devnet smoke run is still owed.
+`0023` moved from the deferred list to active and was archived on 2026-12-21:
+Phase 1 and Phase 2 are built (refund route, verification, refund button in the
+transaction details modal for shop payments, `refunded` status, receipt, CSV and
+totals), `task verify` is green, the modal was checked in the browser and the
+devnet smoke run passed (one full and one partial refund). Task 4 (the on-chain
+mark) is skipped by decision. Its API deploy is still owed and is listed in
+[`REMAINING.md`](REMAINING.md).
 
 The 2026-11-09 contract review originally lived in one plan. It was split on
 2026-11-12: `0001` ships the theft, replay, and status fixes, and `0002` builds
@@ -178,8 +180,8 @@ compression program gate and the replay-rule reconciliation in the plan must
 pass first.
 
 `0023`–`0028` were added on 2026-12-17 as shop feature suggestions. `0023` is
-now In Progress in the active table; `0024`–`0028` are still deferred and nothing
-is built for them. Each plan starts with its product decisions, and any change
+archived (its API deploy is still owed); `0024`–`0028` are still deferred and
+nothing is built for them. Each plan starts with its product decisions, and any change
 to a settle path must read and update `docs/payment-costs.md` in the same
 change. Escrow (`0028`) is the largest: the money would sit in a program
 account, never in a Payvand wallet.
@@ -217,4 +219,5 @@ to be reopened for it.
 | 0019 | [Retire saving invoice codes to a shop](archive/0019-retire-saved-invoice-codes.md) | Completed |
 | 0020 | [API review and improvements](archive/0020-api-review-and-improvements.md) | Completed |
 | 0021 | [Contract review and improvements](archive/0021-contract-review-and-improvements.md) | Completed |
+| 0023 | [Refund a settled payment](archive/0023-refund-a-settled-payment.md) | Completed |
 | 0030 | [One-way wallet handoff for the installed iPhone app](archive/0030-one-way-wallet-handoff.md) | Completed |

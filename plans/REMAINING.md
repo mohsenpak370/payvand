@@ -5,26 +5,27 @@ cross-plan index. An **archived** plan is not reopened to see what it still owes
 its design and code have shipped, and what remains is checking, not building.
 
 Re-audited 2026-12-21: `0022` moved back from the archive because the owner's
-iPhone check ran on production where the flag was off; `0023` started and its
-API, modal and tests are in place. Their remaining items are the first two
-sections below.
+iPhone check ran on production where the flag was off; `0023` is archived after
+its devnet smoke run, browser check and `task verify` passed. Their remaining
+items are the first two sections below.
 
 Re-audited 2026-12-18: `0030` and `0014` archived; their remaining checks are
 the next two sections below.
 
-## `0023` — Refund a settled payment (In Progress)
+## Archived `0023` — Refund a settled payment
 
-[0023-refund-a-settled-payment.md](0023-refund-a-settled-payment.md). Phase 1 and
-Phase 2 are built: schema version 9 adds `refunds`, `POST /api/shops/{id}/refunds`
-verifies the confirm transfer on chain, the Refund button lives in the payment
-details modal for shop payments only, a full refund is the new `refunded` status,
-and receiver/CSV/totals show the refund. Task 4 (on-chain mark) is skipped by
-decision. Left:
+Archived 2026-12-21
+([archive/0023-refund-a-settled-payment.md](archive/0023-refund-a-settled-payment.md)).
+Phase 1 and Phase 2 are built and checked: schema version 9 adds `refunds`,
+`POST /api/shops/{id}/refunds` verifies the confirmed transfer on chain, the
+Refund button lives in the payment details modal for shop payments only, a full
+refund is the new `refunded` status, and receipt/CSV/totals show the refund.
+Task 4 (on-chain mark) is skipped by decision. `task verify` passed, the modal
+was checked in the browser, and the devnet smoke run
+(`apps/web/scripts/devnet-refund-check.mjs`) passed 16 checks for one full and
+one partial refund. Left:
 
 - [ ] Deploy the API before the web app (schema version 9 and OpenAPI 3.1.0).
-- [ ] Devnet smoke: one full refund and one partial refund, and check the buyer's
-      balance moves by the refunded amount.
-- [ ] `task verify`.
 
 ## `0022` — Signing in the installed iPhone web app (In Progress)
 
@@ -271,7 +272,7 @@ shipped, and `0003`–`0006` came out of it. What is left is verification:
 ## Deferred
 
 - `0024`–`0028` — Shop feature suggestions added on 2026-12-17, nothing built
-  (`0023` refund moved to In Progress above):
+  (`0023` refund archived above):
   [`0024` buyer received mark](deferred/0024-order-received-confirmation.md),
   [`0025` pickup code](deferred/0025-pickup-code.md),
   [`0026` deposit and balance](deferred/0026-deposit-and-balance.md),

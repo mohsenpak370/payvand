@@ -1,8 +1,35 @@
 # 0023 — Refund a settled payment
 
-Status: `In Progress`. Started 2026-12-21. Phase 1 and Phase 2 are implemented
-and tested; Task 4 (the on-chain mark) is skipped by decision. A devnet smoke
-run of a full and a partial refund is still owed.
+Status: `Completed` (2026-12-21). Phase 1 and Phase 2 are implemented,
+tested, checked in the browser and run on devnet (a full and a partial refund,
+16 checks passed). Task 4 (the on-chain mark) is skipped by decision. `task
+verify` is green. The API deploy is still owed before the web app ships
+(schema version 9, OpenAPI 3.1.0).
+
+## Devnet run (2026-12-21)
+
+`node apps/web/scripts/devnet-refund-check.mjs --db /tmp/payvand-refund-smoke.db`
+against a local API (devnet cluster, temporary database) and the seller wallet
+`Evmo7znLU9hSZr9t2VrGVLaqV7bifxG7RKPSGvM3Tvqw`. Two shop invoices of 20,000,000
+lamports were paid, and one personal invoice of 5,000,000 lamports was paid for
+the browser check.
+
+- Full refund: `5tJjYwVxSWtFmfz5LXk8KAw8ZU9Yk5EaMTP6XFZQnqDP`, transfer
+  `67giE6c4FGbJmTC5tdaUFhTmC7fW35sFBunH6rpWLjR8AGZMU1HiWfxfPptaEPmJhC8x42pjRkjAFMMfGaGRPs9a`.
+  The API recorded 20,000,000 refunded and 0 remaining; the buyer's balance rose
+  by exactly 20,000,000. The row reads `refunded`, and the CSV says `refunded`
+  with 20,000,000 refunded base units.
+- Partial refund: `DAcFeR7H5W88ByiDPtC8oHxgkkRapYT4bveYprdDdKQy`, transfer
+  `RjhH3mPv6RxBCcqRzDZeWJKS8jnLKzuMVkgcu4xZTU1g2B9MAXPzJRw9oUTC2Ds9Jy64QdtXKpy3hyioLpwFyZz`
+  of 10,000,000 (half). The API recorded 10,000,000 refunded and 10,000,000
+  remaining; the buyer's balance rose by exactly 10,000,000. The row stays
+  `settled` with `refunded_amount` 10,000,000, and the CSV agrees. An over-refund
+  of 10,000,001 was refused with HTTP 400 before any chain read.
+
+The browser check on the profile page opened the payment details modal for each
+row: the partial shop payment shows Paid, the refunded amount and date, and the
+Refund button with its note; the fully refunded shop payment shows Refunded and
+no Refund button; the personal payment shows no Refund button.
 
 ## Decisions (2026-12-21)
 
@@ -130,15 +157,16 @@ Acceptance criteria:
 Verification:
 
 - [x] Unit tests for the transfer builder and the verification check.
-- [ ] Devnet run: pay an invoice, refund it, confirm the buyer's balance moves
-      by the refunded amount.
-- [ ] `task verify`.
+- [x] Devnet run: pay an invoice, refund it, confirm the buyer's balance moves
+      by the refunded amount (recorded above).
+- [x] `task verify`.
 
 Files likely touched:
 
 - `apps/web/app/composables/usePaymentApi.ts` (refund call)
 - `apps/web/app/composables/useRefund.ts` (new)
 - `apps/web/app/components/ShopTransactions.vue`
+- `apps/web/scripts/devnet-refund-check.mjs` (new; the devnet smoke run)
 - API refund route and verification
 
 Dependencies: Task 1.
@@ -164,7 +192,7 @@ Acceptance criteria:
 Verification:
 
 - [x] Web and API tests for totals, CSV and receipt text.
-- [ ] `task verify`.
+- [x] `task verify`.
 
 Files likely touched:
 
@@ -217,17 +245,19 @@ Estimated scope: Medium.
 ## Rollout / Deployment
 
 - [ ] API / data: add the refund table and route; deploy after tests pass
-      (schema version 9 adds `refunds`; `openapi.json` is 3.1.0).
+      (schema version 9 adds `refunds`; `openapi.json` is 3.1.0). Not deployed
+      yet: needs a release deploy, before the web app.
 - [x] Client: refund button in the transaction details modal (shop payments
       only), the `refunded` status and labels in all five locales.
-- [ ] Smoke tests: one devnet full refund and one partial refund.
+- [x] Smoke tests: one devnet full refund and one partial refund (recorded
+      above).
 
 ## Definition Of Done
 
 - [x] All acceptance criteria are met.
-- [ ] `task verify` passes.
+- [x] `task verify` passes.
 - [x] `README.md` and `docs/payment-costs.md` are updated.
-- [ ] The plan is moved to `plans/archive/` and listed in `plans/README.md`.
+- [x] The plan is moved to `plans/archive/` and listed in `plans/README.md`.
 
 ## Open Questions
 
