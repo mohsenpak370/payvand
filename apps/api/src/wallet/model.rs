@@ -110,12 +110,25 @@ pub struct MyTransaction {
     /// such notion — it is read back from the row written when the code was
     /// made — so a payment found only by the scan is false.
     pub from_shop: bool,
+    /// The shop this payment belongs to: the invoice's own shop, or the shop a
+    /// reusable code is filed under. `null` for a personal payment, and the
+    /// refund button is only offered when it is set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shop_id: Option<String>,
     /// The receipt lines the invoice was priced from in the seller's shop, in
     /// the order they were written. Empty for a hand-priced invoice, and for
     /// one made before the app started keeping them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub items: Vec<payments::PaymentItem>,
     pub status: PaymentStatus,
+    /// How much of this payment the seller refunded, in `amount`'s base units.
+    /// A fully refunded payment has status `refunded`; a partial one keeps
+    /// `settled` and carries this figure.
+    #[serde(default)]
+    pub refunded_amount: u64,
+    /// When the latest refund was recorded, `null` when none was.
+    #[serde(default)]
+    pub refunded_at_unix: Option<i64>,
     pub created_at_unix: i64,
     pub settled_at_unix: i64,
     /// What the settlement charged the seller, in `amount`'s base units, as the

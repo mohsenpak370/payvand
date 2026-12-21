@@ -1144,6 +1144,89 @@ async fn renaming_and_deleting_a_category_updates_every_product() {
 }
 
 #[tokio::test]
+async fn a_failed_category_change_leaves_products_and_headings_untouched() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "blocked-categories@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let seller = bearer(&token);
+
+    let shop = create(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Bakery".into(),
+            description: String::new(),
+            currency: None,
+            image_url: None,
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+    let _ = create_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(SaveProductRequest {
+            category: "Pastry".into(),
+            ..product("Croissant", 2_000_000)
+        }),
+    )
+    .await
+    .expect("product");
+
+    // The database refuses to delete a heading, so the heading write is the
+    // step that fails after the product write has already run.
+    let connection = state.db.connect().expect("connect");
+    connection
+        .execute(
+            "CREATE TRIGGER refuse_category_delete BEFORE DELETE ON shop_categories \
+             BEGIN SELECT RAISE(ABORT, 'blocked'); END",
+            (),
+        )
+        .await
+        .expect("trigger");
+    drop(connection);
+
+    let refused = delete_category(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), "Pastry".into())),
+    )
+    .await;
+    assert!(refused.is_err());
+
+    let refused = rename_category(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), "Pastry".into())),
+        JsonExtractor(CategoryRequest {
+            name: "Bread".into(),
+        }),
+    )
+    .await;
+    assert!(refused.is_err());
+
+    let headings = categories(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+    )
+    .await
+    .expect("headings")
+    .0;
+    assert_eq!(headings.categories, vec!["Pastry".to_string()]);
+    let opened = get(StateExtractor(state.clone()), seller, Path(shop.id.clone()))
+        .await
+        .expect("open")
+        .0;
+    assert_eq!(opened.products.len(), 1);
+    assert_eq!(opened.products[0].category, "Pastry");
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
 async fn keeps_an_image_link_and_never_fetches_it() {
     let (state, path) = test_state().await;
     let (token, id) = signup_with_id(&state, "pictures@example.com").await;

@@ -34,6 +34,8 @@ fn paid() -> Paid {
         cluster: "devnet".to_string(),
         endpoint: "https://api.devnet.solana.com".to_string(),
         paid_at: 1_767_225_600,
+        refunded: 0,
+        refunded_at: 0,
     }
 }
 
@@ -208,4 +210,28 @@ fn the_html_is_the_same_record_and_escapes_seller_text() {
     assert!(markup.contains("not a tax invoice"));
     assert!(!markup.contains("fee"), "{markup}");
     assert!(!markup.contains("proceeds"), "{markup}");
+    assert!(!markup.contains("Refunded"), "{markup}");
+}
+
+/// A refunded payment's receipt says how much was returned and when, in both
+/// the text and the HTML part.
+#[test]
+fn a_refunded_payment_shows_the_refund_on_the_receipt() {
+    let record = Paid {
+        refunded: 2_500_000,
+        refunded_at: 1_767_312_000,
+        ..paid()
+    };
+    let invoice = "4grKZpw6G2zmxv62iKzr8vCJU2g3oAArpcJEeTFimq3J";
+    let text = body(&record, invoice, 1_767_225_600);
+    assert!(
+        text.contains("Refunded 2.50 USDC on 2026-01-02T00:00:00Z"),
+        "{text}"
+    );
+    let markup = html(&record, invoice, 1_767_225_600);
+    assert!(markup.contains("Refunded"), "{markup}");
+    assert!(
+        markup.contains("2.50 USDC on 2 January 2026, 00:00 UTC"),
+        "{markup}"
+    );
 }

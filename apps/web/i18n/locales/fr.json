@@ -647,7 +647,8 @@
   "status": {
     "paid": "Payé",
     "awaitingPayment": "En attente de paiement",
-    "expired": "Expiré"
+    "expired": "Expiré",
+    "refunded": "Remboursé"
   },
   "network": {
     "localnet": "Réseau de test local",
@@ -1020,6 +1021,11 @@
     "detailStatus": "Statut",
     "detailReference": "Référence",
     "detailClose": "Fermer",
+    "detailRefunded": "Remboursé",
+    "detailRefundedAt": "Remboursé le",
+    "refund": "Rembourser",
+    "refundNote": "Rembourse {amount} du portefeuille lié au client payant. Les frais de réseau sont à votre charge.",
+    "refundFailure": "Le remboursement n'a pas abouti.",
     "sort": "Trier",
     "sortNewest": "Plus récents d'abord",
     "sortAmountDesc": "Montant : décroissant",

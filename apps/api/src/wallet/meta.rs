@@ -1,6 +1,6 @@
 //! The invoice details the chain does not keep, read back from our own rows.
 
-use crate::payments;
+use crate::payments::{self, PaymentStatus};
 
 use super::model::MyTransaction;
 
@@ -8,6 +8,10 @@ use super::model::MyTransaction;
 /// made with, from the rows written when the code was created. The chain keeps
 /// none of them, so this is the only place they can come from; a read that
 /// fails leaves them empty rather than failing the whole history.
+///
+/// It also puts in the shop and the refunds: a payment from one of the seller's
+/// shops carries its shop, and one the seller refunded carries how much and when
+/// — with a full refund turning its status to `refunded`.
 pub(super) async fn fill_invoice_meta(db: &libsql::Database, items: &mut [MyTransaction]) {
     if items.is_empty() {
         return;
@@ -25,10 +29,11 @@ pub(super) async fn fill_invoice_meta(db: &libsql::Database, items: &mut [MyTran
             .query(
                 &format!(
                     "SELECT m.id, m.name, m.description, m.items, \
-                         (m.shop_id IS NOT NULL OR EXISTS ( \
-                             SELECT 1 FROM reusable_links r \
-                             WHERE r.id = m.reusable_id AND r.shop_id IS NOT NULL \
-                         )) AS from_shop \
+                         COALESCE(m.shop_id, ( \
+                             SELECT r.shop_id FROM reusable_links r \
+                             WHERE r.id = m.reusable_id AND m.reusable_id <> '' \
+                               AND r.shop_id IS NOT NULL \
+                         )) AS shop_id \
                      FROM invoice_meta m \
                      WHERE m.id IN ({placeholders})"
                 ),
@@ -44,7 +49,7 @@ pub(super) async fn fill_invoice_meta(db: &libsql::Database, items: &mut [MyTran
 
     let mut found: std::collections::HashMap<
         String,
-        (String, String, Vec<payments::PaymentItem>, bool),
+        (String, String, Vec<payments::PaymentItem>, Option<String>),
     > = std::collections::HashMap::new();
     while let Ok(Some(row)) = rows.next().await {
         let Ok(id) = row.get::<String>(0) else {
@@ -64,14 +69,20 @@ pub(super) async fn fill_invoice_meta(db: &libsql::Database, items: &mut [MyTran
             .and_then(|json| serde_json::from_str::<Vec<payments::PaymentItem>>(&json).ok())
             .unwrap_or_default();
         // A shop's own invoice carries the shop; one its reusable code opened
-        // leaves it out, because the code is what names the shop — so the link
-        //'s row is asked as well.
-        let from_shop = row.get::<i64>(4).unwrap_or(0) != 0;
-        found.insert(id, (name, description, items, from_shop));
+        // leaves it out, because the code is what names the shop — so the link's
+        // row is asked as well.
+        let shop_id = row
+            .get::<String>(4)
+            .ok()
+            .filter(|shop_id| !shop_id.is_empty());
+        found.insert(id, (name, description, items, shop_id));
     }
+    drop(rows);
+
+    let refunds = crate::refunds::refunds_by_invoice(db, &ids).await;
 
     for item in items {
-        if let Some((name, description, receipt, from_shop)) = found.get(&item.id) {
+        if let Some((name, description, receipt, shop_id)) = found.get(&item.id) {
             if item.name.is_empty() {
                 item.name = name.clone();
             }
@@ -81,7 +92,20 @@ pub(super) async fn fill_invoice_meta(db: &libsql::Database, items: &mut [MyTran
             if item.items.is_empty() {
                 item.items = receipt.clone();
             }
-            item.from_shop = *from_shop;
+            if let Some(shop_id) = shop_id {
+                item.from_shop = true;
+                item.shop_id = Some(shop_id.clone());
+            }
+        }
+        if let Some(refund) = refunds.get(&item.id) {
+            item.refunded_amount = refund.amount;
+            item.refunded_at_unix =
+                (refund.refunded_at_unix > 0).then_some(refund.refunded_at_unix);
+            // A full refund is its own state; a partial one stays settled and
+            // shows the refunded amount beside it.
+            if refund.amount > 0 && item.amount > 0 && refund.amount >= item.amount {
+                item.status = PaymentStatus::Refunded;
+            }
         }
     }
 }

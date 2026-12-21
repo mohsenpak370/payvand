@@ -647,7 +647,8 @@
   "status": {
     "paid": "Bezahlt",
     "awaitingPayment": "Zahlung ausstehend",
-    "expired": "Abgelaufen"
+    "expired": "Abgelaufen",
+    "refunded": "Erstattet"
   },
   "network": {
     "localnet": "Lokales Testnetz",
@@ -1020,6 +1021,11 @@
     "detailStatus": "Status",
     "detailReference": "Referenz",
     "detailClose": "Schließen",
+    "detailRefunded": "Erstattet",
+    "detailRefundedAt": "Erstattet am",
+    "refund": "Erstatten",
+    "refundNote": "Erstattet {amount} vom verknüpften Wallet an die zahlende Person. Die Netzwerkgebühr trägst du.",
+    "refundFailure": "Die Erstattung ging nicht durch.",
     "sort": "Sortieren",
     "sortNewest": "Neueste zuerst",
     "sortAmountDesc": "Betrag: hoch zu niedrig",

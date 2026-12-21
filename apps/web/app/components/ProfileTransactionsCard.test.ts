@@ -133,6 +133,11 @@ beforeEach(() => {
   vi.stubGlobal('useState', (_key: string, init?: () => unknown) => ref(init ? init() : null))
   vi.stubGlobal('useFetch', () => ({ data: ref(null) }))
   vi.stubGlobal('useInvoiceCosts', () => ({ estimateInvoiceCosts: vi.fn() }))
+  vi.stubGlobal('useRefund', () => ({
+    refund: vi.fn(),
+    refunding: ref(false),
+    failure: ref('')
+  }))
   vi.stubGlobal('referenceCode', (id: string) => id.slice(0, 8))
   vi.stubGlobal('formatDate', () => 'date')
   vi.stubGlobal('shorten', (value: string) => value)

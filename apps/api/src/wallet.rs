@@ -39,14 +39,9 @@ mod matching;
 mod meta;
 mod model;
 mod sessions;
-mod sign_in;
-// Plan 0022, Phase 1: throwaway probe, in a development build only. A release
-// build has no module and no route, so a production deploy cannot expose it.
-// Delete with `probe.rs`.
-#[cfg(debug_assertions)]
-pub mod probe;
 mod shop_export;
 mod shop_transactions;
+mod sign_in;
 mod ticket;
 mod transactions;
 

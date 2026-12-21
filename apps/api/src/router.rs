@@ -98,6 +98,7 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/shops/{id}/invoice",
     "/api/shops/{id}/transactions",
     "/api/shops/{id}/transactions.csv",
+    "/api/shops/{id}/refunds",
     "/api/shops/{id}/receipt",
     "/api/shops/{id}/products",
     "/api/shops/{id}/categories",
@@ -363,7 +364,7 @@ fn meta_routes() -> Router<AppState> {
 }
 
 fn auth_routes() -> Router<AppState> {
-    let routes = Router::<AppState>::new()
+    Router::<AppState>::new()
         .route("/api/auth/signup", post(auth::signup))
         .route("/api/auth/signin", post(auth::signin))
         .route("/api/auth/forgot-password", post(auth::forgot_password))
@@ -405,17 +406,7 @@ fn auth_routes() -> Router<AppState> {
         .route(
             "/api/wallet/allowance-tickets/{ticket}/done",
             post(wallet::allowance_ticket_done),
-        );
-    // Plan 0022, Phase 1: a throwaway slot that proves a wallet's answer, posted
-    // in the browser the wallet opened, reaches the app. A release build has no
-    // handler to mount, so no production deploy can expose it. Delete this block
-    // and `apps/api/src/wallet/probe.rs`.
-    #[cfg(debug_assertions)]
-    let routes = routes.route(
-        "/api/wallet/probe",
-        get(wallet::probe::get_answer).post(wallet::probe::post_answer),
-    );
-    routes
+        )
 }
 
 fn quote_routes() -> Router<AppState> {
@@ -568,6 +559,9 @@ fn shop_routes() -> Router<AppState> {
             "/api/shops/{id}/transactions.csv",
             get(wallet::shop_transactions_csv),
         )
+        // Plan 0023: a seller returns a settled shop payment from their own
+        // wallet; the API records it once the transfer is confirmed on chain.
+        .route("/api/shops/{id}/refunds", post(crate::refunds::refund))
         // The buyer's own record of a payment: plain text to an address they
         // type after paying, built from the invoice's row rather than from the
         // request. No account, because a buyer scanning a counter code has none.
@@ -768,21 +762,6 @@ mod tests {
             "a value that is not an id reached the header: {replaced}"
         );
 
-        std::fs::remove_file(path).expect("cleanup");
-    }
-
-    /// The probe is a development tool: it answers here, where the tests run in
-    /// a debug build, and a release build mounts no such route.
-    #[tokio::test]
-    async fn the_probe_route_exists_only_in_a_development_build() {
-        let (app, path) = test_app().await;
-        let response = get(&app, "/api/wallet/probe", None).await;
-        let expected = if cfg!(debug_assertions) {
-            StatusCode::OK
-        } else {
-            StatusCode::NOT_FOUND
-        };
-        assert_eq!(response.status(), expected);
         std::fs::remove_file(path).expect("cleanup");
     }
 

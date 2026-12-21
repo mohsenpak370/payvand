@@ -208,6 +208,28 @@ rents, as on the page. The page checks for that before the prompt
 (`errors.paymentNeedsSol`), but a Solana Pay wallet has no such check. It sees
 the failure in its own simulation instead.
 
+## Refunds
+
+A refund is a plain wallet transfer, not a settle: the seller's linked wallet
+sends the money straight back to the wallet that paid the invoice, and Payvand
+never holds it. The relayer, the treasury and the fee policy are not involved.
+
+- **SOL invoice:** a system `transfer` of the refund amount from the seller's
+  wallet to the buyer's wallet.
+- **Token invoice:** an SPL Token `TransferChecked` of the invoice's mint from
+  the seller's associated token account to the buyer's, for the same base-unit
+  amount.
+
+The seller pays the network fee for that signature from their own wallet. The
+buyer receives back the full price they paid; the platform fee the settlement
+took is not returned, because Payvand did not take part in the refund. The API
+records a refund only after reading the confirmed transfer on chain and finding
+the right amount, coin and addresses (`POST /api/shops/{id}/refunds`). Partial
+refunds add up to no more than the buyer paid, one signature records one
+refund, and there is no time limit after settlement. History totals subtract a
+shop's refunds from what the wallet shows it received; the seller's own
+proceeds line stays what the settlement logged.
+
 ## The record: one event and one marker
 
 The settle transaction logs one `PaymentSettled` event and leaves one

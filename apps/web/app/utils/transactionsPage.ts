@@ -22,10 +22,19 @@ export interface MyTransaction {
    *  products, or opened by one of its reusable codes — so the seller's history
    *  can show or hide those payments. */
   from_shop?: boolean
+  /** The shop this payment belongs to; the refund button is only offered when
+   *  it is set. */
+  shop_id?: string | null
   /** The receipt lines the invoice was priced from in the seller's shop, when
    *  it has any; empty for a hand-priced invoice. */
   items?: { name: string, quantity: number, amount_lamports: number }[]
-  status: 'pending' | 'settled' | 'missing' | 'expired'
+  /** `refunded` marks a fully refunded payment; a partial refund keeps
+   *  `settled` and carries `refunded_amount`. */
+  status: 'pending' | 'settled' | 'missing' | 'expired' | 'refunded'
+  /** How much of the payment the seller refunded, in base units. */
+  refunded_amount?: number
+  /** When the latest refund was recorded, unix seconds; null when none was. */
+  refunded_at_unix?: number | null
   created_at_unix: number
   settled_at_unix: number
   /** What the settlement charged the seller, in `amount`'s base units, as the

@@ -46,6 +46,14 @@ impl CoinSums {
             _ => self.sol = self.sol.saturating_add(base_units),
         }
     }
+
+    fn subtract(&mut self, currency: &str, base_units: u64) {
+        match currency {
+            "usdc" => self.usdc = self.usdc.saturating_sub(base_units),
+            "eurc" => self.eurc = self.eurc.saturating_sub(base_units),
+            _ => self.sol = self.sol.saturating_sub(base_units),
+        }
+    }
 }
 
 /// The wallet's whole history added up: what it was paid, what that took, and
@@ -92,6 +100,32 @@ pub async fn history_totals(
             .received
             .add(currency, sums.get(1).copied().unwrap_or(0));
         totals.fees.add(currency, sums.get(2).copied().unwrap_or(0));
+    }
+
+    // Refunds are money the seller paid back: they come off what its history
+    // shows it received, per coin, so a refunded sale is not counted as income.
+    let sql = format!(
+        "SELECT r.mint, SUM(r.amount) FROM refunds r \
+         WHERE r.endpoint = ?1 AND r.invoice IN ( \
+             SELECT id FROM invoice_meta \
+             WHERE seller = ?2 AND cluster = ?3 AND amount > 0 {LISTED} \
+         ) GROUP BY r.mint"
+    );
+    let refunds = sum_rows(
+        db,
+        &sql,
+        vec![
+            endpoint.to_string().into(),
+            wallet.to_string().into(),
+            cluster.to_string().into(),
+        ],
+    )
+    .await;
+    for (mint, sums) in refunds {
+        totals.received.subtract(
+            currency_of(&mint, cluster),
+            sums.first().copied().unwrap_or(0),
+        );
     }
 
     // What it bought, which is the other rows the history lists: a settlement
@@ -173,6 +207,33 @@ pub async fn shop_history_totals(
             .received
             .add(currency, sums.get(1).copied().unwrap_or(0));
         totals.fees.add(currency, sums.get(2).copied().unwrap_or(0));
+    }
+    let sql = format!(
+        "SELECT r.mint, SUM(r.amount) FROM refunds r \
+         WHERE r.endpoint = ?1 AND r.invoice IN ( \
+             SELECT invoice_meta.id FROM invoice_meta \
+             WHERE invoice_meta.seller = ?2 AND invoice_meta.cluster = ?3 \
+               AND invoice_meta.amount > 0 {} \
+         ) GROUP BY r.mint",
+        in_shop(4)
+    );
+    let refunds = sum_rows(
+        db,
+        &sql,
+        vec![
+            endpoint.to_string().into(),
+            wallet.to_string().into(),
+            cluster.to_string().into(),
+            shop_id.to_string().into(),
+            user_id.to_string().into(),
+        ],
+    )
+    .await;
+    for (mint, sums) in refunds {
+        totals.received.subtract(
+            currency_of(&mint, cluster),
+            sums.first().copied().unwrap_or(0),
+        );
     }
     totals
 }
@@ -424,6 +485,108 @@ mod tests {
             3,
             "the count reaches the same three payments the figures add up"
         );
+
+        // A refund of a listed sale comes off what the history shows received;
+        // the fee line stays what the settlement took.
+        let connection = db.connect().expect("connect");
+        connection
+            .execute(
+                "INSERT INTO refunds (id, invoice, endpoint, seller, buyer, currency, mint, \
+                    amount, signature, note, user_id, shop_id, created_at) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, 'sol', '', 400000, ?6, '', '', '', 5)",
+                libsql::params![
+                    random_pubkey().to_string(),
+                    sold_logged.to_string(),
+                    endpoint.clone(),
+                    wallet.to_string(),
+                    buyer.to_string(),
+                    random_pubkey().to_string(),
+                ],
+            )
+            .await
+            .expect("refund row");
+        drop(connection);
+        let refunded = history_totals(db, &endpoint, "devnet", &wallet.to_string(), &payers).await;
+        assert_eq!(
+            refunded.received.sol, 2_590_000,
+            "a refund comes off what the history shows received"
+        );
+        assert_eq!(refunded.fees.sol, 10_000, "the fee is unchanged");
+        assert_eq!(refunded.spent.sol, 3_000_000, "spending is unchanged");
+    }
+
+    /// A shop's page subtracts the refunds of its own payments from what it
+    /// shows received.
+    #[tokio::test]
+    async fn shop_totals_subtract_refunds() {
+        let (db, path) = temp_db().await;
+        let shop = format!("shop-{}", random_pubkey());
+        let user = format!("user-{}", random_pubkey());
+        let wallet = random_pubkey();
+        let buyer = random_pubkey();
+        let invoice = random_pubkey();
+        let endpoint = format!("https://shop-totals-{}.invalid", random_pubkey());
+
+        let mut record = pending_record(invoice, "devnet".into(), endpoint.clone());
+        record.seller = wallet.to_string();
+        record.reference = Pubkey::default().to_string();
+        record.options = vec![PaymentOption {
+            currency: SOL_CURRENCY.to_string(),
+            mint: String::new(),
+            decimals: SOL_DECIMALS,
+            amount: 1_000_000,
+            payment_pda: invoice.to_string(),
+        }];
+        remember_invoice(&db, &record, Some(&user), None, Some(&shop)).await;
+        store_settlement(
+            &db,
+            &endpoint,
+            &settled(
+                invoice,
+                1,
+                wallet,
+                buyer,
+                1_000_000,
+                Some(5_000),
+                Some(990_000),
+            ),
+        )
+        .await;
+
+        let before =
+            shop_history_totals(&db, &endpoint, "devnet", &wallet.to_string(), &user, &shop).await;
+        assert_eq!(before.received.sol, 990_000);
+
+        let connection = db.connect().expect("connect");
+        connection
+            .execute(
+                "INSERT INTO refunds (id, invoice, endpoint, seller, buyer, currency, mint, \
+                    amount, signature, note, user_id, shop_id, created_at) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, 'sol', '', 400000, ?6, '', ?7, ?8, 5)",
+                libsql::params![
+                    random_pubkey().to_string(),
+                    invoice.to_string(),
+                    endpoint.clone(),
+                    wallet.to_string(),
+                    buyer.to_string(),
+                    random_pubkey().to_string(),
+                    user.clone(),
+                    shop.clone(),
+                ],
+            )
+            .await
+            .expect("refund row");
+        drop(connection);
+
+        let after =
+            shop_history_totals(&db, &endpoint, "devnet", &wallet.to_string(), &user, &shop).await;
+        assert_eq!(
+            after.received.sol, 590_000,
+            "the shop's received figure comes down by the refund"
+        );
+        assert_eq!(after.fees.sol, 10_000);
+
+        let _ = std::fs::remove_file(path);
     }
 
     #[tokio::test]

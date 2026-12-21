@@ -647,7 +647,8 @@
   "status": {
     "paid": "پرداخت شد",
     "awaitingPayment": "در انتظار پرداخت",
-    "expired": "منقضی شده"
+    "expired": "منقضی شده",
+    "refunded": "بازپرداخت شد"
   },
   "network": {
     "localnet": "شبکهٔ آزمایشی محلی",
@@ -1020,6 +1021,11 @@
     "detailStatus": "وضعیت",
     "detailReference": "شناسه",
     "detailClose": "بستن",
+    "detailRefunded": "بازپرداخت‌شده",
+    "detailRefundedAt": "تاریخ بازپرداخت",
+    "refund": "بازپرداخت",
+    "refundNote": "{amount} را از کیف پول متصل شما به خریدار برمی‌گرداند. کارمزد شبکه با شماست.",
+    "refundFailure": "بازپرداخت انجام نشد.",
     "sort": "مرتب‌سازی",
     "sortNewest": "تازه‌ترین‌ها اول",
     "sortAmountDesc": "مبلغ: زیاد به کم",

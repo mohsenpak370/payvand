@@ -111,8 +111,8 @@ export default defineNuxtConfig({
       solanaFallbackEndpoint: '',
       // 'on' routes deep-link wallets (iPhone) through the server-relayed
       // answers of plan 0022, so signing finishes in the installed app.
-      // Off by default until a real iPhone run proves the round trip.
-      relayedWalletSigning: '',
+      // On by default; set NUXT_PUBLIC_RELAYED_WALLET_SIGNING=off to turn it off.
+      relayedWalletSigning: 'on',
       version,
       // Where the app is served from, for the metadata a crawler cannot resolve
       // relative to the page (`og:image`). The production origin by default;
@@ -237,7 +237,7 @@ export default defineNuxtConfig({
         target: 'http://127.0.0.1:8787/api/payments',
         changeOrigin: true
       },
-      // Plan 0022, Phase 1: the wallet probe's one slot. Delete with the probe.
+      // Wallet sessions (plan 0022) and allowance tickets (plan 0030).
       '/api/wallet': {
         target: 'http://127.0.0.1:8787/api/wallet',
         changeOrigin: true

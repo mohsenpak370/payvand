@@ -1,7 +1,7 @@
 import { formatRoundedAmount } from '~/utils/amountFormat'
 import type { FiatCurrency } from './useFiat'
 
-export type PaymentStatus = 'pending' | 'settled' | 'missing' | 'expired'
+export type PaymentStatus = 'pending' | 'settled' | 'missing' | 'expired' | 'refunded'
 
 /**
  * How long a one-time invoice stays payable. The API marks an unpaid invoice
@@ -538,6 +538,7 @@ export function solToLamports(sol: number): number {
 export function statusLabel(status: PaymentStatus): string {
   if (status === 'settled') return appT('status.paid')
   if (status === 'expired') return appT('status.expired')
+  if (status === 'refunded') return appT('status.refunded')
   // Unpaid invoices have no account at all: settlement creates the invoice
   // account and its receipt together, so `pending` and the old `missing` both
   // mean "nobody has paid this yet".

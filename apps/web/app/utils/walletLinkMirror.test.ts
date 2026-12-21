@@ -30,9 +30,11 @@ const SESSION = {
 }
 
 beforeEach(() => {
-  for (const name of ['localStorage', 'sessionStorage']) {
-    Object.defineProperty(globalThis, name, { value: memoryStorage(), configurable: true, writable: true })
-  }
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: memoryStorage(),
+    configurable: true,
+    writable: true
+  })
 })
 
 describe('mirroredSession', () => {
@@ -62,7 +64,7 @@ describe('restoreMirroredSession', () => {
     remember({ name: 'Phantom', platform: 'mobile', source: 'deep-link', connected: true })
 
     expect(restoreMirroredSession()).toBe('phantom')
-    expect(sessionStorage.getItem(`${VUE_SOLANA_SESSION_PREFIX}phantom`)).toContain(ADDRESS)
+    expect(localStorage.getItem(`${VUE_SOLANA_SESSION_PREFIX}phantom`)).toContain(ADDRESS)
   })
 
   it('leaves a disconnected wallet, an extension, and a wallet with no session alone', () => {
@@ -73,6 +75,6 @@ describe('restoreMirroredSession', () => {
     expect(restoreMirroredSession()).toBeNull()
     remember({ name: 'Solflare', source: 'deep-link', connected: true })
     expect(restoreMirroredSession()).toBeNull()
-    expect(sessionStorage.getItem(`${VUE_SOLANA_SESSION_PREFIX}phantom`)).toBeNull()
+    expect(localStorage.getItem(`${VUE_SOLANA_SESSION_PREFIX}phantom`)).toBeNull()
   })
 })

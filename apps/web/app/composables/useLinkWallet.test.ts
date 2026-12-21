@@ -57,9 +57,11 @@ function connected() {
 }
 
 beforeEach(() => {
-  for (const name of ['localStorage', 'sessionStorage']) {
-    Object.defineProperty(globalThis, name, { value: memoryStorage(), configurable: true, writable: true })
-  }
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: memoryStorage(),
+    configurable: true,
+    writable: true
+  })
   flag('on')
   request = vi.fn()
   selectWallet = vi.fn()
@@ -113,7 +115,7 @@ describe('connect', () => {
     await expect(useLinkWallet().connect(PHANTOM)).resolves.toBe(ADDRESS)
 
     expect(request).toHaveBeenCalledWith(expect.objectContaining({ id: 'phantom' }), 'connect', undefined)
-    const mirrored = JSON.parse(sessionStorage.getItem(`${VUE_SOLANA_SESSION_PREFIX}phantom`)!)
+    const mirrored = JSON.parse(localStorage.getItem(`${VUE_SOLANA_SESSION_PREFIX}phantom`)!)
     expect(mirrored).toMatchObject({ walletId: 'phantom', publicKey: ADDRESS, session: 'wallet-session-1' })
     expect(selectWallet).toHaveBeenCalledWith(PHANTOM)
   })

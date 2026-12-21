@@ -1,11 +1,12 @@
 /**
- * A wallet answered a connect in a tab that has no request to finish it.
+ * A wallet answered a connect in a browser that has no request to finish it.
  *
- * iOS often brings the answer back in a different tab, and the wallet library
- * keeps the request in `sessionStorage`, which belongs to one tab. The bridge
- * plugin copies that request over when it can
- * (`plugins/ios-wallet-bridge.client.ts`); when it cannot, the answer can never
- * complete, and the wallet list says so instead of looking merely disconnected.
+ * Since `@vue-solana` 4.17.0 the library keeps the pending request and the
+ * session in `localStorage`, so a return in the same browser completes and the
+ * waiting tab hears about it through the storage event. A connect started in
+ * one browser and answered in another (Chrome to Safari) still has separate
+ * storage; `plugins/ios-wallet-bridge.client.ts` notes that case, and the
+ * wallet list says so instead of looking merely disconnected.
  */
 const lost = ref(false)
 

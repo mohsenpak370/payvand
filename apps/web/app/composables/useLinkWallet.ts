@@ -7,9 +7,9 @@ import { mirrorLinkSession } from '~/utils/walletLinkMirror'
 import type { WalletSignInInput } from './useWalletAuth'
 
 /**
- * Whether deep-link wallets take the relayed road of plan 0022. Off unless
- * `NUXT_PUBLIC_RELAYED_WALLET_SIGNING` is `on`; a page or test without the runtime config
- * reads it as off, so nothing changes until the flag is set.
+ * Whether deep-link wallets take the relayed road of plan 0022. On by default
+ * (`nuxt.config.ts`); `NUXT_PUBLIC_RELAYED_WALLET_SIGNING=off` turns it off. A
+ * page or test without the runtime config reads it as off.
  */
 export function relayedWalletSigningOn(): boolean {
   try {

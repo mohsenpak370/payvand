@@ -14,6 +14,7 @@ mod push_budget;
 pub mod push_payments;
 pub mod rate_limit;
 pub mod receipts;
+pub mod refunds;
 pub mod reusable;
 pub mod shops;
 pub mod solana_pay;

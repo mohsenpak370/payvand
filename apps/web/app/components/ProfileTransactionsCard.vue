@@ -152,17 +152,65 @@ const coinItems = computed(() => [
 const selected = ref<MyTransaction | null>(null)
 const detailFee = ref<string | null>(null)
 const { estimateInvoiceCosts } = useInvoiceCosts()
+const { refund, refunding, failure: refundFailure } = useRefund()
 
 const detailOpen = computed({
   get: () => selected.value !== null,
   set: (open: boolean) => {
-    if (!open) selected.value = null
+    if (!open) {
+      selected.value = null
+      refundFailure.value = ''
+    }
   }
 })
+
+/**
+ * What is still left to refund, in the payment's base units. A partial refund
+ * keeps the payment settled so the remaining part can be returned too.
+ */
+const remainingToRefund = computed(() => {
+  const item = selected.value
+  if (!item) return 0
+  return Math.max(0, item.amount - (item.refunded_amount ?? 0))
+})
+
+/**
+ * The Refund button belongs only to a shop's own settled received payment, on
+ * the shop's linked wallet, until the whole price is back with the buyer.
+ */
+const canRefund = computed(() => {
+  const item = selected.value
+  return Boolean(
+    item
+    && item.from_shop
+    && item.shop_id
+    && item.direction === 'received'
+    && item.status === 'settled'
+    && props.linkedWallet
+    && remainingToRefund.value > 0
+  )
+})
+
+async function startRefund() {
+  const item = selected.value
+  if (!item || !item.shop_id || !props.linkedWallet) return
+  const result = await refund(item, props.linkedWallet, props.transactions?.cluster ?? '')
+  if (!result) return
+  if (selected.value?.id === item.id) {
+    selected.value = {
+      ...item,
+      status: result.remaining === 0 ? 'refunded' : 'settled',
+      refunded_amount: result.refunded,
+      refunded_at_unix: result.refunded_at_unix
+    }
+  }
+  emit('refresh')
+}
 
 async function openDetail(item: MyTransaction) {
   selected.value = item
   detailFee.value = null
+  refundFailure.value = ''
   const unit = currencySymbol(item.currency)
   // The fee the program logged when this payment settled is the only exact
   // figure: a relayer-paid settle and one a wallet or an allowance paid itself
@@ -206,6 +254,15 @@ const detailRows = computed(() => {
     value: `${item.direction === 'received' ? '+' : '−'}${formatTokenAmount(item.amount, item.decimals)} ${currencySymbol(item.currency)}`
   })
   rows.push({ label: t('profile.detailFee'), value: detailFee.value ?? '—' })
+  if ((item.refunded_amount ?? 0) > 0) {
+    rows.push({
+      label: t('profile.detailRefunded'),
+      value: `${formatTokenAmount(item.refunded_amount ?? 0, item.decimals)} ${currencySymbol(item.currency)}`
+    })
+    if (item.refunded_at_unix) {
+      rows.push({ label: t('profile.detailRefundedAt'), value: formatDate(item.refunded_at_unix) })
+    }
+  }
   // What the seller kept, on a payment this wallet received: the price minus
   // the fee and the receipt's rent, as the settlement logged it. A buyer's own
   // payment has nothing on this side of it.
@@ -325,12 +382,10 @@ function clearTxFilters() {
   resetFilters()
 }
 
-function statusColor(status: string): 'success' | 'warning' | 'neutral' {
-  return status === 'settled'
-    ? 'success'
-    : status === 'pending' || status === 'missing'
-      ? 'warning'
-      : 'neutral'
+function statusColor(status: string): 'success' | 'warning' | 'neutral' | 'info' {
+  if (status === 'settled') return 'success'
+  if (status === 'refunded') return 'info'
+  return status === 'pending' || status === 'missing' ? 'warning' : 'neutral'
 }
 
 /** "1 payment" / "2 payments", in whatever forms the locale defines. */
@@ -707,15 +762,38 @@ function paymentCount(count: number, shown?: number) {
           <p class="text-xs text-muted">
             {{ $t('profile.detailFeeNote') }}
           </p>
+
+          <p
+            v-if="canRefund"
+            class="text-xs text-muted"
+          >
+            {{ $t('profile.refundNote', { amount: `${formatTokenAmount(remainingToRefund, selected.decimals)} ${currencySymbol(selected.currency)}` }) }}
+          </p>
+          <p
+            v-if="refundFailure"
+            class="text-xs text-error"
+          >
+            {{ refundFailure }}
+          </p>
         </div>
       </template>
 
       <template #footer>
-        <UButton
-          :label="$t('profile.detailClose')"
-          class="ms-auto"
-          @click="detailOpen = false"
-        />
+        <div class="flex w-full items-center justify-end gap-2">
+          <UButton
+            v-if="canRefund"
+            :label="$t('profile.refund')"
+            icon="i-lucide-undo-2"
+            color="error"
+            variant="soft"
+            :loading="refunding"
+            @click="startRefund"
+          />
+          <UButton
+            :label="$t('profile.detailClose')"
+            @click="detailOpen = false"
+          />
+        </div>
       </template>
     </UModal>
 

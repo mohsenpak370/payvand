@@ -1,13 +1,23 @@
 # 0023 — Refund a settled payment
 
-Status: `Deferred`. Feature suggestion recorded on 2026-12-17. Not approved for
-implementation and no code exists.
+Status: `In Progress`. Started 2026-12-21. Phase 1 and Phase 2 are implemented
+and tested; Task 4 (the on-chain mark) is skipped by decision. A devnet smoke
+run of a full and a partial refund is still owed.
 
-## When To Implement
+## Decisions (2026-12-21)
 
-Start when a mainnet seller asks for a refund flow, or when support has to
-handle refund requests by hand more than once. Today a refund is a plain wallet
-transfer back from the seller and nothing in the app records it.
+- A refund is a plain wallet transfer from the seller's linked wallet to the
+  buyer's wallet (the payer in the settlement); Payvand holds nothing and the
+  relayer is not involved.
+- The buyer gets back the full price paid. No platform fee is returned.
+- There is no time limit: any settled shop payment can be refunded.
+- The UI is a Refund button in the transaction details modal, shown only for a
+  shop's own received, settled payment on the linked wallet until the whole
+  price is refunded. A partial refund keeps `settled` and shows
+  `refunded_amount`; a full refund sets a new transaction status `refunded`.
+- No on-chain refund mark (Task 4 skipped): the API's `refunds` table is the
+  record, and the original settlement stays on chain.
+
 
 ## Linked Docs
 
@@ -79,16 +89,16 @@ the buyer paid.
 
 Acceptance criteria:
 
-- [ ] A refund larger than the remaining refundable amount is refused (400).
-- [ ] A refund for an unpaid or expired invoice is refused (409).
-- [ ] Two partial refunds up to the paid amount are accepted; a third that
+- [x] A refund larger than the remaining refundable amount is refused (400).
+- [x] A refund for an unpaid or expired invoice is refused (409).
+- [x] Two partial refunds up to the paid amount are accepted; a third that
       exceeds it is refused.
-- [ ] Only the shop's owning account can create a refund for its invoice.
+- [x] Only the shop's owning account can create a refund for its invoice.
 
 Verification:
 
-- [ ] API tests for full, partial, over-refund, wrong owner and unpaid invoice.
-- [ ] `cargo test --manifest-path apps/api/Cargo.toml`.
+- [x] API tests for full, partial, over-refund, wrong owner and unpaid invoice.
+- [x] `cargo test --manifest-path apps/api/Cargo.toml`.
 
 Files likely touched:
 
@@ -110,16 +120,16 @@ and the seller bears the refund's transaction cost.
 
 Acceptance criteria:
 
-- [ ] The refund transfer sends the chosen amount from the seller's wallet to
+- [x] The refund transfer sends the chosen amount from the seller's wallet to
       the wallet that paid the invoice; Payvand holds nothing.
-- [ ] The API records the refund only after it reads a confirmed transfer of
+- [x] The API records the refund only after it reads a confirmed transfer of
       the right amount to the right wallet.
-- [ ] A cancelled wallet prompt leaves the invoice unchanged.
-- [ ] The seller sees the refunded total and the remaining refundable amount.
+- [x] A cancelled wallet prompt leaves the invoice unchanged.
+- [x] The seller sees the refunded total and the remaining refundable amount.
 
 Verification:
 
-- [ ] Unit tests for the transfer builder and the verification check.
+- [x] Unit tests for the transfer builder and the verification check.
 - [ ] Devnet run: pay an invoice, refund it, confirm the buyer's balance moves
       by the refunded amount.
 - [ ] `task verify`.
@@ -146,14 +156,14 @@ for their own refund.
 
 Acceptance criteria:
 
-- [ ] CSV gains a refund column or row and never reports a refund as income.
-- [ ] The buyer's receipt shows the refunded amount and date.
-- [ ] Shop totals subtract refunds.
-- [ ] Existing CSV columns stay in place; new fields are additive.
+- [x] CSV gains a refund column or row and never reports a refund as income.
+- [x] The buyer's receipt shows the refunded amount and date.
+- [x] Shop totals subtract refunds.
+- [x] Existing CSV columns stay in place; new fields are additive.
 
 Verification:
 
-- [ ] Web and API tests for totals, CSV and receipt text.
+- [x] Web and API tests for totals, CSV and receipt text.
 - [ ] `task verify`.
 
 Files likely touched:
@@ -166,7 +176,9 @@ Dependencies: Task 1.
 
 Estimated scope: Small.
 
-#### Task 4 (optional): On-chain refund mark
+#### Task 4 (optional): On-chain refund mark — SKIPPED (2026-12-21)
+
+Decision: not built. The API record plus the confirmed transfer is enough.
 
 Description: Only if public proof of the refund is wanted: add a refund marker
 or event to the program so a receipt also shows the refund on chain. This is a
@@ -204,21 +216,24 @@ Estimated scope: Medium.
 
 ## Rollout / Deployment
 
-- [ ] API / data: add the refund table and route; deploy after tests pass.
-- [ ] Client: refund button and labels.
+- [ ] API / data: add the refund table and route; deploy after tests pass
+      (schema version 9 adds `refunds`; `openapi.json` is 3.1.0).
+- [x] Client: refund button in the transaction details modal (shop payments
+      only), the `refunded` status and labels in all five locales.
 - [ ] Smoke tests: one devnet full refund and one partial refund.
 
 ## Definition Of Done
 
-- [ ] All acceptance criteria are met.
+- [x] All acceptance criteria are met.
 - [ ] `task verify` passes.
-- [ ] `README.md` and `docs/payment-costs.md` are updated.
+- [x] `README.md` and `docs/payment-costs.md` are updated.
 - [ ] The plan is moved to `plans/archive/` and listed in `plans/README.md`.
 
 ## Open Questions
 
-- Does a refund return what the buyer paid, or what the seller received? (The
-  buyer should get back what the buyer paid.)
-- Is the platform fee returned on a refund, and who pays for it?
-- Is a refund allowed after the 48-hour invoice window? Any time limit?
-- Is an on-chain refund mark needed, or is the API record enough?
+Resolved on 2026-12-21:
+
+- The buyer gets back what the buyer paid (the full price).
+- The platform fee is not returned; the seller pays the network fee.
+- No time limit: any settled shop payment can be refunded.
+- No on-chain refund mark; the API record is enough (Task 4 skipped).

@@ -35,22 +35,23 @@ On an iPhone, Payvand added to the Home Screen keeps its storage apart from
 Safari's, and a wallet's answer always opens in Safari. The app has two ways
 around that:
 
-- **Handoff (default)**, plan `plans/archive/0030-one-way-wallet-handoff.md`.
+- **Relayed signing (default)**, plan `plans/0022-signing-in-the-installed-app.md`.
+  Deep-link wallets connect and sign from the app; `/wallet/return` passes the
+  sealed answer to the API, and the app collects it (`useLinkWallet`,
+  `useWalletSignTransaction`, `utils/walletLinkMirror.ts`). It is on by default
+  (`relayedWalletSigning: 'on'` in `apps/web/nuxt.config.ts`); set
+  `NUXT_PUBLIC_RELAYED_WALLET_SIGNING=off` to turn it off. When a relayed step
+  fails, the page offers the handoff instead.
+- **Handoff (fallback)**, plan `plans/archive/0030-one-way-wallet-handoff.md`.
   The step goes to the wallet's own browser one way (`/link?ticket=`,
   `/approve?ticket=`, or the checkout reopened there), and the app reads the
   result from the account or the chain when it is back in front.
-- **Relayed signing**, plan `plans/0022-signing-in-the-installed-app.md`, only
-  with `NUXT_PUBLIC_RELAYED_WALLET_SIGNING=on`. Deep-link wallets connect and
-  sign from the app; `/wallet/return` passes the sealed answer to the API, and
-  the app collects it (`useLinkWallet`, `useWalletSignTransaction`,
-  `utils/walletLinkMirror.ts`). When a relayed step fails, the page offers the
-  handoff instead.
 
 Rules:
 
-- Do not remove the handoff pieces (`/link`, `/approve`, `walletBrowserLinks.ts`,
-  `ios-wallet-bridge.client.ts`, the allowance tickets) or the wallet probe.
-  They are the default road and the fallback until 0022's iPhone checks pass.
+- Keep the handoff pieces (`/link`, `/approve`, `walletBrowserLinks.ts`,
+  `ios-wallet-bridge.client.ts`, the allowance tickets). They are the fallback
+  when a relayed step fails. Plan 0022's Phase 7 is decided: keep them.
 - New wallet signing goes through `useWalletSignTransactions` /
   `useWalletSignAndSendTransaction` and `useWalletSignIn`, not the
   `useSolanaSign*` composables, or it skips relayed signing.

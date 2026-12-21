@@ -56,6 +56,40 @@ pub(crate) async fn rpc_batch_all(
     answered.unwrap_or_default()
 }
 
+/// One `getTransaction` read, through the same fallback the history reads use.
+///
+/// `Ok(None)` is the cluster answering that it has no such transaction;
+/// `Err(())` is the cluster not answering at all. The parsed JSON keeps the
+/// instructions readable, which is what lets a refund be checked by the
+/// program that moved the money rather than by re-decoding its bytes.
+pub(crate) async fn get_transaction(
+    cluster: &str,
+    endpoint: &str,
+    signature: &str,
+) -> Result<Option<serde_json::Value>, ()> {
+    let calls = vec![serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": 0,
+        "method": "getTransaction",
+        "params": [signature, {
+            "encoding": "jsonParsed",
+            "commitment": "confirmed",
+            "maxSupportedTransactionVersion": 0,
+        }],
+    })];
+    let results = rpc_batch_all(cluster, endpoint, calls).await;
+    let Some(entry) = results.into_iter().next() else {
+        return Err(());
+    };
+    if entry.get("error").is_some() {
+        return Err(());
+    }
+    Ok(entry
+        .get("result")
+        .cloned()
+        .filter(|value| !value.is_null()))
+}
+
 /// Posts a JSON-RPC batch and returns its entries. One retry, because the
 /// public cluster answers a batch it is pacing with 429 and a retry usually
 /// lands after the window; the refusal's own text comes back so the caller can

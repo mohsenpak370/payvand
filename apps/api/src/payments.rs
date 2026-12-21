@@ -59,4 +59,5 @@ pub(crate) use config::{
 };
 pub(crate) use error::{bad, parse_pubkey};
 pub(crate) use provider::{redact_urls, send_with_fallback, with_fallback};
+pub(crate) use rpc::get_transaction;
 pub(crate) use status::fetch_payment_at;

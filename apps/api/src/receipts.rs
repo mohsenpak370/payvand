@@ -104,6 +104,11 @@ struct Paid {
     cluster: String,
     endpoint: String,
     paid_at: i64,
+    /// What the seller returned, in the same base units; zero when nothing was
+    /// refunded.
+    refunded: u64,
+    /// When the latest refund was recorded, zero when none was.
+    refunded_at: i64,
 }
 
 /// The invoice's row, when it is this shop's own.
@@ -115,7 +120,9 @@ async fn read_paid(db: &libsql::Database, shop_id: &str, invoice: &str) -> ApiRe
     let connection = db.connect().map_err(auth::internal)?;
     let mut rows = connection
         .query(
-            "SELECT m.cluster, m.endpoint, m.currency, m.amount, m.items, m.paid_at, s.name \
+            "SELECT m.cluster, m.endpoint, m.currency, m.amount, m.items, m.paid_at, s.name, \
+                 COALESCE((SELECT SUM(r.amount) FROM refunds r WHERE r.invoice = m.id), 0), \
+                 COALESCE((SELECT MAX(r.created_at) FROM refunds r WHERE r.invoice = m.id), 0) \
              FROM invoice_meta m JOIN shops s ON s.id = m.shop_id \
              WHERE m.id = ?1 AND m.shop_id = ?2",
             (invoice, shop_id),
@@ -144,6 +151,8 @@ async fn read_paid(db: &libsql::Database, shop_id: &str, invoice: &str) -> ApiRe
         cluster: row.get::<String>(0).unwrap_or_default(),
         endpoint: row.get::<String>(1).unwrap_or_default(),
         paid_at: row.get::<i64>(5).unwrap_or(0),
+        refunded: row.get::<i64>(7).unwrap_or(0).max(0) as u64,
+        refunded_at: row.get::<i64>(8).unwrap_or(0),
     })
 }
 
@@ -172,10 +181,18 @@ fn body(paid: &Paid, invoice: &str, settled_at: i64) -> String {
         ));
     }
     text.push_str(&format!(
-        "\nTotal: {}\n\nPaid {}\nInvoice: {invoice}\n\n",
+        "\nTotal: {}\n\nPaid {}\n",
         money(paid.amount, paid.decimals, &paid.currency),
         iso_utc(settled_at)
     ));
+    if paid.refunded > 0 {
+        text.push_str(&format!(
+            "Refunded {} on {}\n",
+            money(paid.refunded, paid.decimals, &paid.currency),
+            iso_utc(paid.refunded_at)
+        ));
+    }
+    text.push_str(&format!("Invoice: {invoice}\n\n"));
     text.push_str(&format!(
         "{}/s/{}\n{}\n\n",
         auth::frontend_base_url(),
@@ -206,22 +223,34 @@ fn html(paid: &Paid, invoice: &str, settled_at: i64) -> String {
     let total = money(paid.amount, paid.decimals, &paid.currency);
     let shop_url = format!("{}/s/{}", auth::frontend_base_url(), paid.shop_id);
 
+    let mut details: Vec<(&str, Detail)> = vec![
+        ("Paid", Detail::Text(readable_utc(settled_at))),
+        ("Invoice", Detail::Code(invoice.to_string())),
+    ];
+    if paid.refunded > 0 {
+        details.push((
+            "Refunded",
+            Detail::Text(format!(
+                "{} on {}",
+                money(paid.refunded, paid.decimals, &paid.currency),
+                readable_utc(paid.refunded_at)
+            )),
+        ));
+    }
+    details.push((
+        "On chain",
+        Detail::Link(
+            "View on Solana Explorer".to_string(),
+            explorer_link(invoice, &paid.cluster),
+        ),
+    ));
+    details.push(("Shop", Detail::Link(paid.shop.clone(), shop_url)));
+
     Layout::new(&format!("{total} paid to {}.", paid.shop))
         .heading(&format!("Your receipt from {}", paid.shop))
         .paragraph("Thanks for your purchase. Here is what you paid for.")
         .items(&lines, "Total", &total)
-        .details(&[
-            ("Paid", Detail::Text(readable_utc(settled_at))),
-            ("Invoice", Detail::Code(invoice.to_string())),
-            (
-                "On chain",
-                Detail::Link(
-                    "View on Solana Explorer".to_string(),
-                    explorer_link(invoice, &paid.cluster),
-                ),
-            ),
-            ("Shop", Detail::Link(paid.shop.clone(), shop_url)),
-        ])
+        .details(&details)
         .divider()
         .note("This is a payment record, not a tax invoice.")
         .footer("You are getting this because you asked for a receipt after paying.")

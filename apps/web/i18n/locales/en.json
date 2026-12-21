@@ -647,7 +647,8 @@
   "status": {
     "paid": "Paid",
     "awaitingPayment": "Awaiting payment",
-    "expired": "Expired"
+    "expired": "Expired",
+    "refunded": "Refunded"
   },
   "network": {
     "localnet": "Local test network",
@@ -1020,6 +1021,11 @@
     "detailStatus": "Status",
     "detailReference": "Reference",
     "detailClose": "Close",
+    "detailRefunded": "Refunded",
+    "detailRefundedAt": "Refunded on",
+    "refund": "Refund",
+    "refundNote": "Refunds {amount} from your linked wallet to the buyer. You pay the network fee.",
+    "refundFailure": "The refund did not go through.",
     "sort": "Sort",
     "sortNewest": "Newest first",
     "sortAmountDesc": "Amount: high to low",

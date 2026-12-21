@@ -33,8 +33,11 @@ async fn history_rows_carry_the_name_and_receipt_lines() {
         name: String::new(),
         description: String::new(),
         from_shop: false,
+        shop_id: None,
         items: Vec::new(),
         status: PaymentStatus::Pending,
+        refunded_amount: 0,
+        refunded_at_unix: None,
         created_at_unix: 1,
         settled_at_unix: 0,
         fee: None,
@@ -112,8 +115,11 @@ async fn history_rows_say_which_payments_came_from_a_shop() {
             name: String::new(),
             description: String::new(),
             from_shop: false,
+            shop_id: None,
             items: Vec::new(),
             status: PaymentStatus::Settled,
+            refunded_amount: 0,
+            refunded_at_unix: None,
             created_at_unix: 1,
             settled_at_unix: 1,
             fee: None,
@@ -124,8 +130,70 @@ async fn history_rows_say_which_payments_came_from_a_shop() {
     fill_invoice_meta(&state.db, &mut items).await;
 
     assert!(items[0].from_shop, "an invoice made in the shop");
+    assert_eq!(items[0].shop_id.as_deref(), Some("shop-1"));
     assert!(items[1].from_shop, "a shop's reusable code");
+    assert_eq!(items[1].shop_id.as_deref(), Some("shop-1"));
     assert!(!items[2].from_shop, "a payment made in no shop at all");
+    assert_eq!(items[2].shop_id, None);
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// A refund shows on the row as its amount and time; a full refund turns the
+/// status to `refunded` while a partial one leaves the payment settled.
+#[tokio::test]
+async fn history_rows_carry_refunds_and_the_refunded_status() {
+    let (state, path) = test_state().await;
+    let connection = state.db.connect().expect("connect");
+    connection
+        .execute(
+            "INSERT INTO refunds \
+                 (id, invoice, endpoint, seller, buyer, currency, mint, amount, \
+                  signature, note, user_id, shop_id, created_at) \
+             VALUES ('r-full', 'full', 'ep', 'seller', 'buyer', 'sol', '', 1000, \
+                  'sig-full', '', 'user-1', 'shop-1', 10), \
+                 ('r-part', 'partial', 'ep', 'seller', 'buyer', 'sol', '', 400, \
+                  'sig-part', '', 'user-1', 'shop-1', 20)",
+            (),
+        )
+        .await
+        .expect("refund rows");
+    drop(connection);
+
+    let mut items: Vec<MyTransaction> = ["full", "partial"]
+        .into_iter()
+        .map(|id| MyTransaction {
+            id: id.to_string(),
+            direction: "received".into(),
+            counterparty: "buyer".into(),
+            currency: "sol".into(),
+            amount: 1_000,
+            decimals: 9,
+            amount_lamports: 1_000,
+            memo: String::new(),
+            name: String::new(),
+            description: String::new(),
+            from_shop: false,
+            shop_id: None,
+            items: Vec::new(),
+            status: PaymentStatus::Settled,
+            refunded_amount: 0,
+            refunded_at_unix: None,
+            created_at_unix: 1,
+            settled_at_unix: 1,
+            fee: None,
+            seller_proceeds: None,
+        })
+        .collect();
+
+    fill_invoice_meta(&state.db, &mut items).await;
+
+    assert_eq!(items[0].status, PaymentStatus::Refunded);
+    assert_eq!(items[0].refunded_amount, 1_000);
+    assert_eq!(items[0].refunded_at_unix, Some(10));
+    assert_eq!(items[1].status, PaymentStatus::Settled);
+    assert_eq!(items[1].refunded_amount, 400);
+    assert_eq!(items[1].refunded_at_unix, Some(20));
 
     let _ = std::fs::remove_file(path);
 }

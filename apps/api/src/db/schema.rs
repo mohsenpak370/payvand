@@ -5,7 +5,7 @@
 /// row, `key = 'version'`) — not in `PRAGMA user_version`, which Turso refuses.
 /// Bump it in the same change as any statement here or in `upgrades.rs`: a
 /// database already at this version skips the whole pass.
-pub(super) const VERSION: i64 = 8;
+pub(super) const VERSION: i64 = 9;
 
 pub(super) const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS users (
@@ -246,6 +246,13 @@ pub(super) const SCHEMA: &[&str] = &[
     // both counts and starts a new window (`rate_limit::hit`); expired rows go
     // with the sweep the daily cron runs.
     "CREATE TABLE IF NOT EXISTS rate_limits (\n        bucket       TEXT NOT NULL,\n        key          TEXT NOT NULL,\n        window_start INTEGER NOT NULL,\n        hits         INTEGER NOT NULL,\n        PRIMARY KEY (bucket, key)\n    )",
+    // Plan 0023: a seller's refund of a settled shop payment. The money moved
+    // as a plain wallet transfer from the seller to the buyer; this row records
+    // it only after the API read the confirmed transfer on chain. One signature
+    // is one refund, and the sum of an invoice's rows never exceeds what the
+    // buyer paid.
+    "CREATE TABLE IF NOT EXISTS refunds (\n        id         TEXT PRIMARY KEY,\n        invoice    TEXT NOT NULL,\n        endpoint   TEXT NOT NULL,\n        seller     TEXT NOT NULL,\n        buyer      TEXT NOT NULL,\n        currency   TEXT NOT NULL,\n        mint       TEXT NOT NULL DEFAULT '',\n        amount     INTEGER NOT NULL,\n        signature  TEXT NOT NULL UNIQUE,\n        note       TEXT NOT NULL DEFAULT '',\n        user_id    TEXT NOT NULL,\n        shop_id    TEXT NOT NULL,\n        created_at INTEGER NOT NULL\n    )",
+    "CREATE INDEX IF NOT EXISTS refunds_invoice_idx ON refunds(invoice, endpoint)",
 ];
 
 #[cfg(test)]
@@ -255,7 +262,7 @@ mod tests {
     /// The `SCHEMA` this `VERSION` was stamped with. A database already at
     /// `VERSION` skips every statement, so a table added without a bump never
     /// reaches it: fresh test databases pass, and production answers 500.
-    const PINNED: (i64, u64) = (8, 9_753_648_038_348_021_044);
+    const PINNED: (i64, u64) = (9, 3_920_549_395_615_535_586);
 
     /// FNV-1a over every statement, so any edit to `SCHEMA` changes it.
     fn fingerprint() -> u64 {

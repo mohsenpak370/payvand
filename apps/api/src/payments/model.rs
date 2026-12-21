@@ -42,6 +42,10 @@ pub enum PaymentStatus {
     /// Nobody paid the invoice and its window has passed: the link no longer
     /// offers a payment, so it stops sitting as "awaiting" for good.
     Expired,
+    /// The seller returned the buyer's payment (plan 0023). Recorded by this
+    /// API from a verified transfer back to the buyer; a chain read never
+    /// answers this, because the original settlement stays on chain.
+    Refunded,
 }
 
 /// How long a one-time invoice stays payable. Past this an unpaid invoice reads

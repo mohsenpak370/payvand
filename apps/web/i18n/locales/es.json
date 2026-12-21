@@ -647,7 +647,8 @@
   "status": {
     "paid": "Pagado",
     "awaitingPayment": "Pendiente de pago",
-    "expired": "Caducado"
+    "expired": "Caducado",
+    "refunded": "Reembolsado"
   },
   "network": {
     "localnet": "Red de prueba local",
@@ -1020,6 +1021,11 @@
     "detailStatus": "Estado",
     "detailReference": "Referencia",
     "detailClose": "Cerrar",
+    "detailRefunded": "Reembolsado",
+    "detailRefundedAt": "Reembolsado el",
+    "refund": "Reembolsar",
+    "refundNote": "Reembolsa {amount} desde tu cartera vinculada a la persona que pagó. La comisión de red corre por tu cuenta.",
+    "refundFailure": "El reembolso no se ha completado.",
     "sort": "Ordenar",
     "sortNewest": "Más recientes primero",
     "sortAmountDesc": "Importe: mayor a menor",

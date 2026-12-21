@@ -30,7 +30,7 @@ const EXPORT_LIMIT: usize = 5000;
 const MAX_RANGE_DAYS: i64 = 366;
 
 /// The file's columns, in order.
-const COLUMNS: &str = "invoice,settled_at,status,currency,memo,name,buyer,amount_base_units,decimals,amount,fee_base_units,seller_proceeds_base_units,items,cluster";
+const COLUMNS: &str = "invoice,settled_at,status,currency,memo,name,buyer,amount_base_units,decimals,amount,fee_base_units,seller_proceeds_base_units,items,cluster,refunded_base_units,refunded_at";
 
 #[derive(Debug, Default, Deserialize)]
 pub struct ExportQuery {
@@ -157,12 +157,22 @@ fn table(rows: &[&MyTransaction], cluster: &str) -> String {
             .seller_proceeds
             .map(|proceeds| proceeds.to_string())
             .unwrap_or_default();
+        let refunded_at = row
+            .refunded_at_unix
+            .filter(|at| *at > 0)
+            .map(iso_utc)
+            .unwrap_or_default();
+        let status = match row.status {
+            crate::payments::PaymentStatus::Refunded => "refunded",
+            _ => "settled",
+        };
         let fields = [
             cell(&row.id),
             cell(&iso_utc(row.settled_at_unix)),
             // Every row in this file is a settlement: the query reads the
-            // settlements table, so the column says so once per row.
-            cell("settled"),
+            // settlements table, so the column is `settled` unless the seller
+            // refunded the whole payment, and then it says `refunded`.
+            cell(status),
             cell(&row.currency),
             cell(&row.memo),
             cell(&row.name),
@@ -174,6 +184,8 @@ fn table(rows: &[&MyTransaction], cluster: &str) -> String {
             cell(&proceeds),
             cell(&items),
             cell(cluster),
+            cell(&row.refunded_amount.to_string()),
+            cell(&refunded_at),
         ];
         text.push_str(&fields.join(","));
         text.push('\n');

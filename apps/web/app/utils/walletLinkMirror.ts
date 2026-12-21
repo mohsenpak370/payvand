@@ -1,13 +1,14 @@
 /**
  * The link client (plan 0022) connects a deep-link wallet itself, but the rest
  * of the app reads the connected wallet from vue-solana. vue-solana's iPhone
- * adapter reads its session from `sessionStorage` on every access, so writing
- * the link session there in its format is all it takes for the library to see
- * the wallet as connected, with the address the link answer gave.
+ * adapter reads its session from shared storage (`localStorage` by default
+ * since 4.17.0), so writing the link session there in its format is all it
+ * takes for the library to see the wallet as connected, with the address the
+ * link answer gave.
  *
- * `sessionStorage` does not outlive the installed app's process, while the
- * link session lives in `localStorage`; `restoreMirroredSession` puts it back
- * on start-up.
+ * The link session and vue-solana's session both live in `localStorage`;
+ * `restoreMirroredSession` puts it back on start-up if the library's copy is
+ * gone.
  */
 import nacl from 'tweetnacl'
 import { decodeBase58, encodeBase58 } from './base58'
@@ -44,9 +45,9 @@ export function mirroredSession(session: LinkWalletSession): MirroredSession | n
   }
 }
 
-function sessionStore(): Storage | null {
+function sharedStore(): Storage | null {
   try {
-    return globalThis.sessionStorage ?? null
+    return globalThis.localStorage ?? null
   } catch {
     return null
   }
@@ -55,7 +56,7 @@ function sessionStore(): Storage | null {
 /** Writes the link session where vue-solana looks; false when it cannot. */
 export function mirrorLinkSession(session: LinkWalletSession): boolean {
   const record = mirroredSession(session)
-  const store = sessionStore()
+  const store = sharedStore()
   if (!record || !store) return false
   store.setItem(`${VUE_SOLANA_SESSION_PREFIX}${session.walletId}`, JSON.stringify(record))
   return true
@@ -79,6 +80,6 @@ export function restoreMirroredSession(): string | null {
   const wallet = linkWalletById(selected.name.toLowerCase())
   const session = wallet && walletSession(wallet.id)
   if (!session) return null
-  if (sessionStore()?.getItem(`${VUE_SOLANA_SESSION_PREFIX}${session.walletId}`)) return null
+  if (sharedStore()?.getItem(`${VUE_SOLANA_SESSION_PREFIX}${session.walletId}`)) return null
   return mirrorLinkSession(session) ? session.walletId : null
 }

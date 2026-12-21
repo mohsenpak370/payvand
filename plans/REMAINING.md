@@ -4,8 +4,44 @@ Active and deferred plans keep their own checkboxes; this file is the short
 cross-plan index. An **archived** plan is not reopened to see what it still owes:
 its design and code have shipped, and what remains is checking, not building.
 
+Re-audited 2026-12-21: `0022` moved back from the archive because the owner's
+iPhone check ran on production where the flag was off; `0023` started and its
+API, modal and tests are in place. Their remaining items are the first two
+sections below.
+
 Re-audited 2026-12-18: `0030` and `0014` archived; their remaining checks are
-the first two sections below.
+the next two sections below.
+
+## `0023` — Refund a settled payment (In Progress)
+
+[0023-refund-a-settled-payment.md](0023-refund-a-settled-payment.md). Phase 1 and
+Phase 2 are built: schema version 9 adds `refunds`, `POST /api/shops/{id}/refunds`
+verifies the confirm transfer on chain, the Refund button lives in the payment
+details modal for shop payments only, a full refund is the new `refunded` status,
+and receiver/CSV/totals show the refund. Task 4 (on-chain mark) is skipped by
+decision. Left:
+
+- [ ] Deploy the API before the web app (schema version 9 and OpenAPI 3.1.0).
+- [ ] Devnet smoke: one full refund and one partial refund, and check the buyer's
+      balance moves by the refunded amount.
+- [ ] `task verify`.
+
+## `0022` — Signing in the installed iPhone web app (In Progress)
+
+[0022-signing-in-the-installed-app.md](0022-signing-in-the-installed-app.md).
+The probe is deleted (Task 1.2). The owner's 2026-12-21 iPhone check ran on
+production, where the flag was off, so it did not test the relayed steps. The
+flag is now on by default for testing. Left:
+
+- [x] Turn the relayed road on: `relayedWalletSigning: 'on'` in
+      `apps/web/nuxt.config.ts`; `NUXT_PUBLIC_RELAYED_WALLET_SIGNING=off` turns it
+      off. Redeploy the web app so the phone can test it.
+- [x] Phase 7 decided: keep the handoff roads from `0030` as the fallback; do
+      not remove them.
+- [ ] Manual check on a real iPhone with the flag on, then the other targets:
+      Android, desktop and iPhone Safari (Phases 4–6).
+- Open review note from Phase 5: a plain `signMessage` does not let the wallet
+  compare the domain with the page.
 
 Re-audited 2026-12-10: `0021` archived, and its remaining deployment items are
 the first section below.
@@ -234,8 +270,8 @@ shipped, and `0003`–`0006` came out of it. What is left is verification:
 
 ## Deferred
 
-- `0023`–`0028` — Shop feature suggestions added on 2026-12-17, nothing built:
-  [`0023` refund](deferred/0023-refund-a-settled-payment.md),
+- `0024`–`0028` — Shop feature suggestions added on 2026-12-17, nothing built
+  (`0023` refund moved to In Progress above):
   [`0024` buyer received mark](deferred/0024-order-received-confirmation.md),
   [`0025` pickup code](deferred/0025-pickup-code.md),
   [`0026` deposit and balance](deferred/0026-deposit-and-balance.md),

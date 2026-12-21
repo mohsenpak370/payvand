@@ -19,11 +19,22 @@ pub(super) async fn remember_category(
     shop_id: &str,
     category: &str,
 ) -> ApiResult<()> {
+    let connection = db.connect().map_err(auth::internal)?;
+    remember_category_in(&connection, user_id, shop_id, category).await
+}
+
+/// Remembers a heading on an open connection, so a caller can do it inside a
+/// transaction.
+async fn remember_category_in(
+    connection: &libsql::Connection,
+    user_id: &str,
+    shop_id: &str,
+    category: &str,
+) -> ApiResult<()> {
     let name = category.trim();
     if name.is_empty() {
         return Ok(());
     }
-    let connection = db.connect().map_err(auth::internal)?;
     connection
         .execute(
             "INSERT INTO shop_categories (user_id, shop_id, name, created_at) \
@@ -34,6 +45,64 @@ pub(super) async fn remember_category(
                 name.to_string(),
                 auth::unix_now(),
             ),
+        )
+        .await
+        .map_err(auth::internal)?;
+    Ok(())
+}
+
+/// Moves the products and the heading list from one name to another on an open
+/// connection, so both writes can share one transaction.
+async fn rename_category_in(
+    connection: &libsql::Connection,
+    user_id: &str,
+    shop_id: &str,
+    name: &str,
+    new_name: &str,
+) -> ApiResult<()> {
+    connection
+        .execute(
+            "UPDATE products SET category = ?1 \
+             WHERE user_id = ?2 AND shop_id = ?3 AND category = ?4",
+            (
+                new_name.to_string(),
+                user_id.to_string(),
+                shop_id.to_string(),
+                name.to_string(),
+            ),
+        )
+        .await
+        .map_err(auth::internal)?;
+    connection
+        .execute(
+            "DELETE FROM shop_categories WHERE user_id = ?1 AND shop_id = ?2 AND name = ?3",
+            (user_id.to_string(), shop_id.to_string(), name.to_string()),
+        )
+        .await
+        .map_err(auth::internal)?;
+    remember_category_in(connection, user_id, shop_id, new_name).await
+}
+
+/// Clears the products and removes the heading on an open connection, so both
+/// writes can share one transaction.
+async fn delete_category_in(
+    connection: &libsql::Connection,
+    user_id: &str,
+    shop_id: &str,
+    name: &str,
+) -> ApiResult<()> {
+    connection
+        .execute(
+            "UPDATE products SET category = '' \
+             WHERE user_id = ?1 AND shop_id = ?2 AND category = ?3",
+            (user_id.to_string(), shop_id.to_string(), name.to_string()),
+        )
+        .await
+        .map_err(auth::internal)?;
+    connection
+        .execute(
+            "DELETE FROM shop_categories WHERE user_id = ?1 AND shop_id = ?2 AND name = ?3",
+            (user_id.to_string(), shop_id.to_string(), name.to_string()),
         )
         .await
         .map_err(auth::internal)?;
@@ -96,31 +165,16 @@ pub async fn rename_category(
     require_shop(&connection, &user.id, &shop_id).await?;
     crate::subscription::require_active(&state, &user.id).await?;
     if new_name != name {
-        connection
-            .execute(
-                "UPDATE products SET category = ?1 \
-                 WHERE user_id = ?2 AND shop_id = ?3 AND category = ?4",
-                (
-                    new_name.clone(),
-                    user.id.clone(),
-                    shop_id.clone(),
-                    name.clone(),
-                ),
-            )
-            .await
-            .map_err(auth::internal)?;
-        connection
-            .execute(
-                "DELETE FROM shop_categories WHERE user_id = ?1 AND shop_id = ?2 AND name = ?3",
-                (user.id.clone(), shop_id.clone(), name),
-            )
-            .await
-            .map_err(auth::internal)?;
-        drop(connection);
-        remember_category(&state.db, &user.id, &shop_id, &new_name).await?;
-    } else {
-        drop(connection);
+        let transaction = connection.transaction().await.map_err(auth::internal)?;
+        if let Err(error) =
+            rename_category_in(&transaction, &user.id, &shop_id, &name, &new_name).await
+        {
+            let _ = transaction.rollback().await;
+            return Err(error);
+        }
+        transaction.commit().await.map_err(auth::internal)?;
     }
+    drop(connection);
     categories(State(state), headers, Path(shop_id)).await
 }
 
@@ -135,21 +189,12 @@ pub async fn delete_category(
     let connection = state.db.connect().map_err(auth::internal)?;
     require_shop(&connection, &user.id, &shop_id).await?;
     crate::subscription::require_active(&state, &user.id).await?;
-    connection
-        .execute(
-            "UPDATE products SET category = '' \
-             WHERE user_id = ?1 AND shop_id = ?2 AND category = ?3",
-            (user.id.clone(), shop_id.clone(), name.clone()),
-        )
-        .await
-        .map_err(auth::internal)?;
-    connection
-        .execute(
-            "DELETE FROM shop_categories WHERE user_id = ?1 AND shop_id = ?2 AND name = ?3",
-            (user.id.clone(), shop_id.clone(), name),
-        )
-        .await
-        .map_err(auth::internal)?;
+    let transaction = connection.transaction().await.map_err(auth::internal)?;
+    if let Err(error) = delete_category_in(&transaction, &user.id, &shop_id, &name).await {
+        let _ = transaction.rollback().await;
+        return Err(error);
+    }
+    transaction.commit().await.map_err(auth::internal)?;
     drop(connection);
     categories(State(state), headers, Path(shop_id)).await
 }

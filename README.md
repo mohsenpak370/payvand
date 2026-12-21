@@ -242,6 +242,7 @@ GET  /api/faucet             -> whether the signed-in account can claim starter 
 POST /api/faucet             -> sends them to the account's linked wallet (once per account)
 POST /api/shops/{id}/receipt -> emails the buyer a plain-text receipt (public)
 GET  /api/shops/{id}/transactions.csv -> the shop's recorded settlements, as CSV
+POST /api/shops/{id}/refunds -> records a seller's refund after checking the transfer on chain
 ```
 
 Admin operations are kept out of this public list; see **Admin** below.
@@ -291,10 +292,19 @@ Gmail SMTP with an app password is the free production setup.
 
 On an iPhone, Payvand added to the Home Screen opens as its own app, with
 storage apart from Safari's. iOS opens every link from another app in Safari,
-so a wallet's answer can never come back to the installed app. Each wallet step
-there is handed to the wallet's own browser one way, and the app reads the
-result itself when the person switches back (plan
-[`0030`](plans/archive/0030-one-way-wallet-handoff.md)):
+so a wallet's answer can never come back to the installed app.
+
+The default road is relayed signing (plan
+[`0022`](plans/0022-signing-in-the-installed-app.md)). Phantom, Solflare
+and Backpack connect and sign by deep link. The wallet's answer goes to
+`/wallet/return` wherever iOS opens it, that page hands it to the API sealed,
+and the app collects it from there, so the step finishes in the installed app.
+`NUXT_PUBLIC_RELAYED_WALLET_SIGNING=off` turns this road off.
+
+When a relayed step fails, the app offers plan
+[`0030`](plans/archive/0030-one-way-wallet-handoff.md)'s handoff as a fallback.
+The wallet step goes to the wallet's own browser one way, and the app reads the
+result itself when the person switches back:
 
 - **Linking a wallet**: the profile opens `/link?ticket=` in the wallet; the
   app re-reads the account whenever it comes back to the front.
@@ -311,14 +321,7 @@ result itself when the person switches back (plan
   wallet's signature and a signed-in page together.
 
 Safari tabs, Android and desktop are unchanged: only the installed iPhone app
-(`isIosHomeScreenApp()`) takes this path.
-
-`NUXT_PUBLIC_RELAYED_WALLET_SIGNING=on` turns on a second road, still being tested (plan
-[`0022`](plans/0022-signing-in-the-installed-app.md)). Phantom, Solflare and
-Backpack connect and sign by deep link. The wallet's answer goes to
-`/wallet/return` wherever iOS opens it, that page hands it to the API sealed,
-and the app collects it from there, so the step finishes in the installed app.
-Leave it off in production until the plan's iPhone checks pass.
+(`isIosHomeScreenApp()`) takes the handoff path.
 
 ### Admin
 
@@ -704,11 +707,12 @@ same session and linked wallet as the page it mirrors, and the same ownership
 rule; the UI defaults the range to the current month, `from` is midnight UTC and
 `to` runs through the end of its day, a range over 366 days is refused, and
 omitting both dates exports everything recorded. Columns are
-`invoice,settled_at,status,currency,memo,name,buyer,amount_base_units,decimals,amount,fee_base_units,seller_proceeds_base_units,items,cluster`
+`invoice,settled_at,status,currency,memo,name,buyer,amount_base_units,decimals,amount,fee_base_units,seller_proceeds_base_units,items,cluster,refunded_base_units,refunded_at`
 — base units *and* the decimal amount, so a spreadsheet never has to guess SOL's
-nine decimals against USDC's six. Fields containing a comma, a quote or a newline
-are quoted RFC 4180 style, and a value a spreadsheet would otherwise read as a
-formula is prefixed with a single quote.
+nine decimals against USDC's six. The last two columns are the refunded amount
+and time; a fully refunded payment's `status` is `refunded`. Fields containing
+a comma, a quote or a newline are quoted RFC 4180 style, and a value a
+spreadsheet would otherwise read as a formula is prefixed with a single quote.
 
 The file holds the settlements this API **recorded** — one row per settlement
 some status read resolved — so an export never scans the chain and never holds a
@@ -717,6 +721,25 @@ first read that resolves it; opening the shop's page resolves the recent ones. A
 file is capped at 5000 rows and says so in an `x-export-truncated` response
 header, which the page turns into a warning, so a range that is too wide still
 opens as a valid CSV of the newest rows.
+
+### Refunds
+
+A seller can refund a settled shop payment from the payment details modal in
+their payment history (and on the shop's payments tab): the modal has a Refund
+button only for a shop's own received, settled payment, and it is hidden once
+the whole price is refunded. The money moves as a plain wallet transfer from the
+seller's linked wallet back to the wallet that paid — a system transfer for SOL,
+an SPL token transfer between the two wallets' associated token accounts for a
+stablecoin. Payvand holds nothing and the relayer is not part of it; the seller
+pays the network fee. `POST /api/shops/{id}/refunds` takes
+`{invoice, amount, signature, note?}`, checks the caller owns the shop and has
+the invoice's wallet, reads the confirmed transfer on chain and records it only
+when the amount, coin and addresses match. Partial refunds add up to no more
+than the buyer paid, and one signature records one refund. A full refund sets
+the row's status to `refunded` (`PaymentStatus::Refunded`); a partial one keeps
+`settled` with `refunded_amount` and `refunded_at_unix` beside it. The receipt,
+the CSV export and the history totals all show or subtract the refund; the
+buyer gets back the full price paid and no platform fee is returned.
 
 ### Error tracking and the payment funnel
 

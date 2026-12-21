@@ -16,12 +16,15 @@ fn transaction(id: &str, settled_at: i64) -> MyTransaction {
         name: "Corner Shop".to_string(),
         description: String::new(),
         from_shop: true,
+        shop_id: Some("shop-1".to_string()),
         items: vec![PaymentItem {
             name: "Flat white".to_string(),
             quantity: 2,
             amount_lamports: 3_000_000,
         }],
         status: PaymentStatus::Settled,
+        refunded_amount: 0,
+        refunded_at_unix: None,
         created_at_unix: settled_at,
         settled_at_unix: settled_at,
         fee: Some(62_782),
@@ -33,7 +36,7 @@ fn transaction(id: &str, settled_at: i64) -> MyTransaction {
 fn the_header_names_every_column_once() {
     let csv = table(&[], "devnet");
     assert_eq!(csv, format!("{COLUMNS}\n"));
-    assert_eq!(COLUMNS.split(',').count(), 14);
+    assert_eq!(COLUMNS.split(',').count(), 16);
 }
 
 #[test]
@@ -56,7 +59,27 @@ fn a_row_carries_base_units_and_the_decimal_amount() {
     assert_eq!(fields[11], "7437218");
     assert_eq!(fields[12], "2 × Flat white");
     assert_eq!(fields[13], "devnet");
+    assert_eq!(fields[14], "0", "nothing refunded yet");
+    assert_eq!(fields[15], "");
     assert!(csv.ends_with('\n'), "every row ends with a newline");
+}
+
+/// A fully refunded payment says so in its status, with the amount returned and
+/// when.
+#[test]
+fn a_refunded_row_carries_its_status_amount_and_time() {
+    let mut row = transaction(
+        "4grKZpw6G2zmxv62iKzr8vCJU2g3oAArpcJEeTFimq3J",
+        1_767_225_600,
+    );
+    row.status = PaymentStatus::Refunded;
+    row.refunded_amount = 7_500_000;
+    row.refunded_at_unix = Some(1_767_312_000);
+    let csv = table(&[&row], "devnet");
+    let fields: Vec<&str> = csv.lines().nth(1).expect("a row").split(',').collect();
+    assert_eq!(fields[2], "refunded");
+    assert_eq!(fields[14], "7500000");
+    assert_eq!(fields[15], "2026-01-02T00:00:00Z");
 }
 
 /// A comma, a quote and a newline are all data: quoted, and the inner quotes

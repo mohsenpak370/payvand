@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Payvand API",
-    "version": "2.1.0",
+    "version": "3.1.0",
     "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`.\n\nThe `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against."
   },
   "servers": [
@@ -1025,7 +1025,7 @@
       "get": {
         "tags": ["shops"],
         "summary": "The payments one of the seller's shops took",
-        "description": "Invoices made on this shop's page, paid lookups of its reusable codes and codes saved under it, newest first, in the same shape as `/api/me/transactions`. A one-time invoice from before invoices recorded their shop that was never saved belongs to no shop.",
+        "description": "Invoices made on this shop's page, paid lookups of its reusable codes and codes saved under it, newest first, in the same shape as `/api/me/transactions`. Each row carries the shop's `shop_id` and the payment's `refunded_amount` and `refunded_at_unix`; a fully refunded payment has status `refunded`, and a partial one keeps `settled` with its refunded amount. A one-time invoice from before invoices recorded their shop that was never saved belongs to no shop.",
         "security": [{ "session": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "responses": { "200": { "description": "The shop's payments" }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
@@ -1087,7 +1087,7 @@
       "get": {
         "tags": ["shops"],
         "summary": "The payments one of the seller's shops took, as a CSV file",
-        "description": "The same settlements as `/api/shops/{id}/transactions`, newest first, in a file a bookkeeper can open. `from` and `to` are UTC dates (`YYYY-MM-DD`); `to` covers the whole day it names, and both default to unbounded. The response is `text/csv` with a `Content-Disposition` filename, and carries `x-export-truncated: true` when the export reached its row limit — the file is still valid CSV of the newest rows.",
+        "description": "The same settlements as `/api/shops/{id}/transactions`, newest first, in a file a bookkeeper can open. The status column says `refunded` for a fully refunded payment, and the last two columns are `refunded_base_units` and `refunded_at`. `from` and `to` are UTC dates (`YYYY-MM-DD`); `to` covers the whole day it names, and both default to unbounded. The response is `text/csv` with a `Content-Disposition` filename, and carries `x-export-truncated: true` when the export reached its row limit — the file is still valid CSV of the newest rows.",
         "security": [{ "session": [] }],
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
@@ -1098,6 +1098,59 @@
           "200": { "description": "The CSV file", "content": { "text/csv": { "schema": { "type": "string" } } } },
           "400": { "$ref": "#/components/responses/BadRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/shops/{id}/refunds": {
+      "post": {
+        "tags": ["shops"],
+        "summary": "Record a refund the shop's wallet sent back to the buyer",
+        "description": "The seller's linked wallet sends the refund as a plain wallet transfer to the wallet that paid the invoice; Payvand holds nothing. The route records it only after reading the confirmed transfer on chain and finding the right amount, coin and addresses. Partial refunds add up to no more than the buyer paid, and one transaction signature records one refund. Only the shop's owning account, with the wallet the invoice was paid to, may call it. A fully refunded payment shows status `refunded` in the history; a partial refund keeps `settled` and carries `refunded_amount`.",
+        "security": [{ "session": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["invoice", "amount", "signature"],
+                "properties": {
+                  "invoice": { "type": "string", "description": "The invoice address the buyer paid" },
+                  "amount": { "type": "integer", "format": "int64", "description": "Amount to return in the paid currency's base units" },
+                  "signature": { "type": "string", "description": "Signature of the transfer the seller's wallet sent" },
+                  "note": { "type": "string", "description": "Optional seller note, up to 200 characters" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The recorded refund, and what is left to refund",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "invoice": { "type": "string" },
+                    "amount": { "type": "integer", "format": "int64" },
+                    "currency": { "type": "string" },
+                    "refunded": { "type": "integer", "format": "int64" },
+                    "remaining": { "type": "integer", "format": "int64" },
+                    "signature": { "type": "string" },
+                    "refunded_at_unix": { "type": "integer", "format": "int64" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" }
         }
       }
     },

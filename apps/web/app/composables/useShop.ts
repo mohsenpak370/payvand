@@ -154,6 +154,18 @@ export function receiptLineName(product: Product, variant: ProductVariant): stri
 }
 
 /** Thin wrapper around the API, in the same shape as `usePaymentApi`. */
+/** What `POST /api/shops/{id}/refunds` records and answers. */
+export interface RefundResponse {
+  id: string
+  invoice: string
+  amount: number
+  currency: string
+  refunded: number
+  remaining: number
+  signature: string
+  refunded_at_unix: number
+}
+
 export function useShopApi() {
   const config = useRuntimeConfig()
   const base = config.public.apiBase
@@ -399,6 +411,21 @@ export function useShopApi() {
     })
   }
 
+  /**
+   * Records a refund the shop's wallet sent back to the buyer (plan 0023).
+   * The API checks the transfer on chain before it records anything.
+   */
+  async function refundTransaction(
+    shopId: string,
+    body: { invoice: string, amount: number, signature: string, note?: string }
+  ): Promise<RefundResponse> {
+    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/refunds`, {
+      method: 'POST',
+      body,
+      headers: authHeaders()
+    })
+  }
+
   return {
     list,
     get,
@@ -420,6 +447,7 @@ export function useShopApi() {
     addCategory,
     renameCategory,
     deleteCategory,
-    transactions
+    transactions,
+    refundTransaction
   }
 }

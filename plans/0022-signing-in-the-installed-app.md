@@ -2,9 +2,32 @@
 
 ## Status
 
-In progress — Phases 2–6 are built, behind `NUXT_PUBLIC_RELAYED_WALLET_SIGNING=on` (off by
-default). Nothing here has run on a real iPhone yet, so plan 0030's handoff
-stays the default path, and Task 1.2 and Phase 7 wait for that run.
+In Progress — Phases 2–6 are built and the relayed road is on by default
+(`relayedWalletSigning: 'on'` in `apps/web/nuxt.config.ts`;
+`NUXT_PUBLIC_RELAYED_WALLET_SIGNING=off` turns it off). Task 1.2 (delete the
+probe) is done. Phase 7 is decided: plan 0030's handoff stays as the fallback
+road and is not removed. The owner's 2026-12-21 iPhone check ran on production,
+where the flag was off, so it did not test the relayed steps. A new check on a
+real iPhone with the flag on is owed, along with the other targets' manual
+checks, listed in [`REMAINING.md`](REMAINING.md).
+
+## Progress (2026-12-21)
+
+- **Moved back from the archive; the iPhone check did not test this road.** The
+  plan was archived earlier on 2026-12-21, then reopened when the owner said
+  the iPhone test ran against production, where
+  `NUXT_PUBLIC_RELAYED_WALLET_SIGNING` was off. So that check did not test the
+  relayed steps. The flag is now `on` by default in `apps/web/nuxt.config.ts`
+  so the owner can test it; `NUXT_PUBLIC_RELAYED_WALLET_SIGNING=off` turns it
+  off.
+- **Phase 7 decided (2026-12-21).** Keep the handoff road from plan 0030 as the
+  fallback; do not run Task 7.1 unless a later decision says no wallet needs it.
+- **Probe removed (Task 1.2).** `wallet/probe.rs`, its routes and router test,
+  the `meta.rs` filter, the web probe page, its utility and its test are gone,
+  and `/wallet/return` no longer falls back to the probe. Kept on purpose:
+  `/wallet/return` for the sealed answers, the `/api/wallet` dev proxy entry
+  (the wallet-session routes need it), and the `ios-wallet-bridge` guard on
+  `/wallet/return`. `tweetnacl` stays: the link client uses it.
 
 ## Progress (2026-12-18)
 
@@ -223,34 +246,19 @@ app, so this needs a tunnel or a preview deploy, not `localhost`.
 
 The probe is a road test, not a feature. It goes as soon as it has answered.
 
-- [ ] Delete `apps/api/src/wallet/probe.rs`.
-- [ ] `apps/api/src/wallet.rs`: remove `#[cfg(debug_assertions)] pub mod probe;`
-      and its comment.
-- [ ] `apps/api/src/router.rs`: remove the `#[cfg(debug_assertions)]` block that
-      mounts `/api/wallet/probe` and its comment from `auth_routes`, and put the
-      chain back into one expression (it now builds `let routes` first).
-- [ ] `apps/api/src/router.rs`, tests: remove
-      `the_probe_route_exists_only_in_a_development_build`.
-- [ ] `apps/api/src/handlers/meta.rs`: remove the `from_router.retain(...)` filter
-      and its comment.
-- [ ] Delete `apps/web/app/pages/wallet/probe.vue`,
-      `apps/web/app/pages/wallet/return.vue`,
-      `apps/web/app/utils/walletProbe.ts` and its test.
-- [ ] `apps/web/nuxt.config.ts`: remove the `/api/wallet` `devProxy` entry.
-- [ ] `apps/web/app/plugins/ios-wallet-bridge.client.ts`: remove the
-      `/wallet/return` guard in `answerWithoutRequest`.
-- [ ] `tweetnacl`: remove it now if Phase 3 does not start straight away;
-      otherwise keep it, because Phase 3 needs the same encryption.
-- [ ] Check nothing is left: `grep -rn "wallet/probe\|walletProbe\|PROBE_" apps
-      plans` returns only this plan.
-- [ ] Re-run `cargo clippy --all-targets -- -D warnings`, `cargo test --lib`,
-      `pnpm typecheck`, `pnpm lint` and `npx vitest run` (the dev-proxy test
-      reads the proxy list, so it notices a missed entry).
+Done 2026-12-21: `wallet/probe.rs`, its routes and router test, the `meta.rs`
+filter, the web probe page (`pages/wallet/probe.vue`) and its utility and test
+are deleted, and `/wallet/return` no longer falls back to the probe. Kept on
+purpose: `/wallet/return` for the sealed answers, the `/api/wallet` dev proxy
+entry (the wallet-session routes need it), the `ios-wallet-bridge` guard on
+`/wallet/return`, and `tweetnacl` (the link client uses it). Checked with
+`cargo clippy --all-targets -- -D warnings`, `cargo test --lib` and the web
+tests.
 
 Verification:
 
 - [ ] Manual check on an iPhone, installed app: the address matches the wallet.
-- [ ] The throwaway route is removed before the next task.
+- [x] The throwaway route is removed before the next task.
 
 Files likely touched: a scratch API route, `app/pages/wallet/return.vue`.
 
@@ -436,6 +444,11 @@ Dependencies: Phase 5. Estimated scope: Large.
 relayed step that fails, so this phase runs only if the iPhone checks show no
 wallet needs it. Until then, the files named below stay.
 
+**Decided (2026-12-21):** keep the handoff road as the fallback and do not run
+Task 7.1. It is already built and tested, and it is a way out if a wallet blocks
+deep-link signing or changes its rules. Removing it saves little. Reopen this
+only on a later decision that no wallet needs it.
+
 
 #### Task 7.1: Remove the wallet-browser route
 
@@ -484,8 +497,9 @@ Dependencies: Phase 6. Estimated scope: Medium.
 ## Rollout / Deployment
 
 - [ ] API: table and endpoints first; they are inert until the client uses them.
-- [ ] Client: behind `NUXT_PUBLIC_RELAYED_WALLET_SIGNING=on`, then default on, then the old
-      code is removed in Phase 7.
+- [x] Client: now on by default (`relayedWalletSigning: 'on'`;
+      `NUXT_PUBLIC_RELAYED_WALLET_SIGNING=off` turns it off). The old handoff
+      code stays as the fallback (Phase 7 decided).
 - [ ] Smoke tests: connect, link, allowance, sponsored payment and self-paid
       payment on devnet, from the installed app and from a desktop browser.
 

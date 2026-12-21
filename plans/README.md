@@ -70,8 +70,19 @@ sequential filename. Templates live in `plans/templates/`.
 
 | ID | Plan | Status |
 | ---- | ---- | -------- |
-| 0022 | [Signing in the installed iPhone web app](0022-signing-in-the-installed-app.md) | In progress |
+| 0022 | [Signing in the installed iPhone web app](0022-signing-in-the-installed-app.md) | In Progress |
+| 0023 | [Refund a settled payment](0023-refund-a-settled-payment.md) | In Progress |
 | 0029 | [Marketing and early users](0029-marketing-and-early-users.md) | Draft |
+
+`0022` moved back from the archive on 2026-12-21: the owner's iPhone check ran
+on production, where the relayed-signing flag was off, so it did not test the
+relayed road. The flag is now on by default for a real check, and Phase 7 is
+decided (keep the handoff road from `0030` as the fallback).
+
+`0023` moved from the deferred list to active on 2026-12-21: Phase 1 and Phase 2
+are built (refund route, verification, refund button in the transaction details
+modal for shop payments, `refunded` status, receipt, CSV and totals). Task 4
+(the on-chain mark) is skipped by decision; a devnet smoke run is still owed.
 
 The 2026-11-09 contract review originally lived in one plan. It was split on
 2026-11-12: `0001` ships the theft, replay, and status fixes, and `0002` builds
@@ -146,7 +157,6 @@ checkboxes are in each plan and in
 | ---- | ---- | -------- | ------- |
 | 0003 | [Token-2022 migration (`token_interface`)](deferred/0003-token-interface-migration.md) | Deferred | A named Token-2022 mint is actually wanted |
 | 0006 | [Compressed payment receipts (4 sharded trees + rotation)](deferred/0006-compressed-receipts.md) | Deferred | ~700,000 expected settlements |
-| 0023 | [Refund a settled payment](deferred/0023-refund-a-settled-payment.md) | Deferred | A mainnet seller asks for refunds in the app |
 | 0024 | [Buyer marks an order as received](deferred/0024-order-received-confirmation.md) | Deferred | Shops with physical or shipped goods ask for an order status |
 | 0025 | [Counter pickup code](deferred/0025-pickup-code.md) | Deferred | A counter seller asks how to check a paid order at hand-over |
 | 0026 | [Deposit now, balance later](deferred/0026-deposit-and-balance.md) | Deferred | A seller asks for a deposit or pre-order payment |
@@ -167,12 +177,12 @@ though rent alone breaks even at ~7,700–8,000. Even then, the compatible
 compression program gate and the replay-rule reconciliation in the plan must
 pass first.
 
-`0023`–`0028` were added on 2026-12-17 as shop feature suggestions. Nothing is
-built and none is approved. They are parked until a seller asks for one. Each
-plan starts with its product decisions, and any change to a settle path must
-read and update `docs/payment-costs.md` in the same change. Escrow (`0028`) is
-the largest: the money would sit in a program account, never in a Payvand
-wallet.
+`0023`–`0028` were added on 2026-12-17 as shop feature suggestions. `0023` is
+now In Progress in the active table; `0024`–`0028` are still deferred and nothing
+is built for them. Each plan starts with its product decisions, and any change
+to a settle path must read and update `docs/payment-costs.md` in the same
+change. Escrow (`0028`) is the largest: the money would sit in a program
+account, never in a Payvand wallet.
 
 `0029` is the marketing plan: the devnet tester push, the first shop pilots and
 the later mainnet/public launch. It is not a code plan, and it promises none of

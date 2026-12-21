@@ -7,9 +7,6 @@
  * the wallet session the app opened, and the app reads it when the person goes
  * back to it. The answer is sealed to the app's own key, so nothing here or on
  * the server can read it.
- *
- * Without a session in the link this is the Phase 1 probe's return, which only
- * a development build serves.
  */
 import { splitWalletReturn } from '~/utils/walletReturn'
 
@@ -21,18 +18,15 @@ const state = ref<'posting' | 'posted' | 'failed'>('posting')
 
 onMounted(async () => {
   const parts = splitWalletReturn(window.location.search)
+  if (!parts) {
+    state.value = 'failed'
+    return
+  }
   try {
-    if (parts) {
-      await $fetch(`${base}/api/wallet/sessions/${encodeURIComponent(parts.sessionId)}/answer`, {
-        method: 'POST',
-        body: { key: parts.answerKey, answer: parts.answer }
-      })
-    } else {
-      await $fetch(`${base}/api/wallet/probe`, {
-        method: 'POST',
-        body: { answer: window.location.search }
-      })
-    }
+    await $fetch(`${base}/api/wallet/sessions/${encodeURIComponent(parts.sessionId)}/answer`, {
+      method: 'POST',
+      body: { key: parts.answerKey, answer: parts.answer }
+    })
     state.value = 'posted'
   } catch {
     state.value = 'failed'
