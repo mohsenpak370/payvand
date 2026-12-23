@@ -4,7 +4,7 @@
 // accepts more than one, and the final price. Paying is the one primary button.
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
 import { currencySymbol, discountedLamports } from '~/composables/usePaymentApi'
-import { cartTotal, priceInCurrency, variantLabel } from '~/composables/useShop'
+import { cartDisplayTotals, cartTotal, priceInCurrency, variantLabel } from '~/composables/useShop'
 import type { CartLine, ShopQuote } from '~/composables/useShop'
 import { MAX_BASKET_LINES } from '~/composables/useShopBasket'
 
@@ -66,11 +66,9 @@ const total = computed(() => {
   if (!props.discount) return rawTotal.value
   return discountedLamports(rawTotal.value, props.discount.percent_off)
 })
-const saved = computed(() => Math.max(0, subtotal.value - total.value))
-
-function formatMoney(amount: number): string {
-  return priceInCurrency(amount, shownCurrency.value)
-}
+const shownTotals = computed(() =>
+  cartDisplayTotals(subtotal.value, total.value, shownCurrency.value)
+)
 
 function submitDiscount() {
   const code = props.discountInput.trim()
@@ -260,7 +258,7 @@ function submitDiscount() {
               class="size-3.5 animate-spin text-muted"
               aria-hidden="true"
             />
-            {{ formatMoney(subtotal) }}
+            {{ shownTotals.subtotal }}
           </dd>
         </div>
         <div
@@ -271,13 +269,13 @@ function submitDiscount() {
             {{ $t('shopMenu.discount') }}
           </dt>
           <dd class="text-success tabular-nums">
-            −{{ formatMoney(saved) }}
+            {{ shownTotals.saved }}
           </dd>
         </div>
         <div class="flex items-baseline justify-between gap-3 text-base font-semibold">
           <dt>{{ $t('shopMenu.total') }}</dt>
           <dd class="tabular-nums">
-            {{ formatMoney(total) }}
+            {{ shownTotals.total }}
           </dd>
         </div>
       </dl>

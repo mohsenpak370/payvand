@@ -208,6 +208,7 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
         ("accent", "TEXT NOT NULL DEFAULT '#3f65e8'"),
         ("font", "TEXT NOT NULL DEFAULT 'sans'"),
         ("layout", "TEXT NOT NULL DEFAULT 'list'"),
+        ("pattern", "TEXT NOT NULL DEFAULT 'none'"),
     ];
     for (column, definition) in appearance {
         if !has_column(connection, "shops", column).await? {

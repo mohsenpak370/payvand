@@ -151,6 +151,7 @@ pub(super) struct OwnedShop {
     pub(super) accent: String,
     pub(super) font: String,
     pub(super) layout: String,
+    pub(super) pattern: String,
 }
 
 /// Refuses a shop id that is not this account's. Every product route goes
@@ -163,7 +164,7 @@ pub(super) async fn require_shop(
     let mut rows = connection
         .query(
             "SELECT name, description, currency, image_url, theme, accent, font, layout, \
-             accepted_currencies FROM shops WHERE id = ?1 AND user_id = ?2",
+             accepted_currencies, pattern FROM shops WHERE id = ?1 AND user_id = ?2",
             (shop_id, user_id),
         )
         .await
@@ -182,6 +183,7 @@ pub(super) async fn require_shop(
                 accent: row.get(5).map_err(auth::internal)?,
                 font: row.get(6).map_err(auth::internal)?,
                 layout: row.get(7).map_err(auth::internal)?,
+                pattern: row.get(9).map_err(auth::internal)?,
             })
         }
         None => Err(bad("That shop no longer exists.")),

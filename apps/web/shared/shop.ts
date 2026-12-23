@@ -36,6 +36,8 @@ export type ShopTheme = 'classic' | 'soft' | 'bold'
 export type ShopFont = 'sans' | 'serif' | 'mono'
 /** How a shop's menu is arranged: rows or cards. */
 export type ShopLayout = 'list' | 'grid'
+/** The pattern drawn on the shop's header card, named for the kind of shop. */
+export type ShopPattern = 'none' | 'fashion' | 'food' | 'fastfood' | 'beauty' | 'grocery'
 
 /** Everything a seller may choose about how their customer page looks. */
 export interface ShopAppearance {
@@ -43,6 +45,7 @@ export interface ShopAppearance {
   accent: string
   font: ShopFont
   layout: ShopLayout
+  pattern: ShopPattern
 }
 
 export interface Shop {
@@ -74,6 +77,7 @@ export interface Shop {
   accent?: string
   font?: ShopFont
   layout?: ShopLayout
+  pattern?: ShopPattern
 }
 
 /**

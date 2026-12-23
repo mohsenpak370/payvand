@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Payvand API",
-    "version": "3.3.0",
+    "version": "3.4.0",
     "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`.\n\nThe `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against."
   },
   "servers": [
@@ -103,7 +103,8 @@
           "theme": { "type": "string", "enum": ["classic", "soft", "bold"], "description": "The customer page's surface style" },
           "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "The customer page's accent colour" },
           "font": { "type": "string", "enum": ["sans", "serif", "mono"], "description": "The customer page's typeface" },
-          "layout": { "type": "string", "enum": ["list", "grid"], "description": "How the menu is arranged" }
+          "layout": { "type": "string", "enum": ["list", "grid"], "description": "How the menu is arranged" },
+          "pattern": { "type": "string", "enum": ["none", "fashion", "food", "fastfood", "beauty", "grocery"], "description": "The pattern drawn on the header card" }
         }
       },
       "ShopAppearance": {
@@ -112,7 +113,8 @@
           "theme": { "type": "string", "enum": ["classic", "soft", "bold"] },
           "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
           "font": { "type": "string", "enum": ["sans", "serif", "mono"] },
-          "layout": { "type": "string", "enum": ["list", "grid"] }
+          "layout": { "type": "string", "enum": ["list", "grid"] },
+          "pattern": { "type": "string", "enum": ["none", "fashion", "food", "fastfood", "beauty", "grocery"] }
         }
       },
       "Product": {
@@ -175,6 +177,7 @@
           "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
           "font": { "type": "string", "enum": ["sans", "serif", "mono"] },
           "layout": { "type": "string", "enum": ["list", "grid"] },
+          "pattern": { "type": "string", "enum": ["none", "fashion", "food", "fastfood", "beauty", "grocery"] },
           "products": { "type": "array", "items": { "$ref": "#/components/schemas/Product" } }
         }
       },

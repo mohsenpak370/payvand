@@ -7,6 +7,7 @@ import {
   SHOP_TEMPLATES,
   shopAccentStyle,
   shopFontClass,
+  shopPatternClass,
   shopSurfaceStyle
 } from './shopTheme'
 
@@ -21,8 +22,9 @@ describe('resolveShopAppearance', () => {
       theme: 'soft',
       accent: '#BE185D',
       font: 'serif',
-      layout: 'grid'
-    })).toEqual({ theme: 'soft', accent: '#be185d', font: 'serif', layout: 'grid' })
+      layout: 'grid',
+      pattern: 'beauty'
+    })).toEqual({ theme: 'soft', accent: '#be185d', font: 'serif', layout: 'grid', pattern: 'beauty' })
 
     // A value outside a closed set or a colour that is not hex falls back
     // rather than reaching a style attribute.
@@ -30,7 +32,8 @@ describe('resolveShopAppearance', () => {
       theme: 'dark' as never,
       accent: 'red',
       font: 'comic' as never,
-      layout: 'masonry' as never
+      layout: 'masonry' as never,
+      pattern: 'plaid' as never
     })).toEqual(DEFAULT_SHOP_APPEARANCE)
   })
 })
@@ -73,6 +76,15 @@ describe('normalizeAccent', () => {
     expect(normalizeAccent('#fff')).toBeNull()
     expect(normalizeAccent('javascript:alert(1)')).toBeNull()
     expect(normalizeAccent(null)).toBeNull()
+  })
+})
+
+describe('shopPatternClass', () => {
+  it('names the pattern class and leaves plain empty', () => {
+    expect(shopPatternClass('none')).toBe('')
+    expect(shopPatternClass('fashion')).toBe('shop-pattern shop-pattern-fashion')
+    expect(shopPatternClass('beauty', 'bold')).toContain('shop-pattern-bold')
+    expect(shopPatternClass('plaid')).toBe('')
   })
 })
 

@@ -1268,6 +1268,7 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
     assert_eq!(shop.accent, "#3f65e8");
     assert_eq!(shop.font, "sans");
     assert_eq!(shop.layout, "list");
+    assert_eq!(shop.pattern, "none");
 
     // Omitting a field keeps it; naming one changes it.
     let saved = update_appearance(
@@ -1279,6 +1280,7 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
             accent: Some("#AB12CD".into()),
             font: Some("serif".into()),
             layout: Some("grid".into()),
+            pattern: Some("Fashion".into()),
         }),
     )
     .await
@@ -1288,6 +1290,7 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
     assert_eq!(saved.accent, "#ab12cd");
     assert_eq!(saved.font, "serif");
     assert_eq!(saved.layout, "grid");
+    assert_eq!(saved.pattern, "fashion");
     assert_eq!(saved.name, "Corner Shop");
 
     let accent_only = update_appearance(
@@ -1299,6 +1302,7 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
             accent: Some("#047857".into()),
             font: None,
             layout: None,
+            pattern: None,
         }),
     )
     .await
@@ -1308,6 +1312,7 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
     assert_eq!(accent_only.accent, "#047857");
     assert_eq!(accent_only.font, "serif");
     assert_eq!(accent_only.layout, "grid");
+    assert_eq!(accent_only.pattern, "fashion");
 
     // The buyer's public menu carries the same look.
     let opened = menu(StateExtractor(state.clone()), Path(shop.id.clone()))
@@ -1318,6 +1323,7 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
     assert_eq!(opened.accent, "#047857");
     assert_eq!(opened.font, "serif");
     assert_eq!(opened.layout, "grid");
+    assert_eq!(opened.pattern, "fashion");
 
     // A value outside a closed set, or a colour that is not a hex code, is
     // refused and nothing is written.
@@ -1327,24 +1333,35 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
             accent: None,
             font: None,
             layout: None,
+            pattern: None,
         },
         SaveShopAppearanceRequest {
             theme: None,
             accent: Some("red".into()),
             font: None,
             layout: None,
+            pattern: None,
         },
         SaveShopAppearanceRequest {
             theme: None,
             accent: None,
             font: Some("comic".into()),
             layout: None,
+            pattern: None,
         },
         SaveShopAppearanceRequest {
             theme: None,
             accent: None,
             font: None,
             layout: Some("masonry".into()),
+            pattern: None,
+        },
+        SaveShopAppearanceRequest {
+            theme: None,
+            accent: None,
+            font: None,
+            layout: None,
+            pattern: Some("plaid".into()),
         },
     ] {
         assert!(update_appearance(
@@ -1376,6 +1393,7 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
             accent: None,
             font: None,
             layout: None,
+            pattern: None,
         }),
     )
     .await

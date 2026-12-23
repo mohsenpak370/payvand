@@ -48,6 +48,7 @@ pub async fn menu(
         accent: shop.accent,
         font: shop.font,
         layout: shop.layout,
+        pattern: shop.pattern,
         products,
     }))
 }
@@ -384,6 +385,7 @@ struct ShopRow {
     accent: String,
     font: String,
     layout: String,
+    pattern: String,
 }
 
 #[cfg(test)]
@@ -393,7 +395,7 @@ async fn read_shop(connection: &libsql::Connection, shop_id: &str) -> ApiResult<
     let mut rows = connection
         .query(
             "SELECT s.user_id, u.wallet, s.name, s.description, s.currency, s.image_url, \
-             s.theme, s.accent, s.font, s.layout, s.accepted_currencies \
+             s.theme, s.accent, s.font, s.layout, s.accepted_currencies, s.pattern \
              FROM shops s LEFT JOIN users u ON u.id = s.user_id WHERE s.id = ?1",
             [shop_id.to_string()],
         )
@@ -417,5 +419,6 @@ async fn read_shop(connection: &libsql::Connection, shop_id: &str) -> ApiResult<
         accent: row.get(7).map_err(auth::internal)?,
         font: row.get(8).map_err(auth::internal)?,
         layout: row.get(9).map_err(auth::internal)?,
+        pattern: row.get(11).map_err(auth::internal)?,
     })
 }

@@ -48,6 +48,9 @@ fn keeps_a_shop_look_within_its_closed_sets_and_hex_colours() {
     assert!(valid_shop_font("comic").is_err());
     assert_eq!(valid_shop_layout("Grid").unwrap(), "grid");
     assert!(valid_shop_layout("masonry").is_err());
+    assert_eq!(valid_shop_pattern(" Fashion ").unwrap(), "fashion");
+    assert_eq!(valid_shop_pattern("fastfood").unwrap(), "fastfood");
+    assert!(valid_shop_pattern("plaid").is_err());
     assert_eq!(valid_shop_accent(" #AB12CD ").unwrap(), "#ab12cd");
     for refused in [
         "red",

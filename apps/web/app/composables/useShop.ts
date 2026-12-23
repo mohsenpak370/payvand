@@ -10,7 +10,7 @@
 import type { Product, ProductVariant, Shop, ShopAppearance, ShopWithProducts } from '#shared/shop'
 import type { TransactionsPage } from '~/utils/transactionsPage'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
-import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
+import { currencyDecimals, currencySymbol, formatTokenAmount, lamportsToSol } from '~/composables/usePaymentApi'
 
 // The shapes the catalogue is read in are shared with the server's own reads,
 // so they are defined in `shared/shop.ts` and named from here.
@@ -21,6 +21,7 @@ export type {
   ShopAppearance,
   ShopFont,
   ShopLayout,
+  ShopPattern,
   ShopTheme,
   ShopWithProducts
 } from '#shared/shop'
@@ -34,6 +35,37 @@ export function priceInCurrency(amount: number, currency: SupportedCurrency): st
   return currency === 'sol'
     ? `${lamportsToSol(amount)} SOL`
     : `${formatTokenAmount(amount, 6)} ${currencySymbol(currency)}`
+}
+
+/** The three cart rows, formatted so the displayed rows subtract exactly. */
+export interface CartDisplayTotals {
+  subtotal: string
+  saved: string
+  total: string
+}
+
+/**
+ * The cart's three money rows. The subtotal and total keep their own rounding,
+ * because the total is what the invoice will charge. The saved row is the
+ * difference between the rounded rows, so the three numbers always add up.
+ */
+export function cartDisplayTotals(
+  subtotal: number,
+  total: number,
+  currency: SupportedCurrency
+): CartDisplayTotals {
+  const step = 10 ** (currencyDecimals(currency) - 2)
+  const subtotalUnits = Number.isFinite(subtotal) ? Math.round(subtotal / step) : Number.NaN
+  const totalUnits = Number.isFinite(total) ? Math.round(total / step) : Number.NaN
+  const savedUnits = Number.isFinite(subtotalUnits) && Number.isFinite(totalUnits)
+    ? Math.max(0, subtotalUnits - totalUnits)
+    : 0
+  const saved = priceInCurrency(savedUnits * step, currency)
+  return {
+    subtotal: priceInCurrency(subtotalUnits * step, currency),
+    saved: savedUnits > 0 ? `−${saved}` : saved,
+    total: priceInCurrency(totalUnits * step, currency)
+  }
 }
 
 export interface ProductInput {

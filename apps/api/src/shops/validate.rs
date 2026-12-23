@@ -4,7 +4,7 @@ use crate::payments::{bad, ApiResult};
 
 use super::model::{
     default_currency, MAX_IMAGE_URL_LEN, MAX_PRICE_LAMPORTS, SHOP_CURRENCIES, SHOP_FONTS,
-    SHOP_LAYOUTS, SHOP_THEMES,
+    SHOP_LAYOUTS, SHOP_PATTERNS, SHOP_THEMES,
 };
 
 /// Trimmed, required text with a length the storage and the QR can afford.
@@ -130,6 +130,17 @@ pub(super) fn valid_shop_layout(raw: &str) -> ApiResult<String> {
     let value = raw.trim().to_ascii_lowercase();
     if !SHOP_LAYOUTS.contains(&value.as_str()) {
         return Err(bad("A shop layout can be list or grid."));
+    }
+    Ok(value)
+}
+
+/// The header card's pattern: plain or one named for the kind of shop.
+pub(super) fn valid_shop_pattern(raw: &str) -> ApiResult<String> {
+    let value = raw.trim().to_ascii_lowercase();
+    if !SHOP_PATTERNS.contains(&value.as_str()) {
+        return Err(bad(
+            "A shop pattern can be none, fashion, food, fastfood, beauty or grocery.",
+        ));
     }
     Ok(value)
 }

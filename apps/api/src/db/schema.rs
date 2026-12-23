@@ -5,7 +5,7 @@
 /// row, `key = 'version'`) — not in `PRAGMA user_version`, which Turso refuses.
 /// Bump it in the same change as any statement here or in `upgrades.rs`: a
 /// database already at this version skips the whole pass.
-pub(super) const VERSION: i64 = 11;
+pub(super) const VERSION: i64 = 12;
 
 pub(super) const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS users (
@@ -61,6 +61,7 @@ pub(super) const SCHEMA: &[&str] = &[
         accent      TEXT NOT NULL DEFAULT '#3f65e8',
         font        TEXT NOT NULL DEFAULT 'sans',
         layout      TEXT NOT NULL DEFAULT 'list',
+        pattern     TEXT NOT NULL DEFAULT 'none',
         created_at  INTEGER NOT NULL
     )",
     "CREATE INDEX IF NOT EXISTS shops_user_id_idx ON shops(user_id)",
@@ -267,7 +268,7 @@ mod tests {
     /// The `SCHEMA` this `VERSION` was stamped with. A database already at
     /// `VERSION` skips every statement, so a table added without a bump never
     /// reaches it: fresh test databases pass, and production answers 500.
-    const PINNED: (i64, u64) = (11, 15_033_977_521_139_605_036);
+    const PINNED: (i64, u64) = (12, 5_297_242_250_557_930_686);
 
     /// FNV-1a over every statement, so any edit to `SCHEMA` changes it.
     fn fingerprint() -> u64 {

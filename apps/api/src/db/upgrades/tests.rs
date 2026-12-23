@@ -91,7 +91,7 @@ async fn upgrades_a_single_shop_database_to_a_list() {
     // it accepts the currency its prices are already in.
     let mut rows = connection
         .query(
-            "SELECT theme, accent, font, layout, accepted_currencies \
+            "SELECT theme, accent, font, layout, accepted_currencies, pattern \
              FROM shops WHERE id = 'shop-1'",
             (),
         )
@@ -103,6 +103,7 @@ async fn upgrades_a_single_shop_database_to_a_list() {
     assert_eq!(row.get::<String>(2).expect("font"), "sans");
     assert_eq!(row.get::<String>(3).expect("layout"), "list");
     assert_eq!(row.get::<String>(4).expect("accepted currencies"), "sol");
+    assert_eq!(row.get::<String>(5).expect("pattern"), "none");
 
     // The unique account column is gone: a second shop fits.
     connection

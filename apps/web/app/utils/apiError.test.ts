@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apiErrorMessage, isRpcTransportError } from './apiError'
+import { apiErrorMessage, isInvalidDiscountError, isRpcTransportError } from './apiError'
 
 /** What ofetch throws for a non-2xx answer: a request line, and the body in `data`. */
 function fetchError(status: number, data?: unknown) {
@@ -23,6 +23,23 @@ describe('apiErrorMessage', () => {
 
   it('keeps a plain error message', () => {
     expect(apiErrorMessage(new Error('The wallet refused.'), 'fallback')).toBe('The wallet refused.')
+  })
+})
+
+describe('isInvalidDiscountError', () => {
+  it('recognises an unknown or badly formed discount code', () => {
+    expect(isInvalidDiscountError(fetchError(400, { error: 'That discount code is not valid.' }))).toBe(true)
+    expect(isInvalidDiscountError(fetchError(400, {
+      error: 'A discount code is 3 to 32 letters, numbers, dashes or underscores.'
+    }))).toBe(true)
+  })
+
+  it('leaves other failures alone', () => {
+    expect(isInvalidDiscountError(fetchError(400, {
+      error: 'The exchange rate is unavailable right now. Try again in a moment.'
+    }))).toBe(false)
+    expect(isInvalidDiscountError(new Error('That discount code is not valid.'))).toBe(false)
+    expect(isInvalidDiscountError(null)).toBe(false)
   })
 })
 

@@ -11,8 +11,8 @@ use crate::payments::{bad, ApiResult};
 use super::model::{
     resolve_accepted_currencies, stored_accepted_currencies, Product, SaveShopAppearanceRequest,
     SaveShopRequest, Shop, ShopWithProducts, DEFAULT_SHOP_ACCENT, DEFAULT_SHOP_FONT,
-    DEFAULT_SHOP_LAYOUT, DEFAULT_SHOP_THEME, MAX_SHOPS, MAX_SHOP_DESCRIPTION_LEN,
-    MAX_SHOP_NAME_LEN,
+    DEFAULT_SHOP_LAYOUT, DEFAULT_SHOP_PATTERN, DEFAULT_SHOP_THEME, MAX_SHOPS,
+    MAX_SHOP_DESCRIPTION_LEN, MAX_SHOP_NAME_LEN,
 };
 use super::store::{
     attach_variants, products_for_shop, read_product, require_shop, variants_for_user,
@@ -20,7 +20,7 @@ use super::store::{
 };
 use super::validate::{
     optional_text, required_text, valid_accepted_currencies, valid_image_url, valid_shop_accent,
-    valid_shop_currency, valid_shop_font, valid_shop_layout, valid_shop_theme,
+    valid_shop_currency, valid_shop_font, valid_shop_layout, valid_shop_pattern, valid_shop_theme,
 };
 
 /// Every shop the signed-in account keeps, each with its catalogue. One read
@@ -36,7 +36,8 @@ pub async fn list(
     let mut rows = connection
         .query(
             "SELECT id, name, description, currency, image_url, theme, accent, font, layout, \
-             accepted_currencies FROM shops WHERE user_id = ?1 ORDER BY created_at ASC, rowid ASC",
+             accepted_currencies, pattern FROM shops WHERE user_id = ?1 \
+             ORDER BY created_at ASC, rowid ASC",
             [user.id.clone()],
         )
         .await
@@ -57,6 +58,7 @@ pub async fn list(
             accent: row.get(6).map_err(auth::internal)?,
             font: row.get(7).map_err(auth::internal)?,
             layout: row.get(8).map_err(auth::internal)?,
+            pattern: row.get(10).map_err(auth::internal)?,
             products: Vec::new(),
         });
     }
@@ -118,6 +120,7 @@ pub async fn get(
         accent: shop.accent,
         font: shop.font,
         layout: shop.layout,
+        pattern: shop.pattern,
         products,
     }))
 }
@@ -167,12 +170,13 @@ pub async fn create(
     let accent = DEFAULT_SHOP_ACCENT.to_string();
     let font = DEFAULT_SHOP_FONT.to_string();
     let layout = DEFAULT_SHOP_LAYOUT.to_string();
+    let pattern = DEFAULT_SHOP_PATTERN.to_string();
     connection
         .execute(
             "INSERT INTO shops \
                 (id, user_id, name, description, currency, accepted_currencies, image_url, \
-                 theme, accent, font, layout, created_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                 theme, accent, font, layout, pattern, created_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
             (
                 id.clone(),
                 user.id,
@@ -185,6 +189,7 @@ pub async fn create(
                 accent.clone(),
                 font.clone(),
                 layout.clone(),
+                pattern.clone(),
                 auth::unix_now(),
             ),
         )
@@ -202,6 +207,7 @@ pub async fn create(
         accent,
         font,
         layout,
+        pattern,
     }))
 }
 
@@ -275,11 +281,12 @@ pub async fn update(
         accent: current.accent,
         font: current.font,
         layout: current.layout,
+        pattern: current.pattern,
     }))
 }
 
-/// Changes the customer page's look: its surface style, accent colour, typeface
-/// and how the menu is arranged. Omitted fields keep what the shop has, and
+/// Changes the customer page's look: its surface style, accent colour, typeface,
+/// menu layout and header pattern. Omitted fields keep what the shop has, and
 /// every field is checked against a closed set or a hex colour before it is
 /// written, so a stored value is always safe to style a page with.
 pub async fn update_appearance(
@@ -309,16 +316,21 @@ pub async fn update_appearance(
         Some(raw) => valid_shop_layout(raw)?,
         None => current.layout,
     };
+    let pattern = match request.pattern.as_deref() {
+        Some(raw) => valid_shop_pattern(raw)?,
+        None => current.pattern,
+    };
 
     connection
         .execute(
-            "UPDATE shops SET theme = ?1, accent = ?2, font = ?3, layout = ?4 \
-             WHERE id = ?5 AND user_id = ?6",
+            "UPDATE shops SET theme = ?1, accent = ?2, font = ?3, layout = ?4, pattern = ?5 \
+             WHERE id = ?6 AND user_id = ?7",
             (
                 theme.clone(),
                 accent.clone(),
                 font.clone(),
                 layout.clone(),
+                pattern.clone(),
                 id.clone(),
                 user.id,
             ),
@@ -337,5 +349,6 @@ pub async fn update_appearance(
         accent,
         font,
         layout,
+        pattern,
     }))
 }

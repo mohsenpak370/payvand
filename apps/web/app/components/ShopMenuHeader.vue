@@ -3,8 +3,9 @@
 // prices are in. The seller's chosen theme decides whether it is the plain
 // bordered card, a soft wash, or a filled accent banner.
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
-import type { ShopTheme, ShopWithProducts } from '~/composables/useShop'
+import type { ShopPattern, ShopTheme, ShopWithProducts } from '~/composables/useShop'
 import { shopTint } from '~/utils/shopBrand'
+import { shopPatternClass } from '~/utils/shopTheme'
 
 const props = withDefaults(defineProps<{
   shop: ShopWithProducts
@@ -13,7 +14,9 @@ const props = withDefaults(defineProps<{
   theme?: ShopTheme
   /** The seller's accent colour, used by the monogram and bold banner. */
   accent?: string
-}>(), { theme: 'classic', accent: '' })
+  /** The header-card pattern chosen for the kind of shop; plain when absent. */
+  pattern?: ShopPattern
+}>(), { theme: 'classic', accent: '', pattern: 'none' })
 
 /** The shop's tint, from its id: the same on every visit, and no field. */
 const tint = computed(() => shopTint(props.shop.id))
@@ -33,6 +36,13 @@ const headerStyle = computed(() => props.theme === 'bold'
     class="relative mb-5 overflow-hidden rounded-2xl border border-default p-5 sm:p-6"
     :style="headerStyle"
   >
+    <!-- The chosen pattern sits behind the header's words, drawn in the
+         accent colour; bold uses white ink so it stays visible on the fill. -->
+    <div
+      v-if="pattern !== 'none'"
+      :class="shopPatternClass(pattern, theme)"
+      aria-hidden="true"
+    />
     <!-- The shop's tint bled into a corner, so the header reads as a
          brand without needing a logo the shop never uploaded. The bold theme
          fills the whole banner with the accent, so it gets a white glow. -->

@@ -20,6 +20,7 @@ import { priceInCurrency } from '~/composables/useShop'
 import { resolveAcceptedCurrencies } from '#shared/shop'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
 import { discountedLamports } from '~/composables/usePaymentApi'
+import { isInvalidDiscountError } from '~/utils/apiError'
 import {
   resolveShopAppearance,
   shopAccentStyle,
@@ -216,7 +217,9 @@ async function applyDiscount(code: string) {
     discountInput.value = ''
   } catch (error) {
     if (seq !== quoteSeq) return
-    discountError.value = apiErrorMessage(error, t('shopMenu.discountFailed'))
+    discountError.value = isInvalidDiscountError(error)
+      ? t('shopMenu.discountInvalid')
+      : apiErrorMessage(error, t('shopMenu.discountFailed'))
     // A quick code entry can cancel the cart's own quote; restore it so the
     // totals never stay blank after a rejected code.
     discountBusy.value = false
@@ -401,6 +404,7 @@ function backToMenu() {
             :currency="currency"
             :theme="appearance.theme"
             :accent="appearance.accent"
+            :pattern="appearance.pattern"
           />
 
           <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">

@@ -8,20 +8,29 @@
  * primary variables from it, and every primary button inside the shop follows
  * the seller's colour.
  */
-import type { ShopAppearance, ShopFont, ShopLayout, ShopTheme } from '#shared/shop'
+import type { ShopAppearance, ShopFont, ShopLayout, ShopPattern, ShopTheme } from '#shared/shop'
 
 export const SHOP_THEMES: readonly ShopTheme[] = ['classic', 'soft', 'bold']
 export const SHOP_FONTS: readonly ShopFont[] = ['sans', 'serif', 'mono']
 export const SHOP_LAYOUTS: readonly ShopLayout[] = ['list', 'grid']
+export const SHOP_PATTERNS: readonly ShopPattern[] = [
+  'none',
+  'fashion',
+  'food',
+  'fastfood',
+  'beauty',
+  'grocery'
+]
 
 export const DEFAULT_SHOP_APPEARANCE: ShopAppearance = {
   theme: 'classic',
   accent: '#3f65e8',
   font: 'sans',
-  layout: 'list'
+  layout: 'list',
+  pattern: 'none'
 }
 
-export interface ShopTemplate extends ShopAppearance {
+export interface ShopTemplate extends Omit<ShopAppearance, 'pattern'> {
   id: string
   /** Locale key of the template's name, read as `$t(nameKey)`. */
   nameKey: string
@@ -109,16 +118,18 @@ export function resolveShopAppearance(input?: Partial<ShopAppearance> | null): S
   const theme = input?.theme
   const font = input?.font
   const layout = input?.layout
+  const pattern = input?.pattern
   return {
     theme: allowed(theme, SHOP_THEMES) ? theme : DEFAULT_SHOP_APPEARANCE.theme,
     accent: normalizeAccent(input?.accent) ?? DEFAULT_SHOP_APPEARANCE.accent,
     font: allowed(font, SHOP_FONTS) ? font : DEFAULT_SHOP_APPEARANCE.font,
-    layout: allowed(layout, SHOP_LAYOUTS) ? layout : DEFAULT_SHOP_APPEARANCE.layout
+    layout: allowed(layout, SHOP_LAYOUTS) ? layout : DEFAULT_SHOP_APPEARANCE.layout,
+    pattern: allowed(pattern, SHOP_PATTERNS) ? pattern : DEFAULT_SHOP_APPEARANCE.pattern
   }
 }
 
 /** The template this look matches exactly, or `null` when it was customised. */
-export function activeTemplateId(appearance: ShopAppearance): string | null {
+export function activeTemplateId(appearance: Partial<ShopAppearance>): string | null {
   const resolved = resolveShopAppearance(appearance)
   const match = SHOP_TEMPLATES.find(template =>
     template.theme === resolved.theme
@@ -127,6 +138,18 @@ export function activeTemplateId(appearance: ShopAppearance): string | null {
     && template.layout === resolved.layout
   )
   return match?.id ?? null
+}
+
+/**
+ * The classes that draw a header-card pattern, or an empty string for plain.
+ * The bold theme adds a light-ink modifier so the pattern stays visible on the
+ * filled accent header.
+ */
+export function shopPatternClass(patternInput?: string | null, theme?: ShopTheme): string {
+  const pattern = allowed(patternInput, SHOP_PATTERNS) ? patternInput : 'none'
+  if (pattern === 'none') return ''
+  const bold = theme === 'bold' ? ' shop-pattern-bold' : ''
+  return `shop-pattern shop-pattern-${pattern}${bold}`
 }
 
 /** The Tailwind family class for a chosen typeface. */

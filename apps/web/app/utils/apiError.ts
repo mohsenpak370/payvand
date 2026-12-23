@@ -1,3 +1,12 @@
+/** The `error` sentence of an API failure body, or null when it has none. */
+function apiErrorSentence(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null || !('data' in error)) return null
+  const data = (error as { data?: unknown }).data
+  if (typeof data !== 'object' || data === null || !('error' in data)) return null
+  const message = (data as { error?: unknown }).error
+  return typeof message === 'string' && message.length > 0 ? message : null
+}
+
 /**
  * Pulls the message out of an API failure. `$fetch` puts the response body in
  * `error.data` for non-2xx answers, and the Axum API always answers with
@@ -5,13 +14,8 @@
  * network error never surfaces as raw internals.
  */
 export function apiErrorMessage(error: unknown, fallback: string): string {
-  if (typeof error === 'object' && error !== null && 'data' in error) {
-    const data = (error as { data?: unknown }).data
-    if (typeof data === 'object' && data !== null && 'error' in data) {
-      const message = (data as { error?: unknown }).error
-      if (typeof message === 'string' && message.length > 0) return message
-    }
-  }
+  const sentence = apiErrorSentence(error)
+  if (sentence) return sentence
   // ofetch's own message ("[POST] "https://…": 400") names the request, not
   // what went wrong, so a failure without a body falls back too.
   if (
@@ -23,6 +27,17 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
     return error.message
   }
   return fallback
+}
+
+/**
+ * Whether an API failure means the buyer typed an unknown or badly formed
+ * discount code. The API answers these with one of two fixed sentences; the
+ * cart replaces them with the buyer's own language.
+ */
+export function isInvalidDiscountError(error: unknown): boolean {
+  const message = apiErrorSentence(error)
+  return message === 'That discount code is not valid.'
+    || message === 'A discount code is 3 to 32 letters, numbers, dashes or underscores.'
 }
 
 /**

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Product, ShopFont, ShopLayout, ShopTheme } from '~/composables/useShop'
+import type { Product, ShopFont, ShopLayout, ShopPattern, ShopTheme } from '~/composables/useShop'
 import { priceInCurrency } from '~/composables/useShop'
 import { resolveAcceptedCurrencies } from '#shared/shop'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
@@ -11,6 +11,7 @@ import {
   SHOP_TEMPLATES,
   shopAccentStyle,
   shopFontClass,
+  shopPatternClass,
   shopSurfaceStyle
 } from '~/utils/shopTheme'
 
@@ -192,13 +193,15 @@ const productGroups = computed(() => {
 
 /**
  * The customer page's look: a ready-made template or the seller's own mix of
- * surface style, accent colour, typeface and menu layout. Saved on its own
- * route so trying a design never touches the shop's name, prices or currency.
+ * surface style, accent colour, typeface, menu layout and header pattern.
+ * Saved on its own route so trying a design never touches the shop's name,
+ * prices or currency.
  */
 const shopTheme = ref<ShopTheme>('classic')
 const shopAccent = ref('#3f65e8')
 const shopFont = ref<ShopFont>('sans')
 const shopLayout = ref<ShopLayout>('list')
+const shopPattern = ref<ShopPattern>('none')
 const savingAppearance = ref(false)
 const appearanceFailure = ref('')
 const appearanceSaved = ref(false)
@@ -207,7 +210,8 @@ const appearance = computed(() => resolveShopAppearance({
   theme: shopTheme.value,
   accent: shopAccent.value,
   font: shopFont.value,
-  layout: shopLayout.value
+  layout: shopLayout.value,
+  pattern: shopPattern.value
 }))
 const activeTemplate = computed(() => activeTemplateId(appearance.value))
 
@@ -228,6 +232,15 @@ const fontItems = computed<{ label: string, value: ShopFont }[]>(() => [
 const layoutItems = computed<{ label: string, value: ShopLayout }[]>(() => [
   { label: t('shopEditor.layoutList'), value: 'list' },
   { label: t('shopEditor.layoutGrid'), value: 'grid' }
+])
+
+const patternItems = computed<{ label: string, value: ShopPattern }[]>(() => [
+  { label: t('shopEditor.patternNone'), value: 'none' },
+  { label: t('shopEditor.patternFashion'), value: 'fashion' },
+  { label: t('shopEditor.patternFood'), value: 'food' },
+  { label: t('shopEditor.patternFastfood'), value: 'fastfood' },
+  { label: t('shopEditor.patternBeauty'), value: 'beauty' },
+  { label: t('shopEditor.patternGrocery'), value: 'grocery' }
 ])
 
 function applyTemplate(template: ShopTemplate) {
@@ -260,6 +273,11 @@ function setFont(value: unknown) {
 
 function setLayout(value: unknown) {
   shopLayout.value = resolveShopAppearance({ layout: value as ShopLayout }).layout
+  appearanceSaved.value = false
+}
+
+function setPattern(value: unknown) {
+  shopPattern.value = resolveShopAppearance({ pattern: value as ShopPattern }).pattern
   appearanceSaved.value = false
 }
 
@@ -455,6 +473,7 @@ async function load() {
     shopAccent.value = look.accent
     shopFont.value = look.font
     shopLayout.value = look.layout
+    shopPattern.value = look.pattern
     products.value = shop.products
   } catch (error) {
     loadFailure.value = apiErrorMessage(error, t('shopEditor.loadFailure'))
@@ -559,6 +578,7 @@ async function saveAppearance() {
     shopAccent.value = look.accent
     shopFont.value = look.font
     shopLayout.value = look.layout
+    shopPattern.value = look.pattern
     appearanceSaved.value = true
   } catch (error) {
     appearanceFailure.value = apiErrorMessage(error, t('shopEditor.appearanceSaveFailure'))
@@ -901,11 +921,16 @@ onMounted(() => {
           <!-- A small live preview: the same accent, typeface and surface the
                customer page draws, before saving. -->
           <div
-            class="flex items-center justify-between gap-3 rounded-xl border border-default p-4"
+            class="relative flex items-center justify-between gap-3 overflow-hidden rounded-xl border border-default p-4"
             :class="shopFontClass(appearance.font)"
             :style="[shopAccentStyle(appearance.accent), shopSurfaceStyle(appearance.theme)]"
           >
-            <div class="flex min-w-0 items-center gap-3">
+            <span
+              v-if="appearance.pattern !== 'none'"
+              :class="shopPatternClass(appearance.pattern, appearance.theme)"
+              aria-hidden="true"
+            />
+            <div class="relative flex min-w-0 items-center gap-3">
               <span
                 class="flex size-10 shrink-0 items-center justify-center rounded-xl text-xs font-semibold text-white"
                 :style="{ background: `linear-gradient(135deg, ${appearance.accent}, color-mix(in oklab, ${appearance.accent} 55%, black))` }"
@@ -925,7 +950,7 @@ onMounted(() => {
               </div>
             </div>
             <span
-              class="inline-flex shrink-0 items-center rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white"
+              class="relative inline-flex shrink-0 items-center rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white"
               :class="appearance.theme === 'bold' ? 'rounded-md' : ''"
             >
               {{ $t('shopMenu.pay') }}
@@ -987,6 +1012,47 @@ onMounted(() => {
                   />
                 </label>
                 <span class="text-xs text-muted tabular-nums">{{ appearance.accent }}</span>
+              </div>
+            </UFormField>
+            <UFormField
+              :label="$t('shopEditor.patternLabel')"
+              class="sm:col-span-2"
+            >
+              <div
+                class="grid grid-cols-3 gap-2 sm:grid-cols-6"
+                :style="{ '--shop-accent': appearance.accent }"
+              >
+                <button
+                  v-for="option in patternItems"
+                  :key="option.value"
+                  type="button"
+                  :data-pattern="option.value"
+                  :aria-label="option.label"
+                  :aria-pressed="appearance.pattern === option.value"
+                  class="flex flex-col gap-1.5 rounded-lg border p-1.5 text-start transition-colors"
+                  :class="appearance.pattern === option.value
+                    ? 'border-primary ring-2 ring-primary'
+                    : 'border-default hover:border-primary/60'"
+                  @click="setPattern(option.value)"
+                >
+                  <span class="relative block h-10 overflow-hidden rounded-md border border-default/60 bg-default/40">
+                    <span
+                      v-if="option.value !== 'none'"
+                      :class="shopPatternClass(option.value)"
+                      aria-hidden="true"
+                    />
+                    <span
+                      v-else
+                      class="absolute inset-0 flex items-center justify-center text-muted"
+                    >
+                      <UIcon
+                        name="i-lucide-ban"
+                        class="size-4"
+                      />
+                    </span>
+                  </span>
+                  <span class="truncate text-xs font-medium">{{ option.label }}</span>
+                </button>
               </div>
             </UFormField>
           </div>

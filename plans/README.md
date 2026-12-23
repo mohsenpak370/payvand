@@ -223,3 +223,4 @@ to be reopened for it.
 | 0030 | [One-way wallet handoff for the installed iPhone app](archive/0030-one-way-wallet-handoff.md) | Completed |
 | 0031 | [Shop templates, colours, fonts and a desktop menu layout](archive/0031-shop-themes-and-templates.md) | Completed |
 | 0032 | [Shop cart, discount codes and accepted payment currencies](archive/0032-shop-cart-discounts-and-payment-currencies.md) | Completed |
+| 0033 | [Shop header patterns](archive/0033-shop-header-patterns.md) | Completed |

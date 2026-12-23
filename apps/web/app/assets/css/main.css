@@ -347,6 +347,70 @@ html[lang='fa-IR'] {
 }
 
 /*
+ * Shop header patterns (see `ShopMenuHeader.vue` and `app/utils/shopTheme.ts`).
+ * The overlay fills the header card and draws its texture in the seller's
+ * accent at low strength, so the shop's name and description stay readable.
+ * Each pattern is named for a kind of shop and uses only CSS gradients.
+ */
+.shop-pattern {
+  --shop-pattern-ink: color-mix(in oklab, var(--shop-accent) 16%, transparent);
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.shop-pattern-bold {
+  --shop-pattern-ink: color-mix(in oklab, white 18%, transparent);
+}
+
+/* Clothes: fine diagonal pinstripes. */
+.shop-pattern-fashion {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--shop-pattern-ink) 0 1.5px,
+    transparent 1.5px 12px
+  );
+}
+
+/* Food: a warm dot grid. */
+.shop-pattern-food {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    var(--shop-pattern-ink) 1.5px,
+    transparent 1.8px
+  );
+  background-size: 16px 16px;
+}
+
+/* Fast food: a diner checkerboard. */
+.shop-pattern-fastfood {
+  background-image: repeating-conic-gradient(
+    var(--shop-pattern-ink) 0% 25%,
+    transparent 0% 50%
+  );
+  background-size: 20px 20px;
+}
+
+/* Cosmetics: soft concentric rings. */
+.shop-pattern-beauty {
+  background-image: repeating-radial-gradient(
+    circle at 85% 15%,
+    transparent 0 12px,
+    var(--shop-pattern-ink) 12px 13.5px
+  );
+}
+
+/* Grocery: vertical awning stripes. */
+.shop-pattern-grocery {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--shop-pattern-ink) 0 8px,
+    transparent 8px 24px
+  );
+}
+
+/*
  * A printed payment is the receipt, so it prints as the page looks — page
  * background, bordered card, coloured text — instead of being washed out to a
  * blank sheet. Browsers drop backgrounds from print jobs unless told to keep

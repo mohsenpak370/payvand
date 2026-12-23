@@ -439,6 +439,23 @@ and a shop that has none, leaves the shop's **monogram plate** in its place: its
 initials on a tint read from its id, so the menu never shows a broken image.
 Both columns are additive; an older row has none.
 
+### Shop page appearance
+
+A seller chooses the customer page's look in the shop editor and saves it on
+its own route, `PATCH /api/shops/{id}/appearance`, so a design change never
+touches the shop's name, prices or currency. The look is a surface theme
+(`classic`, `soft` or `bold`), a six-digit accent colour, a typeface (`sans`,
+`serif` or `mono`), a menu layout (`list` or `grid`) and a header-card pattern.
+Ready-made templates bundle the first four for a one-tap start, and each field
+stays editable after picking one.
+
+The header-card pattern is shown behind the shop's initials, name, description
+and badges. It is `none`, `fashion` (clothes), `food`, `fastfood`, `beauty`
+(cosmetics) or `grocery`, drawn in the accent colour; the bold theme draws it in
+a light tint so it stays visible on the filled header. Values outside these
+closed sets are refused, and an older shop without a pattern reads as `none`.
+The appearance columns are additive and migrated to schema version 12.
+
 ### Discount codes
 
 Codes are per account, not per invoice: a seller creates percentage-off codes

@@ -47,7 +47,14 @@ async fn a_fresh_database_is_migrated_and_stamped() {
     assert!(has_column(&connection, "invoice_meta", "shop_id")
         .await
         .expect("column"));
-    for column in ["theme", "accent", "font", "layout", "accepted_currencies"] {
+    for column in [
+        "theme",
+        "accent",
+        "font",
+        "layout",
+        "pattern",
+        "accepted_currencies",
+    ] {
         assert!(
             has_column(&connection, "shops", column)
                 .await

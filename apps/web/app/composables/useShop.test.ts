@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Product, ProductVariant } from '#shared/shop'
 import { resolveAcceptedCurrencies } from '#shared/shop'
-import { filterProducts, hasProductImages, sortProducts } from './useShop'
+import { cartDisplayTotals, filterProducts, hasProductImages, sortProducts } from './useShop'
 
 /**
  * The shop page narrows its menu as the buyer types, so what counts as a match
@@ -93,6 +93,32 @@ describe('resolveAcceptedCurrencies', () => {
     expect(resolveAcceptedCurrencies(undefined, 'usdc')).toEqual(['usdc'])
     expect(resolveAcceptedCurrencies(['SOL', 'usdc', 'sol', 'gbp'], 'usdc')).toEqual(['sol', 'usdc'])
     expect(resolveAcceptedCurrencies(['sol'], 'eurc')).toEqual(['eurc', 'sol'])
+  })
+})
+
+describe('cartDisplayTotals', () => {
+  it('makes the shown discount match the rounded subtotal and total', () => {
+    expect(cartDisplayTotals(662_640, 596_376, 'eurc')).toEqual({
+      subtotal: '0.66 EURC',
+      saved: '−0.06 EURC',
+      total: '0.60 EURC'
+    })
+  })
+
+  it('keeps whole SOL amounts unchanged', () => {
+    expect(cartDisplayTotals(3_000_000_000, 2_700_000_000, 'sol')).toEqual({
+      subtotal: '3 SOL',
+      saved: '−0.30 SOL',
+      total: '2.70 SOL'
+    })
+  })
+
+  it('does not show a minus sign when the shown discount rounds to zero', () => {
+    expect(cartDisplayTotals(32_000_000, 28_800_000, 'sol')).toEqual({
+      subtotal: '0.03 SOL',
+      saved: '0 SOL',
+      total: '0.03 SOL'
+    })
   })
 })
 

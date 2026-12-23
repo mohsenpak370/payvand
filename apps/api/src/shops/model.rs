@@ -38,10 +38,13 @@ pub const SHOP_CURRENCIES: [&str; 3] = ["sol", "usdc", "eurc"];
 pub const SHOP_THEMES: [&str; 3] = ["classic", "soft", "bold"];
 pub const SHOP_FONTS: [&str; 3] = ["sans", "serif", "mono"];
 pub const SHOP_LAYOUTS: [&str; 2] = ["list", "grid"];
+/// Header-card patterns named for the kind of shop that picks them.
+pub const SHOP_PATTERNS: [&str; 6] = ["none", "fashion", "food", "fastfood", "beauty", "grocery"];
 pub const DEFAULT_SHOP_THEME: &str = "classic";
 pub const DEFAULT_SHOP_ACCENT: &str = "#3f65e8";
 pub const DEFAULT_SHOP_FONT: &str = "sans";
 pub const DEFAULT_SHOP_LAYOUT: &str = "list";
+pub const DEFAULT_SHOP_PATTERN: &str = "none";
 
 pub(super) fn default_currency() -> String {
     "sol".to_string()
@@ -85,6 +88,10 @@ fn default_layout() -> String {
     DEFAULT_SHOP_LAYOUT.to_string()
 }
 
+fn default_pattern() -> String {
+    DEFAULT_SHOP_PATTERN.to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Shop {
     pub id: String,
@@ -114,6 +121,9 @@ pub struct Shop {
     /// How the menu is arranged: a list or a grid of cards.
     #[serde(default = "default_layout")]
     pub layout: String,
+    /// The pattern drawn on the menu's header card: none or a shop category.
+    #[serde(default = "default_pattern")]
+    pub pattern: String,
 }
 
 /// One way a product is sold: a size, a colour, or the product itself when it
@@ -186,6 +196,7 @@ pub struct ShopWithProducts {
     pub accent: String,
     pub font: String,
     pub layout: String,
+    pub pattern: String,
     pub products: Vec<Product>,
 }
 
@@ -202,6 +213,8 @@ pub struct SaveShopAppearanceRequest {
     pub font: Option<String>,
     #[serde(default)]
     pub layout: Option<String>,
+    #[serde(default)]
+    pub pattern: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

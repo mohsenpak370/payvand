@@ -367,8 +367,27 @@ describe('ShopEditor design', () => {
       theme: 'soft',
       accent: '#be185d',
       font: 'serif',
-      layout: 'grid'
+      layout: 'grid',
+      pattern: 'none'
     })
+    expect(wrapper.text()).toContain('shopEditor.appearanceSaved')
+  })
+
+  it('picks a header pattern for the kind of shop and saves it', async () => {
+    const { api, wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
+
+    const fashion = wrapper.get('button[data-pattern="fashion"]')
+    await fashion.trigger('click')
+    expect(fashion.attributes('aria-pressed')).toBe('true')
+
+    const save = wrapper.findAll('button').find(button => button.text().includes('shopEditor.saveAppearance'))
+    if (!save) throw new Error('no save design button')
+    await save.trigger('click')
+    await flushPromises()
+
+    expect(api.updateShopAppearance).toHaveBeenCalledWith('shop-1', expect.objectContaining({
+      pattern: 'fashion'
+    }))
     expect(wrapper.text()).toContain('shopEditor.appearanceSaved')
   })
 })
