@@ -87,6 +87,23 @@ async fn upgrades_a_single_shop_database_to_a_list() {
         .expect("shop id");
     assert_eq!(shop_id, "shop-1");
 
+    // An older shop gains the default look: the classic page it rendered, and
+    // it accepts the currency its prices are already in.
+    let mut rows = connection
+        .query(
+            "SELECT theme, accent, font, layout, accepted_currencies \
+             FROM shops WHERE id = 'shop-1'",
+            (),
+        )
+        .await
+        .expect("read look");
+    let row = rows.next().await.expect("row").expect("shop");
+    assert_eq!(row.get::<String>(0).expect("theme"), "classic");
+    assert_eq!(row.get::<String>(1).expect("accent"), "#3f65e8");
+    assert_eq!(row.get::<String>(2).expect("font"), "sans");
+    assert_eq!(row.get::<String>(3).expect("layout"), "list");
+    assert_eq!(row.get::<String>(4).expect("accepted currencies"), "sol");
+
     // The unique account column is gone: a second shop fits.
     connection
         .execute(

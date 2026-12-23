@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use crate::auth;
 use crate::payments::{bad, ApiResult};
 
-use super::model::{Product, ProductVariant};
+use super::model::{resolve_accepted_currencies, Product, ProductVariant};
 
 /// The product columns every read selects, in the order [`read_product`] reads
 /// them. `default_variant_id` sits beside the price it mirrors.
@@ -140,28 +140,50 @@ pub(super) async fn variants_for_product(
     Ok(variants)
 }
 
+/// The columns a shop's own settings are read in, beside its catalogue.
+pub(super) struct OwnedShop {
+    pub(super) name: String,
+    pub(super) description: String,
+    pub(super) currency: String,
+    pub(super) accepted_currencies: Vec<String>,
+    pub(super) image_url: String,
+    pub(super) theme: String,
+    pub(super) accent: String,
+    pub(super) font: String,
+    pub(super) layout: String,
+}
+
 /// Refuses a shop id that is not this account's. Every product route goes
 /// through it, so a shop id in a request can never reach another account.
 pub(super) async fn require_shop(
     connection: &libsql::Connection,
     user_id: &str,
     shop_id: &str,
-) -> ApiResult<(String, String, String, String)> {
+) -> ApiResult<OwnedShop> {
     let mut rows = connection
         .query(
-            "SELECT name, description, currency, image_url FROM shops \
-             WHERE id = ?1 AND user_id = ?2",
+            "SELECT name, description, currency, image_url, theme, accent, font, layout, \
+             accepted_currencies FROM shops WHERE id = ?1 AND user_id = ?2",
             (shop_id, user_id),
         )
         .await
         .map_err(auth::internal)?;
     match rows.next().await.map_err(auth::internal)? {
-        Some(row) => Ok((
-            row.get(0).map_err(auth::internal)?,
-            row.get(1).map_err(auth::internal)?,
-            row.get(2).map_err(auth::internal)?,
-            row.get(3).map_err(auth::internal)?,
-        )),
+        Some(row) => {
+            let currency: String = row.get(2).map_err(auth::internal)?;
+            let stored_currencies: String = row.get(8).map_err(auth::internal)?;
+            Ok(OwnedShop {
+                name: row.get(0).map_err(auth::internal)?,
+                description: row.get(1).map_err(auth::internal)?,
+                accepted_currencies: resolve_accepted_currencies(&stored_currencies, &currency),
+                currency,
+                image_url: row.get(3).map_err(auth::internal)?,
+                theme: row.get(4).map_err(auth::internal)?,
+                accent: row.get(5).map_err(auth::internal)?,
+                font: row.get(6).map_err(auth::internal)?,
+                layout: row.get(7).map_err(auth::internal)?,
+            })
+        }
         None => Err(bad("That shop no longer exists.")),
     }
 }

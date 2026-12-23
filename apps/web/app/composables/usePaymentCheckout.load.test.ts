@@ -96,7 +96,7 @@ describe('a page that loads with the payment already on chain', () => {
     }))
   }
 
-  async function loadInvoice(invoice: string, options?: PaymentOption[]) {
+  async function loadInvoice(invoice: string, options?: PaymentOption[], preferredCurrency?: 'sol' | 'usdc' | 'eurc') {
     vi.stubGlobal('unwrapQrText', (text: string) => text)
     vi.stubGlobal('parseQrPayload', () => ({
       v: 1,
@@ -122,7 +122,7 @@ describe('a page that loads with the payment already on chain', () => {
       },
       validateDiscount: async () => null
     }))
-    const checkout = usePaymentCheckout()
+    const checkout = usePaymentCheckout(() => preferredCurrency)
     await checkout.load('payvand://reloaded')
     return checkout
   }
@@ -250,6 +250,23 @@ describe('a page that loads with the payment already on chain', () => {
     await vi.advanceTimersByTimeAsync(600_000)
     await vi.waitFor(() => expect(answered.length).toBe(askedAtLoad + 120))
     await vi.waitFor(() => expect(chainReads - readsAtLoad).toBe(4))
+  })
+
+  it('opens on the currency chosen in the shop cart when the invoice offers it', async () => {
+    const solPda = await derivePaymentPda(seller, reference, amount)
+    const tokenAmount = 1_500_000
+    const usdcPda = await deriveTokenPaymentPda(seller, reference, mint, tokenAmount)
+    const offered: PaymentOption[] = [
+      { currency: 'sol', mint: '', decimals: 9, amount, payment_pda: solPda },
+      { currency: 'usdc', mint, decimals: 6, amount: tokenAmount, payment_pda: usdcPda }
+    ]
+    chainHolds([])
+    const chosen = await loadInvoice(solPda, offered, 'usdc')
+    expect(chosen.selectedCurrency.value).toBe('usdc')
+
+    // A currency the invoice does not offer falls back to the usual pick.
+    const missing = await loadInvoice(solPda, offered, 'eurc')
+    expect(missing.selectedCurrency.value).toBe('sol')
   })
 
   it('starts the chain schedule over when the buyer switches currency', async () => {

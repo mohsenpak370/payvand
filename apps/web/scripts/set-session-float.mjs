@@ -5,9 +5,11 @@
 // `update_config` takes the whole policy, so this resends the bytes the account
 // already holds — the rates, tiers, flats, mints and network fees are untouched
 // — and changes only the float. A config cannot go below the program's
-// `MIN_SESSION_FEE_FLOAT` (2,176,520): one SOL payment's invoice and receipt
-// rents plus its signature, which a key at the floor fronts and the pot refunds
-// in the same transaction.
+// `MIN_SESSION_FEE_FLOAT` (2,176,520, set from the earlier higher rent): enough
+// to front one SOL payment's invoice and receipt rents plus its signature, which
+// the pot refunds in the same transaction. At today's cluster rent (2,575
+// lamports a byte) that peak is 350,200 + 453,200 + 5,000 = 808,400, so the
+// deployed program's floor leaves headroom.
 //
 //   pnpm config:float --float 2176520 --cluster devnet
 //   node scripts/set-session-float.mjs --float 2000000          # refused on chain

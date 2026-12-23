@@ -21,6 +21,50 @@ fn keeps_names_short_and_prices_positive() {
 }
 
 #[test]
+fn accepted_currencies_are_known_unique_and_include_the_pricing_currency() {
+    assert_eq!(
+        valid_accepted_currencies(None, "usdc").unwrap(),
+        vec!["usdc".to_string()]
+    );
+    assert_eq!(
+        valid_accepted_currencies(
+            Some(&["USDC".into(), " sol ".into(), "usdc".into()]),
+            "usdc"
+        )
+        .unwrap(),
+        vec!["usdc".to_string(), "sol".to_string()]
+    );
+    // Empty, unknown, or missing the pricing currency is refused.
+    assert!(valid_accepted_currencies(Some(&[]), "usdc").is_err());
+    assert!(valid_accepted_currencies(Some(&["gbp".into()]), "usdc").is_err());
+    assert!(valid_accepted_currencies(Some(&["sol".into()]), "usdc").is_err());
+}
+
+#[test]
+fn keeps_a_shop_look_within_its_closed_sets_and_hex_colours() {
+    assert_eq!(valid_shop_theme(" Soft ").unwrap(), "soft");
+    assert!(valid_shop_theme("dark").is_err());
+    assert_eq!(valid_shop_font("SERIF").unwrap(), "serif");
+    assert!(valid_shop_font("comic").is_err());
+    assert_eq!(valid_shop_layout("Grid").unwrap(), "grid");
+    assert!(valid_shop_layout("masonry").is_err());
+    assert_eq!(valid_shop_accent(" #AB12CD ").unwrap(), "#ab12cd");
+    for refused in [
+        "red",
+        "#fff",
+        "#12345g",
+        "#1234567",
+        "#123456;color:red",
+        "",
+    ] {
+        assert!(
+            valid_shop_accent(refused).is_err(),
+            "{refused} should be refused"
+        );
+    }
+}
+
+#[test]
 fn keeps_image_links_to_https() {
     assert_eq!(
         valid_image_url(" https://img.example/latte.jpg?v=2 ", "The image link").unwrap(),

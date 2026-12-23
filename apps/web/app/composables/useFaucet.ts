@@ -11,7 +11,7 @@ export interface FaucetStatus {
   /** The wallet the tokens would go to, when one is linked. */
   wallet: string | null
   cluster: string
-  /** Lamports a claim sends; 1 SOL by default. */
+  /** Lamports a claim sends; 0.5 SOL by default. */
   sol_lamports: number
   /** Base units of each stablecoin a claim sends; 10 tokens by default. */
   token_base_units: number

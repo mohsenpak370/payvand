@@ -7,14 +7,23 @@
  * instead of typing.
  */
 
-import type { Product, ProductVariant, Shop, ShopWithProducts } from '#shared/shop'
+import type { Product, ProductVariant, Shop, ShopAppearance, ShopWithProducts } from '#shared/shop'
 import type { TransactionsPage } from '~/utils/transactionsPage'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
 import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
 
 // The shapes the catalogue is read in are shared with the server's own reads,
 // so they are defined in `shared/shop.ts` and named from here.
-export type { Product, ProductVariant, Shop, ShopWithProducts } from '#shared/shop'
+export type {
+  Product,
+  ProductVariant,
+  Shop,
+  ShopAppearance,
+  ShopFont,
+  ShopLayout,
+  ShopTheme,
+  ShopWithProducts
+} from '#shared/shop'
 
 /**
  * One price, written in the unit its shop charges in. Every stored price is in
@@ -51,6 +60,24 @@ export interface ShopInvoiceLine {
   quantity: number
 }
 
+/** One accepted currency's price for the cart, before and after any code. */
+export interface ShopQuoteOption {
+  currency: SupportedCurrency
+  /** Base units of this currency, before the discount. */
+  subtotal: number
+  /** Base units of this currency, after the discount. */
+  total: number
+}
+
+/** The cart priced by the API: every accepted currency and any applied code. */
+export interface ShopQuote {
+  /** The shop's pricing currency. */
+  currency: SupportedCurrency
+  accepted_currencies: SupportedCurrency[]
+  discount: { code: string, percent_off: number } | null
+  options: ShopQuoteOption[]
+}
+
 /** One heading's worth of a menu, in the order the products keep. */
 export interface MenuGroup {
   /** Empty for products that have no category. */
@@ -60,9 +87,10 @@ export interface MenuGroup {
 
 /**
  * The products a buyer's search and shelf leave. The query is matched against
- * the product's name, its details and every option's name, case-insensitively,
- * so "large" finds the size and "cotton" finds the description. An empty query
- * keeps everything, and an empty shelf means every shelf.
+ * the product's name, its details, its heading and every option's name,
+ * case-insensitively, so "large" finds the size and "cotton" finds the
+ * description. An empty query keeps everything, and an empty shelf means
+ * every shelf.
  */
 export function filterProducts(products: Product[], query: string, category = ''): Product[] {
   const needle = query.trim().toLowerCase()
@@ -72,6 +100,7 @@ export function filterProducts(products: Product[], query: string, category = ''
     const haystack = [
       product.name,
       product.details,
+      product.category,
       ...product.variants.map(variant => variant.name)
     ]
     return haystack.some(text => text.toLowerCase().includes(needle))
@@ -180,7 +209,13 @@ export function useShopApi() {
   }
 
   async function createShop(
-    body: { name: string, description: string, currency?: SupportedCurrency, image_url?: string }
+    body: {
+      name: string
+      description: string
+      currency?: SupportedCurrency
+      accepted_currencies?: SupportedCurrency[]
+      image_url?: string
+    }
   ): Promise<Shop> {
     return await $fetch(`${base}/api/shops`, {
       method: 'POST',
@@ -191,9 +226,31 @@ export function useShopApi() {
 
   async function updateShop(
     id: string,
-    body: { name: string, description: string, currency?: SupportedCurrency, image_url?: string }
+    body: {
+      name: string
+      description: string
+      currency?: SupportedCurrency
+      accepted_currencies?: SupportedCurrency[]
+      image_url?: string
+    }
   ): Promise<Shop> {
     return await $fetch(`${base}/api/shops/${id}`, {
+      method: 'PATCH',
+      body,
+      headers: authHeaders()
+    })
+  }
+
+  /**
+   * Changes the customer page's look only. Kept apart from `updateShop` so
+   * saving a template or a colour never touches the shop's name, prices or
+   * currency conversion. Omitted fields keep their stored value.
+   */
+  async function updateShopAppearance(
+    id: string,
+    body: Partial<ShopAppearance>
+  ): Promise<Shop> {
+    return await $fetch(`${base}/api/shops/${id}/appearance`, {
       method: 'PATCH',
       body,
       headers: authHeaders()
@@ -300,19 +357,40 @@ export function useShopApi() {
   }
 
   /**
+   * Prices the cart without recording anything: the total in every accepted
+   * currency, before and after the discount code when one is given.
+   */
+  async function shopQuote(
+    shopId: string,
+    items: ShopInvoiceLine[],
+    discountCode?: string
+  ): Promise<ShopQuote> {
+    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/quote`, {
+      method: 'POST',
+      body: {
+        items,
+        discount_code: discountCode?.trim() || undefined
+      }
+    })
+  }
+
+  /**
    * Asks the API for an invoice priced from the shop's own rows. Only the
    * choices travel — what each costs is looked up server-side, so a request can
-   * never name its own price.
+   * never name its own price. An applied discount code rides along and is
+   * baked into the invoice's payload.
    */
   async function shopInvoice(
     shopId: string,
-    items: ShopInvoiceLine[]
+    items: ShopInvoiceLine[],
+    discountCode?: string
   ): Promise<{ payment: { id: string }, qrPayload: string }> {
     const config = useRuntimeConfig()
     return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/invoice`, {
       method: 'POST',
       body: {
         items,
+        discount_code: discountCode?.trim() || undefined,
         cluster: config.public.cluster,
         endpoint: config.public.solana?.endpoint || undefined
       }
@@ -431,6 +509,7 @@ export function useShopApi() {
     get,
     createShop,
     updateShop,
+    updateShopAppearance,
     createProduct,
     updateProduct,
     deleteProduct,
@@ -440,6 +519,7 @@ export function useShopApi() {
     deleteVariant,
     setDefaultVariant,
     publicMenu,
+    shopQuote,
     shopInvoice,
     emailReceipt,
     exportTransactions,

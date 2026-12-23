@@ -23,10 +23,10 @@ function overview(wallets: ChainOverview['wallets']): ChainOverview {
     program: { last_deploy_slot: null, upgrade_authority: null },
     accounts: [],
     wallets,
-    faucet_sol_lamports: 1_000_000_000,
+    faucet_sol_lamports: 500_000_000,
     faucet_token_base_units: 10_000_000,
     faucet_enabled: true,
-    sponsor_settle_lamports: 3_944_360,
+    sponsor_settle_lamports: 813_400,
     read_at: 0
   }
 }
@@ -50,7 +50,7 @@ describe('rentSurplus', () => {
 describe('claimsLeft', () => {
   it('is bounded by the scarcest of SOL, USDC and EURC', () => {
     const faucet = account({
-      lamports: 25_500_000_000,
+      lamports: 3_500_000_000,
       tokens: { usdc_base_units: 300_000_000, eurc_base_units: 75_000_000 }
     })
     expect(claimsLeft(overview([{ key: 'faucet', configured: true, account: faucet }]))).toBe(7)
@@ -58,7 +58,7 @@ describe('claimsLeft', () => {
 
   it('treats a missing token account as none of that token', () => {
     const faucet = account({
-      lamports: 25_000_000_000,
+      lamports: 3_500_000_000,
       tokens: { usdc_base_units: 300_000_000, eurc_base_units: null }
     })
     expect(claimsLeft(overview([{ key: 'faucet', configured: true, account: faucet }]))).toBe(0)
@@ -71,7 +71,7 @@ describe('claimsLeft', () => {
 
 describe('settlesLeft', () => {
   it('counts the settles the relayer can front', () => {
-    const sponsor = account({ key: 'sponsor', lamports: 39_443_600 })
+    const sponsor = account({ key: 'sponsor', lamports: 8_134_000 })
     expect(settlesLeft(overview([{ key: 'sponsor', configured: true, account: sponsor }]))).toBe(10)
     expect(settlesLeft(overview([]))).toBeNull()
   })

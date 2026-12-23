@@ -9,7 +9,7 @@ const faucet = useFaucet()
 const sol = computed(() => (faucet.status.value?.sol_lamports ?? 0) / 1_000_000_000)
 const tokens = computed(() => (faucet.status.value?.token_base_units ?? 0) / 1_000_000)
 
-/** "1 SOL + 10 USDC + 10 EURC", in the numbers the API will actually send. */
+/** "0.5 SOL + 10 USDC + 10 EURC", in the numbers the API will actually send. */
 const amounts = computed(() => `${sol.value} SOL + ${tokens.value} USDC + ${tokens.value} EURC`)
 
 // The session is restored from localStorage after the server render, so the

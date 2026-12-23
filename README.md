@@ -254,7 +254,7 @@ Solflare's download page, explains devnet, shows how to switch networks in
 Solflare, Phantom or Backpack, and links the learning guides under `/learn`.
 
 On that page (and on the profile) a signed-in account can claim a starting
-balance — 1 SOL, 10 USDC and 10 EURC by default — sent from the API's own
+balance — 0.5 SOL, 10 USDC and 10 EURC by default — sent from the API's own
 treasury to the wallet the account linked. The claim is recorded in
 `faucet_claims` before anything is signed, so an account can claim once and a
 double tap cannot send twice; a failed transfer releases the claim. The
@@ -531,20 +531,21 @@ On a token invoice the relayer's SOL comes back from the treasury:
 `settle_token_payment` refunds the sponsor both rents and the network fee, and
 the treasury takes the same costs back in the token through `fee_t`. The refund
 goes to the sponsor and never to the buyer on purpose: a sponsor that funded the
-buyer's wallet would leave it holding both rents, 2,171,520 lamports per
-settlement at mainnet's rate, which is a faucet.
+buyer's wallet would leave it holding both rents, 803,400 lamports per
+settlement at today's cluster rent (2,575 lamports a byte), which is a faucet.
 
 A budget payment is the same ledger with the pot in place of the wallet: the pot
 pays exactly the price, and a float fronts the temporary rents and is reimbursed
 inside the same transaction. In SOL the session key carries
 `Config::session_fee_float`, set by the admin with `pnpm config:float`; the
-program's floor is one payment's two rents plus its signature, 2,176,520
-lamports, and devnet runs at it. In a token the budget account holds its
+program's floor is 2,176,520 lamports, set from the earlier higher rent. At
+today's rent one payment's two rents plus its signature come to 808,400
+lamports, and devnet runs at the floor. In a token the budget account holds its
 own rent and nothing more: the session key fronts the invoice and receipt rents
 and the fee out of `Config::session_fee_float` (the same field and the same
 12,000,000 default as the SOL path), and the treasury pool
 refunds the two records in the same transaction, so a payment costs the float
-its signature and the peak it has to front is 2,171,520 lamports plus that fee.
+its signature and the peak it has to front is 803,400 lamports plus that fee.
 The seller's token account is not part of it: a seller who has not opened one is
 refused, exactly as on the wallet path, and the buyer tops the key up only when
 it is short of that peak.
@@ -842,7 +843,7 @@ on startup.
 | `VAPID_PRIVATE_KEY`             | api          | —               | Web Push private key matching `VAPID_PUBLIC_KEY` |
 | `VAPID_SUBJECT`                 | api          | —               | VAPID subject, e.g. `mailto:you@example.com` |
 | `PUSH_PAYMENT_NOTICES`          | api          | `on` (unset)    | Set to `off` to disable payment push notifications without a code deploy |
-| `FAUCET_SOL_LAMPORTS`           | api          | `1000000000`    | Lamports of SOL a claim sends (1 SOL)      |
+| `FAUCET_SOL_LAMPORTS`           | api          | `500000000`     | Lamports of SOL a claim sends (0.5 SOL)    |
 | `FAUCET_TOKEN_BASE_UNITS`       | api          | `10000000`      | Base units of USDC and EURC a claim sends (10 tokens) |
 
 Never put a wallet secret key or a seed phrase anywhere in this repository. The

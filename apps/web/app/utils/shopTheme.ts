@@ -1,0 +1,173 @@
+/**
+ * A shop's customer-page look: ready-made templates and the accent, font and
+ * layout a seller can tune. Everything here is pure so it can be tested
+ * without mounting the shop page or its editor.
+ *
+ * The accent is always a six-digit hex colour (the API refuses anything else),
+ * so placing it in a style variable is safe. The page root sets Nuxt UI's
+ * primary variables from it, and every primary button inside the shop follows
+ * the seller's colour.
+ */
+import type { ShopAppearance, ShopFont, ShopLayout, ShopTheme } from '#shared/shop'
+
+export const SHOP_THEMES: readonly ShopTheme[] = ['classic', 'soft', 'bold']
+export const SHOP_FONTS: readonly ShopFont[] = ['sans', 'serif', 'mono']
+export const SHOP_LAYOUTS: readonly ShopLayout[] = ['list', 'grid']
+
+export const DEFAULT_SHOP_APPEARANCE: ShopAppearance = {
+  theme: 'classic',
+  accent: '#3f65e8',
+  font: 'sans',
+  layout: 'list'
+}
+
+export interface ShopTemplate extends ShopAppearance {
+  id: string
+  /** Locale key of the template's name, read as `$t(nameKey)`. */
+  nameKey: string
+  /** Locale key of the one-line description under its name. */
+  hintKey: string
+}
+
+/**
+ * Ready-made looks a seller can pick in one tap. Each bundles a surface style,
+ * accent colour, typeface and layout; after picking one the seller can still
+ * change any part on its own.
+ */
+export const SHOP_TEMPLATES: readonly ShopTemplate[] = [
+  {
+    id: 'classic',
+    theme: 'classic',
+    accent: '#3f65e8',
+    font: 'sans',
+    layout: 'list',
+    nameKey: 'shopEditor.templateClassic',
+    hintKey: 'shopEditor.templateClassicHint'
+  },
+  {
+    id: 'warm',
+    theme: 'soft',
+    accent: '#b45309',
+    font: 'serif',
+    layout: 'list',
+    nameKey: 'shopEditor.templateWarm',
+    hintKey: 'shopEditor.templateWarmHint'
+  },
+  {
+    id: 'boutique',
+    theme: 'soft',
+    accent: '#be185d',
+    font: 'serif',
+    layout: 'grid',
+    nameKey: 'shopEditor.templateBoutique',
+    hintKey: 'shopEditor.templateBoutiqueHint'
+  },
+  {
+    id: 'market',
+    theme: 'soft',
+    accent: '#047857',
+    font: 'sans',
+    layout: 'grid',
+    nameKey: 'shopEditor.templateMarket',
+    hintKey: 'shopEditor.templateMarketHint'
+  },
+  {
+    id: 'bold',
+    theme: 'bold',
+    accent: '#1d4ed8',
+    font: 'sans',
+    layout: 'list',
+    nameKey: 'shopEditor.templateBold',
+    hintKey: 'shopEditor.templateBoldHint'
+  }
+]
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i
+
+/** Whether a value is a six-digit hex colour the page may style with. */
+export function isHexColor(value: string): boolean {
+  return HEX_COLOR.test(value.trim())
+}
+
+/** A valid accent in lowercase, or `null` when the value is not a colour. */
+export function normalizeAccent(value: string | null | undefined): string | null {
+  if (!value) return null
+  const trimmed = value.trim().toLowerCase()
+  return HEX_COLOR.test(trimmed) ? trimmed : null
+}
+
+function allowed<T extends string>(value: unknown, list: readonly T[]): value is T {
+  return typeof value === 'string' && (list as readonly string[]).includes(value)
+}
+
+/**
+ * The look a shop actually renders with: every field checked against its closed
+ * set, with the classic defaults filling anything missing or invalid. An older
+ * shop response without the fields therefore reads as the classic page it had.
+ */
+export function resolveShopAppearance(input?: Partial<ShopAppearance> | null): ShopAppearance {
+  const theme = input?.theme
+  const font = input?.font
+  const layout = input?.layout
+  return {
+    theme: allowed(theme, SHOP_THEMES) ? theme : DEFAULT_SHOP_APPEARANCE.theme,
+    accent: normalizeAccent(input?.accent) ?? DEFAULT_SHOP_APPEARANCE.accent,
+    font: allowed(font, SHOP_FONTS) ? font : DEFAULT_SHOP_APPEARANCE.font,
+    layout: allowed(layout, SHOP_LAYOUTS) ? layout : DEFAULT_SHOP_APPEARANCE.layout
+  }
+}
+
+/** The template this look matches exactly, or `null` when it was customised. */
+export function activeTemplateId(appearance: ShopAppearance): string | null {
+  const resolved = resolveShopAppearance(appearance)
+  const match = SHOP_TEMPLATES.find(template =>
+    template.theme === resolved.theme
+    && template.accent === resolved.accent
+    && template.font === resolved.font
+    && template.layout === resolved.layout
+  )
+  return match?.id ?? null
+}
+
+/** The Tailwind family class for a chosen typeface. */
+export function shopFontClass(font: ShopFont): string {
+  if (font === 'serif') return 'font-serif'
+  if (font === 'mono') return 'font-mono'
+  return 'font-sans'
+}
+
+/** The surface style a theme paints the page background with. */
+export function shopSurfaceStyle(theme: ShopTheme): Record<string, string> {
+  if (theme === 'classic') return {}
+  const strength = theme === 'bold' ? 10 : 12
+  return {
+    backgroundImage: `radial-gradient(60% 38% at 50% 0%, color-mix(in oklab, var(--shop-accent) ${strength}%, transparent), transparent 72%)`,
+    backgroundRepeat: 'no-repeat'
+  }
+}
+
+/**
+ * Inline style variables that make Nuxt UI's primary colour follow the shop's
+ * accent inside the page. The full scale is mixed from the one colour so dark
+ * mode and hover states stay in the same hue.
+ */
+export function shopAccentStyle(accentInput?: string | null): Record<string, string> {
+  const accent = normalizeAccent(accentInput) ?? DEFAULT_SHOP_APPEARANCE.accent
+  const mix = (percent: number, other: string) =>
+    `color-mix(in oklab, ${accent} ${percent}%, ${other})`
+  return {
+    '--shop-accent': accent,
+    '--ui-primary': accent,
+    '--ui-color-primary-50': mix(8, 'white'),
+    '--ui-color-primary-100': mix(16, 'white'),
+    '--ui-color-primary-200': mix(30, 'white'),
+    '--ui-color-primary-300': mix(45, 'white'),
+    '--ui-color-primary-400': mix(78, 'white'),
+    '--ui-color-primary-500': accent,
+    '--ui-color-primary-600': mix(88, 'black'),
+    '--ui-color-primary-700': mix(75, 'black'),
+    '--ui-color-primary-800': mix(62, 'black'),
+    '--ui-color-primary-900': mix(50, 'black'),
+    '--ui-color-primary-950': mix(35, 'black')
+  }
+}

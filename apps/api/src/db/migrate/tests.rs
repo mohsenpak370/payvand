@@ -47,6 +47,14 @@ async fn a_fresh_database_is_migrated_and_stamped() {
     assert!(has_column(&connection, "invoice_meta", "shop_id")
         .await
         .expect("column"));
+    for column in ["theme", "accent", "font", "layout", "accepted_currencies"] {
+        assert!(
+            has_column(&connection, "shops", column)
+                .await
+                .expect("column"),
+            "a fresh shop lacks its shop column {column}"
+        );
+    }
     // A table the pass adds last: the rate limiter counts here, so a fresh
     // database that lacks it would refuse every password attempt.
     assert!(

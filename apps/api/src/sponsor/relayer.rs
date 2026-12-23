@@ -14,8 +14,10 @@ const DEFAULT_PROGRAM_ID: &str = "4grKZpw6G2zmxv62iKzr8vCJU2g3oAArpcJEeTFimq3J";
 /// What the relayer fronts for one token settle: the 8-byte invoice's rent, the
 /// 48-byte marker's, and the base fee of the settle's two signatures (the
 /// relayer's and the buyer's). The same transaction refunds all of it — see
-/// `docs/payment-costs.md`.
-pub const SPONSORED_LAMPORTS: u64 = 946_560 + 1_224_960 + 2 * 5_000;
+/// `docs/payment-costs.md`. The rent parts are today's cluster rent (2,575
+/// lamports a byte); the program reads rent from the cluster at settle time, so
+/// this quote must move with the cluster if rent changes again.
+pub const SPONSORED_LAMPORTS: u64 = 350_200 + 453_200 + 2 * 5_000;
 
 /// What the endpoint answers with while it is not configured: the client shows
 /// it instead of a wallet prompt that would fail on chain.

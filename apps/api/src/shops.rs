@@ -24,25 +24,30 @@
 mod category;
 mod menu;
 mod model;
+mod pricing;
 mod product;
 mod shop;
 mod store;
 mod validate;
 
 pub use category::{add_category, categories, delete_category, rename_category};
-pub use menu::{invoice as shop_invoice, menu, ShopInvoiceItem, ShopInvoiceRequest};
+pub use menu::{
+    invoice as shop_invoice, menu, quote as shop_quote, ShopInvoiceItem, ShopInvoiceRequest,
+    ShopQuote, ShopQuoteOption, ShopQuoteRequest,
+};
 pub use model::{
-    CategoryNames, CategoryRequest, Product, ProductVariant, SaveProductRequest, SaveShopRequest,
-    SaveVariantRequest, Shop, ShopWithProducts, MAX_PRICE_LAMPORTS, MAX_PRODUCTS,
-    MAX_PRODUCT_CATEGORY_LEN, MAX_PRODUCT_DETAILS_LEN, MAX_PRODUCT_NAME_LEN, MAX_SHOPS,
-    MAX_SHOP_DESCRIPTION_LEN, MAX_SHOP_NAME_LEN, MAX_VARIANTS, MAX_VARIANT_NAME_LEN,
-    SHOP_CURRENCIES,
+    CategoryNames, CategoryRequest, Product, ProductVariant, SaveProductRequest,
+    SaveShopAppearanceRequest, SaveShopRequest, SaveVariantRequest, Shop, ShopWithProducts,
+    DEFAULT_SHOP_ACCENT, DEFAULT_SHOP_FONT, DEFAULT_SHOP_LAYOUT, DEFAULT_SHOP_THEME,
+    MAX_PRICE_LAMPORTS, MAX_PRODUCTS, MAX_PRODUCT_CATEGORY_LEN, MAX_PRODUCT_DETAILS_LEN,
+    MAX_PRODUCT_NAME_LEN, MAX_SHOPS, MAX_SHOP_DESCRIPTION_LEN, MAX_SHOP_NAME_LEN, MAX_VARIANTS,
+    MAX_VARIANT_NAME_LEN, SHOP_CURRENCIES, SHOP_FONTS, SHOP_LAYOUTS, SHOP_THEMES,
 };
 pub use product::{
     create_product, create_variant, delete_product, delete_variant, get_product,
     set_default_variant, update_product, update_variant,
 };
-pub use shop::{create, get, list, update};
+pub use shop::{create, get, list, update, update_appearance};
 pub use store::require_own_shop;
 
 #[cfg(test)]

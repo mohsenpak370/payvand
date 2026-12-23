@@ -7,6 +7,44 @@
  */
 import type { SupportedCurrency } from './currency'
 
+/** The currencies a shop may price in or accept for payment. */
+export const SHOP_CURRENCIES: readonly SupportedCurrency[] = ['sol', 'usdc', 'eurc']
+
+/**
+ * The currencies a shop accepts for payment. Unknown entries are dropped, and
+ * the pricing currency is always included so the listed price can be paid as
+ * listed.
+ */
+export function resolveAcceptedCurrencies(
+  stored: readonly string[] | undefined,
+  pricing: SupportedCurrency
+): SupportedCurrency[] {
+  const accepted: SupportedCurrency[] = []
+  for (const raw of stored ?? []) {
+    const currency = raw.trim().toLowerCase() as SupportedCurrency
+    if (SHOP_CURRENCIES.includes(currency) && !accepted.includes(currency)) {
+      accepted.push(currency)
+    }
+  }
+  if (!accepted.includes(pricing)) accepted.unshift(pricing)
+  return accepted
+}
+
+/** The surface style of a shop's customer page. */
+export type ShopTheme = 'classic' | 'soft' | 'bold'
+/** The typeface a shop's customer page reads in. */
+export type ShopFont = 'sans' | 'serif' | 'mono'
+/** How a shop's menu is arranged: rows or cards. */
+export type ShopLayout = 'list' | 'grid'
+
+/** Everything a seller may choose about how their customer page looks. */
+export interface ShopAppearance {
+  theme: ShopTheme
+  accent: string
+  font: ShopFont
+  layout: ShopLayout
+}
+
 export interface Shop {
   id: string
   name: string
@@ -17,11 +55,25 @@ export interface Shop {
    */
   currency: SupportedCurrency
   /**
+   * The currencies the shop takes payment in, separate from the pricing
+   * currency. Always includes the pricing currency; the buyer picks one in
+   * the cart when the shop accepts more than one.
+   */
+  accepted_currencies?: SupportedCurrency[]
+  /**
    * A link to a picture of the shop, drawn by each buyer's browser from
    * wherever the seller keeps it. Empty when there is none, and the page draws
    * the shop's monogram instead.
    */
   image_url: string
+  /**
+   * The customer page's chosen look. Optional so an older API response or a
+   * test fixture still reads; `resolveShopAppearance` fills the defaults.
+   */
+  theme?: ShopTheme
+  accent?: string
+  font?: ShopFont
+  layout?: ShopLayout
 }
 
 /**

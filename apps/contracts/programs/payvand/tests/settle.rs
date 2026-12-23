@@ -1639,7 +1639,7 @@ async fn a_small_sol_settle_charges_only_the_rent_and_the_network_fee() {
     .await
     .expect("update_config failed");
 
-    // 2% of this is 80,000, well below the 1,224,960 + 10,000 the costs come to.
+    // 2% of this is 80,000, well below the 453,200 + 10,000 the costs come to.
     let amount = 4_000_000;
     // A payer holding the price and nothing else: no rent, no fee, no float.
     let buyer = Keypair::new();
@@ -2736,8 +2736,10 @@ fn the_record_fee_is_the_floor_of_the_fee() {
     let flat = 89_400u64;
     let policy = test_policy(TEST_FEE_BPS, flat);
 
-    // 1 token: 2% is 20,000 base units, under the rent. 100,000,000 lamports:
-    // 2% is 2,000,000, still under it at 1,224,960.
+    // 1 token: 2% is 20,000 base units, under the flat (the receipt rent in
+    // token units). 50,000,000 lamports: 2% is 1,000,000, under the receipt rent
+    // this test harness charges — its `Rent::default()` is 6,960 lamports a byte,
+    // not the cluster's 453,200 — so the SOL path charges no fee.
     assert_eq!(
         fee_for(&policy, 1_000_000, Some(&usdc_mint()), rent,).expect("fits"),
         flat
@@ -4148,8 +4150,10 @@ fn account_spaces_match_the_sizes_used_by_the_program() {
     // The same discriminator-only account on the token path.
     assert_eq!(TOKEN_PAYMENT_SPACE, 8);
 
-    // Task 6.1's figures, at mainnet rent: the invoice is the discriminator and
-    // nothing else, so both rents are one account of 8 bytes.
+    // Task 6.1's figures, at the test harness's `Rent::default()` (6,960 lamports
+    // a byte; the cluster's rent today is 2,575, which makes the 48-byte receipt
+    // 453,200): the invoice is the discriminator and nothing else, so both rents
+    // are one account of 8 bytes.
     assert_eq!(invoice_rent(), 946_560);
     assert_eq!(token_invoice_rent(), 946_560);
     assert_eq!(MIN_SESSION_FEE_FLOAT, 946_560 + 1_224_960 + 5_000);

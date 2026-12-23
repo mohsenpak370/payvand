@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Product, ProductVariant } from '#shared/shop'
+import { resolveAcceptedCurrencies } from '#shared/shop'
 import { filterProducts, hasProductImages, sortProducts } from './useShop'
 
 /**
@@ -47,10 +48,11 @@ describe('filterProducts', () => {
     expect(names(filterProducts(menu, '   '))).toEqual(['Hoody', 'Cap', 'Mug'])
   })
 
-  it('matches a name, a detail line or an option, ignoring case', () => {
+  it('matches a name, a detail line, a heading or an option, ignoring case', () => {
     expect(names(filterProducts(menu, 'hood'))).toEqual(['Hoody'])
     expect(names(filterProducts(menu, 'COTTON'))).toEqual(['Hoody'])
     expect(names(filterProducts(menu, 'large'))).toEqual(['Hoody'])
+    expect(names(filterProducts(menu, 'accessories'))).toEqual(['Cap'])
   })
 
   it('narrows to one shelf, and to nothing when the two disagree', () => {
@@ -83,6 +85,14 @@ describe('sortProducts', () => {
 
   it('orders by name', () => {
     expect(names(sortProducts(priced, 'name'))).toEqual(['Cap', 'Hoody', 'Mug'])
+  })
+})
+
+describe('resolveAcceptedCurrencies', () => {
+  it('drops unknown or repeated currencies and always includes the pricing one', () => {
+    expect(resolveAcceptedCurrencies(undefined, 'usdc')).toEqual(['usdc'])
+    expect(resolveAcceptedCurrencies(['SOL', 'usdc', 'sol', 'gbp'], 'usdc')).toEqual(['sol', 'usdc'])
+    expect(resolveAcceptedCurrencies(['sol'], 'eurc')).toEqual(['eurc', 'sol'])
   })
 })
 

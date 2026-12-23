@@ -115,6 +115,7 @@ async fn keeps_several_shops_per_account_apart() {
             description: String::new(),
             currency: None,
             image_url: None,
+            accepted_currencies: None,
         }),
     )
     .await;
@@ -132,6 +133,7 @@ async fn keeps_several_shops_per_account_apart() {
             description: "Flat whites".into(),
             currency: None,
             image_url: None,
+            accepted_currencies: None,
         }),
     )
     .await
@@ -148,6 +150,7 @@ async fn keeps_several_shops_per_account_apart() {
             description: String::new(),
             currency: Some("eurc".into()),
             image_url: None,
+            accepted_currencies: None,
         }),
     )
     .await
@@ -214,6 +217,7 @@ async fn keeps_several_shops_per_account_apart() {
             description: String::new(),
             currency: None,
             image_url: None,
+            accepted_currencies: None,
         }),
     )
     .await
@@ -314,6 +318,7 @@ async fn only_the_owner_can_file_payments_under_a_shop_or_read_them() {
             description: String::new(),
             currency: None,
             image_url: None,
+            accepted_currencies: None,
         }),
     )
     .await
@@ -384,6 +389,7 @@ async fn variants_follow_the_default_and_the_default_can_move() {
             description: String::new(),
             currency: None,
             image_url: None,
+            accepted_currencies: None,
         }),
     )
     .await
@@ -592,6 +598,7 @@ async fn another_account_cannot_touch_a_products_variants() {
             description: String::new(),
             currency: None,
             image_url: None,
+            accepted_currencies: None,
         }),
     )
     .await
@@ -689,6 +696,7 @@ async fn a_buyer_prices_an_invoice_from_the_public_menu() {
             description: "Coffee and pastry".into(),
             currency: Some("sol".into()),
             image_url: None,
+            accepted_currencies: None,
         }),
     )
     .await
@@ -751,6 +759,7 @@ async fn a_buyer_prices_an_invoice_from_the_public_menu() {
                     items,
                     cluster: "devnet".into(),
                     endpoint: None,
+                    discount_code: None,
                 }),
             )
             .await
@@ -830,6 +839,7 @@ async fn a_buyer_prices_an_invoice_from_the_public_menu() {
             description: String::new(),
             currency: None,
             image_url: None,
+            accepted_currencies: None,
         }),
     )
     .await
@@ -854,6 +864,7 @@ async fn a_buyer_prices_an_invoice_from_the_public_menu() {
             }],
             cluster: "devnet".into(),
             endpoint: None,
+            discount_code: None,
         }),
     )
     .await;
@@ -893,6 +904,7 @@ async fn a_sold_out_product_stays_on_the_menu_but_cannot_be_paid_for() {
             description: String::new(),
             currency: Some("sol".into()),
             image_url: None,
+            accepted_currencies: None,
         }),
     )
     .await
@@ -958,6 +970,7 @@ async fn a_sold_out_product_stays_on_the_menu_but_cannot_be_paid_for() {
             }],
             cluster: "devnet".into(),
             endpoint: None,
+            discount_code: None,
         }),
     )
     .await;
@@ -980,6 +993,7 @@ async fn a_sold_out_product_stays_on_the_menu_but_cannot_be_paid_for() {
             }],
             cluster: "devnet".into(),
             endpoint: None,
+            discount_code: None,
         }),
     )
     .await
@@ -1003,6 +1017,7 @@ async fn renaming_and_deleting_a_category_updates_every_product() {
             description: String::new(),
             currency: None,
             image_url: None,
+            accepted_currencies: None,
         }),
     )
     .await
@@ -1158,6 +1173,7 @@ async fn a_failed_category_change_leaves_products_and_headings_untouched() {
             description: String::new(),
             currency: None,
             image_url: None,
+            accepted_currencies: None,
         }),
     )
     .await
@@ -1227,6 +1243,148 @@ async fn a_failed_category_change_leaves_products_and_headings_untouched() {
 }
 
 #[tokio::test]
+async fn keeps_the_customer_pages_look_and_changes_it_independently() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "appearance@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let mine = bearer(&token);
+    let theirs = bearer(&signup(&state, "other-appearance@example.com").await);
+
+    let shop = create(
+        StateExtractor(state.clone()),
+        mine.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: "Flat whites".into(),
+            currency: None,
+            image_url: None,
+            accepted_currencies: None,
+        }),
+    )
+    .await
+    .expect("created")
+    .0;
+    assert_eq!(shop.theme, "classic");
+    assert_eq!(shop.accent, "#3f65e8");
+    assert_eq!(shop.font, "sans");
+    assert_eq!(shop.layout, "list");
+
+    // Omitting a field keeps it; naming one changes it.
+    let saved = update_appearance(
+        StateExtractor(state.clone()),
+        mine.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(SaveShopAppearanceRequest {
+            theme: Some("soft".into()),
+            accent: Some("#AB12CD".into()),
+            font: Some("serif".into()),
+            layout: Some("grid".into()),
+        }),
+    )
+    .await
+    .expect("appearance saved")
+    .0;
+    assert_eq!(saved.theme, "soft");
+    assert_eq!(saved.accent, "#ab12cd");
+    assert_eq!(saved.font, "serif");
+    assert_eq!(saved.layout, "grid");
+    assert_eq!(saved.name, "Corner Shop");
+
+    let accent_only = update_appearance(
+        StateExtractor(state.clone()),
+        mine.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(SaveShopAppearanceRequest {
+            theme: None,
+            accent: Some("#047857".into()),
+            font: None,
+            layout: None,
+        }),
+    )
+    .await
+    .expect("accent changed")
+    .0;
+    assert_eq!(accent_only.theme, "soft");
+    assert_eq!(accent_only.accent, "#047857");
+    assert_eq!(accent_only.font, "serif");
+    assert_eq!(accent_only.layout, "grid");
+
+    // The buyer's public menu carries the same look.
+    let opened = menu(StateExtractor(state.clone()), Path(shop.id.clone()))
+        .await
+        .expect("menu")
+        .0;
+    assert_eq!(opened.theme, "soft");
+    assert_eq!(opened.accent, "#047857");
+    assert_eq!(opened.font, "serif");
+    assert_eq!(opened.layout, "grid");
+
+    // A value outside a closed set, or a colour that is not a hex code, is
+    // refused and nothing is written.
+    for bad_request in [
+        SaveShopAppearanceRequest {
+            theme: Some("dark".into()),
+            accent: None,
+            font: None,
+            layout: None,
+        },
+        SaveShopAppearanceRequest {
+            theme: None,
+            accent: Some("red".into()),
+            font: None,
+            layout: None,
+        },
+        SaveShopAppearanceRequest {
+            theme: None,
+            accent: None,
+            font: Some("comic".into()),
+            layout: None,
+        },
+        SaveShopAppearanceRequest {
+            theme: None,
+            accent: None,
+            font: None,
+            layout: Some("masonry".into()),
+        },
+    ] {
+        assert!(update_appearance(
+            StateExtractor(state.clone()),
+            mine.clone(),
+            Path(shop.id.clone()),
+            JsonExtractor(bad_request),
+        )
+        .await
+        .is_err());
+    }
+    let after = get(
+        StateExtractor(state.clone()),
+        mine.clone(),
+        Path(shop.id.clone()),
+    )
+    .await
+    .expect("open")
+    .0;
+    assert_eq!(after.accent, "#047857");
+
+    // Another account cannot change this shop's look.
+    assert!(update_appearance(
+        StateExtractor(state.clone()),
+        theirs,
+        Path(shop.id.clone()),
+        JsonExtractor(SaveShopAppearanceRequest {
+            theme: Some("bold".into()),
+            accent: None,
+            font: None,
+            layout: None,
+        }),
+    )
+    .await
+    .is_err());
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
 async fn keeps_an_image_link_and_never_fetches_it() {
     let (state, path) = test_state().await;
     let (token, id) = signup_with_id(&state, "pictures@example.com").await;
@@ -1241,6 +1399,7 @@ async fn keeps_an_image_link_and_never_fetches_it() {
             description: String::new(),
             currency: None,
             image_url: Some("https://img.example/counter.jpg".into()),
+            accepted_currencies: None,
         }),
     )
     .await
@@ -1259,6 +1418,7 @@ async fn keeps_an_image_link_and_never_fetches_it() {
             description: String::new(),
             currency: None,
             image_url: None,
+            accepted_currencies: None,
         }),
     )
     .await
@@ -1319,6 +1479,7 @@ async fn keeps_an_image_link_and_never_fetches_it() {
                 description: String::new(),
                 currency: None,
                 image_url: Some(refused.into()),
+                accepted_currencies: None,
             }),
         )
         .await;
@@ -1338,6 +1499,214 @@ async fn keeps_an_image_link_and_never_fetches_it() {
     .expect("open")
     .0;
     assert_eq!(after.image_url, "https://img.example/counter.jpg");
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// A shop chooses which currencies it accepts apart from the one its prices
+/// are in, quotes a cart with a discount code, and bakes the code into the
+/// invoice. A shop that only takes its pricing currency needs no exchange rate,
+/// so this stays offline.
+#[tokio::test]
+async fn a_shop_accepts_chosen_currencies_and_quotes_a_cart_with_a_code() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "currencies@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let seller = bearer(&token);
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "UPDATE users SET wallet = ?1 WHERE id = ?2",
+                (
+                    "So11111111111111111111111111111111111111112".to_string(),
+                    id.clone(),
+                ),
+            )
+            .await
+            .expect("wallet");
+    }
+
+    let shop = create(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: Some("usdc".into()),
+            accepted_currencies: Some(vec!["usdc".into(), "eurc".into()]),
+            image_url: None,
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+    assert_eq!(shop.accepted_currencies, vec!["usdc", "eurc"]);
+
+    // The accepted list is saved with the shop and can be changed on its own.
+    let updated = update(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: None,
+            accepted_currencies: Some(vec!["usdc".into()]),
+            image_url: None,
+        }),
+    )
+    .await
+    .expect("updated")
+    .0;
+    assert_eq!(updated.accepted_currencies, vec!["usdc"]);
+    assert_eq!(updated.currency, "usdc");
+
+    // A list without the pricing currency, an unknown currency or an empty
+    // list is refused and nothing is written.
+    for refused in [
+        vec!["eurc".to_string()],
+        vec!["gbp".to_string()],
+        Vec::new(),
+    ] {
+        assert!(update(
+            StateExtractor(state.clone()),
+            seller.clone(),
+            Path(shop.id.clone()),
+            JsonExtractor(SaveShopRequest {
+                name: "Corner Shop".into(),
+                description: String::new(),
+                currency: None,
+                accepted_currencies: Some(refused),
+                image_url: None,
+            }),
+        )
+        .await
+        .is_err());
+    }
+
+    let opened = menu(StateExtractor(state.clone()), Path(shop.id.clone()))
+        .await
+        .expect("menu")
+        .0;
+    assert_eq!(opened.accepted_currencies, vec!["usdc"]);
+
+    let coffee = create_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(product("Flat white", 10_000_000)),
+    )
+    .await
+    .expect("product")
+    .0;
+    let variant_id = coffee.variants[0].id.clone();
+
+    // A seller code the cart may attach.
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "INSERT INTO discount_codes (id, user_id, code, percent_off, created_at) \
+                 VALUES ('code-1', ?1, 'SAVE10', 10, 1)",
+                [id.clone()],
+            )
+            .await
+            .expect("code");
+    }
+
+    let items = vec![ShopInvoiceItem {
+        variant_id: variant_id.clone(),
+        quantity: 2,
+    }];
+    let quoted = shop_quote(
+        StateExtractor(state.clone()),
+        Path(shop.id.clone()),
+        JsonExtractor(ShopQuoteRequest {
+            items: items.clone(),
+            discount_code: Some("save10".into()),
+        }),
+    )
+    .await
+    .expect("quote")
+    .0;
+    assert_eq!(quoted.currency, "usdc");
+    assert_eq!(quoted.accepted_currencies, vec!["usdc"]);
+    let discount = quoted.discount.expect("discount");
+    assert_eq!(discount.code, "SAVE10");
+    assert_eq!(discount.percent_off, 10);
+    assert_eq!(quoted.options.len(), 1);
+    assert_eq!(quoted.options[0].currency, "usdc");
+    assert_eq!(quoted.options[0].subtotal, 20_000_000);
+    assert_eq!(quoted.options[0].total, 18_000_000);
+
+    // An unknown code is refused, and a quote without one carries no discount.
+    assert!(shop_quote(
+        StateExtractor(state.clone()),
+        Path(shop.id.clone()),
+        JsonExtractor(ShopQuoteRequest {
+            items: items.clone(),
+            discount_code: Some("NOPE".into()),
+        }),
+    )
+    .await
+    .is_err());
+    let plain = shop_quote(
+        StateExtractor(state.clone()),
+        Path(shop.id.clone()),
+        JsonExtractor(ShopQuoteRequest {
+            items: items.clone(),
+            discount_code: None,
+        }),
+    )
+    .await
+    .expect("plain quote")
+    .0;
+    assert!(plain.discount.is_none());
+    assert_eq!(plain.options[0].total, 20_000_000);
+
+    // The invoice carries the full options and the code in its payload.
+    let invoiced = shop_invoice(
+        StateExtractor(state.clone()),
+        Path(shop.id.clone()),
+        JsonExtractor(ShopInvoiceRequest {
+            items,
+            discount_code: Some("SAVE10".into()),
+            cluster: "devnet".into(),
+            endpoint: None,
+        }),
+    )
+    .await
+    .expect("invoice")
+    .0;
+    let payment = &invoiced["payment"];
+    assert_eq!(payment["options"][0]["currency"], "usdc");
+    assert_eq!(payment["options"][0]["amount"], 20_000_000);
+    assert_eq!(payment["discount"]["code"], "SAVE10");
+    assert_eq!(payment["discount"]["percent_off"], 10);
+    let payload: serde_json::Value =
+        serde_json::from_str(invoiced["qrPayload"].as_str().expect("payload")).expect("json");
+    assert_eq!(payload["discount"]["code"], "SAVE10");
+
+    // Changing the pricing currency without naming a list keeps the accepted
+    // ones and adds the new pricing currency.
+    let moved = update(
+        StateExtractor(state.clone()),
+        seller,
+        Path(shop.id.clone()),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: Some("sol".into()),
+            accepted_currencies: None,
+            image_url: None,
+        }),
+    )
+    .await
+    .expect("currency moved")
+    .0;
+    assert_eq!(moved.currency, "sol");
+    assert_eq!(moved.accepted_currencies, vec!["sol", "usdc"]);
 
     let _ = std::fs::remove_file(path);
 }

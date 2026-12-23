@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // One product on a shop's menu: its picture, name and details, and a counter
 // per variant. A sold-out product stays on the menu, struck through, with its
-// counters off.
+// counters off. In the list layout it is a row; in the grid layout it is a
+// card with its picture on top.
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
-import type { Product } from '~/composables/useShop'
+import type { Product, ShopLayout } from '~/composables/useShop'
 import { priceInCurrency, variantLabel } from '~/composables/useShop'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   product: Product
   currency: SupportedCurrency
   /** Whether this menu shows pictures at all (see `useShopMenuBrowse`). */
@@ -15,7 +16,9 @@ const props = defineProps<{
   quantities: Record<string, number>
   /** Whether the basket has no room for another line. */
   basketFull: boolean
-}>()
+  /** The seller's chosen menu arrangement; rows when absent. */
+  layout?: ShopLayout
+}>(), { layout: 'list' })
 
 const emit = defineEmits<{
   change: [variantId: string, delta: number]
@@ -24,6 +27,12 @@ const emit = defineEmits<{
 }>()
 
 const hasImage = computed(() => !!props.product.image_url?.trim())
+const isGrid = computed(() => props.layout === 'grid')
+
+/** A small square riding beside a row, or a wide plate on top of a card. */
+const imageBoxClass = computed(() =>
+  isGrid.value ? 'aspect-[4/3] w-full rounded-xl' : 'size-12 shrink-0 rounded-xl'
+)
 
 function quantityOf(variantId: string): number {
   return props.quantities[variantId] ?? 0
@@ -31,12 +40,17 @@ function quantityOf(variantId: string): number {
 </script>
 
 <template>
-  <div class="flex items-start gap-3 border-b border-default p-4 transition-colors last:border-b-0 hover:bg-elevated/40">
+  <div
+    :class="isGrid
+      ? 'flex h-full flex-col gap-3 rounded-2xl border border-default bg-default p-4 transition-colors hover:border-primary/50'
+      : 'flex items-start gap-3 border-b border-default p-4 transition-colors last:border-b-0 hover:bg-elevated/40'"
+  >
     <template v-if="showImage">
       <button
         v-if="hasImage"
         type="button"
-        class="group relative size-12 shrink-0 cursor-zoom-in overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="group relative block cursor-zoom-in overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        :class="imageBoxClass"
         :aria-label="$t('shopMenu.viewImage', { name: product.name })"
         @click="emit('zoom', product)"
       >
@@ -56,11 +70,14 @@ function quantityOf(variantId: string): number {
         :seed="product.id"
         :alt="product.name"
         fallback="blank"
-        class="size-12 shrink-0 rounded-xl"
+        :class="imageBoxClass"
       />
     </template>
 
-    <div class="min-w-0 flex-1">
+    <div
+      class="min-w-0 flex-1"
+      :class="isGrid ? 'flex flex-col' : ''"
+    >
       <div class="mb-1">
         <p
           class="text-sm font-medium break-words"

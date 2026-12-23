@@ -30,4 +30,4 @@ pub use model::{
     ValidateDiscountRequest,
 };
 pub use rules::{discounted_lamports, normalize_code};
-pub use store::{percent_for, resolve_for_seller};
+pub use store::{percent_for, resolve_for_buyer, resolve_for_seller};

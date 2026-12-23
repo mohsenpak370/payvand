@@ -38,7 +38,7 @@ export const sponsor = address('9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM')
 export const relayerAvailable = () => ({
   available: true,
   address: sponsor as string | null,
-  needs_lamports: 3_949_360,
+  needs_lamports: 813_400,
   paused: null as 'anonymous' | 'account' | null,
   paused_until: null as number | null
 })
@@ -52,7 +52,7 @@ export const relayerPaused = (who: 'anonymous' | 'account') => ({
 export const relayerUnavailable = () => ({
   available: false,
   address: null as string | null,
-  needs_lamports: 3_949_360,
+  needs_lamports: 813_400,
   paused: null as 'anonymous' | 'account' | null,
   paused_until: null as number | null
 })

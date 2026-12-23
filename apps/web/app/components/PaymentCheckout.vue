@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { cardDesignClass } from '~/utils/cardDesigns'
+import type { SupportedCurrency } from '~/composables/usePaymentApi'
 import { checkoutFailure } from '~/utils/checkoutError'
 import { shallowRef } from 'vue'
 import { linkWalletFor, useLinkWallet, relayedWalletSigningOn } from '~/composables/useLinkWallet'
@@ -32,6 +33,8 @@ const props = withDefaults(
      * the camera, and a wallet's browser cannot open it.
      */
     walletBrowse?: boolean
+    /** The currency chosen in the cart, when the invoice offers several. */
+    initialCurrency?: SupportedCurrency
   }>(),
   { embedded: false, announceResult: true, footer: true, walletBrowse: true }
 )
@@ -118,7 +121,7 @@ const {
   clearDiscount,
   beginHold,
   stopHold
-} = usePaymentCheckout()
+} = usePaymentCheckout(() => props.initialCurrency)
 
 const heading = computed(() => paymentName.value || paymentMemo.value || t('checkout.fallbackHeading'))
 

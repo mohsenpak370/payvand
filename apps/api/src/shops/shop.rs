@@ -9,14 +9,19 @@ use crate::auth;
 use crate::payments::{bad, ApiResult};
 
 use super::model::{
-    Product, SaveShopRequest, Shop, ShopWithProducts, MAX_SHOPS, MAX_SHOP_DESCRIPTION_LEN,
+    resolve_accepted_currencies, stored_accepted_currencies, Product, SaveShopAppearanceRequest,
+    SaveShopRequest, Shop, ShopWithProducts, DEFAULT_SHOP_ACCENT, DEFAULT_SHOP_FONT,
+    DEFAULT_SHOP_LAYOUT, DEFAULT_SHOP_THEME, MAX_SHOPS, MAX_SHOP_DESCRIPTION_LEN,
     MAX_SHOP_NAME_LEN,
 };
 use super::store::{
     attach_variants, products_for_shop, read_product, require_shop, variants_for_user,
     PRODUCT_COLUMNS,
 };
-use super::validate::{optional_text, required_text, valid_image_url, valid_shop_currency};
+use super::validate::{
+    optional_text, required_text, valid_accepted_currencies, valid_image_url, valid_shop_accent,
+    valid_shop_currency, valid_shop_font, valid_shop_layout, valid_shop_theme,
+};
 
 /// Every shop the signed-in account keeps, each with its catalogue. One read
 /// serves both screens: the profile lists them, the payment page prices from
@@ -30,8 +35,8 @@ pub async fn list(
 
     let mut rows = connection
         .query(
-            "SELECT id, name, description, currency, image_url FROM shops \
-             WHERE user_id = ?1 ORDER BY created_at ASC, rowid ASC",
+            "SELECT id, name, description, currency, image_url, theme, accent, font, layout, \
+             accepted_currencies FROM shops WHERE user_id = ?1 ORDER BY created_at ASC, rowid ASC",
             [user.id.clone()],
         )
         .await
@@ -39,12 +44,19 @@ pub async fn list(
 
     let mut shops: Vec<ShopWithProducts> = Vec::new();
     while let Some(row) = rows.next().await.map_err(auth::internal)? {
+        let currency: String = row.get(3).map_err(auth::internal)?;
+        let stored_currencies: String = row.get(9).map_err(auth::internal)?;
         shops.push(ShopWithProducts {
             id: row.get(0).map_err(auth::internal)?,
             name: row.get(1).map_err(auth::internal)?,
             description: row.get(2).map_err(auth::internal)?,
-            currency: row.get(3).map_err(auth::internal)?,
+            accepted_currencies: resolve_accepted_currencies(&stored_currencies, &currency),
+            currency,
             image_url: row.get(4).map_err(auth::internal)?,
+            theme: row.get(5).map_err(auth::internal)?,
+            accent: row.get(6).map_err(auth::internal)?,
+            font: row.get(7).map_err(auth::internal)?,
+            layout: row.get(8).map_err(auth::internal)?,
             products: Vec::new(),
         });
     }
@@ -93,14 +105,19 @@ pub async fn get(
 ) -> ApiResult<Json<ShopWithProducts>> {
     let user = auth::require_user(&state.db, &headers).await?;
     let connection = state.db.connect().map_err(auth::internal)?;
-    let (name, description, currency, image_url) = require_shop(&connection, &user.id, &id).await?;
+    let shop = require_shop(&connection, &user.id, &id).await?;
     let products = products_for_shop(&connection, &user.id, &id).await?;
     Ok(Json(ShopWithProducts {
         id,
-        name,
-        description,
-        currency,
-        image_url,
+        name: shop.name,
+        description: shop.description,
+        currency: shop.currency,
+        accepted_currencies: shop.accepted_currencies,
+        image_url: shop.image_url,
+        theme: shop.theme,
+        accent: shop.accent,
+        font: shop.font,
+        layout: shop.layout,
         products,
     }))
 }
@@ -119,6 +136,8 @@ pub async fn create(
         "The shop description",
     )?;
     let currency = valid_shop_currency(request.currency.as_deref())?;
+    let accepted_currencies =
+        valid_accepted_currencies(request.accepted_currencies.as_deref(), &currency)?;
     let image_url = match request.image_url.as_deref() {
         Some(raw) => valid_image_url(raw, "The image link")?,
         None => String::new(),
@@ -144,18 +163,28 @@ pub async fn create(
     }
 
     let id = auth::random_id();
+    let theme = DEFAULT_SHOP_THEME.to_string();
+    let accent = DEFAULT_SHOP_ACCENT.to_string();
+    let font = DEFAULT_SHOP_FONT.to_string();
+    let layout = DEFAULT_SHOP_LAYOUT.to_string();
     connection
         .execute(
             "INSERT INTO shops \
-                (id, user_id, name, description, currency, image_url, created_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                (id, user_id, name, description, currency, accepted_currencies, image_url, \
+                 theme, accent, font, layout, created_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
             (
                 id.clone(),
                 user.id,
                 name.clone(),
                 description.clone(),
                 currency.clone(),
+                stored_accepted_currencies(&accepted_currencies),
                 image_url.clone(),
+                theme.clone(),
+                accent.clone(),
+                font.clone(),
+                layout.clone(),
                 auth::unix_now(),
             ),
         )
@@ -167,7 +196,12 @@ pub async fn create(
         name,
         description,
         currency,
+        accepted_currencies,
         image_url,
+        theme,
+        accent,
+        font,
+        layout,
     }))
 }
 
@@ -186,30 +220,42 @@ pub async fn update(
         "The shop description",
     )?;
     let connection = state.db.connect().map_err(auth::internal)?;
-    let (_, _, current_currency, current_image_url) =
-        require_shop(&connection, &user.id, &id).await?;
+    let current = require_shop(&connection, &user.id, &id).await?;
     crate::subscription::require_active(&state, &user.id).await?;
     // A rename leaves the currency alone; a client that sends one is changing
     // what the menu charges, and its prices are converted before it gets here.
     let currency = match request.currency.as_deref() {
         Some(raw) => valid_shop_currency(Some(raw))?,
-        None => current_currency,
+        None => current.currency,
+    };
+    // A rename leaves the accepted currencies alone, except that a changed
+    // pricing currency is always accepted so the listed price can be paid.
+    let accepted_currencies = match request.accepted_currencies.as_deref() {
+        Some(list) => valid_accepted_currencies(Some(list), &currency)?,
+        None => {
+            let mut kept = current.accepted_currencies.clone();
+            if !kept.iter().any(|item| item == &currency) {
+                kept.insert(0, currency.clone());
+            }
+            kept
+        }
     };
     // A client that only renames the shop says nothing about its picture, so
     // the one it has is kept; an empty link takes it away.
     let image_url = match request.image_url.as_deref() {
         Some(raw) => valid_image_url(raw, "The image link")?,
-        None => current_image_url,
+        None => current.image_url,
     };
 
     connection
         .execute(
             "UPDATE shops SET name = ?1, description = ?2, currency = ?3, \
-             image_url = ?4 WHERE id = ?5 AND user_id = ?6",
+             accepted_currencies = ?4, image_url = ?5 WHERE id = ?6 AND user_id = ?7",
             (
                 name.clone(),
                 description.clone(),
                 currency.clone(),
+                stored_accepted_currencies(&accepted_currencies),
                 image_url.clone(),
                 id.clone(),
                 user.id,
@@ -223,6 +269,73 @@ pub async fn update(
         name,
         description,
         currency,
+        accepted_currencies,
         image_url,
+        theme: current.theme,
+        accent: current.accent,
+        font: current.font,
+        layout: current.layout,
+    }))
+}
+
+/// Changes the customer page's look: its surface style, accent colour, typeface
+/// and how the menu is arranged. Omitted fields keep what the shop has, and
+/// every field is checked against a closed set or a hex colour before it is
+/// written, so a stored value is always safe to style a page with.
+pub async fn update_appearance(
+    State(state): State<crate::AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Json(request): Json<SaveShopAppearanceRequest>,
+) -> ApiResult<Json<Shop>> {
+    let user = auth::require_user(&state.db, &headers).await?;
+    crate::subscription::require_active(&state, &user.id).await?;
+    let connection = state.db.connect().map_err(auth::internal)?;
+    let current = require_shop(&connection, &user.id, &id).await?;
+
+    let theme = match request.theme.as_deref() {
+        Some(raw) => valid_shop_theme(raw)?,
+        None => current.theme,
+    };
+    let accent = match request.accent.as_deref() {
+        Some(raw) => valid_shop_accent(raw)?,
+        None => current.accent,
+    };
+    let font = match request.font.as_deref() {
+        Some(raw) => valid_shop_font(raw)?,
+        None => current.font,
+    };
+    let layout = match request.layout.as_deref() {
+        Some(raw) => valid_shop_layout(raw)?,
+        None => current.layout,
+    };
+
+    connection
+        .execute(
+            "UPDATE shops SET theme = ?1, accent = ?2, font = ?3, layout = ?4 \
+             WHERE id = ?5 AND user_id = ?6",
+            (
+                theme.clone(),
+                accent.clone(),
+                font.clone(),
+                layout.clone(),
+                id.clone(),
+                user.id,
+            ),
+        )
+        .await
+        .map_err(auth::internal)?;
+
+    Ok(Json(Shop {
+        id,
+        name: current.name,
+        description: current.description,
+        currency: current.currency,
+        accepted_currencies: current.accepted_currencies,
+        image_url: current.image_url,
+        theme,
+        accent,
+        font,
+        layout,
     }))
 }

@@ -28,8 +28,11 @@ export function useCheckoutLoader(deps: {
   watchAddresses: () => (string | null)[]
   settleFromChain: (pdas: (string | null)[]) => Promise<void>
   restartChainReads: () => void
+  /** The currency the buyer picked before opening the invoice, when there was one. */
+  preferredCurrency?: () => SupportedCurrency | undefined
 }) {
   const { state, api, wallet, selected, payableAmount, addressFor, stopHold, applyDiscount } = deps
+  const { preferredCurrency } = deps
   const { refreshCosts, refreshBudget, stopPolling, startPolling } = deps
   const { watchAddresses, settleFromChain, restartChainReads } = deps
   const { payload, code, record, loading, error, failure, signature, activePda } = state
@@ -79,11 +82,15 @@ export function useCheckoutLoader(deps: {
 
       const offered = await verifyPaymentCode(parsed)
 
+      // The buyer's cart choice leads when the invoice offers it; otherwise
       // SOL leads when the seller takes it, so the first price a buyer sees is
       // the one most of them can pay.
-      selectedCurrency.value = offered.some(option => option.currency === 'sol')
-        ? 'sol'
-        : offered[0]!.currency
+      const preferred = preferredCurrency?.()
+      selectedCurrency.value = preferred && offered.some(option => option.currency === preferred)
+        ? preferred
+        : offered.some(option => option.currency === 'sol')
+          ? 'sol'
+          : offered[0]!.currency
       activePda.value = selected.value.payment_pda
       record.value = await api.getPayment(activePda.value, {
         cluster: parsed.cluster,

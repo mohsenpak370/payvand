@@ -2,7 +2,10 @@
 
 use crate::payments::{bad, ApiResult};
 
-use super::model::{default_currency, MAX_IMAGE_URL_LEN, MAX_PRICE_LAMPORTS, SHOP_CURRENCIES};
+use super::model::{
+    default_currency, MAX_IMAGE_URL_LEN, MAX_PRICE_LAMPORTS, SHOP_CURRENCIES, SHOP_FONTS,
+    SHOP_LAYOUTS, SHOP_THEMES,
+};
 
 /// Trimmed, required text with a length the storage and the QR can afford.
 pub(super) fn required_text(raw: &str, max: usize, field: &str) -> ApiResult<String> {
@@ -35,6 +38,34 @@ pub(super) fn valid_shop_currency(raw: Option<&str>) -> ApiResult<String> {
         return Err(bad("A shop can charge in SOL, USDC or EURC."));
     }
     Ok(currency)
+}
+
+/// The currencies a shop takes payment in: one or more of the three the app can
+/// charge in, without duplicates, and always including the currency its prices
+/// are written in so the listed price can be paid as listed.
+pub(super) fn valid_accepted_currencies(
+    raw: Option<&[String]>,
+    pricing: &str,
+) -> ApiResult<Vec<String>> {
+    let Some(list) = raw else {
+        return Ok(vec![pricing.to_string()]);
+    };
+    if list.is_empty() {
+        return Err(bad("A shop must accept at least one currency."));
+    }
+    let mut accepted: Vec<String> = Vec::new();
+    for item in list {
+        let currency = valid_shop_currency(Some(item.as_str()))?;
+        if !accepted.contains(&currency) {
+            accepted.push(currency);
+        }
+    }
+    if !accepted.iter().any(|currency| currency == pricing) {
+        return Err(bad(
+            "The currency a shop prices in must be one of the currencies it accepts.",
+        ));
+    }
+    Ok(accepted)
 }
 
 /// A picture's address, stored and never opened: the server has no business
@@ -74,6 +105,46 @@ pub(super) fn valid_image_url(raw: &str, field: &str) -> ApiResult<String> {
         return Err(bad(format!("{field} cannot carry a username or password.")));
     }
     Ok(value.to_string())
+}
+
+/// One of the looks a shop's customer page may use, lowercased.
+pub(super) fn valid_shop_theme(raw: &str) -> ApiResult<String> {
+    let value = raw.trim().to_ascii_lowercase();
+    if !SHOP_THEMES.contains(&value.as_str()) {
+        return Err(bad("A shop style can be classic, soft or bold."));
+    }
+    Ok(value)
+}
+
+/// One of the typefaces the customer page may be set in.
+pub(super) fn valid_shop_font(raw: &str) -> ApiResult<String> {
+    let value = raw.trim().to_ascii_lowercase();
+    if !SHOP_FONTS.contains(&value.as_str()) {
+        return Err(bad("A shop font can be sans, serif or mono."));
+    }
+    Ok(value)
+}
+
+/// How the menu is arranged: rows or cards.
+pub(super) fn valid_shop_layout(raw: &str) -> ApiResult<String> {
+    let value = raw.trim().to_ascii_lowercase();
+    if !SHOP_LAYOUTS.contains(&value.as_str()) {
+        return Err(bad("A shop layout can be list or grid."));
+    }
+    Ok(value)
+}
+
+/// An accent colour as a six-digit hex code, lowercased. Only the characters of
+/// a colour are accepted, so the value is safe to place in a page style.
+pub(super) fn valid_shop_accent(raw: &str) -> ApiResult<String> {
+    let value = raw.trim().to_ascii_lowercase();
+    let bytes = value.as_bytes();
+    let valid =
+        bytes.len() == 7 && bytes[0] == b'#' && bytes[1..].iter().all(u8::is_ascii_hexdigit);
+    if !valid {
+        return Err(bad("The accent colour must be a hex colour like #3f65e8."));
+    }
+    Ok(value)
 }
 
 /// A price of zero would create an invoice nobody can derive an address for,

@@ -16,8 +16,9 @@ pub const PAYMENT_RECEIPT_SEED: &[u8] = b"payment-receipt";
 /// `8` (discriminator) + `32` (invoice) + `8` (settled_at): the replay guard
 /// and the pointer back to the invoice, and nothing else. The payment itself is
 /// in the `PaymentSettled` event the settle transaction logs, which is why this
-/// is a marker rather than a 301-byte copy of it — the record is 1,224,960
-/// lamports of rent a payment instead of 2,985,840.
+/// is a marker rather than a 301-byte copy of it — at today's 2,575 lamports a
+/// byte the record is 453,200 lamports of rent a payment (rent is read from the
+/// cluster at settle time) instead of 1,104,675.
 pub const PAYMENT_RECEIPT_SPACE: usize = 8 + 32 + 8;
 
 /// Seed prefix for the buyer's monthly budget PDA.
@@ -31,11 +32,11 @@ pub const BUDGET_SPACE: usize = 8 + 32 + 32 + 8 + 8 + 8 + 1;
 /// `initialize_config` starts from this. Nothing funds a key from the constant
 /// itself, so an admin who raises the field reaches both paths.
 ///
-/// One settlement fronts both of its records — 946,560 for the 8-byte token
-/// invoice and 1,224,960 for the 48-byte marker at mainnet's 6,960 lamports a
-/// byte — and the treasury refunds
-/// both in the same transaction, so the peak is 2,171,520 and only the signature
-/// is spent for good. This holds that peak with headroom. A seller's token
+/// One settlement fronts both of its records — 350,200 for the 8-byte token
+/// invoice and 453,200 for the 48-byte marker at today's 2,575 lamports a byte,
+/// read from the cluster at settle time — and the treasury refunds both in the
+/// same transaction, so the peak is 803,400 and only the signature is spent for
+/// good. This holds that peak with headroom. A seller's token
 /// account is never opened here: the float is the buyer's money, so that rent is
 /// the seller's own setup cost, not a line on the buyer's bill.
 pub const SESSION_FEE_FLOAT: u64 = 12_000_000;
@@ -66,11 +67,14 @@ pub const MAX_SETTLE_SIGNATURES: u64 = 2;
 pub const SIGNATURE_FEE_LAMPORTS: u64 = 5_000;
 
 /// Lower bound `update_config` accepts for `session_fee_float`: enough to front
-/// the invoice and receipt rents of one SOL payment (`R_p + R_r`, 946,560 +
-/// 1,224,960 with the 48-byte marker) plus that payment's own signature. The
-/// signature is not part of the instruction, but the runtime reserves it from the
-/// fee payer before anything runs, so a float of the rents alone leaves the key
-/// 5,000 lamports short at the second account creation.
+/// the invoice and receipt rents of one SOL payment (`R_p + R_r`) plus that
+/// payment's own signature. The signature is not part of the instruction, but the
+/// runtime reserves it from the fee payer before anything runs, so a float of the
+/// rents alone leaves the key 5,000 lamports short at the second account creation.
+///
+/// At today's cluster rent that peak is 350,200 + 453,200 + 5,000 = 808,400. The
+/// constant keeps the 2,176,520 floor set from the earlier, higher rent, so it
+/// still covers that peak with headroom and stays valid if rent rises again.
 pub const MIN_SESSION_FEE_FLOAT: u64 = 2_176_520;
 
 /// Seed of the singleton fee policy account.

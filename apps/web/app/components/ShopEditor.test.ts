@@ -206,7 +206,24 @@ async function mountEditor(products: Product[]) {
     createProduct: vi.fn(),
     updateProduct: vi.fn(),
     updateVariant: vi.fn(),
-    updateShop: vi.fn(),
+    updateShop: vi.fn(async (_id: string, body: Record<string, unknown>) => ({
+      id: 'shop-1',
+      name: body.name,
+      description: body.description,
+      currency: body.currency,
+      accepted_currencies: body.accepted_currencies,
+      image_url: body.image_url,
+      products
+    })),
+    updateShopAppearance: vi.fn(async (_id: string, body: Record<string, string>) => ({
+      id: 'shop-1',
+      name: 'Cafe',
+      description: '',
+      currency: 'sol',
+      image_url: '',
+      products,
+      ...body
+    })),
     deleteProduct: vi.fn(async () => ({ ok: true }))
   }
   vi.stubGlobal('useShopApi', () => api)
@@ -297,6 +314,62 @@ describe('ShopEditor product filters', () => {
     expect(api.deleteProduct).toHaveBeenCalledWith('shop-1', 'p1')
     expect((wrapper.get('[data-label="shopEditor.filterCategory"] select').element as HTMLSelectElement).value).toBe('all')
     expect(wrapper.text()).toContain('Muffin')
+  })
+})
+
+describe('ShopEditor accepted currencies', () => {
+  it('saves the chosen payment currencies with the shop', async () => {
+    const { api, wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
+
+    const eurc = wrapper.findAll('button').find(button => button.text().trim() === 'EURC')
+    if (!eurc) throw new Error('no EURC toggle')
+    await eurc.trigger('click')
+
+    const save = wrapper.findAll('button').find(button => button.text().includes('shopEditor.saveShop'))
+    if (!save) throw new Error('no save shop button')
+    await save.trigger('click')
+    await flushPromises()
+
+    expect(api.updateShop).toHaveBeenCalledWith('shop-1', expect.objectContaining({
+      currency: 'sol',
+      accepted_currencies: ['sol', 'eurc']
+    }))
+  })
+
+  it('keeps the new pricing currency accepted when the shop changes currency', async () => {
+    const { api, wrapper } = await mountEditor([])
+
+    await wrapper.get('[data-label="shopEditor.pricesInLabel"] select').setValue('eurc')
+    const save = wrapper.findAll('button').find(button => button.text().includes('shopEditor.saveShop'))
+    if (!save) throw new Error('no save shop button')
+    await save.trigger('click')
+    await flushPromises()
+
+    expect(api.updateShop).toHaveBeenCalledWith('shop-1', expect.objectContaining({
+      currency: 'eurc',
+      accepted_currencies: ['eurc', 'sol']
+    }))
+  })
+})
+
+describe('ShopEditor design', () => {
+  it('picks a template and saves its look on its own route', async () => {
+    const { api, wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
+
+    await wrapper.get('button[data-template="boutique"]').trigger('click')
+
+    const save = wrapper.findAll('button').find(button => button.text().includes('shopEditor.saveAppearance'))
+    if (!save) throw new Error('no save design button')
+    await save.trigger('click')
+    await flushPromises()
+
+    expect(api.updateShopAppearance).toHaveBeenCalledWith('shop-1', {
+      theme: 'soft',
+      accent: '#be185d',
+      font: 'serif',
+      layout: 'grid'
+    })
+    expect(wrapper.text()).toContain('shopEditor.appearanceSaved')
   })
 })
 

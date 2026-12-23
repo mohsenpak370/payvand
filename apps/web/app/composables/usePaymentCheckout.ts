@@ -1,4 +1,5 @@
 import { address, type Address } from '@vue-solana/nuxt/kit'
+import type { SupportedCurrency } from './usePaymentApi'
 import { useCheckoutBudget } from './useCheckoutBudget'
 import { useCheckoutChain } from './useCheckoutChain'
 import { useCheckoutCosts } from './useCheckoutCosts'
@@ -24,7 +25,7 @@ import { useWalletSignAndSendTransaction, useWalletSignTransactions } from './us
  * eligibility decides what they can do, and the loader sequences reads. No
  * module reaches into another's private state.
  */
-export function usePaymentCheckout() {
+export function usePaymentCheckout(preferredCurrency?: () => SupportedCurrency | undefined) {
   const api = usePaymentApi()
   const { client } = useSolanaClient()
   const wallet = useSolanaWallet()
@@ -199,7 +200,8 @@ export function usePaymentCheckout() {
     startPolling,
     watchAddresses,
     settleFromChain,
-    restartChainReads
+    restartChainReads,
+    preferredCurrency
   })
 
   return {

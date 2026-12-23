@@ -1,24 +1,48 @@
 <script setup lang="ts">
 // The top of a shop's menu: its picture, name, description, and what its
-// prices are in.
+// prices are in. The seller's chosen theme decides whether it is the plain
+// bordered card, a soft wash, or a filled accent banner.
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
-import type { ShopWithProducts } from '~/composables/useShop'
+import type { ShopTheme, ShopWithProducts } from '~/composables/useShop'
 import { shopTint } from '~/utils/shopBrand'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   shop: ShopWithProducts
   currency: SupportedCurrency
-}>()
+  /** The surface style chosen in the editor; classic when absent. */
+  theme?: ShopTheme
+  /** The seller's accent colour, used by the monogram and bold banner. */
+  accent?: string
+}>(), { theme: 'classic', accent: '' })
 
 /** The shop's tint, from its id: the same on every visit, and no field. */
 const tint = computed(() => shopTint(props.shop.id))
+
+/** The bold theme fills the banner with the page's accent colour. */
+const headerStyle = computed(() => props.theme === 'bold'
+  ? {
+      borderColor: 'transparent',
+      background: 'linear-gradient(135deg, var(--shop-accent), color-mix(in oklab, var(--shop-accent) 62%, black))',
+      color: '#fff'
+    }
+  : undefined)
 </script>
 
 <template>
-  <header class="relative mb-5 overflow-hidden rounded-2xl border border-default p-5">
+  <header
+    class="relative mb-5 overflow-hidden rounded-2xl border border-default p-5 sm:p-6"
+    :style="headerStyle"
+  >
     <!-- The shop's tint bled into a corner, so the header reads as a
-         brand without needing a logo the shop never uploaded. -->
+         brand without needing a logo the shop never uploaded. The bold theme
+         fills the whole banner with the accent, so it gets a white glow. -->
     <div
+      v-if="theme === 'bold'"
+      class="pointer-events-none absolute -end-10 -top-12 size-40 rounded-full bg-white/15 blur-2xl"
+      aria-hidden="true"
+    />
+    <div
+      v-else
       class="pointer-events-none absolute -end-10 -top-12 size-40 rounded-full bg-gradient-to-br opacity-20 blur-2xl"
       :class="tint"
       aria-hidden="true"
@@ -32,16 +56,21 @@ const tint = computed(() => shopTint(props.shop.id))
         :name="shop.name"
         :seed="shop.id"
         :alt="shop.name"
-        class="size-14 shrink-0 rounded-2xl shadow-sm"
+        :accent="accent"
+        class="size-14 shrink-0 rounded-2xl shadow-sm sm:size-16"
       />
 
       <div class="min-w-0 flex-1">
-        <h1 class="text-2xl leading-tight font-semibold tracking-tight break-words">
+        <h1
+          class="text-2xl leading-tight font-semibold tracking-tight break-words sm:text-3xl"
+          :class="theme === 'bold' ? 'text-white' : ''"
+        >
           {{ shop.name }}
         </h1>
         <p
           v-if="shop.description"
-          class="mt-1 text-sm text-muted"
+          class="mt-1 text-sm"
+          :class="theme === 'bold' ? 'text-white/80' : 'text-muted'"
         >
           {{ shop.description }}
         </p>
@@ -50,6 +79,7 @@ const tint = computed(() => shopTint(props.shop.id))
             color="neutral"
             variant="subtle"
             size="sm"
+            :class="theme === 'bold' ? 'bg-white/15 text-white' : ''"
           >
             {{ $t('shopMenu.pricesIn', { currency: currency.toUpperCase() }) }}
           </UBadge>
@@ -58,6 +88,7 @@ const tint = computed(() => shopTint(props.shop.id))
             color="neutral"
             variant="subtle"
             size="sm"
+            :class="theme === 'bold' ? 'bg-white/15 text-white' : ''"
           >
             {{ $t('shopMenu.items', { count: shop.products.length }) }}
           </UBadge>

@@ -5,6 +5,7 @@
 // page they are on. A link that fails, or no link at all, leaves the shop's own
 // plate in its place: a menu with a broken image is worse than a monogram.
 import { shopInitials, shopTint } from '~/utils/shopBrand'
+import { normalizeAccent } from '~/utils/shopTheme'
 
 const props = withDefaults(defineProps<{
   src?: string | null
@@ -18,7 +19,17 @@ const props = withDefaults(defineProps<{
    * framed box for a product on a menu that has pictures elsewhere.
    */
   fallback?: 'plate' | 'blank'
-}>(), { src: '', alt: '', fallback: 'plate' })
+  /** A chosen shop accent: paints the plate in it instead of the derived tint. */
+  accent?: string
+}>(), { src: '', alt: '', fallback: 'plate', accent: '' })
+
+/** The seller's accent paints the monogram, when it is a valid colour. */
+const accentStyle = computed(() => {
+  const accent = normalizeAccent(props.accent)
+  return accent
+    ? { backgroundImage: `linear-gradient(135deg, ${accent}, color-mix(in oklab, ${accent} 55%, black))` }
+    : undefined
+})
 
 const failed = ref(false)
 
@@ -60,7 +71,8 @@ function fail() {
     <div
       v-else
       class="flex size-full items-center justify-center bg-gradient-to-br text-sm font-semibold tracking-wide text-white"
-      :class="shopTint(props.seed)"
+      :class="accentStyle ? '' : shopTint(props.seed)"
+      :style="accentStyle"
       aria-hidden="true"
     >
       {{ shopInitials(props.name) }}

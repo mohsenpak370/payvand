@@ -199,6 +199,43 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
             )
             .await?;
     }
+    // The customer page's chosen look: a surface style, an accent colour, a
+    // typeface and a menu layout. Additive: an older shop starts as the classic
+    // page it already rendered, and each value comes from a closed set or a hex
+    // colour checked on every write.
+    let appearance = [
+        ("theme", "TEXT NOT NULL DEFAULT 'classic'"),
+        ("accent", "TEXT NOT NULL DEFAULT '#3f65e8'"),
+        ("font", "TEXT NOT NULL DEFAULT 'sans'"),
+        ("layout", "TEXT NOT NULL DEFAULT 'list'"),
+    ];
+    for (column, definition) in appearance {
+        if !has_column(connection, "shops", column).await? {
+            connection
+                .execute(
+                    &format!("ALTER TABLE shops ADD COLUMN {column} {definition}"),
+                    (),
+                )
+                .await?;
+        }
+    }
+
+    // The currencies a shop takes payment in. Additive: a shop created before
+    // the choice existed accepts the currency its prices are already in.
+    if !has_column(connection, "shops", "accepted_currencies").await? {
+        connection
+            .execute(
+                "ALTER TABLE shops ADD COLUMN accepted_currencies TEXT NOT NULL DEFAULT ''",
+                (),
+            )
+            .await?;
+    }
+    connection
+        .execute(
+            "UPDATE shops SET accepted_currencies = currency WHERE accepted_currencies = ''",
+            (),
+        )
+        .await?;
 
     // Stamped only now, once every statement above succeeded: a pass that
     // failed halfway runs again next start rather than looking finished.

@@ -1,8 +1,8 @@
 //! Where starter tokens are handed out, and how many.
 
-/// 1 SOL, which covers hundreds of network fees and the small rents a wallet pays
-/// for its own token accounts.
-const DEFAULT_SOL_LAMPORTS: u64 = 1_000_000_000;
+/// 0.5 SOL, which covers hundreds of network fees and the small rents a wallet
+/// pays for its own token accounts.
+const DEFAULT_SOL_LAMPORTS: u64 = 500_000_000;
 /// 10 tokens, six decimals: enough for several invoices in either stablecoin.
 const DEFAULT_TOKEN_BASE_UNITS: u64 = 10 * 1_000_000;
 

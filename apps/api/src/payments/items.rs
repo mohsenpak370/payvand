@@ -49,14 +49,17 @@ pub(crate) fn validate_items(
         });
     }
 
-    // Only a SOL price can be checked here: an invoice priced purely in a
-    // stablecoin has no lamport total to compare against.
-    if let Some(sol) = options.iter().find(|option| option.is_sol()) {
-        if total != u128::from(sol.amount) {
-            return Err(bad(
-                "The receipt lines do not add up to the invoice amount.",
-            ));
-        }
+    // The lines are kept in the shop's pricing currency, and an invoice that
+    // accepts several currencies carries one option per currency. The receipt
+    // is valid when it adds up to any one of those listed prices — the pricing
+    // currency's own option among them.
+    if !options
+        .iter()
+        .any(|option| total == u128::from(option.amount))
+    {
+        return Err(bad(
+            "The receipt lines do not add up to the invoice amount.",
+        ));
     }
 
     Ok(cleaned)

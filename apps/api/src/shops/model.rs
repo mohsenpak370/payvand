@@ -32,8 +32,57 @@ pub const DEFAULT_VARIANT_NAME: &str = "Default";
 /// rather than a conversion of SOL: the shop charges exactly what it lists.
 pub const SHOP_CURRENCIES: [&str; 3] = ["sol", "usdc", "eurc"];
 
+/// The looks a shop's customer page may be dressed in. Each is a small,
+/// closed set so the editor can offer ready-made templates and a seller's own
+/// choices are checked before they are stored.
+pub const SHOP_THEMES: [&str; 3] = ["classic", "soft", "bold"];
+pub const SHOP_FONTS: [&str; 3] = ["sans", "serif", "mono"];
+pub const SHOP_LAYOUTS: [&str; 2] = ["list", "grid"];
+pub const DEFAULT_SHOP_THEME: &str = "classic";
+pub const DEFAULT_SHOP_ACCENT: &str = "#3f65e8";
+pub const DEFAULT_SHOP_FONT: &str = "sans";
+pub const DEFAULT_SHOP_LAYOUT: &str = "list";
+
 pub(super) fn default_currency() -> String {
     "sol".to_string()
+}
+
+/// Turns the comma-separated column into the currencies a shop accepts. A shop
+/// saved before the column existed accepts the currency its menu is priced in;
+/// the pricing currency is always accepted, so a buyer can pay the listed price.
+pub(super) fn resolve_accepted_currencies(stored: &str, pricing: &str) -> Vec<String> {
+    let mut accepted: Vec<String> = Vec::new();
+    for raw in stored.split(',') {
+        let currency = raw.trim().to_ascii_lowercase();
+        if SHOP_CURRENCIES.contains(&currency.as_str()) && !accepted.contains(&currency) {
+            accepted.push(currency);
+        }
+    }
+    if !accepted.iter().any(|currency| currency == pricing) {
+        accepted.insert(0, pricing.to_string());
+    }
+    accepted
+}
+
+/// The canonical way the accepted currencies are stored.
+pub(super) fn stored_accepted_currencies(currencies: &[String]) -> String {
+    currencies.join(",")
+}
+
+fn default_theme() -> String {
+    DEFAULT_SHOP_THEME.to_string()
+}
+
+fn default_accent() -> String {
+    DEFAULT_SHOP_ACCENT.to_string()
+}
+
+fn default_font() -> String {
+    DEFAULT_SHOP_FONT.to_string()
+}
+
+fn default_layout() -> String {
+    DEFAULT_SHOP_LAYOUT.to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -44,11 +93,27 @@ pub struct Shop {
     /// What its menu is priced — and charged — in.
     #[serde(default = "default_currency")]
     pub currency: String,
+    /// Every currency the shop accepts a payment in. Always includes the
+    /// pricing currency; a buyer picks among these in the cart.
+    #[serde(default)]
+    pub accepted_currencies: Vec<String>,
     /// A link to a picture of the shop, loaded by each buyer's browser from
     /// wherever the seller keeps it. Empty when there is none, and the page
     /// draws the shop's monogram instead.
     #[serde(default)]
     pub image_url: String,
+    /// The surface style of the customer page: classic, soft or bold.
+    #[serde(default = "default_theme")]
+    pub theme: String,
+    /// The accent colour the page paints its primary surfaces in, `#rrggbb`.
+    #[serde(default = "default_accent")]
+    pub accent: String,
+    /// The typeface the customer page reads in: sans, serif or mono.
+    #[serde(default = "default_font")]
+    pub font: String,
+    /// How the menu is arranged: a list or a grid of cards.
+    #[serde(default = "default_layout")]
+    pub layout: String,
 }
 
 /// One way a product is sold: a size, a colour, or the product itself when it
@@ -110,10 +175,33 @@ pub struct ShopWithProducts {
     pub description: String,
     /// The currency every price below is in.
     pub currency: String,
+    /// The currencies a buyer may pay the invoice in.
+    #[serde(default)]
+    pub accepted_currencies: Vec<String>,
     /// The shop's picture, drawn by the buyer's browser; empty for none.
     #[serde(default)]
     pub image_url: String,
+    /// The customer page's chosen look, read by /s/{id} to theme the menu.
+    pub theme: String,
+    pub accent: String,
+    pub font: String,
+    pub layout: String,
     pub products: Vec<Product>,
+}
+
+/// Changes one or more parts of a shop's customer-page look. Every field is
+/// optional: a request that names only the accent keeps the rest, the same way
+/// a rename keeps the picture and the currency.
+#[derive(Debug, Deserialize)]
+pub struct SaveShopAppearanceRequest {
+    #[serde(default)]
+    pub theme: Option<String>,
+    #[serde(default)]
+    pub accent: Option<String>,
+    #[serde(default)]
+    pub font: Option<String>,
+    #[serde(default)]
+    pub layout: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -125,6 +213,10 @@ pub struct SaveShopRequest {
     /// already charges in is kept.
     #[serde(default)]
     pub currency: Option<String>,
+    /// The currencies the shop takes payment in. Left out keeps what the shop
+    /// already accepts (with its pricing currency added when that changed).
+    #[serde(default)]
+    pub accepted_currencies: Option<Vec<String>>,
     /// Left out keeps the picture the shop has; an empty string takes it away.
     #[serde(default)]
     pub image_url: Option<String>,

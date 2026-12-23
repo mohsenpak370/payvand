@@ -1,8 +1,18 @@
 <script setup lang="ts">
-import type { Product } from '~/composables/useShop'
+import type { Product, ShopFont, ShopLayout, ShopTheme } from '~/composables/useShop'
 import { priceInCurrency } from '~/composables/useShop'
+import { resolveAcceptedCurrencies } from '#shared/shop'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
 import { readStoredObject, writeStoredObject } from '~/utils/persistedJson'
+import type { ShopTemplate } from '~/utils/shopTheme'
+import {
+  activeTemplateId,
+  resolveShopAppearance,
+  SHOP_TEMPLATES,
+  shopAccentStyle,
+  shopFontClass,
+  shopSurfaceStyle
+} from '~/utils/shopTheme'
 
 // One shop's page: its name, its description, the currency its menu is priced
 // in, and what it sells. Everything here is the seller's own menu — the shop's
@@ -180,6 +190,79 @@ const productGroups = computed(() => {
     : named
 })
 
+/**
+ * The customer page's look: a ready-made template or the seller's own mix of
+ * surface style, accent colour, typeface and menu layout. Saved on its own
+ * route so trying a design never touches the shop's name, prices or currency.
+ */
+const shopTheme = ref<ShopTheme>('classic')
+const shopAccent = ref('#3f65e8')
+const shopFont = ref<ShopFont>('sans')
+const shopLayout = ref<ShopLayout>('list')
+const savingAppearance = ref(false)
+const appearanceFailure = ref('')
+const appearanceSaved = ref(false)
+
+const appearance = computed(() => resolveShopAppearance({
+  theme: shopTheme.value,
+  accent: shopAccent.value,
+  font: shopFont.value,
+  layout: shopLayout.value
+}))
+const activeTemplate = computed(() => activeTemplateId(appearance.value))
+
+const ACCENT_SWATCHES = ['#3f65e8', '#b45309', '#be185d', '#047857', '#1d4ed8', '#111827']
+
+const themeItems = computed<{ label: string, value: ShopTheme }[]>(() => [
+  { label: t('shopEditor.surfaceClassic'), value: 'classic' },
+  { label: t('shopEditor.surfaceSoft'), value: 'soft' },
+  { label: t('shopEditor.surfaceBold'), value: 'bold' }
+])
+
+const fontItems = computed<{ label: string, value: ShopFont }[]>(() => [
+  { label: t('shopEditor.fontSans'), value: 'sans' },
+  { label: t('shopEditor.fontSerif'), value: 'serif' },
+  { label: t('shopEditor.fontMono'), value: 'mono' }
+])
+
+const layoutItems = computed<{ label: string, value: ShopLayout }[]>(() => [
+  { label: t('shopEditor.layoutList'), value: 'list' },
+  { label: t('shopEditor.layoutGrid'), value: 'grid' }
+])
+
+function applyTemplate(template: ShopTemplate) {
+  shopTheme.value = template.theme
+  shopAccent.value = template.accent
+  shopFont.value = template.font
+  shopLayout.value = template.layout
+  appearanceSaved.value = false
+}
+
+function pickAccent(accent: string) {
+  shopAccent.value = accent
+  appearanceSaved.value = false
+}
+
+function pickAccentFromEvent(event: Event) {
+  const input = event.target as HTMLInputElement | null
+  if (input) pickAccent(input.value)
+}
+
+function setTheme(value: unknown) {
+  shopTheme.value = resolveShopAppearance({ theme: value as ShopTheme }).theme
+  appearanceSaved.value = false
+}
+
+function setFont(value: unknown) {
+  shopFont.value = resolveShopAppearance({ font: value as ShopFont }).font
+  appearanceSaved.value = false
+}
+
+function setLayout(value: unknown) {
+  shopLayout.value = resolveShopAppearance({ layout: value as ShopLayout }).layout
+  appearanceSaved.value = false
+}
+
 const loading = ref(true)
 const savingShop = ref(false)
 /** Set when the shop itself could not be opened — the page shows nothing else. */
@@ -203,6 +286,28 @@ const currencyOptions: { label: string, value: SupportedCurrency }[] = [
   { label: 'USDC', value: 'usdc' },
   { label: 'EURC', value: 'eurc' }
 ]
+
+/**
+ * The currencies customers may pay this shop in, separate from the one its
+ * prices are listed in. The pricing currency is always accepted; the seller
+ * turns the other two on or off, and buyers pick in the cart when more than
+ * one is on.
+ */
+const acceptedCurrencies = ref<SupportedCurrency[]>(['sol'])
+
+// Changing what the menu prices in keeps that currency accepted too.
+watch(shopCurrency, (next) => {
+  if (!acceptedCurrencies.value.includes(next)) {
+    acceptedCurrencies.value = [next, ...acceptedCurrencies.value]
+  }
+})
+
+function toggleAccepted(currency: SupportedCurrency) {
+  if (currency === shopCurrency.value) return
+  acceptedCurrencies.value = acceptedCurrencies.value.includes(currency)
+    ? acceptedCurrencies.value.filter(item => item !== currency)
+    : [...acceptedCurrencies.value, currency]
+}
 
 /** The unit as it is written after a price field. */
 const unitLabel = computed(() => currencySymbol(shopCurrency.value))
@@ -344,6 +449,12 @@ async function load() {
     shopImage.value = shop.image_url
     shopCurrency.value = shop.currency
     savedCurrency.value = shop.currency
+    acceptedCurrencies.value = resolveAcceptedCurrencies(shop.accepted_currencies, shop.currency)
+    const look = resolveShopAppearance(shop)
+    shopTheme.value = look.theme
+    shopAccent.value = look.accent
+    shopFont.value = look.font
+    shopLayout.value = look.layout
     products.value = shop.products
   } catch (error) {
     loadFailure.value = apiErrorMessage(error, t('shopEditor.loadFailure'))
@@ -405,13 +516,15 @@ async function saveShop() {
       name: shopName.value.trim(),
       description: shopDescription.value.trim(),
       image_url: shopImage.value.trim(),
-      currency: next
+      currency: next,
+      accepted_currencies: acceptedCurrencies.value
     })
     shopName.value = shop.name
     shopDescription.value = shop.description
     shopImage.value = shop.image_url
     shopCurrency.value = shop.currency
     savedCurrency.value = shop.currency
+    acceptedCurrencies.value = resolveAcceptedCurrencies(shop.accepted_currencies, shop.currency)
   } catch (error) {
     // Undo the prices this attempt already rewrote, oldest first: each
     // variant's own price, then the default (which the others follow).
@@ -431,6 +544,26 @@ async function saveShop() {
       : apiErrorMessage(error, t('shopEditor.saveFailure'))
   } finally {
     savingShop.value = false
+  }
+}
+
+async function saveAppearance() {
+  if (savingAppearance.value) return
+  savingAppearance.value = true
+  appearanceFailure.value = ''
+  appearanceSaved.value = false
+  try {
+    const saved = await api.updateShopAppearance(props.shopId, appearance.value)
+    const look = resolveShopAppearance(saved)
+    shopTheme.value = look.theme
+    shopAccent.value = look.accent
+    shopFont.value = look.font
+    shopLayout.value = look.layout
+    appearanceSaved.value = true
+  } catch (error) {
+    appearanceFailure.value = apiErrorMessage(error, t('shopEditor.appearanceSaveFailure'))
+  } finally {
+    savingAppearance.value = false
   }
 }
 
@@ -618,6 +751,28 @@ onMounted(() => {
                 :aria-label="$t('shopEditor.priceUnitAria')"
               />
             </UFormField>
+
+            <!-- Which currencies a customer may pay in. Kept apart from the
+                 pricing currency; at least the pricing currency is always on. -->
+            <UFormField
+              :label="$t('shopEditor.acceptedLabel')"
+              :help="$t('shopEditor.acceptedHelp')"
+            >
+              <div class="flex flex-wrap items-center gap-2">
+                <UButton
+                  v-for="option in currencyOptions"
+                  :key="option.value"
+                  size="sm"
+                  :label="option.label"
+                  :icon="acceptedCurrencies.includes(option.value) ? 'i-lucide-check' : undefined"
+                  :color="acceptedCurrencies.includes(option.value) ? 'primary' : 'neutral'"
+                  :variant="acceptedCurrencies.includes(option.value) ? 'soft' : 'outline'"
+                  :aria-pressed="acceptedCurrencies.includes(option.value)"
+                  :disabled="option.value === shopCurrency"
+                  @click="toggleAccepted(option.value)"
+                />
+              </div>
+            </UFormField>
           </div>
 
           <UAlert
@@ -637,6 +792,233 @@ onMounted(() => {
             class="self-start"
             @click="saveShop"
           />
+        </div>
+      </UCard>
+
+      <UCard class="min-w-0">
+        <template #header>
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <div>
+              <h2 class="text-base font-semibold whitespace-nowrap">
+                {{ $t('shopEditor.designTitle') }}
+              </h2>
+              <p class="text-sm text-muted">
+                {{ $t('shopEditor.designSubtitle') }}
+              </p>
+            </div>
+            <UBadge
+              v-if="!activeTemplate"
+              color="neutral"
+              variant="subtle"
+              class="shrink-0 whitespace-nowrap"
+            >
+              {{ $t('shopEditor.customDesign') }}
+            </UBadge>
+          </div>
+        </template>
+
+        <div class="flex flex-col gap-5">
+          <!-- Ready-made looks: picking one fills the controls below, which
+               stay editable so a template is a starting point, not a lock. -->
+          <div class="flex flex-col gap-2">
+            <p class="text-xs font-medium text-muted uppercase tracking-wide">
+              {{ $t('shopEditor.templatesLabel') }}
+            </p>
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <button
+                v-for="template in SHOP_TEMPLATES"
+                :key="template.id"
+                type="button"
+                :data-template="template.id"
+                :aria-pressed="activeTemplate === template.id"
+                class="flex flex-col gap-2 rounded-xl border p-3 text-start transition-colors"
+                :class="activeTemplate === template.id
+                  ? 'border-primary ring-2 ring-primary/30'
+                  : 'border-default hover:border-primary/50'"
+                @click="applyTemplate(template)"
+              >
+                <span
+                  class="flex w-full flex-col gap-1.5 overflow-hidden rounded-lg border border-default/70 p-2"
+                  :class="shopFontClass(template.font)"
+                  :style="[shopAccentStyle(template.accent), shopSurfaceStyle(template.theme)]"
+                >
+                  <span
+                    class="flex items-center gap-1.5"
+                    :class="template.theme === 'bold' ? 'rounded-md bg-primary px-1.5 py-1' : ''"
+                  >
+                    <span class="size-3 shrink-0 rounded-full bg-primary" />
+                    <span
+                      class="h-1.5 w-10 rounded-full"
+                      :class="template.theme === 'bold' ? 'bg-white/80' : 'bg-elevated'"
+                    />
+                  </span>
+                  <span
+                    v-if="template.layout === 'grid'"
+                    class="grid grid-cols-2 gap-1"
+                  >
+                    <span
+                      v-for="cell in 4"
+                      :key="cell"
+                      class="flex flex-col gap-1 rounded border border-default/70 p-1"
+                    >
+                      <span
+                        class="h-4 rounded-sm"
+                        :style="{ background: `color-mix(in oklab, ${template.accent} 22%, transparent)` }"
+                      />
+                      <span class="h-1 w-3/4 rounded-full bg-elevated" />
+                    </span>
+                  </span>
+                  <span
+                    v-else
+                    class="flex flex-col gap-1"
+                  >
+                    <span
+                      v-for="row in 2"
+                      :key="row"
+                      class="flex items-center gap-1 rounded border border-default/60 px-1 py-0.5"
+                    >
+                      <span
+                        class="size-2 rounded-full"
+                        :style="{ background: `color-mix(in oklab, ${template.accent} 30%, transparent)` }"
+                      />
+                      <span class="h-1 flex-1 rounded-full bg-elevated" />
+                    </span>
+                  </span>
+                </span>
+                <span class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-medium">{{ $t(template.nameKey) }}</span>
+                  <UIcon
+                    v-if="activeTemplate === template.id"
+                    name="i-lucide-check"
+                    class="size-4 text-primary"
+                  />
+                </span>
+                <span class="text-xs text-muted">{{ $t(template.hintKey) }}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- A small live preview: the same accent, typeface and surface the
+               customer page draws, before saving. -->
+          <div
+            class="flex items-center justify-between gap-3 rounded-xl border border-default p-4"
+            :class="shopFontClass(appearance.font)"
+            :style="[shopAccentStyle(appearance.accent), shopSurfaceStyle(appearance.theme)]"
+          >
+            <div class="flex min-w-0 items-center gap-3">
+              <span
+                class="flex size-10 shrink-0 items-center justify-center rounded-xl text-xs font-semibold text-white"
+                :style="{ background: `linear-gradient(135deg, ${appearance.accent}, color-mix(in oklab, ${appearance.accent} 55%, black))` }"
+              >
+                {{ shopName.slice(0, 1).toUpperCase() || '·' }}
+              </span>
+              <div class="min-w-0">
+                <p class="truncate text-sm font-semibold">
+                  {{ shopName || $t('shopEditor.designTitle') }}
+                </p>
+                <p
+                  v-if="shopDescription"
+                  class="truncate text-xs text-muted"
+                >
+                  {{ shopDescription }}
+                </p>
+              </div>
+            </div>
+            <span
+              class="inline-flex shrink-0 items-center rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white"
+              :class="appearance.theme === 'bold' ? 'rounded-md' : ''"
+            >
+              {{ $t('shopMenu.pay') }}
+            </span>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <UFormField :label="$t('shopEditor.surfaceLabel')">
+              <USelect
+                :model-value="shopTheme"
+                :items="themeItems"
+                class="w-full"
+                @update:model-value="setTheme"
+              />
+            </UFormField>
+            <UFormField :label="$t('shopEditor.fontLabel')">
+              <USelect
+                :model-value="shopFont"
+                :items="fontItems"
+                class="w-full"
+                @update:model-value="setFont"
+              />
+            </UFormField>
+            <UFormField :label="$t('shopEditor.layoutLabel')">
+              <USelect
+                :model-value="shopLayout"
+                :items="layoutItems"
+                class="w-full"
+                @update:model-value="setLayout"
+              />
+            </UFormField>
+            <UFormField :label="$t('shopEditor.accentLabel')">
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  v-for="swatch in ACCENT_SWATCHES"
+                  :key="swatch"
+                  type="button"
+                  class="size-8 rounded-full border-2 transition-transform hover:scale-110"
+                  :class="appearance.accent === swatch ? 'border-default ring-2 ring-primary' : 'border-default/60'"
+                  :style="{ background: swatch }"
+                  :aria-label="swatch"
+                  :aria-pressed="appearance.accent === swatch"
+                  @click="pickAccent(swatch)"
+                />
+                <label
+                  class="relative flex size-8 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-default text-xs text-muted hover:border-primary"
+                  :title="$t('shopEditor.accentCustom')"
+                >
+                  <input
+                    type="color"
+                    :value="appearance.accent"
+                    class="absolute inset-0 size-full cursor-pointer opacity-0"
+                    :aria-label="$t('shopEditor.accentCustom')"
+                    @input="pickAccentFromEvent"
+                  >
+                  <UIcon
+                    name="i-lucide-pipette"
+                    class="size-4"
+                  />
+                </label>
+                <span class="text-xs text-muted tabular-nums">{{ appearance.accent }}</span>
+              </div>
+            </UFormField>
+          </div>
+
+          <UAlert
+            v-if="appearanceFailure"
+            color="error"
+            variant="subtle"
+            icon="i-lucide-circle-alert"
+            :title="$t('shopEditor.appearanceSaveFailureTitle')"
+            :description="appearanceFailure"
+          />
+
+          <div class="flex flex-wrap items-center justify-end gap-3">
+            <span
+              v-if="appearanceSaved"
+              class="flex items-center gap-1.5 text-sm text-success"
+            >
+              <UIcon
+                name="i-lucide-check"
+                class="size-4"
+              />
+              {{ $t('shopEditor.appearanceSaved') }}
+            </span>
+            <UButton
+              :label="$t('shopEditor.saveAppearance')"
+              icon="i-lucide-palette"
+              :loading="savingAppearance"
+              :disabled="savingAppearance"
+              @click="saveAppearance"
+            />
+          </div>
         </div>
       </UCard>
 

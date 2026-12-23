@@ -65,6 +65,11 @@ pub struct TokenPayment {}
 /// Its address is derived from the invoice address
 /// (`["payment-receipt", invoice]`), so a watcher holding only the QR still
 /// finds it with one derivation.
+///
+/// Its rent is not a fixed number: each settle reads it from the cluster at
+/// settle time (`Rent::minimum_balance` of the 48-byte account, 453,200
+/// lamports on devnet and mainnet today), so a rent change needs no program
+/// change and no constant here.
 #[account]
 #[derive(Debug)]
 pub struct PaymentReceipt {
@@ -114,7 +119,9 @@ pub struct TokenBudget {
 ///
 /// The two flat fields exist because a token settlement cannot charge its
 /// non-signing seller lamports, so the treasury — not the seller — funds the
-/// permanent marker's 1,224,960-lamport rent on that path. Charging the seller
+/// permanent marker's rent on that path (453,200 lamports for the 48-byte
+/// account at today's rates; the rent is read from the cluster at settle time,
+/// never from a constant). Charging the seller
 /// that same cost in the currency they are paid in is what keeps the treasury
 /// whole. `usdc_mint` and `eurc_mint` select them, and a mint that names neither
 /// pays no flat.

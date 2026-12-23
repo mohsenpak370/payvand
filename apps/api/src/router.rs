@@ -94,7 +94,9 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/subscription/invoice",
     "/api/subscription/confirm",
     "/api/shops/{id}",
+    "/api/shops/{id}/appearance",
     "/api/shops/{id}/menu",
+    "/api/shops/{id}/quote",
     "/api/shops/{id}/invoice",
     "/api/shops/{id}/transactions",
     "/api/shops/{id}/transactions.csv",
@@ -543,11 +545,19 @@ fn shop_routes() -> Router<AppState> {
         )
         .route("/api/subscription/confirm", post(subscription::confirm))
         .route("/api/shops/{id}", get(shops::get).patch(shops::update))
+        // The customer page's look: its surface style, accent colour, typeface
+        // and menu layout. Kept apart from the shop's details so saving a look
+        // never touches pricing or a half-typed name.
+        .route(
+            "/api/shops/{id}/appearance",
+            patch(shops::update_appearance),
+        )
         // The customer's side: the menu anyone with the shop's code can read,
         // and the invoice a buyer prices from it for themselves. Neither asks
         // for an account — a buyer scanning a counter code has none — and
         // neither trusts the request with a price.
         .route("/api/shops/{id}/menu", get(shops::menu))
+        .route("/api/shops/{id}/quote", post(shops::shop_quote))
         .route("/api/shops/{id}/invoice", post(shops::shop_invoice))
         // The payments this shop took: a share of the wallet's history, and the
         // same settlements as a file the seller can hand to a bookkeeper.

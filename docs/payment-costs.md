@@ -63,7 +63,10 @@ names it explicitly instead of relying on it implicitly. Pinned by
 ## The money, per path
 
 `invoice rent` and `receipt rent` are `Rent::minimum_balance` of the invoice and
-receipt accounts, read from the cluster at settle time. `network` is
+receipt accounts, read from the cluster at settle time. They are not constants:
+today the 48-byte receipt costs 453,200 lamports (0.0004532 SOL) on devnet and
+mainnet, where the earlier 1,224,960 figure is out of date after the cluster's
+rent reduction, and the 8-byte invoice costs 350,200 lamports. `network` is
 `Config.policy.network_fee_lamports` (5 000 on devnet: one signature's base
 fee), and `network_t` is its token equivalent
 (`network_fee_usdc_base_units` / `network_fee_eurc_base_units`, written by
@@ -240,6 +243,12 @@ same instruction, so no reader can see its fields (plan 0021 task 5.2). Since
 task 6.1 the struct has no fields either and the account is its 8-byte
 discriminator, so the rent the payer fronts is 8 bytes; the close still refunds
 it, and the record of the payment stays the event and the marker above.
+
+The receipt keeps its rent forever, and that rent is read from the cluster at
+settle time (`Rent::minimum_balance` of the 48-byte account, 453,200 lamports
+on devnet and mainnet today), never hard-coded. The token flats follow the same
+read through `refresh_fee_price` and `set_fee_price_anchor`, so a rent change
+reaches the policy without a program upgrade.
 
 **Decision: no decoder for that account.** The API used to carry one
 (`decode_payment` / `decode_token_payment` in `payments/onchain/accounts.rs`),

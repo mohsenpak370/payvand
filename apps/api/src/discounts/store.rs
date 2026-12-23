@@ -41,6 +41,20 @@ pub async fn resolve_for_seller(
     Ok(PaymentDiscount { code, percent_off })
 }
 
+/// Resolves a code a buyer typed on a shop's cart. Scoped to the shop owner's
+/// own list, and worded for a buyer rather than for a seller.
+pub async fn resolve_for_buyer(
+    db: &libsql::Database,
+    user_id: &str,
+    raw: &str,
+) -> ApiResult<PaymentDiscount> {
+    let code = normalize_code(raw)?;
+    let Some(percent_off) = percent_for(db, user_id, &code).await? else {
+        return Err(bad("That discount code is not valid."));
+    };
+    Ok(PaymentDiscount { code, percent_off })
+}
+
 /// Whether this wallet has already spent this code. The seller is named by its
 /// account id here: every caller has already resolved it from a wallet address.
 pub(super) async fn used_by(
