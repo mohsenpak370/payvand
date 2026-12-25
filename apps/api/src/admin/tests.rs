@@ -4,7 +4,7 @@ use super::records::{
     ShopEdit,
 };
 use super::{
-    airdrops, delete_user,
+    airdrops, backfill_progress, delete_user,
     feed::shape_feed,
     is_admin, list_payments, list_users, require_admin, scalar, stats,
     users::{DEFAULT_PAGE, MAX_PAGE},
@@ -84,6 +84,18 @@ async fn admin_gate_stats_search_and_delete() {
     assert!(matches!(denied, Err(ApiError::Forbidden(_))));
     let anonymous = require_admin(&state.db, &HeaderMap::new()).await;
     assert!(matches!(anonymous, Err(ApiError::Unauthorized)));
+
+    // The progress backfill is admin-only too, and succeeds for an admin.
+    let denied_backfill =
+        backfill_progress(StateExtractor(state.clone()), user_headers.clone()).await;
+    assert!(matches!(denied_backfill, Err(ApiError::Forbidden(_))));
+    let anonymous_backfill =
+        backfill_progress(StateExtractor(state.clone()), HeaderMap::new()).await;
+    assert!(matches!(anonymous_backfill, Err(ApiError::Unauthorized)));
+    let backfilled = backfill_progress(StateExtractor(state.clone()), admin_headers.clone())
+        .await
+        .expect("backfill");
+    assert_eq!(backfilled.0.added, 0);
 
     // Stats see both accounts.
     let stats = stats(StateExtractor(state.clone()), admin_headers.clone())
@@ -388,6 +400,10 @@ async fn admin_gate_stats_search_and_delete() {
         "INSERT INTO invoice_meta (id, seller, reference, cluster, endpoint, currency, mint, \
          amount, memo, seller_user, name, description, items, created_at) \
          VALUES ('meta-1', 'seller-1', '', 'devnet', '', 'SOL', '', 1, '', ?1, 'n', 'd', '', 7)",
+        "INSERT INTO progress_events (id, user_id, kind, source_key, points, created_at) \
+         VALUES ('event-1', ?1, 'wallet_linked', 'wallet', 20, 7)",
+        "INSERT INTO user_badges (user_id, badge_key, awarded_at) \
+         VALUES (?1, 'wallet_ready', 7)",
     ] {
         records_db.execute(sql, [seller_id.as_str()]).await.expect("child row");
     }
@@ -416,6 +432,8 @@ async fn admin_gate_stats_search_and_delete() {
         "push_nudges",
         "faucet_claims",
         "sponsored_settlements",
+        "progress_events",
+        "user_badges",
     ] {
         let sql = format!("SELECT COUNT(*) FROM {table} WHERE user_id = ?1");
         let count = scalar(&cleanup_db, &sql).await.expect("count");

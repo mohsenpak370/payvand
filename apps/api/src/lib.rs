@@ -9,6 +9,7 @@ pub mod email;
 pub mod faucet;
 mod format;
 pub mod payments;
+pub mod progress;
 pub mod push;
 mod push_budget;
 pub mod push_payments;

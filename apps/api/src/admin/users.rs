@@ -172,6 +172,8 @@ pub async fn delete_user(
     // exists: a shop nobody can open.
     for sql in [
         "DELETE FROM sessions WHERE user_id = ?1",
+        "DELETE FROM progress_events WHERE user_id = ?1",
+        "DELETE FROM user_badges WHERE user_id = ?1",
         "DELETE FROM discount_codes WHERE user_id = ?1",
         "DELETE FROM discount_redemptions WHERE user_id = ?1",
         "DELETE FROM password_resets WHERE user_id = ?1",

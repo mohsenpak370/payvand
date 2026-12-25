@@ -228,6 +228,7 @@ POST /api/auth/forgot-password -> emails a one-time reset link (generic reply)
 POST /api/auth/reset-password -> sets the new password, revokes all sessions
 POST /api/auth/signout       -> revokes the bearer session
 GET  /api/auth/me            -> the signed-in account
+GET  /api/me/progress        -> the signed-in account's private XP, level and badges
 POST /api/payments           -> validates a request, returns the QR payload
 GET  /api/payments/{pda}     -> live status read from the cluster
 POST /api/payments/watch     -> status of many payment addresses at once
@@ -287,6 +288,30 @@ old sessions die with the old password. Locally the API has no SMTP
 configured, so the reset link is printed to its console (the equivalent of
 Django's console backend); with `EMAIL_HOST` set it is delivered over SMTP —
 Gmail SMTP with an app password is the free production setup.
+
+### Profile progress and badges
+
+The signed-in profile shows a private progress card from `GET /api/me/progress`:
+the account's level title, total XP, a labelled bar to the next level and a grid
+of badges with earned dates and progress toward unearned ones. The card says the
+rewards are cosmetic. There is no money prize, no lottery, no leaderboard, no
+public badge page and no amount-based XP; a payment of $1 and one of $10,000
+give the same points.
+
+XP comes from useful actions, once per action: linking a wallet (+20), creating
+a shop (+20), adding a shop's first product (+10), creating a reusable payment
+code (+10), paying a settled invoice (+10, at most 3 a UTC day) and receiving a
+settled sale (+15, at most 5 a UTC day). Self-payments and anonymous buyers earn
+nothing. Every write is idempotent and best effort: a failed progress write never
+fails a payment, refund, link or shop change. Levels are `newcomer` (0),
+`starter` (50), `regular` (150), `pro` (350), `champion` (700) and `legend`
+(1200); the app owns their translated titles. Refunds never reverse XP, and a
+seller who records a refund earns the `refund_given` badge once per invoice,
+full or partial. While the app runs on devnet, devnet payments earn progress and
+the card says it is test-network progress. Progress is per account and visible
+only to that signed-in account. Schema version 16 holds `progress_events` and
+`user_badges`; the full rules are in
+[`plans/0034-gamification-experience-and-badges.md`](plans/0034-gamification-experience-and-badges.md).
 
 ### The installed iPhone app and wallets
 

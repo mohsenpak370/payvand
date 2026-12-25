@@ -46,6 +46,8 @@ pub async fn link(
         Err(error) => return Err(auth::internal(error)),
     }
 
+    crate::progress::wallet_linked(&state.db, &user.id).await;
+
     let user = auth::read_user(&connection, &user.id)
         .await?
         .ok_or_else(|| ApiError::Internal("the account could not be read back".into()))?;

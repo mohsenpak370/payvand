@@ -1033,7 +1033,42 @@
     "coin": "Moneda",
     "coinAll": "Todas las monedas",
     "hideShopPayments": "Ocultar pagos de tiendas",
-    "resetFilters": "Restablecer filtros"
+    "resetFilters": "Restablecer filtros",
+    "progress": {
+      "title": "Progreso",
+      "description": "Tu nivel y tus insignias privados por usar Payvand. Son solo cosméticos: sin premio en dinero y sin cambio de comisiones. En la red de prueba, el progreso viene de pagos de prueba.",
+      "loading": "Cargando el progreso…",
+      "errorTitle": "No se pudo cargar el progreso",
+      "error": "No se pudo cargar tu progreso.",
+      "retry": "Reintentar",
+      "totalXp": "{xp} XP",
+      "level": "Nivel {number}",
+      "toNext": "{current} de {needed} XP para {level}",
+      "topLevel": "Nivel máximo alcanzado",
+      "badgesTitle": "Insignias",
+      "earned": "Ganada",
+      "earnedOn": "Ganada el {date}",
+      "count": "{progress} de {target}",
+      "levels": {
+        "newcomer": "Novato",
+        "starter": "Principiante",
+        "regular": "Habitual",
+        "pro": "Profesional",
+        "champion": "Campeón",
+        "legend": "Leyenda"
+      },
+      "badges": {
+        "wallet_ready": { "name": "Billetera lista", "rule": "Vincula una billetera a tu cuenta" },
+        "open_for_business": { "name": "Negocio abierto", "rule": "Crea una tienda" },
+        "menu_ready": { "name": "Menú listo", "rule": "Añade un producto a una tienda" },
+        "code_maker": { "name": "Creador de códigos", "rule": "Crea un código de pago reutilizable" },
+        "first_payment": { "name": "Primer pago", "rule": "Paga una factura liquidada como comprador" },
+        "regular_payer": { "name": "Pagador habitual", "rule": "Paga 10 facturas liquidadas como comprador" },
+        "first_sale": { "name": "Primera venta", "rule": "Recibe una venta liquidada como vendedor" },
+        "busy_counter": { "name": "Mostrador ocupado", "rule": "Recibe 10 ventas liquidadas como vendedor" },
+        "refund_given": { "name": "Reembolso dado", "rule": "Registra un reembolso de una venta liquidada" }
+      }
+    }
   },
   "scan": {
     "metaTitle": "Escanear y pagar — Payvand",

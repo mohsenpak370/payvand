@@ -1761,3 +1761,136 @@ async fn a_shop_accepts_chosen_currencies_and_quotes_a_cart_with_a_code() {
 
     let _ = std::fs::remove_file(path);
 }
+
+/// Opening a shop awards `shop_created` (+20) and adding its first product
+/// awards `product_added` (+10) once per shop.
+#[tokio::test]
+async fn a_shop_and_its_first_product_earn_progress_once() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "progress-shop@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let seller = bearer(&token);
+
+    let shop = create(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: None,
+            image_url: None,
+            accepted_currencies: None,
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+    for name in ["Flat white", "Croissant"] {
+        let _ = create_product(
+            StateExtractor(state.clone()),
+            seller.clone(),
+            Path(shop.id.clone()),
+            JsonExtractor(product(name, 12_000_000)),
+        )
+        .await
+        .expect("product");
+    }
+
+    let progress = crate::progress::read(&state.db, &id)
+        .await
+        .expect("progress");
+    assert_eq!(progress.xp, 30);
+    for key in ["open_for_business", "menu_ready"] {
+        let badge = progress
+            .badges
+            .iter()
+            .find(|badge| badge.key == key)
+            .expect("badge");
+        assert!(badge.earned, "{key}");
+    }
+    let connection = state.db.connect().expect("connect");
+    let mut rows = connection
+        .query(
+            "SELECT COUNT(*) FROM progress_events \
+             WHERE user_id = ?1 AND kind = 'product_added'",
+            [id.clone()],
+        )
+        .await
+        .expect("count");
+    let count: i64 = rows
+        .next()
+        .await
+        .expect("row")
+        .expect("count")
+        .get(0)
+        .expect("value");
+    assert_eq!(count, 1, "a second product adds no second event");
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// A progress write that fails is logged and swallowed: the shop and product
+/// rows are still written.
+#[tokio::test]
+async fn a_progress_failure_does_not_fail_a_shop_or_product_write() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "progress-shop-fail@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let seller = bearer(&token);
+    {
+        let connection = state.db.connect().expect("connect");
+        connection
+            .execute(
+                "CREATE TRIGGER refuse_progress BEFORE INSERT ON progress_events \
+                 BEGIN SELECT RAISE(ABORT, 'blocked'); END",
+                (),
+            )
+            .await
+            .expect("trigger");
+    }
+
+    let shop = create(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: None,
+            image_url: None,
+            accepted_currencies: None,
+        }),
+    )
+    .await
+    .expect("shop creation must survive a failed progress write")
+    .0;
+    let created = create_product(
+        StateExtractor(state.clone()),
+        seller,
+        Path(shop.id.clone()),
+        JsonExtractor(product("Flat white", 12_000_000)),
+    )
+    .await;
+    assert!(
+        created.is_ok(),
+        "product creation must survive a failed progress write"
+    );
+
+    let connection = state.db.connect().expect("connect");
+    let mut rows = connection
+        .query(
+            "SELECT COUNT(*) FROM products WHERE shop_id = ?1 AND user_id = ?2",
+            (shop.id, id),
+        )
+        .await
+        .expect("count");
+    let count: i64 = rows
+        .next()
+        .await
+        .expect("row")
+        .expect("count")
+        .get(0)
+        .expect("value");
+    assert_eq!(count, 1);
+
+    let _ = std::fs::remove_file(path);
+}

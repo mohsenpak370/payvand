@@ -17,7 +17,6 @@ fn carries_an_attached_discount_into_the_payload() {
     record.discount = Some(PaymentDiscount {
         code: "SAVE10".to_string(),
         percent_off: 10,
-        ..Default::default()
     });
 
     let payload: serde_json::Value =

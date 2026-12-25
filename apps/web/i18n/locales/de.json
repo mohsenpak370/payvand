@@ -1033,7 +1033,42 @@
     "coin": "Coin",
     "coinAll": "Alle Coins",
     "hideShopPayments": "Zahlungen aus Shops ausblenden",
-    "resetFilters": "Filter zurücksetzen"
+    "resetFilters": "Filter zurücksetzen",
+    "progress": {
+      "title": "Fortschritt",
+      "description": "Deine privaten Stufen und Abzeichen aus der Nutzung von Payvand. Sie sind rein kosmetisch: kein Geldpreis und keine Gebührenänderung. Im Testnetz stammt der Fortschritt aus Testzahlungen.",
+      "loading": "Fortschritt wird geladen…",
+      "errorTitle": "Fortschritt konnte nicht geladen werden",
+      "error": "Dein Fortschritt konnte nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "totalXp": "{xp} XP",
+      "level": "Stufe {number}",
+      "toNext": "{current} von {needed} XP bis {level}",
+      "topLevel": "Höchste Stufe erreicht",
+      "badgesTitle": "Abzeichen",
+      "earned": "Verdient",
+      "earnedOn": "Verdient am {date}",
+      "count": "{progress} von {target}",
+      "levels": {
+        "newcomer": "Neuling",
+        "starter": "Einsteiger",
+        "regular": "Stammgast",
+        "pro": "Profi",
+        "champion": "Meister",
+        "legend": "Legende"
+      },
+      "badges": {
+        "wallet_ready": { "name": "Wallet bereit", "rule": "Ein Wallet mit deinem Konto verbinden" },
+        "open_for_business": { "name": "Geschäft eröffnet", "rule": "Einen Shop erstellen" },
+        "menu_ready": { "name": "Speisekarte bereit", "rule": "Ein Produkt zu einem Shop hinzufügen" },
+        "code_maker": { "name": "Code-Ersteller", "rule": "Einen wiederverwendbaren Zahlungscode erstellen" },
+        "first_payment": { "name": "Erste Zahlung", "rule": "Als Käufer eine bezahlte Rechnung zahlen" },
+        "regular_payer": { "name": "Regelmäßiger Zahler", "rule": "Als Käufer 10 bezahlte Rechnungen zahlen" },
+        "first_sale": { "name": "Erster Verkauf", "rule": "Als Verkäufer einen bezahlten Verkauf erhalten" },
+        "busy_counter": { "name": "Viel los am Tresen", "rule": "Als Verkäufer 10 bezahlte Verkäufe erhalten" },
+        "refund_given": { "name": "Rückerstattung gegeben", "rule": "Eine Rückerstattung für einen bezahlten Verkauf erfassen" }
+      }
+    }
   },
   "scan": {
     "metaTitle": "Scannen und zahlen — Payvand",

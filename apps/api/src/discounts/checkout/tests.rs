@@ -112,6 +112,7 @@ async fn add_shop(db: &libsql::Database, id: &str, owner: &str) {
         .expect("shop");
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn add_shop_code(
     db: &libsql::Database,
     id: &str,

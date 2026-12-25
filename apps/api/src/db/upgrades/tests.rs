@@ -502,6 +502,63 @@ async fn folds_shop_discounts_into_the_shared_tables() {
     let _ = std::fs::remove_file(path);
 }
 
+/// Plan 0034: a database at version 15 gains the progress ledger and badge
+/// tables on the next start, both empty, with their index.
+#[tokio::test]
+async fn upgrades_a_version_15_database_with_progress_tables() {
+    let path = std::env::temp_dir().join(format!(
+        "payvand-progress-migrate-test-{}.db",
+        crate::auth::random_id()
+    ));
+    let db = Builder::new_local(&path).build().await.expect("temp db");
+    let connection = db.connect().expect("connect");
+    connection
+        .execute_batch(
+            "CREATE TABLE users (\n                id            TEXT PRIMARY KEY,\n                email         TEXT NOT NULL UNIQUE,\n                password_hash TEXT NOT NULL,\n                wallet        TEXT,\n                created_at    INTEGER NOT NULL\n            );\n            CREATE TABLE schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);\n            INSERT INTO schema_meta (key, value) VALUES ('version', '15');\n            INSERT INTO users (id, email, password_hash, wallet, created_at)\n                VALUES ('user-1', 'seller@example.com', 'x', NULL, 1);",
+        )
+        .await
+        .expect("version 15 database");
+
+    migrate_connection(&connection).await.expect("migrated");
+
+    assert_eq!(
+        crate::db::migrate::schema_version(&connection)
+            .await
+            .expect("version"),
+        crate::db::schema::VERSION
+    );
+    let tables = table_names(&connection).await;
+    for table in ["progress_events", "user_badges"] {
+        assert!(tables.iter().any(|name| name == table), "missing {table}");
+        let mut rows = connection
+            .query(&format!("SELECT COUNT(*) FROM {table}"), ())
+            .await
+            .expect("count");
+        let count: i64 = rows
+            .next()
+            .await
+            .expect("row")
+            .expect("count")
+            .get(0)
+            .expect("value");
+        assert_eq!(count, 0, "{table} must start empty");
+    }
+    let mut indexes = connection
+        .query(
+            "SELECT name FROM sqlite_master WHERE type = 'index' \
+             AND name = 'progress_events_user_id_created_at_idx'",
+            (),
+        )
+        .await
+        .expect("read indexes");
+    assert!(
+        indexes.next().await.expect("row").is_some(),
+        "the progress index is missing after the upgrade"
+    );
+
+    let _ = std::fs::remove_file(path);
+}
+
 /// Every table the database holds, so a test can say one is gone.
 async fn table_names(connection: &libsql::Connection) -> Vec<String> {
     let mut rows = connection

@@ -47,6 +47,17 @@ async fn a_ticket_links_a_wallet_from_the_wallets_own_browser() {
         .expect("me")
         .0;
     assert_eq!(me.wallet.as_deref(), Some(address.as_str()));
+    let progress = crate::progress::read(&state.db, &me.id)
+        .await
+        .expect("progress");
+    assert_eq!(
+        progress.xp, 20,
+        "a ticket link awards the wallet_linked progress"
+    );
+    assert!(progress
+        .badges
+        .iter()
+        .any(|badge| badge.key == "wallet_ready" && badge.earned));
 
     // 3. The same ticket cannot link a second wallet.
     let (other, other_key) = wallet_fixture(18);

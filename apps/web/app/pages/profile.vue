@@ -49,7 +49,11 @@ const {
   txPageSize,
   setTxPageSize,
   refreshTransactions,
-  loadMoreTransactions
+  loadMoreTransactions,
+  progress,
+  progressLoading,
+  progressError,
+  refreshProgress
 } = useProfilePage()
 
 /** The budget page owns the signature, so the profile's nudge hands over to it. */
@@ -99,6 +103,13 @@ function openBudget() {
         @disconnect="unlinkWalletNow"
         @wallet-picked="noteWalletPick"
         @open-in-wallet="openInWalletNow()"
+      />
+
+      <ProfileProgressCard
+        :progress="progress"
+        :loading="progressLoading"
+        :failure="progressError"
+        @retry="refreshProgress"
       />
 
       <ProfileAllowanceCard

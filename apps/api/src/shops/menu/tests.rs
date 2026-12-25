@@ -64,7 +64,6 @@ fn quote_options_apply_fixed_amount_and_percent_cap() {
         percent_off: 10,
         amount_off: 0,
         max_discount: Some(5_000_000),
-        ..Default::default()
     };
     let options = build_quote_options(100_000_000, "usdc", &["usdc".into()], Some(&capped), None)
         .expect("capped");

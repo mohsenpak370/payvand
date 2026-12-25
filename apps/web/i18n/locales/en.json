@@ -1033,7 +1033,42 @@
     "coin": "Coin",
     "coinAll": "All coins",
     "hideShopPayments": "Hide payments from shops",
-    "resetFilters": "Reset filters"
+    "resetFilters": "Reset filters",
+    "progress": {
+      "title": "Progress",
+      "description": "Your private level and badges from using Payvand. They are cosmetic: no money prize and no fee change. On the test network, progress comes from test payments.",
+      "loading": "Loading progress…",
+      "errorTitle": "Could not load progress",
+      "error": "Could not load your progress.",
+      "retry": "Try again",
+      "totalXp": "{xp} XP",
+      "level": "Level {number}",
+      "toNext": "{current} of {needed} XP toward {level}",
+      "topLevel": "Top level reached",
+      "badgesTitle": "Badges",
+      "earned": "Earned",
+      "earnedOn": "Earned {date}",
+      "count": "{progress} of {target}",
+      "levels": {
+        "newcomer": "Newcomer",
+        "starter": "Starter",
+        "regular": "Regular",
+        "pro": "Pro",
+        "champion": "Champion",
+        "legend": "Legend"
+      },
+      "badges": {
+        "wallet_ready": { "name": "Wallet ready", "rule": "Link a wallet to your account" },
+        "open_for_business": { "name": "Open for business", "rule": "Create a shop" },
+        "menu_ready": { "name": "Menu ready", "rule": "Add a product to a shop" },
+        "code_maker": { "name": "Code maker", "rule": "Create a reusable payment code" },
+        "first_payment": { "name": "First payment", "rule": "Pay one settled invoice as a buyer" },
+        "regular_payer": { "name": "Regular payer", "rule": "Pay 10 settled invoices as a buyer" },
+        "first_sale": { "name": "First sale", "rule": "Receive one settled sale as a seller" },
+        "busy_counter": { "name": "Busy counter", "rule": "Receive 10 settled sales as a seller" },
+        "refund_given": { "name": "Refund given", "rule": "Record a refund for a settled sale" }
+      }
+    }
   },
   "scan": {
     "metaTitle": "Scan and pay — Payvand",

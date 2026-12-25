@@ -5,7 +5,7 @@
 /// row, `key = 'version'`) — not in `PRAGMA user_version`, which Turso refuses.
 /// Bump it in the same change as any statement here or in `upgrades.rs`: a
 /// database already at this version skips the whole pass.
-pub(super) const VERSION: i64 = 15;
+pub(super) const VERSION: i64 = 16;
 
 pub(super) const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS users (
@@ -253,6 +253,18 @@ pub(super) const SCHEMA: &[&str] = &[
     // buyer paid.
     "CREATE TABLE IF NOT EXISTS refunds (\n        id         TEXT PRIMARY KEY,\n        invoice    TEXT NOT NULL,\n        endpoint   TEXT NOT NULL,\n        seller     TEXT NOT NULL,\n        buyer      TEXT NOT NULL,\n        currency   TEXT NOT NULL,\n        mint       TEXT NOT NULL DEFAULT '',\n        amount     INTEGER NOT NULL,\n        signature  TEXT NOT NULL UNIQUE,\n        note       TEXT NOT NULL DEFAULT '',\n        user_id    TEXT NOT NULL,\n        shop_id    TEXT NOT NULL,\n        created_at INTEGER NOT NULL\n    )",
     "CREATE INDEX IF NOT EXISTS refunds_invoice_idx ON refunds(invoice, endpoint)",
+    // Plan 0034: a private progress ledger and the badges an account earned.
+    // XP comes only from useful actions, never from an amount of money, and is
+    // cosmetic: it changes no fee, limit, price or priority. `source_key` makes
+    // one action count once, and the points are summed for the account's total.
+    // No wallet address, email or payment amount is stored here.
+    "CREATE TABLE IF NOT EXISTS progress_events (\n        id         TEXT PRIMARY KEY,\n        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n        kind       TEXT NOT NULL,\n        source_key TEXT NOT NULL,\n        points     INTEGER NOT NULL,\n        created_at INTEGER NOT NULL,\n        UNIQUE (user_id, kind, source_key)\n    )",
+    "CREATE INDEX IF NOT EXISTS progress_events_user_id_created_at_idx \
+     ON progress_events(user_id, created_at)",
+    // The badges an account earned, recomputed from the ledger after each
+    // event. A badge keeps the date it was first earned; one that no longer
+    // qualifies is removed and can be earned again.
+    "CREATE TABLE IF NOT EXISTS user_badges (\n        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n        badge_key  TEXT NOT NULL,\n        awarded_at INTEGER NOT NULL,\n        PRIMARY KEY (user_id, badge_key)\n    )",
 ];
 
 #[cfg(test)]
@@ -262,7 +274,7 @@ mod tests {
     /// The `SCHEMA` this `VERSION` was stamped with. A database already at
     /// `VERSION` skips every statement, so a table added without a bump never
     /// reaches it: fresh test databases pass, and production answers 500.
-    const PINNED: (i64, u64) = (15, 11_351_821_426_651_577_271);
+    const PINNED: (i64, u64) = (16, 14_838_572_760_895_094_643);
 
     /// FNV-1a over every statement, so any edit to `SCHEMA` changes it.
     fn fingerprint() -> u64 {

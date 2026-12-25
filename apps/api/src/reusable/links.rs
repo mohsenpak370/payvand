@@ -91,6 +91,8 @@ pub async fn create_link(
         )));
     }
 
+    crate::progress::reusable_created(db, &user.id, now).await;
+
     Ok(ReusableLink {
         id: id.clone(),
         seller,

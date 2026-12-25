@@ -71,6 +71,7 @@ pub async fn create_product(
         Some(row) => row.get(0).map_err(auth::internal)?,
         None => 0,
     };
+    drop(rows);
     if count >= MAX_PRODUCTS as i64 {
         return Err(bad(format!(
             "This shop already has the maximum of {MAX_PRODUCTS} products."
@@ -127,6 +128,8 @@ pub async fn create_product(
         )
         .await
         .map_err(auth::internal)?;
+
+    crate::progress::product_added(&state.db, &user.id, &shop_id, created_at).await;
 
     Ok(Json(
         product_in_shop(&connection, &user.id, &shop_id, &id).await?,

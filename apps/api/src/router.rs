@@ -13,8 +13,8 @@ use tracing::Instrument;
 
 use crate::AppState;
 use crate::{
-    admin, auth, config, discounts, faucet, handlers, push, reusable, shops, solana_pay, sponsor,
-    subscription, waitlist, wallet,
+    admin, auth, config, discounts, faucet, handlers, progress, push, reusable, shops, solana_pay,
+    sponsor, subscription, waitlist, wallet,
 };
 
 /// Every path in the router, in route order. A test compares this list to the
@@ -41,6 +41,7 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/auth/wallet/signin",
     "/api/auth/wallet/unlink",
     "/api/me/transactions",
+    "/api/me/progress",
     "/api/wallet/sessions",
     "/api/wallet/sessions/{id}",
     "/api/wallet/sessions/{id}/answer",
@@ -79,6 +80,7 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/admin/products/{id}",
     "/api/admin/discounts",
     "/api/admin/discounts/{id}",
+    "/api/admin/progress/backfill",
     "/api/discounts",
     "/api/discounts/validate",
     "/api/discounts/use",
@@ -388,6 +390,8 @@ fn auth_routes() -> Router<AppState> {
         .route("/api/auth/wallet/signin", post(wallet::signin))
         .route("/api/auth/wallet/unlink", post(wallet::unlink))
         .route("/api/me/transactions", get(wallet::transactions))
+        // Plan 0034: the signed-in account's private XP, level and badges.
+        .route("/api/me/progress", get(progress::progress))
         // Plan 0022: the answer a wallet gives in one browser, waiting for the
         // app in another. The app keeps the key; only digests and the sealed
         // answer live here.
@@ -501,6 +505,11 @@ fn admin_routes() -> Router<AppState> {
         )
         .route("/api/admin/discounts", get(admin::list_codes))
         .route("/api/admin/discounts/{id}", delete(admin::delete_code))
+        // Idempotent progress backfill from existing rows.
+        .route(
+            "/api/admin/progress/backfill",
+            post(admin::backfill_progress),
+        )
 }
 
 fn discount_routes() -> Router<AppState> {

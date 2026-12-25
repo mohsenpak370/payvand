@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Payvand API",
-    "version": "4.0.0",
+    "version": "4.1.0",
     "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`.\n\nThe `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against."
   },
   "servers": [
@@ -16,6 +16,7 @@
     { "name": "subscription", "description": "The shops plan" },
     { "name": "discounts", "description": "Seller discount codes" },
     { "name": "wallet", "description": "The signed-in account's transaction feed" },
+    { "name": "progress", "description": "Private experience, levels and badges for the signed-in account" },
     { "name": "solana-pay", "description": "Solana Pay transaction requests" },
     { "name": "sponsor", "description": "The relayer that pays every wallet payment's network fee and rents" },
     { "name": "admin", "description": "Platform oversight — `ADMIN_EMAILS` only" },
@@ -375,6 +376,45 @@
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/WaitlistEntry" } },
           "total": { "type": "integer", "format": "int64" }
         }
+      },
+      "ProgressLevel": {
+        "type": "object",
+        "properties": {
+          "number": { "type": "integer" },
+          "key": { "type": "string", "enum": ["newcomer", "starter", "regular", "pro", "champion", "legend"] },
+          "min_xp": { "type": "integer" },
+          "next": {
+            "type": "object",
+            "nullable": true,
+            "description": "The next level, or null at the top level",
+            "properties": {
+              "number": { "type": "integer" },
+              "key": { "type": "string" },
+              "min_xp": { "type": "integer" }
+            }
+          }
+        },
+        "required": ["number", "key", "min_xp", "next"]
+      },
+      "ProgressBadge": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "earned": { "type": "boolean" },
+          "awarded_at": { "type": "integer", "nullable": true, "description": "Unix seconds when the badge was earned" },
+          "progress": { "type": "integer", "description": "Count toward the target, capped at it" },
+          "target": { "type": "integer" }
+        },
+        "required": ["key", "earned", "awarded_at", "progress", "target"]
+      },
+      "Progress": {
+        "type": "object",
+        "properties": {
+          "xp": { "type": "integer" },
+          "level": { "$ref": "#/components/schemas/ProgressLevel" },
+          "badges": { "type": "array", "items": { "$ref": "#/components/schemas/ProgressBadge" } }
+        },
+        "required": ["xp", "level", "badges"]
       }
     },
     "responses": {
@@ -689,6 +729,22 @@
           { "name": "limit", "in": "query", "schema": { "type": "integer" } }
         ],
         "responses": { "200": { "description": "Recent transfers" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+      }
+    },
+    "/api/me/progress": {
+      "get": {
+        "tags": ["progress"],
+        "summary": "The signed-in account's XP, level and badges",
+        "description": "Private progress for the signed-in account. XP and badges are cosmetic and never change a fee, limit, price or priority. The response holds aggregate values only: no wallet address, email or payment amount. There is no write route.",
+        "security": [{ "session": [] }],
+        "responses": {
+          "200": {
+            "description": "XP, level and every badge with its progress",
+            "headers": { "Cache-Control": { "schema": { "type": "string" }, "description": "Always private, never shared" } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Progress" } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
       }
     },
     "/api/payments": {
@@ -1823,6 +1879,36 @@
         "security": [{ "session": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "responses": { "200": { "description": "Removed" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/api/admin/progress/backfill": {
+      "post": {
+        "tags": ["admin"],
+        "summary": "Backfill progress events from existing rows",
+        "description": "Idempotent: reuses the live source keys and original timestamps. A second run adds no events and keeps earned badge dates.",
+        "security": [{ "session": [] }],
+        "responses": {
+          "200": {
+            "description": "What this run added or found already present",
+            "content": { "application/json": { "schema": {
+              "type": "object",
+              "properties": {
+                "added": { "type": "integer" },
+                "duplicates": { "type": "integer" },
+                "over_daily_limit": { "type": "integer" },
+                "wallet_linked": { "type": "integer" },
+                "shop_created": { "type": "integer" },
+                "product_added": { "type": "integer" },
+                "reusable_created": { "type": "integer" },
+                "buyer_payment": { "type": "integer" },
+                "seller_sale": { "type": "integer" },
+                "refund_issued": { "type": "integer" }
+              }
+            } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
       }
     }
   }

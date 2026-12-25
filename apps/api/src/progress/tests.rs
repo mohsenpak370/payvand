@@ -1,0 +1,569 @@
+use std::sync::Arc;
+
+use axum::body::Body;
+use axum::extract::State;
+use axum::http::{header, HeaderMap, Request, StatusCode};
+use tower::ServiceExt;
+
+use super::rules::{
+    is_self_payment, level_for_xp, next_level, utc_day_bounds, EventKind, BADGES, LEVELS,
+};
+use super::store::{Award, AwardOutcome};
+use super::{award, progress, read};
+
+/// 2026-01-01 00:00:00 UTC, the start of a UTC day.
+const DAY: i64 = 1_767_225_600;
+
+async fn temp_db() -> (libsql::Database, std::path::PathBuf) {
+    let path = std::env::temp_dir().join(format!(
+        "payvand-progress-test-{}.db",
+        crate::auth::random_id()
+    ));
+    let db = libsql::Builder::new_local(&path)
+        .build()
+        .await
+        .expect("temp db");
+    crate::db::migrate(&db).await.expect("migrate");
+    (db, path)
+}
+
+async fn add_user(db: &libsql::Database, id: &str, email: &str, wallet: Option<&str>) {
+    let connection = db.connect().expect("connect");
+    connection
+        .execute(
+            "INSERT INTO users (id, email, password_hash, wallet, created_at) \
+             VALUES (?1, ?2, 'x', ?3, 1)",
+            libsql::params![
+                id.to_string(),
+                email.to_string(),
+                wallet.map(str::to_string)
+            ],
+        )
+        .await
+        .expect("user");
+}
+
+async fn event_count(db: &libsql::Database, user_id: &str) -> i64 {
+    let connection = db.connect().expect("connect");
+    let mut rows = connection
+        .query(
+            "SELECT COUNT(*) FROM progress_events WHERE user_id = ?1",
+            libsql::params![user_id.to_string()],
+        )
+        .await
+        .expect("count");
+    rows.next()
+        .await
+        .expect("row")
+        .expect("count")
+        .get(0)
+        .expect("value")
+}
+
+fn bearer(token: &str) -> HeaderMap {
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        header::AUTHORIZATION,
+        format!("Bearer {token}").parse().expect("header value"),
+    );
+    headers
+}
+
+async fn body_json(response: axum::response::Response) -> serde_json::Value {
+    let bytes = axum::body::to_bytes(response.into_body(), 64 * 1024)
+        .await
+        .expect("body");
+    serde_json::from_slice(&bytes).expect("json")
+}
+
+#[test]
+fn levels_start_at_exact_thresholds_and_stop_at_legend() {
+    assert_eq!(level_for_xp(0).key, "newcomer");
+    assert_eq!(level_for_xp(49).key, "newcomer");
+    assert_eq!(level_for_xp(50).key, "starter");
+    assert_eq!(level_for_xp(149).key, "starter");
+    assert_eq!(level_for_xp(150).key, "regular");
+    assert_eq!(level_for_xp(349).key, "regular");
+    assert_eq!(level_for_xp(350).key, "pro");
+    assert_eq!(level_for_xp(699).key, "pro");
+    assert_eq!(level_for_xp(700).key, "champion");
+    assert_eq!(level_for_xp(1199).key, "champion");
+    assert_eq!(level_for_xp(1200).key, "legend");
+    assert_eq!(level_for_xp(99_999).key, "legend");
+    // A total below zero never reads as a level above newcomer.
+    assert_eq!(level_for_xp(-10).key, "newcomer");
+
+    assert_eq!(LEVELS.len(), 6);
+    let top = level_for_xp(1200);
+    assert!(next_level(top).is_none());
+    assert_eq!(next_level(level_for_xp(0)).expect("starter").number, 2);
+}
+
+#[test]
+fn utc_day_bounds_use_whole_utc_days() {
+    assert_eq!(utc_day_bounds(0), (0, 86_400));
+    assert_eq!(utc_day_bounds(DAY), (DAY, DAY + 86_400));
+    assert_eq!(utc_day_bounds(DAY + 86_399), (DAY, DAY + 86_400));
+    assert_eq!(utc_day_bounds(DAY + 86_400), (DAY + 86_400, DAY + 172_800));
+    // Before the epoch still lands on the day that contains it.
+    assert_eq!(utc_day_bounds(-1), (-86_400, 0));
+}
+
+#[test]
+fn daily_limits_belong_to_the_two_payment_kinds_only() {
+    assert_eq!(EventKind::BuyerPayment.daily_limit(), Some(3));
+    assert_eq!(EventKind::SellerSale.daily_limit(), Some(5));
+    assert_eq!(EventKind::WalletLinked.daily_limit(), None);
+    assert_eq!(EventKind::ShopCreated.daily_limit(), None);
+    assert_eq!(EventKind::ProductAdded.daily_limit(), None);
+    assert_eq!(EventKind::ReusableCreated.daily_limit(), None);
+    assert_eq!(EventKind::RefundIssued.daily_limit(), None);
+    assert_eq!(EventKind::RefundIssued.points(), 0);
+}
+
+#[test]
+fn self_payment_compares_accounts_and_wallets() {
+    assert!(is_self_payment(
+        Some("user-1"),
+        Some("wallet-a"),
+        Some("user-1"),
+        Some("wallet-b")
+    ));
+    assert!(is_self_payment(
+        Some("user-1"),
+        Some("wallet-a"),
+        Some("user-2"),
+        Some("wallet-a")
+    ));
+    assert!(!is_self_payment(
+        Some("user-1"),
+        Some("wallet-a"),
+        Some("user-2"),
+        Some("wallet-b")
+    ));
+    assert!(!is_self_payment(
+        None,
+        None,
+        Some("user-1"),
+        Some("wallet-a")
+    ));
+    assert!(!is_self_payment(Some(""), Some(""), Some(""), Some("")));
+}
+
+#[tokio::test]
+async fn repeating_an_award_adds_no_points_and_no_event() {
+    let (db, path) = temp_db().await;
+    add_user(&db, "user-1", "one@example.com", None).await;
+
+    let first = award(
+        &db,
+        Award {
+            user_id: "user-1",
+            kind: EventKind::WalletLinked,
+            source_key: "wallet",
+            created_at: 100,
+        },
+    )
+    .await
+    .expect("award");
+    assert_eq!(first, AwardOutcome::Awarded(20));
+
+    let again = award(
+        &db,
+        Award {
+            user_id: "user-1",
+            kind: EventKind::WalletLinked,
+            source_key: "wallet",
+            created_at: 200,
+        },
+    )
+    .await
+    .expect("award again");
+    assert_eq!(again, AwardOutcome::Duplicate);
+    assert_eq!(event_count(&db, "user-1").await, 1);
+
+    let progress = read(&db, "user-1").await.expect("read");
+    assert_eq!(progress.xp, 20);
+    let wallet = progress
+        .badges
+        .iter()
+        .find(|badge| badge.key == "wallet_ready")
+        .expect("badge");
+    assert!(wallet.earned);
+    assert_eq!(wallet.awarded_at, Some(100));
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
+async fn daily_limits_count_only_the_same_utc_day() {
+    let (db, path) = temp_db().await;
+    add_user(&db, "user-1", "one@example.com", None).await;
+
+    for index in 1..=3 {
+        let outcome = award(
+            &db,
+            Award {
+                user_id: "user-1",
+                kind: EventKind::BuyerPayment,
+                source_key: &format!("invoice-{index}"),
+                created_at: DAY + index,
+            },
+        )
+        .await
+        .expect("award");
+        assert_eq!(outcome, AwardOutcome::Awarded(10));
+    }
+    let fourth = award(
+        &db,
+        Award {
+            user_id: "user-1",
+            kind: EventKind::BuyerPayment,
+            source_key: "invoice-4",
+            created_at: DAY + 10,
+        },
+    )
+    .await
+    .expect("award");
+    assert_eq!(fourth, AwardOutcome::OverDailyLimit);
+    assert_eq!(event_count(&db, "user-1").await, 3);
+
+    let next_day = award(
+        &db,
+        Award {
+            user_id: "user-1",
+            kind: EventKind::BuyerPayment,
+            source_key: "invoice-5",
+            created_at: DAY + 86_400 + 1,
+        },
+    )
+    .await
+    .expect("award");
+    assert_eq!(next_day, AwardOutcome::Awarded(10));
+    assert_eq!(event_count(&db, "user-1").await, 4);
+
+    for index in 1..=5 {
+        let outcome = award(
+            &db,
+            Award {
+                user_id: "user-1",
+                kind: EventKind::SellerSale,
+                source_key: &format!("sale-{index}"),
+                created_at: DAY + index,
+            },
+        )
+        .await
+        .expect("award");
+        assert_eq!(outcome, AwardOutcome::Awarded(15));
+    }
+    let sixth = award(
+        &db,
+        Award {
+            user_id: "user-1",
+            kind: EventKind::SellerSale,
+            source_key: "sale-6",
+            created_at: DAY + 10,
+        },
+    )
+    .await
+    .expect("award");
+    assert_eq!(sixth, AwardOutcome::OverDailyLimit);
+    assert_eq!(event_count(&db, "user-1").await, 9);
+
+    let progress = read(&db, "user-1").await.expect("read");
+    assert_eq!(progress.xp, 4 * 10 + 5 * 15);
+    assert_eq!(progress.level.key, "starter");
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
+async fn badges_track_progress_and_keep_their_first_date() {
+    let (db, path) = temp_db().await;
+    add_user(&db, "user-1", "one@example.com", None).await;
+
+    // Ten buyer payments spread over days so the daily limit allows them.
+    for index in 1..=10 {
+        let day = DAY + (index - 1) / 3 * 86_400;
+        let outcome = award(
+            &db,
+            Award {
+                user_id: "user-1",
+                kind: EventKind::BuyerPayment,
+                source_key: &format!("invoice-{index}"),
+                created_at: day + index,
+            },
+        )
+        .await
+        .expect("award");
+        assert_eq!(outcome, AwardOutcome::Awarded(10));
+    }
+
+    let progress = read(&db, "user-1").await.expect("read");
+    assert_eq!(progress.xp, 100);
+    assert_eq!(progress.level.key, "starter");
+    let regular = progress
+        .badges
+        .iter()
+        .find(|badge| badge.key == "regular_payer")
+        .expect("badge");
+    assert!(regular.earned);
+    assert_eq!(regular.progress, 10);
+    assert_eq!(regular.awarded_at, Some(DAY + 3 * 86_400 + 10));
+
+    // A later event leaves the earned date alone.
+    award(
+        &db,
+        Award {
+            user_id: "user-1",
+            kind: EventKind::ShopCreated,
+            source_key: "shop-1",
+            created_at: DAY + 10 * 86_400,
+        },
+    )
+    .await
+    .expect("award");
+    let progress = read(&db, "user-1").await.expect("read");
+    let regular = progress
+        .badges
+        .iter()
+        .find(|badge| badge.key == "regular_payer")
+        .expect("badge");
+    assert_eq!(regular.awarded_at, Some(DAY + 3 * 86_400 + 10));
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
+async fn a_badge_that_no_longer_qualifies_is_removed_without_negative_progress() {
+    let (db, path) = temp_db().await;
+    add_user(&db, "user-1", "one@example.com", None).await;
+
+    for index in 1..=10 {
+        let day = DAY + (index - 1) / 3 * 86_400;
+        award(
+            &db,
+            Award {
+                user_id: "user-1",
+                kind: EventKind::BuyerPayment,
+                source_key: &format!("invoice-{index}"),
+                created_at: day + index,
+            },
+        )
+        .await
+        .expect("award");
+    }
+
+    // Remove one event from the ledger, as a reversal or a repair would, then
+    // award something else so the badges are recomputed.
+    let connection = db.connect().expect("connect");
+    connection
+        .execute(
+            "DELETE FROM progress_events WHERE user_id = 'user-1' AND source_key = 'invoice-10'",
+            (),
+        )
+        .await
+        .expect("delete event");
+    award(
+        &db,
+        Award {
+            user_id: "user-1",
+            kind: EventKind::ReusableCreated,
+            source_key: "user-1",
+            created_at: DAY + 10 * 86_400,
+        },
+    )
+    .await
+    .expect("award");
+
+    let progress = read(&db, "user-1").await.expect("read");
+    let regular = progress
+        .badges
+        .iter()
+        .find(|badge| badge.key == "regular_payer")
+        .expect("badge");
+    assert!(!regular.earned);
+    assert_eq!(regular.awarded_at, None);
+    assert_eq!(regular.progress, 9);
+    assert!(regular.progress >= 0);
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
+async fn a_refund_gives_a_badge_and_no_points() {
+    let (db, path) = temp_db().await;
+    add_user(&db, "user-1", "one@example.com", None).await;
+
+    let outcome = award(
+        &db,
+        Award {
+            user_id: "user-1",
+            kind: EventKind::RefundIssued,
+            source_key: "invoice-1",
+            created_at: DAY,
+        },
+    )
+    .await
+    .expect("award");
+    assert_eq!(outcome, AwardOutcome::Awarded(0));
+
+    let progress = read(&db, "user-1").await.expect("read");
+    assert_eq!(progress.xp, 0);
+    let refund = progress
+        .badges
+        .iter()
+        .find(|badge| badge.key == "refund_given")
+        .expect("badge");
+    assert!(refund.earned);
+    assert_eq!(refund.awarded_at, Some(DAY));
+    assert_eq!(refund.progress, 1);
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
+async fn signed_out_requests_get_401() {
+    let (db, path) = temp_db().await;
+    let state = crate::AppState { db: Arc::new(db) };
+
+    let response = progress(State(state.clone()), HeaderMap::new())
+        .await
+        .expect_err("no session");
+    assert!(matches!(response, crate::payments::ApiError::Unauthorized));
+
+    // The router carries the same rule.
+    let response = crate::build_router(state)
+        .oneshot(
+            Request::builder()
+                .uri("/api/me/progress")
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
+async fn a_new_account_starts_at_zero_with_every_badge_unearned() {
+    let (db, path) = temp_db().await;
+    let state = crate::AppState { db: Arc::new(db) };
+    add_user(&state.db, "user-1", "new@example.com", None).await;
+    let connection = state.db.connect().expect("connect");
+    let token = crate::auth::issue_session(&connection, "user-1")
+        .await
+        .expect("session");
+
+    let response = progress(State(state), bearer(&token))
+        .await
+        .expect("response");
+    let cache = response
+        .headers()
+        .get(header::CACHE_CONTROL)
+        .and_then(|value| value.to_str().ok())
+        .expect("cache header");
+    assert!(cache.contains("private"), "{cache}");
+    assert!(!cache.contains("public"), "{cache}");
+    let body = body_json(response).await;
+
+    assert_eq!(body["xp"], 0);
+    assert_eq!(body["level"]["number"], 1);
+    assert_eq!(body["level"]["key"], "newcomer");
+    assert_eq!(body["level"]["min_xp"], 0);
+    assert_eq!(body["level"]["next"]["number"], 2);
+    assert_eq!(body["level"]["next"]["key"], "starter");
+    assert_eq!(body["level"]["next"]["min_xp"], 50);
+    let badges = body["badges"].as_array().expect("badges");
+    assert_eq!(badges.len(), BADGES.len());
+    for (badge, def) in badges.iter().zip(BADGES.iter()) {
+        assert_eq!(badge["key"], def.key);
+        assert_eq!(badge["target"], def.target);
+        assert_eq!(badge["earned"], false);
+        assert!(badge["awarded_at"].is_null());
+        assert_eq!(badge["progress"], 0);
+    }
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
+async fn an_earned_badge_and_xp_are_returned_without_private_data() {
+    let (db, path) = temp_db().await;
+    let state = crate::AppState { db: Arc::new(db) };
+    add_user(
+        &state.db,
+        "user-1",
+        "hidden@example.com",
+        Some("secret-wallet-address"),
+    )
+    .await;
+    award(
+        &state.db,
+        Award {
+            user_id: "user-1",
+            kind: EventKind::WalletLinked,
+            source_key: "wallet",
+            created_at: DAY,
+        },
+    )
+    .await
+    .expect("award");
+    award(
+        &state.db,
+        Award {
+            user_id: "user-1",
+            kind: EventKind::BuyerPayment,
+            source_key: "invoice-1",
+            created_at: DAY,
+        },
+    )
+    .await
+    .expect("award");
+
+    let connection = state.db.connect().expect("connect");
+    let token = crate::auth::issue_session(&connection, "user-1")
+        .await
+        .expect("session");
+    let response = progress(State(state), bearer(&token))
+        .await
+        .expect("response");
+    let bytes = axum::body::to_bytes(response.into_body(), 64 * 1024)
+        .await
+        .expect("body");
+    let text = String::from_utf8(bytes.to_vec()).expect("utf8");
+    assert!(!text.contains("hidden@example.com"), "{text}");
+    assert!(!text.contains("secret-wallet-address"), "{text}");
+    assert!(!text.contains("amount"), "{text}");
+
+    let body: serde_json::Value = serde_json::from_str(&text).expect("json");
+    assert_eq!(body["xp"], 30);
+    let wallet = body["badges"]
+        .as_array()
+        .expect("badges")
+        .iter()
+        .find(|badge| badge["key"] == "wallet_ready")
+        .expect("badge");
+    assert_eq!(wallet["earned"], true);
+    assert_eq!(wallet["awarded_at"], DAY);
+    let first_payment = body["badges"]
+        .as_array()
+        .expect("badges")
+        .iter()
+        .find(|badge| badge["key"] == "first_payment")
+        .expect("badge");
+    assert_eq!(first_payment["earned"], true);
+    let regular = body["badges"]
+        .as_array()
+        .expect("badges")
+        .iter()
+        .find(|badge| badge["key"] == "regular_payer")
+        .expect("badge");
+    assert_eq!(regular["earned"], false);
+    assert_eq!(regular["progress"], 1);
+    assert_eq!(regular["target"], 10);
+
+    let _ = std::fs::remove_file(path);
+}

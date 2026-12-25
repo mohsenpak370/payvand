@@ -511,3 +511,146 @@ async fn refunds_are_summed_per_invoice_for_the_history() {
 
     let _ = std::fs::remove_file(path);
 }
+
+/// A refund earns the `refund_given` badge, gives no XP and reverses none; a
+/// partial and a full refund of one invoice are the same badge event.
+#[tokio::test]
+async fn a_refund_earns_the_badge_and_keeps_the_sellers_xp() {
+    let (db, path) = temp_db().await;
+    let seller = key(1);
+    let buyer = key(2);
+    let invoice = key(9);
+    seed_paid_invoice(&db, "user-1", "shop-1", &seller, &buyer, &invoice, 1_000).await;
+    let endpoint = "https://api.devnet.solana.com";
+    let paid = Paid {
+        seller: seller.to_string(),
+        buyer: buyer.to_string(),
+        currency: "sol".to_string(),
+        mint: String::new(),
+        amount: 1_000,
+    };
+    let invoice_text = invoice.to_string();
+    crate::progress::award(
+        &db,
+        crate::progress::Award {
+            user_id: "user-1",
+            kind: crate::progress::EventKind::SellerSale,
+            source_key: &invoice_text,
+            created_at: 100,
+        },
+    )
+    .await
+    .expect("sale award");
+
+    let _ = record_refund(
+        &db,
+        refund_input(&invoice_text, endpoint, &paid, 400, &signature(1)),
+    )
+    .await
+    .expect("partial refund");
+    let progress = crate::progress::read(&db, "user-1")
+        .await
+        .expect("progress");
+    assert_eq!(progress.xp, 15, "a refund keeps the sale's XP");
+    let badge = progress
+        .badges
+        .iter()
+        .find(|badge| badge.key == "refund_given")
+        .expect("badge");
+    assert!(badge.earned);
+    assert_eq!(badge.progress, 1);
+
+    let _ = record_refund(
+        &db,
+        refund_input(&invoice_text, endpoint, &paid, 600, &signature(2)),
+    )
+    .await
+    .expect("full refund");
+    let progress = crate::progress::read(&db, "user-1")
+        .await
+        .expect("progress");
+    assert_eq!(progress.xp, 15, "a full refund reverses no XP");
+    let badge = progress
+        .badges
+        .iter()
+        .find(|badge| badge.key == "refund_given")
+        .expect("badge");
+    assert!(badge.earned);
+    assert_eq!(badge.progress, 1);
+    let connection = db.connect().expect("connect");
+    let mut rows = connection
+        .query(
+            "SELECT COUNT(*) FROM progress_events \
+             WHERE user_id = 'user-1' AND kind = 'refund_issued'",
+            (),
+        )
+        .await
+        .expect("count");
+    let count: i64 = rows
+        .next()
+        .await
+        .expect("row")
+        .expect("count")
+        .get(0)
+        .expect("value");
+    assert_eq!(count, 1, "two refunds on one invoice are one badge event");
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// A progress write that fails is logged and swallowed: the refund is still
+/// recorded.
+#[tokio::test]
+async fn a_progress_failure_does_not_fail_a_refund() {
+    let (db, path) = temp_db().await;
+    let seller = key(1);
+    let buyer = key(2);
+    let invoice = key(9);
+    seed_paid_invoice(&db, "user-1", "shop-1", &seller, &buyer, &invoice, 1_000).await;
+    let endpoint = "https://api.devnet.solana.com";
+    let paid = Paid {
+        seller: seller.to_string(),
+        buyer: buyer.to_string(),
+        currency: "sol".to_string(),
+        mint: String::new(),
+        amount: 1_000,
+    };
+    let connection = db.connect().expect("connect");
+    connection
+        .execute(
+            "CREATE TRIGGER refuse_progress BEFORE INSERT ON progress_events \
+             BEGIN SELECT RAISE(ABORT, 'blocked'); END",
+            (),
+        )
+        .await
+        .expect("trigger");
+    drop(connection);
+    let invoice_text = invoice.to_string();
+    let response = record_refund(
+        &db,
+        refund_input(&invoice_text, endpoint, &paid, 1_000, &signature(3)),
+    )
+    .await;
+    assert!(
+        response.is_ok(),
+        "a failed progress write must not fail the refund"
+    );
+    let connection = db.connect().expect("connect");
+    let mut rows = connection
+        .query(
+            "SELECT COUNT(*) FROM refunds WHERE invoice = ?1",
+            libsql::params![invoice_text],
+        )
+        .await
+        .expect("count");
+    let count: i64 = rows
+        .next()
+        .await
+        .expect("row")
+        .expect("count")
+        .get(0)
+        .expect("value");
+    assert_eq!(count, 1);
+
+    let _ = std::fs::remove_file(path);
+}

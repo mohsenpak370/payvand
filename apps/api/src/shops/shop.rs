@@ -162,6 +162,7 @@ pub async fn create(
         Some(row) => row.get(0).map_err(auth::internal)?,
         None => 0,
     };
+    drop(rows);
     if count >= MAX_SHOPS as i64 {
         return Err(bad(format!(
             "You already keep the maximum of {MAX_SHOPS} shops."
@@ -175,6 +176,7 @@ pub async fn create(
     let layout = DEFAULT_SHOP_LAYOUT.to_string();
     let pattern = DEFAULT_SHOP_PATTERN.to_string();
     let color_mode = DEFAULT_SHOP_COLOR_MODE.to_string();
+    let created_at = auth::unix_now();
     connection
         .execute(
             "INSERT INTO shops \
@@ -183,7 +185,7 @@ pub async fn create(
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
             (
                 id.clone(),
-                user.id,
+                user.id.clone(),
                 name.clone(),
                 description.clone(),
                 currency.clone(),
@@ -195,11 +197,13 @@ pub async fn create(
                 layout.clone(),
                 pattern.clone(),
                 color_mode.clone(),
-                auth::unix_now(),
+                created_at,
             ),
         )
         .await
         .map_err(auth::internal)?;
+
+    crate::progress::shop_created(&state.db, &user.id, &id, created_at).await;
 
     Ok(Json(Shop {
         id,

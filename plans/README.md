@@ -72,6 +72,7 @@ sequential filename. Templates live in `plans/templates/`.
 | ---- | ---- | -------- |
 | 0022 | [Signing in the installed iPhone web app](0022-signing-in-the-installed-app.md) | In Progress |
 | 0029 | [Marketing and early users](0029-marketing-and-early-users.md) | Draft |
+| 0034 | [Gamification: experience and badges](0034-gamification-experience-and-badges.md) | In Progress |
 
 `0022` moved back from the archive on 2026-12-21: the owner's iPhone check ran
 on production, where the relayed-signing flag was off, so it did not test the

@@ -436,6 +436,7 @@ async fn record_refund(
         return Err(auth::internal(error));
     }
     transaction.commit().await.map_err(auth::internal)?;
+    crate::progress::refund_issued(db, input.user_id, input.invoice, now).await;
     let refunded = refunded.saturating_add(input.amount);
     Ok(Json(RefundResponse {
         id,

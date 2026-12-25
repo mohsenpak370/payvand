@@ -155,3 +155,110 @@ async fn wallet_link_signin_and_gates() {
 
     let _ = std::fs::remove_file(path);
 }
+
+/// Linking a wallet awards `wallet_linked` (+20) once per account: unlink and
+/// relink adds nothing.
+#[tokio::test]
+async fn linking_a_wallet_earns_progress_once_even_after_relink() {
+    let (state, path) = test_state().await;
+    let token = signup(&state, "progress-link@example.com").await;
+    let headers = bearer(&token);
+    let me = auth::require_user(&state.db, &headers)
+        .await
+        .expect("account");
+    let (address, key) = wallet_fixture(23);
+
+    let issued = issue_sign_in(&state, ChallengePurpose::Link).await;
+    let _ = link(
+        StateExtractor(state.clone()),
+        headers.clone(),
+        JsonExtractor(signed_in(&issued, &address, &key)),
+    )
+    .await
+    .expect("first link");
+
+    let progress = crate::progress::read(&state.db, &me.id)
+        .await
+        .expect("progress");
+    assert_eq!(progress.xp, 20);
+    let wallet_ready = progress
+        .badges
+        .iter()
+        .find(|badge| badge.key == "wallet_ready")
+        .expect("badge");
+    assert!(wallet_ready.earned);
+
+    let _ = unlink(StateExtractor(state.clone()), headers.clone())
+        .await
+        .expect("unlink");
+    let issued = issue_sign_in(&state, ChallengePurpose::Link).await;
+    let _ = link(
+        StateExtractor(state.clone()),
+        headers,
+        JsonExtractor(signed_in(&issued, &address, &key)),
+    )
+    .await
+    .expect("relink");
+
+    let progress = crate::progress::read(&state.db, &me.id)
+        .await
+        .expect("progress after relink");
+    assert_eq!(progress.xp, 20, "relinking awards no second event");
+    let connection = state.db.connect().expect("connect");
+    let mut rows = connection
+        .query(
+            "SELECT COUNT(*) FROM progress_events WHERE user_id = ?1 AND kind = 'wallet_linked'",
+            [me.id.clone()],
+        )
+        .await
+        .expect("count");
+    let count: i64 = rows
+        .next()
+        .await
+        .expect("row")
+        .expect("count")
+        .get(0)
+        .expect("value");
+    assert_eq!(count, 1);
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// A progress write that fails is logged and swallowed: the link still lands.
+#[tokio::test]
+async fn a_progress_failure_does_not_fail_a_wallet_link() {
+    let (state, path) = test_state().await;
+    let token = signup(&state, "progress-fail@example.com").await;
+    let headers = bearer(&token);
+    let (address, key) = wallet_fixture(29);
+    {
+        let connection = state.db.connect().expect("connect");
+        connection
+            .execute(
+                "CREATE TRIGGER refuse_progress BEFORE INSERT ON progress_events \
+                 BEGIN SELECT RAISE(ABORT, 'blocked'); END",
+                (),
+            )
+            .await
+            .expect("trigger");
+    }
+
+    let issued = issue_sign_in(&state, ChallengePurpose::Link).await;
+    let linked = link(
+        StateExtractor(state.clone()),
+        headers.clone(),
+        JsonExtractor(signed_in(&issued, &address, &key)),
+    )
+    .await;
+    assert!(
+        linked.is_ok(),
+        "a failed progress write must not fail the link"
+    );
+    let me = auth::me(StateExtractor(state.clone()), headers)
+        .await
+        .expect("me")
+        .0;
+    assert_eq!(me.wallet.as_deref(), Some(address.as_str()));
+
+    let _ = std::fs::remove_file(path);
+}

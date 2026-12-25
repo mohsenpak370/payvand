@@ -1,4 +1,5 @@
 import { useProfileAllowance } from './useProfileAllowance'
+import { useProfileProgress } from './useProfileProgress'
 import { useProfileTransactions } from './useProfileTransactions'
 import { useProfileWallet } from './useProfileWallet'
 
@@ -24,11 +25,13 @@ export function useProfilePage() {
     linkedWallet,
     publicKey: wallet.publicKey
   })
+  const progress = useProfileProgress()
 
   return {
     user,
     ...wallet,
     ...allowance,
-    ...transactions
+    ...transactions,
+    ...progress
   }
 }

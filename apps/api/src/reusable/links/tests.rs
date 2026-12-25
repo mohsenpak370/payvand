@@ -217,3 +217,106 @@ async fn an_offer_pays_the_accounts_own_wallet_only() {
 
     std::fs::remove_file(path).ok();
 }
+
+/// Creating a reusable code awards `reusable_created` (+10) once per account.
+#[tokio::test]
+async fn creating_a_reusable_code_earns_progress_once() {
+    let (db, path) = test_db().await;
+    let seller = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
+    let connection = db.connect().expect("connect");
+    connection
+        .execute(
+            "INSERT INTO users (id, email, password_hash, wallet, created_at) \
+             VALUES ('user-1', 'seller@example.com', 'x', ?1, 0)",
+            libsql::params![seller],
+        )
+        .await
+        .expect("user");
+    drop(connection);
+
+    let account = seller_account(seller);
+    create_link(&db, &account, offer(seller))
+        .await
+        .expect("first code");
+    create_link(&db, &account, offer(seller))
+        .await
+        .expect("second code");
+
+    let progress = crate::progress::read(&db, "user-1")
+        .await
+        .expect("progress");
+    assert_eq!(progress.xp, 10);
+    assert!(progress
+        .badges
+        .iter()
+        .any(|badge| badge.key == "code_maker" && badge.earned));
+    let connection = db.connect().expect("connect");
+    let mut rows = connection
+        .query(
+            "SELECT COUNT(*) FROM progress_events \
+             WHERE user_id = 'user-1' AND kind = 'reusable_created'",
+            (),
+        )
+        .await
+        .expect("count");
+    let count: i64 = rows
+        .next()
+        .await
+        .expect("row")
+        .expect("count")
+        .get(0)
+        .expect("value");
+    assert_eq!(count, 1, "a second code adds no second event");
+
+    std::fs::remove_file(path).ok();
+}
+
+/// A progress write that fails is logged and swallowed: the code is still
+/// stored.
+#[tokio::test]
+async fn a_progress_failure_does_not_fail_a_reusable_code() {
+    let (db, path) = test_db().await;
+    let seller = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
+    let connection = db.connect().expect("connect");
+    connection
+        .execute(
+            "INSERT INTO users (id, email, password_hash, wallet, created_at) \
+             VALUES ('user-1', 'seller@example.com', 'x', ?1, 0)",
+            libsql::params![seller],
+        )
+        .await
+        .expect("user");
+    connection
+        .execute(
+            "CREATE TRIGGER refuse_progress BEFORE INSERT ON progress_events \
+             BEGIN SELECT RAISE(ABORT, 'blocked'); END",
+            (),
+        )
+        .await
+        .expect("trigger");
+    drop(connection);
+
+    let link = create_link(&db, &seller_account(seller), offer(seller)).await;
+    assert!(
+        link.is_ok(),
+        "a failed progress write must not fail the reusable code"
+    );
+    let connection = db.connect().expect("connect");
+    let mut rows = connection
+        .query(
+            "SELECT COUNT(*) FROM reusable_links WHERE id = ?1",
+            libsql::params![link.expect("code").id],
+        )
+        .await
+        .expect("count");
+    let count: i64 = rows
+        .next()
+        .await
+        .expect("row")
+        .expect("count")
+        .get(0)
+        .expect("value");
+    assert_eq!(count, 1);
+
+    std::fs::remove_file(path).ok();
+}

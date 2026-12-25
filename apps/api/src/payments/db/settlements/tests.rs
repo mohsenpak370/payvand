@@ -260,3 +260,349 @@ async fn the_logged_fee_is_kept_and_never_forgotten() {
 
     let _ = std::fs::remove_file(path);
 }
+
+fn progress_receipt(
+    invoice: [u8; 32],
+    seller: Pubkey,
+    payer: Pubkey,
+    settled_at: i64,
+) -> OnchainReceipt {
+    OnchainReceipt {
+        invoice: Pubkey::from(invoice),
+        seller,
+        reference: Pubkey::default(),
+        mint: Pubkey::default(),
+        amount: 1_000_000,
+        memo: String::new(),
+        payer,
+        created_at: settled_at - 60,
+        settled_at,
+        fee: None,
+        seller_proceeds: None,
+        to_treasury: None,
+        sponsor: None,
+        signatures: None,
+    }
+}
+
+async fn seed_progress_account(db: &libsql::Database, id: &str, email: &str, wallet: &str) {
+    let connection = db.connect().expect("connect");
+    connection
+        .execute(
+            "INSERT INTO users (id, email, password_hash, wallet, created_at) \
+             VALUES (?1, ?2, 'x', ?3, 0)",
+            libsql::params![id.to_string(), email.to_string(), wallet.to_string()],
+        )
+        .await
+        .expect("user");
+}
+
+async fn seed_progress_shop(db: &libsql::Database, shop_id: &str, owner: &str) {
+    let connection = db.connect().expect("connect");
+    connection
+        .execute(
+            "INSERT INTO shops (id, user_id, name, created_at) VALUES (?1, ?2, 'Corner Shop', 0)",
+            libsql::params![shop_id.to_string(), owner.to_string()],
+        )
+        .await
+        .expect("shop");
+}
+
+async fn seed_progress_invoice(
+    db: &libsql::Database,
+    shop_id: &str,
+    seller_wallet: &str,
+    invoice: &Pubkey,
+) {
+    let connection = db.connect().expect("connect");
+    connection
+        .execute(
+            "INSERT INTO invoice_meta (id, seller, shop_id, name, description, created_at) \
+             VALUES (?1, ?2, ?3, '', '', 0)",
+            libsql::params![
+                invoice.to_string(),
+                seller_wallet.to_string(),
+                shop_id.to_string()
+            ],
+        )
+        .await
+        .expect("invoice meta");
+}
+
+/// One settlement seen on two endpoints earns one buyer award and one seller
+/// award: the invoice id is the source key.
+#[tokio::test]
+async fn a_settlement_awards_buyer_and_seller_once_across_endpoints() {
+    let (db, path) = temp_db().await;
+    let seller_wallet = Pubkey::from([0x81u8; 32]);
+    let buyer_wallet = Pubkey::from([0x82u8; 32]);
+    seed_progress_account(
+        &db,
+        "seller-acc",
+        "seller-progress@example.com",
+        &seller_wallet.to_string(),
+    )
+    .await;
+    seed_progress_account(
+        &db,
+        "buyer-acc",
+        "buyer-progress@example.com",
+        &buyer_wallet.to_string(),
+    )
+    .await;
+    seed_progress_shop(&db, "shop-progress", "seller-acc").await;
+    let invoice = Pubkey::from([0x83u8; 32]);
+    seed_progress_invoice(&db, "shop-progress", &seller_wallet.to_string(), &invoice).await;
+    let receipt = progress_receipt([0x83u8; 32], seller_wallet, buyer_wallet, 100);
+    store_settlement(&db, "https://progress-a.invalid", &receipt).await;
+    store_settlement(&db, "https://progress-b.invalid", &receipt).await;
+
+    let seller = crate::progress::read(&db, "seller-acc")
+        .await
+        .expect("seller progress");
+    assert_eq!(seller.xp, 15);
+    assert!(seller
+        .badges
+        .iter()
+        .any(|badge| badge.key == "first_sale" && badge.earned));
+    let buyer = crate::progress::read(&db, "buyer-acc")
+        .await
+        .expect("buyer progress");
+    assert_eq!(buyer.xp, 10);
+    assert!(buyer
+        .badges
+        .iter()
+        .any(|badge| badge.key == "first_payment" && badge.earned));
+    let connection = db.connect().expect("connect");
+    let mut rows = connection
+        .query(
+            "SELECT COUNT(*) FROM progress_events \
+             WHERE user_id IN ('seller-acc', 'buyer-acc')",
+            (),
+        )
+        .await
+        .expect("count");
+    let count: i64 = rows
+        .next()
+        .await
+        .expect("row")
+        .expect("count")
+        .get(0)
+        .expect("value");
+    assert_eq!(count, 2, "two endpoints are one buyer and one seller event");
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// An anonymous buyer and a self-payment earn nothing; a normal sale still
+/// earns for both sides.
+#[tokio::test]
+async fn anonymous_buyers_and_self_payments_earn_nothing() {
+    let (db, path) = temp_db().await;
+    let seller_wallet = Pubkey::from([0x84u8; 32]);
+    let buyer_wallet = Pubkey::from([0x85u8; 32]);
+    let stranger_wallet = Pubkey::from([0x86u8; 32]);
+    seed_progress_account(
+        &db,
+        "seller-acc",
+        "seller-self@example.com",
+        &seller_wallet.to_string(),
+    )
+    .await;
+    seed_progress_account(
+        &db,
+        "buyer-acc",
+        "buyer-self@example.com",
+        &buyer_wallet.to_string(),
+    )
+    .await;
+    seed_progress_shop(&db, "shop-self", "seller-acc").await;
+    let endpoint = "https://progress-self.invalid";
+    for invoice in [0x87u8, 0x88, 0x89] {
+        let key = Pubkey::from([invoice; 32]);
+        seed_progress_invoice(&db, "shop-self", &seller_wallet.to_string(), &key).await;
+    }
+    store_settlement(
+        &db,
+        endpoint,
+        &progress_receipt([0x87u8; 32], seller_wallet, buyer_wallet, 100),
+    )
+    .await;
+    store_settlement(
+        &db,
+        endpoint,
+        &progress_receipt([0x88u8; 32], seller_wallet, stranger_wallet, 100),
+    )
+    .await;
+    store_settlement(
+        &db,
+        endpoint,
+        &progress_receipt([0x89u8; 32], seller_wallet, seller_wallet, 100),
+    )
+    .await;
+
+    let seller = crate::progress::read(&db, "seller-acc")
+        .await
+        .expect("seller progress");
+    assert_eq!(
+        seller.xp, 30,
+        "two non-self sales earn; the self-payment does not"
+    );
+    let buyer = crate::progress::read(&db, "buyer-acc")
+        .await
+        .expect("buyer progress");
+    assert_eq!(buyer.xp, 10, "only the linked buyer's own payment earns");
+    let connection = db.connect().expect("connect");
+    let mut rows = connection
+        .query(
+            "SELECT kind, COUNT(*) FROM progress_events \
+             WHERE user_id IN ('seller-acc', 'buyer-acc') GROUP BY kind ORDER BY kind",
+            (),
+        )
+        .await
+        .expect("counts");
+    let mut counts = Vec::new();
+    while let Some(row) = rows.next().await.expect("row") {
+        counts.push((
+            row.get::<String>(0).expect("kind"),
+            row.get::<i64>(1).expect("count"),
+        ));
+    }
+    assert_eq!(
+        counts,
+        vec![
+            ("buyer_payment".to_string(), 1),
+            ("seller_sale".to_string(), 2),
+        ]
+    );
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// Daily limits stop extra awards but every settlement is still recorded.
+#[tokio::test]
+async fn daily_limits_stop_extra_awards_but_settlements_stay_recorded() {
+    let (db, path) = temp_db().await;
+    const DAY: i64 = 1_767_225_600;
+    let seller_wallet = Pubkey::from([0x8Au8; 32]);
+    let buyer_wallet = Pubkey::from([0x8Bu8; 32]);
+    seed_progress_account(
+        &db,
+        "seller-acc",
+        "seller-daily@example.com",
+        &seller_wallet.to_string(),
+    )
+    .await;
+    seed_progress_account(
+        &db,
+        "buyer-acc",
+        "buyer-daily@example.com",
+        &buyer_wallet.to_string(),
+    )
+    .await;
+    seed_progress_shop(&db, "shop-daily", "seller-acc").await;
+    let endpoint = "https://progress-daily.invalid";
+    for index in 1..=6u8 {
+        let bytes = [0x90 + index; 32];
+        let invoice = Pubkey::from(bytes);
+        seed_progress_invoice(&db, "shop-daily", &seller_wallet.to_string(), &invoice).await;
+        store_settlement(
+            &db,
+            endpoint,
+            &progress_receipt(bytes, seller_wallet, buyer_wallet, DAY + i64::from(index)),
+        )
+        .await;
+    }
+
+    let buyer = crate::progress::read(&db, "buyer-acc")
+        .await
+        .expect("buyer progress");
+    assert_eq!(buyer.xp, 30, "three buyer payments a UTC day at most");
+    let seller = crate::progress::read(&db, "seller-acc")
+        .await
+        .expect("seller progress");
+    assert_eq!(seller.xp, 75, "five seller sales a UTC day at most");
+    let connection = db.connect().expect("connect");
+    let mut rows = connection
+        .query(
+            "SELECT COUNT(*) FROM settled_payments WHERE endpoint = ?1",
+            libsql::params![endpoint.to_string()],
+        )
+        .await
+        .expect("count");
+    let count: i64 = rows
+        .next()
+        .await
+        .expect("row")
+        .expect("count")
+        .get(0)
+        .expect("value");
+    assert_eq!(count, 6, "every settlement still settles");
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// A progress write that fails is logged and swallowed: the settlement is
+/// still stored.
+#[tokio::test]
+async fn a_progress_failure_does_not_fail_a_settlement_store() {
+    let (db, path) = temp_db().await;
+    let seller_wallet = Pubkey::from([0x97u8; 32]);
+    let buyer_wallet = Pubkey::from([0x98u8; 32]);
+    seed_progress_account(
+        &db,
+        "seller-fail",
+        "seller-fail@example.com",
+        &seller_wallet.to_string(),
+    )
+    .await;
+    seed_progress_account(
+        &db,
+        "buyer-fail",
+        "buyer-fail@example.com",
+        &buyer_wallet.to_string(),
+    )
+    .await;
+    seed_progress_shop(&db, "shop-fail", "seller-fail").await;
+    let invoice = Pubkey::from([0x99u8; 32]);
+    seed_progress_invoice(&db, "shop-fail", &seller_wallet.to_string(), &invoice).await;
+    {
+        let connection = db.connect().expect("connect");
+        connection
+            .execute(
+                "CREATE TRIGGER refuse_progress BEFORE INSERT ON progress_events \
+                 BEGIN SELECT RAISE(ABORT, 'blocked'); END",
+                (),
+            )
+            .await
+            .expect("trigger");
+    }
+
+    let endpoint = "https://progress-fail.invalid";
+    store_settlement(
+        &db,
+        endpoint,
+        &progress_receipt([0x99u8; 32], seller_wallet, buyer_wallet, 100),
+    )
+    .await;
+
+    assert!(
+        stored_settlement(&db, endpoint, &invoice).await.is_some(),
+        "a failed progress write must not stop the settlement row"
+    );
+    let connection = db.connect().expect("connect");
+    let mut rows = connection
+        .query("SELECT COUNT(*) FROM progress_events", ())
+        .await
+        .expect("count");
+    let count: i64 = rows
+        .next()
+        .await
+        .expect("row")
+        .expect("count")
+        .get(0)
+        .expect("value");
+    assert_eq!(count, 0);
+
+    let _ = std::fs::remove_file(path);
+}

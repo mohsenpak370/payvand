@@ -93,6 +93,7 @@ pub async fn link_with_ticket(
         .ok_or_else(|| ApiError::Internal("the link ticket vanished".into()))?
         .get(0)
         .map_err(auth::internal)?;
+    drop(rows);
 
     consume_sign_in(
         &connection,
@@ -106,7 +107,7 @@ pub async fn link_with_ticket(
     let updated = connection
         .execute(
             "UPDATE users SET wallet = ?1 WHERE id = ?2",
-            (request.address.clone(), user_id),
+            (request.address.clone(), user_id.clone()),
         )
         .await;
     match updated {
@@ -119,6 +120,8 @@ pub async fn link_with_ticket(
         }
         Err(error) => return Err(auth::internal(error)),
     }
+
+    crate::progress::wallet_linked(&state.db, &user_id).await;
 
     Ok(Json(serde_json::json!({ "ok": true })))
 }

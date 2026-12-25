@@ -1033,7 +1033,42 @@
     "coin": "Devise",
     "coinAll": "Toutes les devises",
     "hideShopPayments": "Masquer les paiements des boutiques",
-    "resetFilters": "Réinitialiser les filtres"
+    "resetFilters": "Réinitialiser les filtres",
+    "progress": {
+      "title": "Progression",
+      "description": "Votre niveau et vos badges privés pour l’usage de Payvand. Ils sont purement cosmétiques : aucun prix en argent et aucun changement de frais. Sur le réseau de test, la progression vient des paiements de test.",
+      "loading": "Chargement de la progression…",
+      "errorTitle": "Impossible de charger la progression",
+      "error": "Impossible de charger votre progression.",
+      "retry": "Réessayer",
+      "totalXp": "{xp} XP",
+      "level": "Niveau {number}",
+      "toNext": "{current} sur {needed} XP vers {level}",
+      "topLevel": "Niveau maximal atteint",
+      "badgesTitle": "Badges",
+      "earned": "Obtenu",
+      "earnedOn": "Obtenu le {date}",
+      "count": "{progress} sur {target}",
+      "levels": {
+        "newcomer": "Nouveau",
+        "starter": "Débutant",
+        "regular": "Habitué",
+        "pro": "Pro",
+        "champion": "Champion",
+        "legend": "Légende"
+      },
+      "badges": {
+        "wallet_ready": { "name": "Portefeuille prêt", "rule": "Lier un portefeuille à votre compte" },
+        "open_for_business": { "name": "Prêt pour les affaires", "rule": "Créer une boutique" },
+        "menu_ready": { "name": "Menu prêt", "rule": "Ajouter un produit à une boutique" },
+        "code_maker": { "name": "Créateur de codes", "rule": "Créer un code de paiement réutilisable" },
+        "first_payment": { "name": "Premier paiement", "rule": "Payer une facture réglée en tant qu’acheteur" },
+        "regular_payer": { "name": "Payeur régulier", "rule": "Payer 10 factures réglées en tant qu’acheteur" },
+        "first_sale": { "name": "Première vente", "rule": "Recevoir une vente réglée en tant que vendeur" },
+        "busy_counter": { "name": "Comptoir occupé", "rule": "Recevoir 10 ventes réglées en tant que vendeur" },
+        "refund_given": { "name": "Remboursement accordé", "rule": "Enregistrer un remboursement pour une vente réglée" }
+      }
+    }
   },
   "scan": {
     "metaTitle": "Scanner et payer — Payvand",

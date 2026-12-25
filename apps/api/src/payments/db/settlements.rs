@@ -372,8 +372,23 @@ pub(crate) async fn store_settlements(
             params,
         )
         .await;
-    if let Err(error) = written {
-        tracing::info!(%error, "settlements were not cached");
+    drop(connection);
+    match written {
+        Ok(_) => {
+            // Best effort after the row is stored: a progress failure is
+            // logged by the trigger and never fails the settlement.
+            for receipt in settled {
+                crate::progress::settlement_recorded(
+                    db,
+                    &receipt.invoice.to_string(),
+                    &receipt.seller.to_string(),
+                    &receipt.payer.to_string(),
+                    receipt.settled_at,
+                )
+                .await;
+            }
+        }
+        Err(error) => tracing::info!(%error, "settlements were not cached"),
     }
 }
 
