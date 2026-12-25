@@ -296,6 +296,137 @@ pub(super) async fn migrate_invoice_columns(
     Ok(())
 }
 
+/// Discount codes used to live in two sets of tables: `discount_codes` for an
+/// account's percentage codes and `shop_discount_codes` / `shop_discount_redemptions`
+/// for a shop's codes with limits. They are folded into one pair with a nullable
+/// `shop_id` scope now. An older database is rebuilt in place, its old shop rows
+/// copied in, and the old shop tables dropped. Runs after `SCHEMA`, so a fresh
+/// database only gets the indexes.
+pub(super) async fn migrate_discounts_to_shop_scope(
+    connection: &libsql::Connection,
+) -> Result<(), DbError> {
+    let has_shop_codes = table_exists(connection, "shop_discount_codes").await?;
+    let has_shop_redemptions = table_exists(connection, "shop_discount_redemptions").await?;
+    let rebuild_codes = !has_column(connection, "discount_codes", "shop_id").await?;
+    let rebuild_redemptions = !has_column(connection, "discount_redemptions", "shop_id").await?;
+
+    let indexes = "\
+        CREATE INDEX IF NOT EXISTS discount_codes_user_id_idx ON discount_codes(user_id);
+        CREATE INDEX IF NOT EXISTS discount_codes_shop_id_idx ON discount_codes(shop_id);
+        CREATE UNIQUE INDEX IF NOT EXISTS discount_codes_account_code_idx \
+            ON discount_codes(user_id, code) WHERE shop_id IS NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS discount_codes_shop_code_idx \
+            ON discount_codes(shop_id, code) WHERE shop_id IS NOT NULL;
+        CREATE INDEX IF NOT EXISTS discount_redemptions_user_id_idx ON discount_redemptions(user_id);
+        CREATE INDEX IF NOT EXISTS discount_redemptions_shop_id_idx ON discount_redemptions(shop_id);
+        CREATE INDEX IF NOT EXISTS discount_redemptions_discount_buyer_idx \
+            ON discount_redemptions(discount_id, buyer);
+        CREATE UNIQUE INDEX IF NOT EXISTS discount_redemptions_account_buyer_idx \
+            ON discount_redemptions(user_id, code, buyer) WHERE shop_id IS NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS discount_redemptions_discount_invoice_idx \
+            ON discount_redemptions(discount_id, invoice) WHERE discount_id IS NOT NULL;
+    ";
+
+    if !rebuild_codes && !rebuild_redemptions && !has_shop_codes && !has_shop_redemptions {
+        connection.execute_batch(indexes).await?;
+        return Ok(());
+    }
+
+    let mut sql = String::from("BEGIN IMMEDIATE;\n");
+    if rebuild_codes {
+        sql.push_str(
+            "DROP INDEX IF EXISTS discount_codes_user_id_idx;
+             ALTER TABLE discount_codes RENAME TO discount_codes_legacy;
+             CREATE TABLE discount_codes (
+                id                 TEXT PRIMARY KEY,
+                user_id            TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                shop_id            TEXT REFERENCES shops(id) ON DELETE CASCADE,
+                code               TEXT NOT NULL,
+                kind               TEXT NOT NULL DEFAULT 'percent' CHECK (kind IN ('percent', 'fixed')),
+                percent_off        INTEGER NOT NULL DEFAULT 0,
+                amount_off         INTEGER NOT NULL DEFAULT 0,
+                max_discount       INTEGER,
+                per_customer_limit INTEGER,
+                max_uses           INTEGER,
+                created_at         INTEGER NOT NULL
+             );
+             INSERT INTO discount_codes
+                (id, user_id, shop_id, code, kind, percent_off, amount_off,
+                 max_discount, per_customer_limit, max_uses, created_at)
+             SELECT id, user_id, NULL, code, 'percent', percent_off, 0,
+                    NULL, NULL, NULL, created_at
+             FROM discount_codes_legacy;
+             DROP TABLE discount_codes_legacy;\n",
+        );
+    }
+    if has_shop_codes {
+        sql.push_str(
+            "INSERT INTO discount_codes
+                (id, user_id, shop_id, code, kind, percent_off, amount_off,
+                 max_discount, per_customer_limit, max_uses, created_at)
+             SELECT id, user_id, shop_id, code, kind, percent_off, amount_off,
+                    max_discount, per_customer_limit, max_uses, created_at
+             FROM shop_discount_codes;\n",
+        );
+    }
+    if rebuild_redemptions {
+        sql.push_str(
+            "DROP INDEX IF EXISTS discount_redemptions_user_id_idx;
+             ALTER TABLE discount_redemptions RENAME TO discount_redemptions_legacy;
+             CREATE TABLE discount_redemptions (
+                id          TEXT PRIMARY KEY,
+                discount_id TEXT,
+                user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                shop_id     TEXT,
+                code        TEXT NOT NULL,
+                buyer       TEXT NOT NULL,
+                invoice     TEXT NOT NULL,
+                created_at  INTEGER NOT NULL
+             );
+             INSERT INTO discount_redemptions
+                (id, discount_id, user_id, shop_id, code, buyer, invoice, created_at)
+             SELECT r.id,
+                    (SELECT d.id FROM discount_codes d
+                      WHERE d.user_id = r.user_id AND d.code = r.code
+                        AND d.shop_id IS NULL),
+                    r.user_id, NULL, r.code, r.buyer, r.invoice, r.created_at
+             FROM discount_redemptions_legacy r;
+             DROP TABLE discount_redemptions_legacy;\n",
+        );
+    }
+    if has_shop_redemptions {
+        sql.push_str(
+            "INSERT OR IGNORE INTO discount_redemptions
+                (id, discount_id, user_id, shop_id, code, buyer, invoice, created_at)
+             SELECT r.id, r.discount_id, c.user_id, r.shop_id, r.code, r.buyer,
+                    r.invoice, r.created_at
+             FROM shop_discount_redemptions r
+             JOIN discount_codes c ON c.id = r.discount_id;\n",
+        );
+    }
+    if has_shop_redemptions {
+        sql.push_str("DROP TABLE shop_discount_redemptions;\n");
+    }
+    if has_shop_codes {
+        sql.push_str("DROP TABLE shop_discount_codes;\n");
+    }
+    sql.push_str(indexes);
+    sql.push_str("COMMIT;");
+    connection.execute_batch(&sql).await?;
+    Ok(())
+}
+
+async fn table_exists(connection: &libsql::Connection, table: &str) -> Result<bool, DbError> {
+    // Table names here are constants in the db module, never user input.
+    let mut rows = connection
+        .query(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?1",
+            [libsql::Value::Text(table.to_owned())],
+        )
+        .await?;
+    Ok(rows.next().await?.is_some())
+}
+
 pub(super) async fn has_column(
     connection: &libsql::Connection,
     table: &str,

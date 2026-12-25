@@ -8,10 +8,19 @@
  * primary variables from it, and every primary button inside the shop follows
  * the seller's colour.
  */
-import type { ShopAppearance, ShopFont, ShopLayout, ShopPattern, ShopTheme } from '#shared/shop'
+import type { ShopAppearance, ShopColorMode, ShopFont, ShopLayout, ShopPattern, ShopTheme } from '#shared/shop'
 
 export const SHOP_THEMES: readonly ShopTheme[] = ['classic', 'soft', 'bold']
-export const SHOP_FONTS: readonly ShopFont[] = ['sans', 'serif', 'mono']
+export const SHOP_FONTS: readonly ShopFont[] = [
+  'sans',
+  'serif',
+  'mono',
+  'poppins',
+  'quicksand',
+  'playfair',
+  'lora',
+  'oswald'
+]
 export const SHOP_LAYOUTS: readonly ShopLayout[] = ['list', 'grid']
 export const SHOP_PATTERNS: readonly ShopPattern[] = [
   'none',
@@ -19,18 +28,27 @@ export const SHOP_PATTERNS: readonly ShopPattern[] = [
   'food',
   'fastfood',
   'beauty',
-  'grocery'
+  'grocery',
+  'icecream',
+  'coffee',
+  'pinstripe',
+  'dots',
+  'checker',
+  'rings',
+  'awning'
 ]
+export const SHOP_COLOR_MODES: readonly ShopColorMode[] = ['auto', 'light', 'dark']
 
 export const DEFAULT_SHOP_APPEARANCE: ShopAppearance = {
   theme: 'classic',
   accent: '#3f65e8',
   font: 'sans',
   layout: 'list',
-  pattern: 'none'
+  pattern: 'none',
+  color_mode: 'auto'
 }
 
-export interface ShopTemplate extends Omit<ShopAppearance, 'pattern'> {
+export interface ShopTemplate extends Omit<ShopAppearance, 'pattern' | 'color_mode'> {
   id: string
   /** Locale key of the template's name, read as `$t(nameKey)`. */
   nameKey: string
@@ -119,12 +137,14 @@ export function resolveShopAppearance(input?: Partial<ShopAppearance> | null): S
   const font = input?.font
   const layout = input?.layout
   const pattern = input?.pattern
+  const colorMode = input?.color_mode
   return {
     theme: allowed(theme, SHOP_THEMES) ? theme : DEFAULT_SHOP_APPEARANCE.theme,
     accent: normalizeAccent(input?.accent) ?? DEFAULT_SHOP_APPEARANCE.accent,
     font: allowed(font, SHOP_FONTS) ? font : DEFAULT_SHOP_APPEARANCE.font,
     layout: allowed(layout, SHOP_LAYOUTS) ? layout : DEFAULT_SHOP_APPEARANCE.layout,
-    pattern: allowed(pattern, SHOP_PATTERNS) ? pattern : DEFAULT_SHOP_APPEARANCE.pattern
+    pattern: allowed(pattern, SHOP_PATTERNS) ? pattern : DEFAULT_SHOP_APPEARANCE.pattern,
+    color_mode: allowed(colorMode, SHOP_COLOR_MODES) ? colorMode : DEFAULT_SHOP_APPEARANCE.color_mode
   }
 }
 
@@ -154,9 +174,8 @@ export function shopPatternClass(patternInput?: string | null, theme?: ShopTheme
 
 /** The Tailwind family class for a chosen typeface. */
 export function shopFontClass(font: ShopFont): string {
-  if (font === 'serif') return 'font-serif'
-  if (font === 'mono') return 'font-mono'
-  return 'font-sans'
+  if (font === 'sans' || font === 'serif' || font === 'mono') return `font-${font}`
+  return `font-shop-${font}`
 }
 
 /** The surface style a theme paints the page background with. */

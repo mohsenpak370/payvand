@@ -379,8 +379,9 @@ export default defineNuxtConfig({
   // all literals here, and inlines those SVGs into the client chunk; Nuxt UI
   // adds the ones its own components use through `icon:clientBundleIcons`.
   // The server bundle stays for any name the scan cannot see, and listing the
-  // collections keeps the module from falling back to api.iconify.design for
-  // a name outside them.
+  // collections keeps every icon served from the installed packages.
+  // `fallbackToApi: false` closes the last remote path: a name outside these
+  // collections fails locally instead of asking api.iconify.design.
   icon: {
     clientBundle: {
       scan: true,
@@ -390,7 +391,8 @@ export default defineNuxtConfig({
     },
     serverBundle: {
       collections: ['lucide', 'simple-icons']
-    }
+    },
+    fallbackToApi: false
   },
 
   // Installable app: the module emits the web manifest, links it from every

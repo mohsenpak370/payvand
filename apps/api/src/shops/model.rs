@@ -36,15 +36,40 @@ pub const SHOP_CURRENCIES: [&str; 3] = ["sol", "usdc", "eurc"];
 /// closed set so the editor can offer ready-made templates and a seller's own
 /// choices are checked before they are stored.
 pub const SHOP_THEMES: [&str; 3] = ["classic", "soft", "bold"];
-pub const SHOP_FONTS: [&str; 3] = ["sans", "serif", "mono"];
+pub const SHOP_FONTS: [&str; 8] = [
+    "sans",
+    "serif",
+    "mono",
+    "poppins",
+    "quicksand",
+    "playfair",
+    "lora",
+    "oswald",
+];
 pub const SHOP_LAYOUTS: [&str; 2] = ["list", "grid"];
 /// Header-card patterns named for the kind of shop that picks them.
-pub const SHOP_PATTERNS: [&str; 6] = ["none", "fashion", "food", "fastfood", "beauty", "grocery"];
+pub const SHOP_PATTERNS: [&str; 13] = [
+    "none",
+    "fashion",
+    "food",
+    "fastfood",
+    "beauty",
+    "grocery",
+    "icecream",
+    "coffee",
+    "pinstripe",
+    "dots",
+    "checker",
+    "rings",
+    "awning",
+];
+pub const SHOP_COLOR_MODES: [&str; 3] = ["auto", "light", "dark"];
 pub const DEFAULT_SHOP_THEME: &str = "classic";
 pub const DEFAULT_SHOP_ACCENT: &str = "#3f65e8";
 pub const DEFAULT_SHOP_FONT: &str = "sans";
 pub const DEFAULT_SHOP_LAYOUT: &str = "list";
 pub const DEFAULT_SHOP_PATTERN: &str = "none";
+pub const DEFAULT_SHOP_COLOR_MODE: &str = "auto";
 
 pub(super) fn default_currency() -> String {
     "sol".to_string()
@@ -92,6 +117,10 @@ fn default_pattern() -> String {
     DEFAULT_SHOP_PATTERN.to_string()
 }
 
+fn default_color_mode() -> String {
+    DEFAULT_SHOP_COLOR_MODE.to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Shop {
     pub id: String,
@@ -115,7 +144,7 @@ pub struct Shop {
     /// The accent colour the page paints its primary surfaces in, `#rrggbb`.
     #[serde(default = "default_accent")]
     pub accent: String,
-    /// The typeface the customer page reads in: sans, serif or mono.
+    /// The typeface the customer page reads in, from the closed `SHOP_FONTS` set.
     #[serde(default = "default_font")]
     pub font: String,
     /// How the menu is arranged: a list or a grid of cards.
@@ -124,6 +153,9 @@ pub struct Shop {
     /// The pattern drawn on the menu's header card: none or a shop category.
     #[serde(default = "default_pattern")]
     pub pattern: String,
+    /// The colour scheme the customer page renders in.
+    #[serde(default = "default_color_mode")]
+    pub color_mode: String,
 }
 
 /// One way a product is sold: a size, a colour, or the product itself when it
@@ -197,6 +229,7 @@ pub struct ShopWithProducts {
     pub font: String,
     pub layout: String,
     pub pattern: String,
+    pub color_mode: String,
     pub products: Vec<Product>,
 }
 
@@ -215,6 +248,8 @@ pub struct SaveShopAppearanceRequest {
     pub layout: Option<String>,
     #[serde(default)]
     pub pattern: Option<String>,
+    #[serde(default)]
+    pub color_mode: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

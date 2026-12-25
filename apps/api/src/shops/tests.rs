@@ -760,6 +760,7 @@ async fn a_buyer_prices_an_invoice_from_the_public_menu() {
                     cluster: "devnet".into(),
                     endpoint: None,
                     discount_code: None,
+                    buyer: None,
                 }),
             )
             .await
@@ -865,6 +866,7 @@ async fn a_buyer_prices_an_invoice_from_the_public_menu() {
             cluster: "devnet".into(),
             endpoint: None,
             discount_code: None,
+            buyer: None,
         }),
     )
     .await;
@@ -971,6 +973,7 @@ async fn a_sold_out_product_stays_on_the_menu_but_cannot_be_paid_for() {
             cluster: "devnet".into(),
             endpoint: None,
             discount_code: None,
+            buyer: None,
         }),
     )
     .await;
@@ -994,6 +997,7 @@ async fn a_sold_out_product_stays_on_the_menu_but_cannot_be_paid_for() {
             cluster: "devnet".into(),
             endpoint: None,
             discount_code: None,
+            buyer: None,
         }),
     )
     .await
@@ -1281,6 +1285,7 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
             font: Some("serif".into()),
             layout: Some("grid".into()),
             pattern: Some("Fashion".into()),
+            color_mode: None,
         }),
     )
     .await
@@ -1303,6 +1308,7 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
             font: None,
             layout: None,
             pattern: None,
+            color_mode: None,
         }),
     )
     .await
@@ -1334,6 +1340,7 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
             font: None,
             layout: None,
             pattern: None,
+            color_mode: None,
         },
         SaveShopAppearanceRequest {
             theme: None,
@@ -1341,6 +1348,7 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
             font: None,
             layout: None,
             pattern: None,
+            color_mode: None,
         },
         SaveShopAppearanceRequest {
             theme: None,
@@ -1348,6 +1356,7 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
             font: Some("comic".into()),
             layout: None,
             pattern: None,
+            color_mode: None,
         },
         SaveShopAppearanceRequest {
             theme: None,
@@ -1355,6 +1364,7 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
             font: None,
             layout: Some("masonry".into()),
             pattern: None,
+            color_mode: None,
         },
         SaveShopAppearanceRequest {
             theme: None,
@@ -1362,6 +1372,7 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
             font: None,
             layout: None,
             pattern: Some("plaid".into()),
+            color_mode: None,
         },
     ] {
         assert!(update_appearance(
@@ -1394,6 +1405,7 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
             font: None,
             layout: None,
             pattern: None,
+            color_mode: None,
         }),
     )
     .await
@@ -1643,6 +1655,7 @@ async fn a_shop_accepts_chosen_currencies_and_quotes_a_cart_with_a_code() {
         JsonExtractor(ShopQuoteRequest {
             items: items.clone(),
             discount_code: Some("save10".into()),
+            buyer: None,
         }),
     )
     .await
@@ -1665,6 +1678,7 @@ async fn a_shop_accepts_chosen_currencies_and_quotes_a_cart_with_a_code() {
         JsonExtractor(ShopQuoteRequest {
             items: items.clone(),
             discount_code: Some("NOPE".into()),
+            buyer: None,
         }),
     )
     .await
@@ -1675,6 +1689,7 @@ async fn a_shop_accepts_chosen_currencies_and_quotes_a_cart_with_a_code() {
         JsonExtractor(ShopQuoteRequest {
             items: items.clone(),
             discount_code: None,
+            buyer: None,
         }),
     )
     .await
@@ -1683,13 +1698,16 @@ async fn a_shop_accepts_chosen_currencies_and_quotes_a_cart_with_a_code() {
     assert!(plain.discount.is_none());
     assert_eq!(plain.options[0].total, 20_000_000);
 
-    // The invoice carries the full options and the code in its payload.
+    // The invoice charges the already-discounted options, carries no discount
+    // field in its payment or payload, and still records the code for use
+    // counting when the payment settles.
     let invoiced = shop_invoice(
         StateExtractor(state.clone()),
         Path(shop.id.clone()),
         JsonExtractor(ShopInvoiceRequest {
             items,
             discount_code: Some("SAVE10".into()),
+            buyer: None,
             cluster: "devnet".into(),
             endpoint: None,
         }),
@@ -1699,12 +1717,27 @@ async fn a_shop_accepts_chosen_currencies_and_quotes_a_cart_with_a_code() {
     .0;
     let payment = &invoiced["payment"];
     assert_eq!(payment["options"][0]["currency"], "usdc");
-    assert_eq!(payment["options"][0]["amount"], 20_000_000);
-    assert_eq!(payment["discount"]["code"], "SAVE10");
-    assert_eq!(payment["discount"]["percent_off"], 10);
+    assert_eq!(payment["options"][0]["amount"], 18_000_000);
+    assert!(payment["discount"].is_null());
     let payload: serde_json::Value =
         serde_json::from_str(invoiced["qrPayload"].as_str().expect("payload")).expect("json");
-    assert_eq!(payload["discount"]["code"], "SAVE10");
+    assert!(payload.get("discount").is_none());
+    {
+        let connection = state.db.connect().expect("connection");
+        let mut rows = connection
+            .query(
+                "SELECT discount_code FROM invoice_meta WHERE reference = ?1 AND shop_id = ?2",
+                (
+                    payment["reference"].as_str().expect("reference"),
+                    shop.id.clone(),
+                ),
+            )
+            .await
+            .expect("meta read");
+        let row = rows.next().await.expect("row").expect("meta row");
+        let stored: String = row.get(0).expect("discount code");
+        assert_eq!(stored, "SAVE10");
+    }
 
     // Changing the pricing currency without naming a list keeps the accepted
     // ones and adds the new pricing currency.

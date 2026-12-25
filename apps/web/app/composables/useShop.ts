@@ -19,6 +19,7 @@ export type {
   ProductVariant,
   Shop,
   ShopAppearance,
+  ShopColorMode,
   ShopFont,
   ShopLayout,
   ShopPattern,
@@ -101,12 +102,47 @@ export interface ShopQuoteOption {
   total: number
 }
 
+/** One discount code defined for a shop, with its limits. */
+export interface ShopDiscount {
+  id: string
+  code: string
+  kind: 'percent' | 'fixed'
+  percent_off: number
+  amount_off: number
+  max_discount: number | null
+  per_customer_limit: number | null
+  max_uses: number | null
+  used: number
+}
+
+export interface ShopDiscountInput {
+  code: string
+  kind: 'percent' | 'fixed'
+  percent_off?: number
+  amount_off?: number
+  max_discount?: number | null
+  per_customer_limit?: number | null
+  max_uses?: number | null
+}
+
+export interface UpdateShopDiscountInput {
+  amount_off?: number
+  max_discount?: number
+}
+
+export interface AppliedDiscount {
+  code: string
+  percent_off: number
+  amount_off?: number
+  max_discount?: number
+}
+
 /** The cart priced by the API: every accepted currency and any applied code. */
 export interface ShopQuote {
   /** The shop's pricing currency. */
   currency: SupportedCurrency
   accepted_currencies: SupportedCurrency[]
-  discount: { code: string, percent_off: number } | null
+  discount: AppliedDiscount | null
   options: ShopQuoteOption[]
 }
 
@@ -395,13 +431,15 @@ export function useShopApi() {
   async function shopQuote(
     shopId: string,
     items: ShopInvoiceLine[],
-    discountCode?: string
+    discountCode?: string,
+    buyer?: string
   ): Promise<ShopQuote> {
     return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/quote`, {
       method: 'POST',
       body: {
         items,
-        discount_code: discountCode?.trim() || undefined
+        discount_code: discountCode?.trim() || undefined,
+        buyer: buyer?.trim() || undefined
       }
     })
   }
@@ -415,7 +453,8 @@ export function useShopApi() {
   async function shopInvoice(
     shopId: string,
     items: ShopInvoiceLine[],
-    discountCode?: string
+    discountCode?: string,
+    buyer?: string
   ): Promise<{ payment: { id: string }, qrPayload: string }> {
     const config = useRuntimeConfig()
     return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/invoice`, {
@@ -423,10 +462,50 @@ export function useShopApi() {
       body: {
         items,
         discount_code: discountCode?.trim() || undefined,
+        buyer: buyer?.trim() || undefined,
         cluster: config.public.cluster,
         endpoint: config.public.solana?.endpoint || undefined
       }
     })
+  }
+
+  /** The signed-in owner's discount codes for one shop. */
+  async function shopDiscounts(shopId: string): Promise<ShopDiscount[]> {
+    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/discounts`, {
+      headers: authHeaders()
+    })
+  }
+
+  async function createShopDiscount(
+    shopId: string,
+    body: ShopDiscountInput
+  ): Promise<ShopDiscount> {
+    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/discounts`, {
+      method: 'POST',
+      body,
+      headers: authHeaders()
+    })
+  }
+
+  async function updateShopDiscount(
+    shopId: string,
+    discountId: string,
+    body: UpdateShopDiscountInput
+  ): Promise<ShopDiscount> {
+    return await $fetch(
+      `${base}/api/shops/${encodeURIComponent(shopId)}/discounts/${encodeURIComponent(discountId)}`,
+      { method: 'PATCH', body, headers: authHeaders() }
+    )
+  }
+
+  async function deleteShopDiscount(
+    shopId: string,
+    discountId: string
+  ): Promise<{ ok: boolean }> {
+    return await $fetch(
+      `${base}/api/shops/${encodeURIComponent(shopId)}/discounts/${encodeURIComponent(discountId)}`,
+      { method: 'DELETE', headers: authHeaders() }
+    )
   }
 
   /**
@@ -553,6 +632,10 @@ export function useShopApi() {
     publicMenu,
     shopQuote,
     shopInvoice,
+    shopDiscounts,
+    createShopDiscount,
+    updateShopDiscount,
+    deleteShopDiscount,
     emailReceipt,
     exportTransactions,
     categories,

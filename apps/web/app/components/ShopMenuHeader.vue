@@ -21,6 +21,9 @@ const props = withDefaults(defineProps<{
 /** The shop's tint, from its id: the same on every visit, and no field. */
 const tint = computed(() => shopTint(props.shop.id))
 
+/** The chosen header pattern's classes, or empty for plain. */
+const patternClass = computed(() => shopPatternClass(props.pattern, props.theme))
+
 /** The bold theme fills the banner with the page's accent colour. */
 const headerStyle = computed(() => props.theme === 'bold'
   ? {
@@ -39,8 +42,8 @@ const headerStyle = computed(() => props.theme === 'bold'
     <!-- The chosen pattern sits behind the header's words, drawn in the
          accent colour; bold uses white ink so it stays visible on the fill. -->
     <div
-      v-if="pattern !== 'none'"
-      :class="shopPatternClass(pattern, theme)"
+      v-if="patternClass"
+      :class="patternClass"
       aria-hidden="true"
     />
     <!-- The shop's tint bled into a corner, so the header reads as a

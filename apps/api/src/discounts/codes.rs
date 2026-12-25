@@ -24,7 +24,7 @@ pub async fn list(
     let mut rows = connection
         .query(
             "SELECT id, code, percent_off FROM discount_codes \
-             WHERE user_id = ?1 ORDER BY created_at DESC",
+             WHERE user_id = ?1 AND shop_id IS NULL ORDER BY created_at DESC",
             [user.id.clone()],
         )
         .await
@@ -54,7 +54,7 @@ pub async fn create(
 
     let mut rows = connection
         .query(
-            "SELECT COUNT(*) FROM discount_codes WHERE user_id = ?1",
+            "SELECT COUNT(*) FROM discount_codes WHERE user_id = ?1 AND shop_id IS NULL",
             [user.id.clone()],
         )
         .await
@@ -108,7 +108,7 @@ pub async fn delete(
     let connection = state.db.connect().map_err(auth::internal)?;
     let deleted = connection
         .execute(
-            "DELETE FROM discount_codes WHERE id = ?1 AND user_id = ?2",
+            "DELETE FROM discount_codes WHERE id = ?1 AND user_id = ?2 AND shop_id IS NULL",
             (id, user.id),
         )
         .await

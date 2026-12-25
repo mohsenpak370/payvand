@@ -51,7 +51,7 @@ pub async fn list_codes(
             let mut rows = connection
                 .query(
                     "SELECT COUNT(*) FROM discount_codes d JOIN users u ON u.id = d.user_id \
-                     WHERE d.code LIKE ?1 OR u.email LIKE ?1",
+                     WHERE d.shop_id IS NULL AND (d.code LIKE ?1 OR u.email LIKE ?1)",
                     [pattern.as_str()],
                 )
                 .await
@@ -62,18 +62,21 @@ pub async fn list_codes(
         None => {
             scalar(
                 &connection,
-                "SELECT COUNT(*) FROM discount_codes d JOIN users u ON u.id = d.user_id",
+                "SELECT COUNT(*) FROM discount_codes d JOIN users u ON u.id = d.user_id \
+                 WHERE d.shop_id IS NULL",
             )
             .await?
         }
     };
 
+    // Only account-wide codes have the percent-only shape this page reports.
     let select = "SELECT d.id, d.code, d.percent_off, u.email, d.created_at \
-        FROM discount_codes d JOIN users u ON u.id = d.user_id";
+        FROM discount_codes d JOIN users u ON u.id = d.user_id \
+        WHERE d.shop_id IS NULL";
     let mut rows = match &pattern {
         Some(pattern) => {
             let sql = format!(
-                "{select} WHERE d.code LIKE ?1 OR u.email LIKE ?1 \
+                "{select} AND (d.code LIKE ?1 OR u.email LIKE ?1) \
                  ORDER BY d.created_at DESC, d.id ASC LIMIT ?2 OFFSET ?3"
             );
             connection
@@ -117,6 +120,16 @@ pub async fn delete_code(
 ) -> ApiResult<Json<serde_json::Value>> {
     require_admin(&state.db, &headers).await?;
     let connection = state.db.connect().map_err(auth::internal)?;
+    // A shop code's redemption counts are keyed by its id; removing the code
+    // removes them too, while an account-wide code keeps its history.
+    connection
+        .execute(
+            "DELETE FROM discount_redemptions \
+             WHERE discount_id = ?1 AND shop_id IS NOT NULL",
+            [id.as_str()],
+        )
+        .await
+        .map_err(auth::internal)?;
     let removed = connection
         .execute("DELETE FROM discount_codes WHERE id = ?1", [id.as_str()])
         .await

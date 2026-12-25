@@ -11,6 +11,7 @@ use super::{
 pub(crate) fn validate_items(
     items: Vec<PaymentItem>,
     options: &[PaymentOption],
+    receipt_total: Option<u64>,
 ) -> ApiResult<Vec<PaymentItem>> {
     if items.is_empty() {
         return Ok(items);
@@ -52,11 +53,15 @@ pub(crate) fn validate_items(
     // The lines are kept in the shop's pricing currency, and an invoice that
     // accepts several currencies carries one option per currency. The receipt
     // is valid when it adds up to any one of those listed prices — the pricing
-    // currency's own option among them.
-    if !options
-        .iter()
-        .any(|option| total == u128::from(option.amount))
-    {
+    // currency's own option among them. A shop invoice whose discount is
+    // already baked into its options names the pre-discount receipt total.
+    let matches = match receipt_total {
+        Some(total_before_discount) => total == u128::from(total_before_discount),
+        None => options
+            .iter()
+            .any(|option| total == u128::from(option.amount)),
+    };
+    if !matches {
         return Err(bad(
             "The receipt lines do not add up to the invoice amount.",
         ));

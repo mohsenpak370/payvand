@@ -15,7 +15,7 @@
 // Nuxt UI's primary variables, the font sets the family, and the theme paints
 // the surface. On desktop the menu gets the room and the cart sits in a sticky
 // column beside it; on a phone the cart opens from a bar at the bottom.
-import type { Product, ShopQuote } from '~/composables/useShop'
+import type { AppliedDiscount, Product, ShopQuote } from '~/composables/useShop'
 import { priceInCurrency } from '~/composables/useShop'
 import { resolveAcceptedCurrencies } from '#shared/shop'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
@@ -40,6 +40,7 @@ const shopId = computed(() => String(route.params.id ?? ''))
 
 const api = useShopApi()
 const funnel = useFunnel()
+const { publicKey: buyerWallet } = useSolanaWallet()
 
 const { shop, pending: loading, error: loadError, failureReason, refresh: refreshMenu } = useShopMenu(shopId)
 const loadFailure = computed(() =>
@@ -70,6 +71,17 @@ function selectCurrency(next: SupportedCurrency) {
 
 /** The shop's chosen look, with classic defaults for an older response. */
 const appearance = computed(() => resolveShopAppearance(shop.value))
+
+// The shop's chosen colour scheme overrides the visitor's for this page only;
+// the visitor's preference is restored when they leave.
+const colorMode = useColorMode()
+const previousColorModePreference = colorMode.preference
+watch(() => appearance.value.color_mode, (mode) => {
+  colorMode.preference = mode === 'light' || mode === 'dark' ? mode : 'system'
+}, { immediate: true })
+onUnmounted(() => {
+  colorMode.preference = previousColorModePreference
+})
 const fontClass = computed(() => shopFontClass(appearance.value.font))
 /** Accent variables plus the chosen theme's surface wash on the page root. */
 const rootStyle = computed(() => ({
@@ -117,7 +129,7 @@ const quoteError = ref('')
 const discountInput = ref('')
 const discountBusy = ref(false)
 const discountError = ref('')
-const appliedDiscount = ref<{ code: string, percent_off: number } | null>(null)
+const appliedDiscount = ref<AppliedDiscount | null>(null)
 /** The phone's cart sheet. The desktop cart is always in its column. */
 const cartOpen = ref(false)
 
@@ -143,7 +155,7 @@ async function loadQuote(code = appliedDiscount.value?.code) {
   quoteBusy.value = true
   quoteError.value = ''
   try {
-    const answer = await api.shopQuote(shopId.value, items, code)
+    const answer = await api.shopQuote(shopId.value, items, code, buyerWallet.value?.toString())
     if (seq !== quoteSeq) return
     quote.value = answer
     if (answer.discount) appliedDiscount.value = answer.discount
@@ -203,7 +215,7 @@ async function applyDiscount(code: string) {
   quoteError.value = ''
   const seq = ++quoteSeq
   try {
-    const answer = await api.shopQuote(shopId.value, items, trimmed)
+    const answer = await api.shopQuote(shopId.value, items, trimmed, buyerWallet.value?.toString())
     if (seq !== quoteSeq) return
     if (!answer.discount) {
       discountError.value = t('shopMenu.discountInvalid')
@@ -284,9 +296,18 @@ const previewTotal = computed(() => {
   const option = quote.value?.options.find(item => item.currency === selectedCurrency.value)
   if (option) return priceInCurrency(option.total, option.currency)
   const raw = basket.total.value
-  const amount = appliedDiscount.value
-    ? discountedLamports(raw, appliedDiscount.value.percent_off)
-    : raw
+  let amount = raw
+  if (appliedDiscount.value) {
+    const discount = appliedDiscount.value
+    if (discount.percent_off === 0) {
+      amount = Math.max(1, raw - (discount.amount_off ?? 0))
+    } else {
+      amount = discountedLamports(raw, discount.percent_off)
+      if (discount.max_discount) {
+        amount = Math.min(raw, Math.max(amount, raw - discount.max_discount))
+      }
+    }
+  }
   return priceInCurrency(amount, currency.value)
 })
 
@@ -299,7 +320,8 @@ async function pay() {
     const created = await api.shopInvoice(
       shopId.value,
       invoiceLines(),
-      appliedDiscount.value?.code
+      appliedDiscount.value?.code,
+      buyerWallet.value?.toString()
     )
     funnel.capture('shop_invoice_created', {
       currency: selectedCurrency.value,

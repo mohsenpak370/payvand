@@ -10,8 +10,8 @@ use crate::payments::{bad, ApiResult};
 
 use super::model::{
     resolve_accepted_currencies, stored_accepted_currencies, Product, SaveShopAppearanceRequest,
-    SaveShopRequest, Shop, ShopWithProducts, DEFAULT_SHOP_ACCENT, DEFAULT_SHOP_FONT,
-    DEFAULT_SHOP_LAYOUT, DEFAULT_SHOP_PATTERN, DEFAULT_SHOP_THEME, MAX_SHOPS,
+    SaveShopRequest, Shop, ShopWithProducts, DEFAULT_SHOP_ACCENT, DEFAULT_SHOP_COLOR_MODE,
+    DEFAULT_SHOP_FONT, DEFAULT_SHOP_LAYOUT, DEFAULT_SHOP_PATTERN, DEFAULT_SHOP_THEME, MAX_SHOPS,
     MAX_SHOP_DESCRIPTION_LEN, MAX_SHOP_NAME_LEN,
 };
 use super::store::{
@@ -20,7 +20,8 @@ use super::store::{
 };
 use super::validate::{
     optional_text, required_text, valid_accepted_currencies, valid_image_url, valid_shop_accent,
-    valid_shop_currency, valid_shop_font, valid_shop_layout, valid_shop_pattern, valid_shop_theme,
+    valid_shop_color_mode, valid_shop_currency, valid_shop_font, valid_shop_layout,
+    valid_shop_pattern, valid_shop_theme,
 };
 
 /// Every shop the signed-in account keeps, each with its catalogue. One read
@@ -36,7 +37,7 @@ pub async fn list(
     let mut rows = connection
         .query(
             "SELECT id, name, description, currency, image_url, theme, accent, font, layout, \
-             accepted_currencies, pattern FROM shops WHERE user_id = ?1 \
+             accepted_currencies, pattern, color_mode FROM shops WHERE user_id = ?1 \
              ORDER BY created_at ASC, rowid ASC",
             [user.id.clone()],
         )
@@ -59,6 +60,7 @@ pub async fn list(
             font: row.get(7).map_err(auth::internal)?,
             layout: row.get(8).map_err(auth::internal)?,
             pattern: row.get(10).map_err(auth::internal)?,
+            color_mode: row.get(11).map_err(auth::internal)?,
             products: Vec::new(),
         });
     }
@@ -121,6 +123,7 @@ pub async fn get(
         font: shop.font,
         layout: shop.layout,
         pattern: shop.pattern,
+        color_mode: shop.color_mode,
         products,
     }))
 }
@@ -171,12 +174,13 @@ pub async fn create(
     let font = DEFAULT_SHOP_FONT.to_string();
     let layout = DEFAULT_SHOP_LAYOUT.to_string();
     let pattern = DEFAULT_SHOP_PATTERN.to_string();
+    let color_mode = DEFAULT_SHOP_COLOR_MODE.to_string();
     connection
         .execute(
             "INSERT INTO shops \
                 (id, user_id, name, description, currency, accepted_currencies, image_url, \
-                 theme, accent, font, layout, pattern, created_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                 theme, accent, font, layout, pattern, color_mode, created_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
             (
                 id.clone(),
                 user.id,
@@ -190,6 +194,7 @@ pub async fn create(
                 font.clone(),
                 layout.clone(),
                 pattern.clone(),
+                color_mode.clone(),
                 auth::unix_now(),
             ),
         )
@@ -208,6 +213,7 @@ pub async fn create(
         font,
         layout,
         pattern,
+        color_mode,
     }))
 }
 
@@ -282,6 +288,7 @@ pub async fn update(
         font: current.font,
         layout: current.layout,
         pattern: current.pattern,
+        color_mode: current.color_mode,
     }))
 }
 
@@ -320,17 +327,22 @@ pub async fn update_appearance(
         Some(raw) => valid_shop_pattern(raw)?,
         None => current.pattern,
     };
+    let color_mode = match request.color_mode.as_deref() {
+        Some(raw) => valid_shop_color_mode(raw)?,
+        None => current.color_mode,
+    };
 
     connection
         .execute(
-            "UPDATE shops SET theme = ?1, accent = ?2, font = ?3, layout = ?4, pattern = ?5 \
-             WHERE id = ?6 AND user_id = ?7",
+            "UPDATE shops SET theme = ?1, accent = ?2, font = ?3, layout = ?4, pattern = ?5, \
+             color_mode = ?6 WHERE id = ?7 AND user_id = ?8",
             (
                 theme.clone(),
                 accent.clone(),
                 font.clone(),
                 layout.clone(),
                 pattern.clone(),
+                color_mode.clone(),
                 id.clone(),
                 user.id,
             ),
@@ -350,5 +362,6 @@ pub async fn update_appearance(
         font,
         layout,
         pattern,
+        color_mode,
     }))
 }

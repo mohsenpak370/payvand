@@ -33,11 +33,13 @@ export function resolveAcceptedCurrencies(
 /** The surface style of a shop's customer page. */
 export type ShopTheme = 'classic' | 'soft' | 'bold'
 /** The typeface a shop's customer page reads in. */
-export type ShopFont = 'sans' | 'serif' | 'mono'
+export type ShopFont = 'sans' | 'serif' | 'mono' | 'poppins' | 'quicksand' | 'playfair' | 'lora' | 'oswald'
 /** How a shop's menu is arranged: rows or cards. */
 export type ShopLayout = 'list' | 'grid'
 /** The pattern drawn on the shop's header card, named for the kind of shop. */
-export type ShopPattern = 'none' | 'fashion' | 'food' | 'fastfood' | 'beauty' | 'grocery'
+export type ShopPattern = 'none' | 'fashion' | 'food' | 'fastfood' | 'beauty' | 'grocery' | 'icecream' | 'coffee' | 'pinstripe' | 'dots' | 'checker' | 'rings' | 'awning'
+/** The colour scheme a shop's customer page renders in. */
+export type ShopColorMode = 'auto' | 'light' | 'dark'
 
 /** Everything a seller may choose about how their customer page looks. */
 export interface ShopAppearance {
@@ -46,6 +48,7 @@ export interface ShopAppearance {
   font: ShopFont
   layout: ShopLayout
   pattern: ShopPattern
+  color_mode: ShopColorMode
 }
 
 export interface Shop {
@@ -78,6 +81,7 @@ export interface Shop {
   font?: ShopFont
   layout?: ShopLayout
   pattern?: ShopPattern
+  color_mode?: ShopColorMode
 }
 
 /**

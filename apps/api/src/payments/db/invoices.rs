@@ -16,7 +16,9 @@ pub use read::{
 };
 pub(crate) use shop::in_shop;
 pub use shop::{shop_invoices, shop_reusable_awaiting};
-pub use write::{mark_reusable_paid, remember_invoice, remember_scanned};
+pub use write::{
+    mark_reusable_paid, remember_invoice, remember_invoice_with_code, remember_scanned,
+};
 
 #[cfg(test)]
 mod tests;

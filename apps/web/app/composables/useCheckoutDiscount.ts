@@ -40,7 +40,7 @@ export function useCheckoutDiscount(deps: {
       const preview = await api.validateDiscount({
         code: next,
         seller: current.seller,
-        // The API owns the percentage; the price it applies to is the one the
+        // The API owns the discount; the price it applies to is the one the
         // buyer is looking at, in whichever currency that is.
         price_lamports: priceAmount.value,
         // A code is once per buyer, and the buyer is the wallet paying.

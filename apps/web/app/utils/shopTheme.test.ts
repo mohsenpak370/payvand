@@ -24,7 +24,7 @@ describe('resolveShopAppearance', () => {
       font: 'serif',
       layout: 'grid',
       pattern: 'beauty'
-    })).toEqual({ theme: 'soft', accent: '#be185d', font: 'serif', layout: 'grid', pattern: 'beauty' })
+    })).toEqual({ theme: 'soft', accent: '#be185d', font: 'serif', layout: 'grid', pattern: 'beauty', color_mode: 'auto' })
 
     // A value outside a closed set or a colour that is not hex falls back
     // rather than reaching a style attribute.
@@ -93,6 +93,11 @@ describe('shopFontClass', () => {
     expect(shopFontClass('sans')).toBe('font-sans')
     expect(shopFontClass('serif')).toBe('font-serif')
     expect(shopFontClass('mono')).toBe('font-mono')
+    expect(shopFontClass('poppins')).toBe('font-shop-poppins')
+    expect(shopFontClass('quicksand')).toBe('font-shop-quicksand')
+    expect(shopFontClass('playfair')).toBe('font-shop-playfair')
+    expect(shopFontClass('lora')).toBe('font-shop-lora')
+    expect(shopFontClass('oswald')).toBe('font-shop-oswald')
   })
 })
 

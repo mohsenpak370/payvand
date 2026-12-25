@@ -18,10 +18,10 @@ use axum::Json;
 use serde::{Deserialize, Serialize};
 
 use crate::auth;
+use crate::discounts::ResolvedShopDiscount;
 use crate::payments::{
-    bad, ApiError, ApiResult, CreateOption, CreatePaymentRequest, PaymentDiscount, PaymentItem,
-    MAX_DESCRIPTION_LEN, MAX_ITEMS, MAX_ITEM_NAME_LEN, MAX_ITEM_QUANTITY, MAX_MEMO_LEN,
-    MAX_NAME_LEN,
+    bad, ApiError, ApiResult, CreateOption, CreatePaymentRequest, PaymentItem, MAX_DESCRIPTION_LEN,
+    MAX_ITEMS, MAX_ITEM_NAME_LEN, MAX_ITEM_QUANTITY, MAX_MEMO_LEN, MAX_NAME_LEN,
 };
 
 use super::model::{resolve_accepted_currencies, ProductVariant, ShopWithProducts};
@@ -49,6 +49,7 @@ pub async fn menu(
         font: shop.font,
         layout: shop.layout,
         pattern: shop.pattern,
+        color_mode: shop.color_mode,
         products,
     }))
 }
@@ -57,10 +58,14 @@ pub async fn menu(
 pub struct ShopQuoteRequest {
     /// The variants the buyer picked, with how many of each.
     pub items: Vec<ShopInvoiceItem>,
-    /// A code typed in the cart. The API owns the percentage, so the request
+    /// A code typed in the cart. The API owns the discount, so the request
     /// names a code and never chooses a discount.
     #[serde(default)]
     pub discount_code: Option<String>,
+    /// The wallet asking, when one is connected, so a per-customer limit can
+    /// be checked before the buyer pays.
+    #[serde(default)]
+    pub buyer: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -70,6 +75,9 @@ pub struct ShopInvoiceRequest {
     /// A code typed in the cart, baked into the invoice.
     #[serde(default)]
     pub discount_code: Option<String>,
+    /// The wallet asking, for the same reason as in a quote.
+    #[serde(default)]
+    pub buyer: Option<String>,
     pub cluster: String,
     #[serde(default)]
     pub endpoint: Option<String>,
@@ -82,8 +90,7 @@ pub struct ShopInvoiceItem {
 }
 
 /// One currency the shop accepts, with the cart's price before and after any
-/// discount code. The subtotal is what the invoice charges; the total is what
-/// the buyer sees in the cart after the code.
+/// discount code. The total is what the invoice charges and the buyer pays.
 #[derive(Debug, Clone, Serialize)]
 pub struct ShopQuoteOption {
     pub currency: String,
@@ -98,7 +105,7 @@ pub struct ShopQuoteOption {
 pub struct ShopQuote {
     pub currency: String,
     pub accepted_currencies: Vec<String>,
-    pub discount: Option<PaymentDiscount>,
+    pub discount: Option<ResolvedShopDiscount>,
     pub options: Vec<ShopQuoteOption>,
 }
 
@@ -115,7 +122,14 @@ pub async fn quote(
     let shop = read_shop(&connection, &id).await?;
     let products = products_for_shop(&connection, &shop.owner, &id).await?;
     let priced = price_cart(&products, &request.items)?;
-    let discount = resolve_discount(&state, &shop.owner, request.discount_code.as_deref()).await?;
+    let discount = resolve_discount(
+        &state,
+        &id,
+        &shop.owner,
+        request.discount_code.as_deref(),
+        request.buyer.as_deref(),
+    )
+    .await?;
     let options = quote_options(
         priced.total,
         &shop.currency,
@@ -154,7 +168,14 @@ pub async fn invoice(
     };
     let products = products_for_shop(&connection, &shop.owner, &id).await?;
     let priced = price_cart(&products, &request.items)?;
-    let discount = resolve_discount(&state, &shop.owner, request.discount_code.as_deref()).await?;
+    let discount = resolve_discount(
+        &state,
+        &id,
+        &shop.owner,
+        request.discount_code.as_deref(),
+        request.buyer.as_deref(),
+    )
+    .await?;
     let options = quote_options(
         priced.total,
         &shop.currency,
@@ -162,41 +183,52 @@ pub async fn invoice(
         discount.as_ref(),
     )
     .await?;
+    let discount_code = discount.as_ref().map(|code| code.code.clone());
+    let receipt_total = priced.total;
 
-    let mut payment = crate::payments::create_payment(CreatePaymentRequest {
-        payment_pda: String::new(),
-        seller,
-        reference: fresh_reference()?,
-        amount_lamports: 0,
-        // The invoice charges the price before the code: the discount rides in
-        // the payload and the checkout derives the lower address, exactly as
-        // for a seller-made invoice with an attached code.
-        options: options
-            .iter()
-            .map(|option| CreateOption {
-                currency: option.currency.clone(),
-                amount: option.subtotal,
-            })
-            .collect(),
-        memo: trim(&shop.name, MAX_MEMO_LEN),
-        name: Some(trim(&shop.name, MAX_NAME_LEN)),
-        description: Some(trim(&shop.description, MAX_DESCRIPTION_LEN)),
-        items: priced.items,
-        discount_code: None,
-        allow_discounts: false,
-        shop_id: Some(id.clone()),
-        cluster: request.cluster,
-        endpoint: request.endpoint.filter(|value| !value.trim().is_empty()),
-    })?;
+    // The invoice charges each option's already-discounted total. No discount
+    // field rides in the payment record or QR code: the checkout simply pays
+    // the amount and address the invoice names.
+    let mut payment = crate::payments::create_payment_with_receipt_total(
+        CreatePaymentRequest {
+            payment_pda: String::new(),
+            seller,
+            reference: fresh_reference()?,
+            amount_lamports: 0,
+            options: options
+                .iter()
+                .map(|option| CreateOption {
+                    currency: option.currency.clone(),
+                    amount: option.total,
+                })
+                .collect(),
+            memo: trim(&shop.name, MAX_MEMO_LEN),
+            name: Some(trim(&shop.name, MAX_NAME_LEN)),
+            description: Some(trim(&shop.description, MAX_DESCRIPTION_LEN)),
+            items: priced.items,
+            discount_code: None,
+            allow_discounts: false,
+            shop_id: Some(id.clone()),
+            cluster: request.cluster,
+            endpoint: request.endpoint.filter(|value| !value.trim().is_empty()),
+        },
+        Some(receipt_total),
+    )?;
 
     // Recorded under the shop and its owner: this is the row the shop's page
     // and the seller's history list, and the row the buyer's status reads hit.
-    crate::payments::remember_invoice(&state.db, &payment, Some(&shop.owner), None, Some(&id))
-        .await;
+    // The code is stored here so settlement counts its use even though the
+    // payment and QR no longer carry a discount.
+    crate::payments::remember_invoice_with_code(
+        &state.db,
+        &payment,
+        Some(&shop.owner),
+        None,
+        Some(&id),
+        discount_code.as_deref(),
+    )
+    .await;
     payment.seller_user = Some(shop.owner.clone());
-    // Attached before the payload is built, so the buyer's checkout applies it
-    // without anyone typing it again.
-    payment.discount = discount;
     let qr_payload = payment.qr_payload();
     Ok(Json(
         serde_json::json!({ "payment": payment, "qrPayload": qr_payload }),
@@ -268,19 +300,31 @@ struct PricedCart {
     total: u64,
 }
 
-/// Resolves a code typed in the cart against the shop owner's own list, so a
-/// buyer cannot price a shop with someone else's code.
+/// Resolves a code typed in the cart against this shop's own list first, then
+/// the owner's account-wide list, so a buyer cannot price a shop with someone
+/// else's code.
 async fn resolve_discount(
     state: &crate::AppState,
+    shop_id: &str,
     owner: &str,
     raw: Option<&str>,
-) -> ApiResult<Option<PaymentDiscount>> {
+    buyer: Option<&str>,
+) -> ApiResult<Option<ResolvedShopDiscount>> {
     let Some(code) = raw.map(str::trim).filter(|value| !value.is_empty()) else {
         return Ok(None);
     };
-    Ok(Some(
-        crate::discounts::resolve_for_buyer(&state.db, owner, code).await?,
-    ))
+    if let Some(discount) =
+        crate::discounts::resolve_shop_discount(&state.db, shop_id, code, buyer).await?
+    {
+        return Ok(Some(discount));
+    }
+    let account = crate::discounts::resolve_for_buyer(&state.db, owner, code).await?;
+    Ok(Some(ResolvedShopDiscount {
+        code: account.code,
+        percent_off: account.percent_off,
+        amount_off: 0,
+        max_discount: None,
+    }))
 }
 
 /// Prices the cart in every currency the shop accepts. The live rates are read
@@ -290,7 +334,7 @@ async fn quote_options(
     total: u64,
     pricing: &str,
     accepted: &[String],
-    discount: Option<&PaymentDiscount>,
+    discount: Option<&ResolvedShopDiscount>,
 ) -> ApiResult<Vec<ShopQuoteOption>> {
     let needs_rates = accepted.iter().any(|currency| currency != pricing);
     let rates = if needs_rates {
@@ -308,7 +352,7 @@ fn build_quote_options(
     total: u64,
     pricing: &str,
     accepted: &[String],
-    discount: Option<&PaymentDiscount>,
+    discount: Option<&ResolvedShopDiscount>,
     rates: Option<&crate::subscription::Rates>,
 ) -> ApiResult<Vec<ShopQuoteOption>> {
     let mut options = Vec::with_capacity(accepted.len());
@@ -317,10 +361,10 @@ fn build_quote_options(
             bad("The exchange rate is unavailable right now. Try again in a moment.")
         })?;
         let payable = match discount {
-            Some(code) => crate::discounts::discounted_lamports(subtotal, code.percent_off),
+            Some(code) => discounted_option_total(subtotal, pricing, currency, code, rates)?,
             None => subtotal,
         };
-        if payable == 0 {
+        if payable == 0 || payable >= subtotal && discount.is_some() {
             return Err(bad("That discount does not apply to this price."));
         }
         options.push(ShopQuoteOption {
@@ -330,6 +374,43 @@ fn build_quote_options(
         });
     }
     Ok(options)
+}
+
+/// One currency's cart total after a discount. A percentage is rounded down so
+/// the seller never under-collects; a fixed amount or cap is converted from the
+/// shop's pricing currency into this option's currency.
+fn discounted_option_total(
+    subtotal: u64,
+    pricing: &str,
+    currency: &str,
+    discount: &ResolvedShopDiscount,
+    rates: Option<&crate::subscription::Rates>,
+) -> ApiResult<u64> {
+    let saved = if discount.percent_off > 0 {
+        subtotal - crate::discounts::discounted_lamports(subtotal, discount.percent_off)
+    } else {
+        convert_discount_amount(discount.amount_off, pricing, currency, rates)?
+    };
+    let saved = if let Some(max_discount) = discount.max_discount {
+        let cap = convert_discount_amount(max_discount, pricing, currency, rates)?;
+        saved.min(cap)
+    } else {
+        saved
+    };
+    if saved == 0 || saved >= subtotal {
+        return Err(bad("That discount does not apply to this price."));
+    }
+    Ok(subtotal - saved)
+}
+
+fn convert_discount_amount(
+    amount: u64,
+    pricing: &str,
+    currency: &str,
+    rates: Option<&crate::subscription::Rates>,
+) -> ApiResult<u64> {
+    convert_amount(amount, pricing, currency, rates)
+        .ok_or_else(|| bad("The exchange rate is unavailable right now. Try again in a moment."))
 }
 
 /// A receipt line for one option: the product alone when it has nothing to tell
@@ -386,6 +467,7 @@ struct ShopRow {
     font: String,
     layout: String,
     pattern: String,
+    color_mode: String,
 }
 
 #[cfg(test)]
@@ -395,7 +477,7 @@ async fn read_shop(connection: &libsql::Connection, shop_id: &str) -> ApiResult<
     let mut rows = connection
         .query(
             "SELECT s.user_id, u.wallet, s.name, s.description, s.currency, s.image_url, \
-             s.theme, s.accent, s.font, s.layout, s.accepted_currencies, s.pattern \
+             s.theme, s.accent, s.font, s.layout, s.accepted_currencies, s.pattern, s.color_mode \
              FROM shops s LEFT JOIN users u ON u.id = s.user_id WHERE s.id = ?1",
             [shop_id.to_string()],
         )
@@ -420,5 +502,6 @@ async fn read_shop(connection: &libsql::Connection, shop_id: &str) -> ApiResult<
         font: row.get(8).map_err(auth::internal)?,
         layout: row.get(9).map_err(auth::internal)?,
         pattern: row.get(11).map_err(auth::internal)?,
+        color_mode: row.get(12).map_err(auth::internal)?,
     })
 }

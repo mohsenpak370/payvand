@@ -2,7 +2,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, onMounted, ref, watch, type PropType } from 'vue'
-import type { Product } from '~/composables/useShop'
+import type { Product, ShopDiscount } from '~/composables/useShop'
 import { lamportsToSol } from '~/composables/usePaymentApi'
 import ShopEditor from './ShopEditor.vue'
 
@@ -189,7 +189,20 @@ const stubs = {
   RemoteImage: RemoteImageStub
 }
 
-async function mountEditor(products: Product[]) {
+async function openDetailsEdit(wrapper: ReturnType<typeof mount>): Promise<void> {
+  const edit = wrapper.findAll('button').find(button => button.text().includes('shopEditor.editShop'))
+  if (!edit) throw new Error('no edit shop button')
+  await edit.trigger('click')
+}
+
+async function openDesign(wrapper: ReturnType<typeof mount>): Promise<void> {
+  const design = wrapper.findAll('button').find(button => button.text().includes('shopEditor.designTitle'))
+  if (!design) throw new Error('no design button')
+  await design.trigger('click')
+}
+
+async function mountEditor(products: Product[], initialDiscounts: ShopDiscount[] = []) {
+  let discounts = initialDiscounts.map(discount => ({ ...discount }))
   const api = {
     get: vi.fn(async () => ({
       id: 'shop-1',
@@ -204,8 +217,11 @@ async function mountEditor(products: Product[]) {
     renameCategory: vi.fn(async () => ['Bakery', 'Drinks']),
     deleteCategory: vi.fn(async () => ['Bakery', 'Drinks']),
     createProduct: vi.fn(),
-    updateProduct: vi.fn(),
-    updateVariant: vi.fn(),
+    updateProduct: vi.fn(async (_id: string, productId: string, body: Record<string, unknown>) => {
+      const existing = products.find(item => item.id === productId)
+      return { ...existing!, ...body, id: productId, shop_id: 'shop-1' }
+    }),
+    updateVariant: vi.fn(async () => ({ ok: true })),
     updateShop: vi.fn(async (_id: string, body: Record<string, unknown>) => ({
       id: 'shop-1',
       name: body.name,
@@ -224,7 +240,36 @@ async function mountEditor(products: Product[]) {
       products,
       ...body
     })),
-    deleteProduct: vi.fn(async () => ({ ok: true }))
+    deleteProduct: vi.fn(async () => ({ ok: true })),
+    shopDiscounts: vi.fn(async () => discounts.map(discount => ({ ...discount }))),
+    createShopDiscount: vi.fn(async (_shopId: string, body: Record<string, unknown>) => ({
+      id: 'discount-1',
+      code: String(body.code).toUpperCase(),
+      kind: body.kind,
+      percent_off: body.percent_off ?? 0,
+      amount_off: body.amount_off ?? 0,
+      max_discount: body.max_discount ?? null,
+      per_customer_limit: body.per_customer_limit ?? null,
+      max_uses: body.max_uses ?? null,
+      used: 0
+    })),
+    updateShopDiscount: vi.fn(async (_shopId: string, discountId: string, body: Record<string, unknown>) => {
+      const existing = discounts.find(item => item.id === discountId)
+      const updated: ShopDiscount = {
+        id: discountId,
+        code: existing?.code ?? 'SAVE10',
+        kind: existing?.kind ?? 'percent',
+        percent_off: existing?.percent_off ?? 10,
+        amount_off: body.amount_off !== undefined ? Number(body.amount_off) : existing?.amount_off ?? 0,
+        max_discount: body.max_discount !== undefined ? Number(body.max_discount) : existing?.max_discount ?? null,
+        per_customer_limit: existing?.per_customer_limit ?? null,
+        max_uses: existing?.max_uses ?? null,
+        used: existing?.used ?? 0
+      }
+      discounts = discounts.map(item => (item.id === discountId ? updated : item))
+      return updated
+    }),
+    deleteShopDiscount: vi.fn(async () => ({ ok: true }))
   }
   vi.stubGlobal('useShopApi', () => api)
 
@@ -317,6 +362,43 @@ describe('ShopEditor product filters', () => {
   })
 })
 
+describe('ShopEditor shop details', () => {
+  it('shows a summary and swaps it for the fields on edit, then closes on save', async () => {
+    const { api, wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
+
+    expect(wrapper.text()).toContain('Cafe')
+    expect(wrapper.find('[data-label="shopEditor.nameLabel"]').exists()).toBe(false)
+
+    await openDetailsEdit(wrapper)
+    const nameInput = wrapper.get('[data-label="shopEditor.nameLabel"] input')
+    expect((nameInput.element as HTMLInputElement).value).toBe('Cafe')
+    await nameInput.setValue('Cafe Two')
+
+    const save = wrapper.findAll('button').find(button => button.text().includes('shopEditor.saveShop'))
+    if (!save) throw new Error('no save shop button')
+    await save.trigger('click')
+    await flushPromises()
+
+    expect(api.updateShop).toHaveBeenCalledWith('shop-1', expect.objectContaining({ name: 'Cafe Two' }))
+    expect(wrapper.find('[data-label="shopEditor.nameLabel"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Cafe Two')
+  })
+
+  it('puts the saved details back when editing is cancelled', async () => {
+    const { wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
+
+    await openDetailsEdit(wrapper)
+    await wrapper.get('[data-label="shopEditor.nameLabel"] input').setValue('Changed')
+    const cancel = wrapper.findAll('button').find(button => button.text() === 'common.cancel')
+    if (!cancel) throw new Error('no cancel button')
+    await cancel.trigger('click')
+
+    expect(wrapper.find('[data-label="shopEditor.nameLabel"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Cafe')
+    expect(wrapper.text()).not.toContain('Changed')
+  })
+})
+
 describe('ShopEditor accepted currencies', () => {
   it('saves the chosen payment currencies with the shop', async () => {
     const { api, wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
@@ -324,10 +406,6 @@ describe('ShopEditor accepted currencies', () => {
     const eurc = wrapper.findAll('button').find(button => button.text().trim() === 'EURC')
     if (!eurc) throw new Error('no EURC toggle')
     await eurc.trigger('click')
-
-    const save = wrapper.findAll('button').find(button => button.text().includes('shopEditor.saveShop'))
-    if (!save) throw new Error('no save shop button')
-    await save.trigger('click')
     await flushPromises()
 
     expect(api.updateShop).toHaveBeenCalledWith('shop-1', expect.objectContaining({
@@ -335,27 +413,249 @@ describe('ShopEditor accepted currencies', () => {
       accepted_currencies: ['sol', 'eurc']
     }))
   })
+})
 
-  it('keeps the new pricing currency accepted when the shop changes currency', async () => {
-    const { api, wrapper } = await mountEditor([])
+describe('ShopEditor pricing currency modal', () => {
+  it('cancel closes the modal and leaves the currency as it was', async () => {
+    const { api, wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
 
     await wrapper.get('[data-label="shopEditor.pricesInLabel"] select').setValue('eurc')
-    const save = wrapper.findAll('button').find(button => button.text().includes('shopEditor.saveShop'))
-    if (!save) throw new Error('no save shop button')
-    await save.trigger('click')
+    expect(wrapper.find('[data-modal]').exists()).toBe(true)
+
+    const cancel = wrapper.findAll('button').find(button => button.text() === 'common.cancel')
+    if (!cancel) throw new Error('no modal cancel button')
+    await cancel.trigger('click')
+    expect(wrapper.find('[data-modal]').exists()).toBe(false)
+    expect(api.updateShop).not.toHaveBeenCalled()
+    expect(api.updateProduct).not.toHaveBeenCalled()
+  })
+
+  it('keeps the current numbers and saves the new pricing currency', async () => {
+    const { api, wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
+
+    await wrapper.get('[data-label="shopEditor.pricesInLabel"] select').setValue('usdc')
+    const keep = wrapper.findAll('button').find(button => button.text().includes('shopEditor.keepPriceNumbers'))
+    if (!keep) throw new Error('no keep numbers option')
+    await keep.trigger('click')
     await flushPromises()
 
+    expect(api.updateVariant).toHaveBeenCalledWith('shop-1', 'p1', 'p1-v', expect.objectContaining({
+      price_lamports: 2000
+    }))
+    expect(api.updateProduct).toHaveBeenCalledWith('shop-1', 'p1', expect.objectContaining({
+      price_lamports: 2000
+    }))
     expect(api.updateShop).toHaveBeenCalledWith('shop-1', expect.objectContaining({
-      currency: 'eurc',
-      accepted_currencies: ['eurc', 'sol']
+      currency: 'usdc',
+      accepted_currencies: ['usdc', 'sol']
+    }))
+  })
+
+  it('restores variant prices when the product update fails', async () => {
+    const { api, wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
+    api.updateProduct.mockRejectedValueOnce(new Error('product update failed'))
+
+    await wrapper.get('[data-label="shopEditor.pricesInLabel"] select').setValue('usdc')
+    const keep = wrapper.findAll('button').find(button => button.text().includes('shopEditor.keepPriceNumbers'))
+    if (!keep) throw new Error('no keep numbers option')
+    await keep.trigger('click')
+    await flushPromises()
+
+    expect(api.updateVariant).toHaveBeenNthCalledWith(1, 'shop-1', 'p1', 'p1-v', expect.objectContaining({
+      price_lamports: 2000
+    }))
+    expect(api.updateVariant).toHaveBeenNthCalledWith(2, 'shop-1', 'p1', 'p1-v', expect.objectContaining({
+      price_lamports: 2_000_000
+    }))
+    expect(api.updateShop).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('shopEditor.currencyChangeFailure')
+  })
+
+  it('converts a fixed discount and a percentage cap with recalculated prices', async () => {
+    const rates = { usd: 100, eur: 80, at: '' }
+    vi.stubGlobal('useSolRates', () => ref(rates))
+    vi.stubGlobal('fiatValueOf', (from: string, amount: number, current: typeof rates | null, target: string) => {
+      if (!current) return null
+      if (from === 'sol') {
+        const usd = (amount / 1_000_000_000) * current.usd
+        return target === 'usd' ? usd : usd * (current.eur / current.usd)
+      }
+      const units = amount / 1_000_000
+      if (from === 'usdc') return target === 'usd' ? units : units * (current.eur / current.usd)
+      return target === 'eur' ? units : units * (current.usd / current.eur)
+    })
+    const fixed: ShopDiscount = {
+      id: 'fixed-1',
+      code: 'FIVE',
+      kind: 'fixed',
+      percent_off: 0,
+      amount_off: 2_000_000_000,
+      max_discount: null,
+      per_customer_limit: null,
+      max_uses: null,
+      used: 0
+    }
+    const capped: ShopDiscount = {
+      id: 'capped-1',
+      code: 'CAP10',
+      kind: 'percent',
+      percent_off: 10,
+      amount_off: 0,
+      max_discount: 1_000_000_000,
+      per_customer_limit: null,
+      max_uses: null,
+      used: 0
+    }
+    const { api, wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')], [fixed, capped])
+
+    await wrapper.get('[data-label="shopEditor.pricesInLabel"] select').setValue('usdc')
+    const recalculate = wrapper.findAll('button').find(button => button.text().includes('shopEditor.recalculatePrices'))
+    if (!recalculate) throw new Error('no recalculate option')
+    await recalculate.trigger('click')
+    await flushPromises()
+
+    expect(api.updateShopDiscount).toHaveBeenCalledWith('shop-1', 'fixed-1', {
+      amount_off: 200_000_000
+    })
+    expect(api.updateShopDiscount).toHaveBeenCalledWith('shop-1', 'capped-1', {
+      max_discount: 100_000_000
+    })
+    expect(api.updateShop).toHaveBeenCalledWith('shop-1', expect.objectContaining({
+      currency: 'usdc'
+    }))
+  })
+
+  it('restores a fixed discount and a percentage cap when the currency change fails', async () => {
+    const rates = { usd: 100, eur: 80, at: '' }
+    vi.stubGlobal('useSolRates', () => ref(rates))
+    vi.stubGlobal('fiatValueOf', (from: string, amount: number, current: typeof rates | null, target: string) => {
+      if (!current) return null
+      if (from === 'sol') {
+        const usd = (amount / 1_000_000_000) * current.usd
+        return target === 'usd' ? usd : usd * (current.eur / current.usd)
+      }
+      const units = amount / 1_000_000
+      if (from === 'usdc') return target === 'usd' ? units : units * (current.eur / current.usd)
+      return target === 'eur' ? units : units * (current.usd / current.eur)
+    })
+    const fixed: ShopDiscount = {
+      id: 'fixed-1',
+      code: 'FIVE',
+      kind: 'fixed',
+      percent_off: 0,
+      amount_off: 2_000_000_000,
+      max_discount: null,
+      per_customer_limit: null,
+      max_uses: null,
+      used: 0
+    }
+    const capped: ShopDiscount = {
+      id: 'capped-1',
+      code: 'CAP10',
+      kind: 'percent',
+      percent_off: 10,
+      amount_off: 0,
+      max_discount: 1_000_000_000,
+      per_customer_limit: null,
+      max_uses: null,
+      used: 0
+    }
+    const { api, wrapper } = await mountEditor([], [fixed, capped])
+    api.updateShop.mockRejectedValueOnce(new Error('currency change failed'))
+
+    await wrapper.get('[data-label="shopEditor.pricesInLabel"] select').setValue('usdc')
+    const recalculate = wrapper.findAll('button').find(button => button.text().includes('shopEditor.recalculatePrices'))
+    if (!recalculate) throw new Error('no recalculate option')
+    await recalculate.trigger('click')
+    await flushPromises()
+
+    expect(api.updateShopDiscount).toHaveBeenNthCalledWith(1, 'shop-1', 'fixed-1', {
+      amount_off: 200_000_000
+    })
+    expect(api.updateShopDiscount).toHaveBeenNthCalledWith(2, 'shop-1', 'capped-1', {
+      max_discount: 100_000_000
+    })
+    expect(api.updateShopDiscount).toHaveBeenNthCalledWith(3, 'shop-1', 'fixed-1', {
+      amount_off: 2_000_000_000
+    })
+    expect(api.updateShopDiscount).toHaveBeenNthCalledWith(4, 'shop-1', 'capped-1', {
+      max_discount: 1_000_000_000
+    })
+    expect(wrapper.text()).toContain('shopEditor.currencyChangeFailure')
+  })
+
+  it('recalculates every price in the new currency and saves it', async () => {
+    const rates = { usd: 100, eur: 80, at: '' }
+    vi.stubGlobal('useSolRates', () => ref(rates))
+    vi.stubGlobal('fiatValueOf', (from: string, amount: number, current: typeof rates | null, target: string) => {
+      if (!current) return null
+      if (from === 'sol') {
+        const usd = (amount / 1_000_000_000) * current.usd
+        return target === 'usd' ? usd : usd * (current.eur / current.usd)
+      }
+      const units = amount / 1_000_000
+      if (from === 'usdc') return target === 'usd' ? units : units * (current.eur / current.usd)
+      return target === 'eur' ? units : units * (current.usd / current.eur)
+    })
+    const { api, wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
+
+    await wrapper.get('[data-label="shopEditor.pricesInLabel"] select').setValue('usdc')
+    const recalculate = wrapper.findAll('button').find(button => button.text().includes('shopEditor.recalculatePrices'))
+    if (!recalculate) throw new Error('no recalculate option')
+    await recalculate.trigger('click')
+    await flushPromises()
+
+    expect(api.updateVariant).toHaveBeenCalledWith('shop-1', 'p1', 'p1-v', expect.objectContaining({
+      price_lamports: 200000
+    }))
+    expect(api.updateProduct).toHaveBeenCalledWith('shop-1', 'p1', expect.objectContaining({
+      price_lamports: 200000
+    }))
+    expect(api.updateShop).toHaveBeenCalledWith('shop-1', expect.objectContaining({
+      currency: 'usdc',
+      accepted_currencies: ['usdc', 'sol']
     }))
   })
 })
 
-describe('ShopEditor design', () => {
-  it('picks a template and saves its look on its own route', async () => {
+describe('ShopEditor discount codes', () => {
+  it('creates a percentage code with a cap and usage limits', async () => {
     const { api, wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
+    const add = wrapper.findAll('button').find(button => button.text().includes('shopEditor.addDiscount'))
+    if (!add) throw new Error('no add discount button')
+    await add.trigger('click')
 
+    const modal = wrapper.get('[data-modal]')
+    await modal.get('[data-label="shopEditor.discountCodeLabel"] input').setValue('save10')
+    await modal.get('[data-label="shopEditor.discountPercentLabel"] input').setValue('10')
+    await modal.get('[data-label="shopEditor.discountMaxLabel"] input').setValue('1')
+    await modal.get('[data-label="shopEditor.discountPerCustomerLabel"] input').setValue('2')
+    await modal.get('[data-label="shopEditor.discountTotalLabel"] input').setValue('5')
+
+    const submit = modal.findAll('button').find(button => button.text().includes('shopEditor.addDiscount'))
+    if (!submit) throw new Error('no submit discount button')
+    await submit.trigger('click')
+    await flushPromises()
+
+    expect(api.createShopDiscount).toHaveBeenCalledWith('shop-1', {
+      code: 'save10',
+      kind: 'percent',
+      percent_off: 10,
+      max_discount: 1_000_000_000,
+      per_customer_limit: 2,
+      max_uses: 5
+    })
+    expect(wrapper.text()).toContain('SAVE10')
+    expect(wrapper.find('[data-modal]').exists()).toBe(false)
+  })
+})
+
+describe('ShopEditor design', () => {
+  it('opens from the details card, saves its look on its own route, then closes', async () => {
+    const { api, wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
+    expect(wrapper.find('button[data-template="boutique"]').exists()).toBe(false)
+
+    await openDesign(wrapper)
     await wrapper.get('button[data-template="boutique"]').trigger('click')
 
     const save = wrapper.findAll('button').find(button => button.text().includes('shopEditor.saveAppearance'))
@@ -368,13 +668,16 @@ describe('ShopEditor design', () => {
       accent: '#be185d',
       font: 'serif',
       layout: 'grid',
-      pattern: 'none'
+      pattern: 'none',
+      color_mode: 'auto'
     })
+    expect(wrapper.find('button[data-template="boutique"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('shopEditor.appearanceSaved')
   })
 
   it('picks a header pattern for the kind of shop and saves it', async () => {
     const { api, wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
+    await openDesign(wrapper)
 
     const fashion = wrapper.get('button[data-pattern="fashion"]')
     await fashion.trigger('click')
@@ -388,7 +691,22 @@ describe('ShopEditor design', () => {
     expect(api.updateShopAppearance).toHaveBeenCalledWith('shop-1', expect.objectContaining({
       pattern: 'fashion'
     }))
+    expect(wrapper.find('button[data-pattern="fashion"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('shopEditor.appearanceSaved')
+  })
+
+  it('puts the saved look back when the design section is cancelled', async () => {
+    const { wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
+    await openDesign(wrapper)
+
+    await wrapper.get('button[data-pattern="fashion"]').trigger('click')
+    const cancel = wrapper.findAll('button').find(button => button.text() === 'common.cancel')
+    if (!cancel) throw new Error('no cancel design button')
+    await cancel.trigger('click')
+
+    expect(wrapper.find('button[data-pattern="fashion"]').exists()).toBe(false)
+    await openDesign(wrapper)
+    expect(wrapper.get('button[data-pattern="fashion"]').attributes('aria-pressed')).toBe('false')
   })
 })
 

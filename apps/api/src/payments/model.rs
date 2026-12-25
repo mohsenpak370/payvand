@@ -57,7 +57,7 @@ pub const INVOICE_EXPIRY_SECONDS: i64 = 48 * 60 * 60;
 /// A discount baked into an invoice when the seller created it. The buyer's
 /// screen applies it on its own: the code is never typed, and the page that
 /// shows the card never displays it.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PaymentDiscount {
     pub code: String,
     pub percent_off: u32,

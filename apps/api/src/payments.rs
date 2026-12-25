@@ -30,13 +30,15 @@ pub use allowances::{
     remember_session_key, session_keys_for,
 };
 pub use config::{currency_for_mint, mint_for, PAYVAND_PROGRAM_ID};
+pub(crate) use create::create_payment_with_receipt_total;
 pub use create::{create_payment, CreateOption, CreatePaymentRequest};
 pub use db::counts::{
     history_count, history_totals, shop_history_count, shop_history_totals, CoinSums, HistoryTotals,
 };
 pub use db::invoices::{
-    mark_reusable_paid, recorded_invoices, remember_invoice, remember_scanned,
-    reusable_invoices_awaiting, shop_invoices, shop_reusable_awaiting, AWAITING_REUSABLE_LIMIT,
+    mark_reusable_paid, recorded_invoices, remember_invoice, remember_invoice_with_code,
+    remember_scanned, reusable_invoices_awaiting, shop_invoices, shop_reusable_awaiting,
+    AWAITING_REUSABLE_LIMIT,
 };
 pub use db::settlements::{settlements_paid_by, settlements_paid_by_any, shop_settlements};
 pub use error::{ApiError, ApiResult};

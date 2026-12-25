@@ -16,7 +16,8 @@ pub async fn percent_for(
     let connection = db.connect().map_err(auth::internal)?;
     let mut rows = connection
         .query(
-            "SELECT percent_off FROM discount_codes WHERE user_id = ?1 AND code = ?2",
+            "SELECT percent_off FROM discount_codes \
+             WHERE user_id = ?1 AND code = ?2 AND shop_id IS NULL",
             (user_id, code),
         )
         .await
@@ -67,7 +68,7 @@ pub(super) async fn used_by(
     let mut rows = connection
         .query(
             "SELECT COUNT(*) FROM discount_redemptions \
-             WHERE user_id = ?1 AND code = ?2 AND buyer = ?3",
+             WHERE user_id = ?1 AND code = ?2 AND buyer = ?3 AND shop_id IS NULL",
             (user_id, code, buyer),
         )
         .await

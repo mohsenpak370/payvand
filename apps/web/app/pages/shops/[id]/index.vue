@@ -14,6 +14,7 @@ useSeoMeta({ title: t('shops.shopMetaTitle') })
 definePageMeta({ middleware: 'auth' })
 
 const route = useRoute()
+const router = useRouter()
 const shopId = computed(() => String(route.params.id ?? ''))
 
 const tabs = computed(() => [
@@ -21,8 +22,23 @@ const tabs = computed(() => [
   { value: 'shop' as const, label: t('shops.tabShop'), icon: 'i-lucide-store' }
 ])
 
-/** Money first: it is what the shop exists for. */
-const tab = ref<'payments' | 'shop'>('payments')
+type ShopTab = 'payments' | 'shop'
+
+function isShopTab(value: unknown): value is ShopTab {
+  return value === 'payments' || value === 'shop'
+}
+
+/**
+ * Money first: it is what the shop exists for, and the default tab. The open
+ * tab lives in `?tab=`, so a reload, a shared link or the back button lands on
+ * the same view; an unknown value falls back to payments.
+ */
+const tab = computed<ShopTab>({
+  get: () => (isShopTab(route.query.tab) ? route.query.tab : 'payments'),
+  set: (next) => {
+    void router.replace({ query: { ...route.query, tab: next === 'payments' ? undefined : next } })
+  }
+})
 </script>
 
 <template>

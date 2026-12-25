@@ -86,6 +86,7 @@ async fn prices_the_discount_from_the_invoices_seller() {
     invoice.discount = Some(PaymentDiscount {
         code: "MINE99".into(),
         percent_off: 99,
+        ..Default::default()
     });
     invoice.seller_user = Some("buyer-b".into());
     assert!(
@@ -100,6 +101,7 @@ async fn prices_the_discount_from_the_invoices_seller() {
     invoice.discount = Some(PaymentDiscount {
         code: "save10".into(),
         percent_off: 99,
+        ..Default::default()
     });
     assert_eq!(
         invoice

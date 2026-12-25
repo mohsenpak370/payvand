@@ -120,6 +120,9 @@ pub(crate) async fn settled_record(
 /// Best-effort payment notice: skipped if this isolate already noticed the
 /// invoice, or if the claim is lost to another isolate. Never fails the read.
 async fn maybe_notify(db: &libsql::Database, invoice: &str, endpoint: &str, settled_at: i64) {
+    // A settled invoice that carried one of the shop's own codes counts its use
+    // once here, then waits on its own idempotent insert.
+    crate::discounts::record_settled_invoice(db, invoice).await;
     // In-isolate skip. A panic elsewhere must not turn every later read into a
     // 500: this set only decides whether a query is skipped, so the inner value
     // is still good after a poison.

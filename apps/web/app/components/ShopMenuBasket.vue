@@ -5,7 +5,7 @@
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
 import { currencySymbol, discountedLamports } from '~/composables/usePaymentApi'
 import { cartDisplayTotals, cartTotal, priceInCurrency, variantLabel } from '~/composables/useShop'
-import type { CartLine, ShopQuote } from '~/composables/useShop'
+import type { AppliedDiscount, CartLine, ShopQuote } from '~/composables/useShop'
 import { MAX_BASKET_LINES } from '~/composables/useShopBasket'
 
 const props = defineProps<{
@@ -21,7 +21,7 @@ const props = defineProps<{
   quoteBusy: boolean
   quoteError: string
   /** The applied code, shown even while the next quote is loading. */
-  discount: { code: string, percent_off: number } | null
+  discount: AppliedDiscount | null
   discountInput: string
   discountBusy: boolean
   discountError: string
@@ -64,11 +64,34 @@ const subtotal = computed(() => option.value?.subtotal ?? rawTotal.value)
 const total = computed(() => {
   if (option.value) return option.value.total
   if (!props.discount) return rawTotal.value
-  return discountedLamports(rawTotal.value, props.discount.percent_off)
+  if (props.discount.percent_off === 0) {
+    return Math.max(1, rawTotal.value - (props.discount.amount_off ?? 0))
+  }
+  const afterPercent = discountedLamports(rawTotal.value, props.discount.percent_off)
+  if (props.discount.max_discount) {
+    return Math.max(subtotal.value - props.discount.max_discount, afterPercent)
+  }
+  return afterPercent
 })
 const shownTotals = computed(() =>
   cartDisplayTotals(subtotal.value, total.value, shownCurrency.value)
 )
+
+const { t } = useI18n()
+function discountLabel(discount: AppliedDiscount): string {
+  if (discount.percent_off === 0) {
+    return t('shopMenu.discountFixedOff', {
+      amount: priceInCurrency(discount.amount_off ?? 0, props.currency)
+    })
+  }
+  if (discount.max_discount) {
+    return t('shopMenu.discountOffCap', {
+      percent: discount.percent_off,
+      amount: priceInCurrency(discount.max_discount, props.currency)
+    })
+  }
+  return t('shopMenu.discountOff', { percent: discount.percent_off })
+}
 
 function submitDiscount() {
   const code = props.discountInput.trim()
@@ -202,7 +225,7 @@ function submitDiscount() {
             />
             <span class="truncate font-medium">{{ discount.code }}</span>
             <span class="shrink-0 text-muted">
-              · {{ $t('shopMenu.discountOff', { percent: discount.percent_off }) }}
+              · {{ discountLabel(discount) }}
             </span>
           </span>
           <UButton

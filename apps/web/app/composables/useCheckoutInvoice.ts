@@ -1,6 +1,6 @@
 import { address, type Address } from '@vue-solana/nuxt/kit'
 import type { PaymentItem, PaymentOption } from './usePaymentApi'
-import { discountedLamports, paymentOptions } from './usePaymentApi'
+import { paymentOptions } from './usePaymentApi'
 import { derivePaymentPda, deriveTokenPaymentPda } from './usePaymentProgram'
 import type { PaymentCheckoutState } from './useCheckoutState'
 
@@ -30,7 +30,7 @@ export function useCheckoutInvoice(state: PaymentCheckoutState) {
   /** What the chosen currency is charged, after any discount, in base units. */
   const payableAmount = computed(() =>
     discount.value
-      ? discountedLamports(selected.value.amount, discount.value.percent_off)
+      ? Math.max(1, selected.value.amount - discount.value.saved_lamports)
       : selected.value.amount
   )
   const priceAmount = computed(() => selected.value.amount)

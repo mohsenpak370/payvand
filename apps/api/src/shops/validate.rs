@@ -3,8 +3,8 @@
 use crate::payments::{bad, ApiResult};
 
 use super::model::{
-    default_currency, MAX_IMAGE_URL_LEN, MAX_PRICE_LAMPORTS, SHOP_CURRENCIES, SHOP_FONTS,
-    SHOP_LAYOUTS, SHOP_PATTERNS, SHOP_THEMES,
+    default_currency, MAX_IMAGE_URL_LEN, MAX_PRICE_LAMPORTS, SHOP_COLOR_MODES, SHOP_CURRENCIES,
+    SHOP_FONTS, SHOP_LAYOUTS, SHOP_PATTERNS, SHOP_THEMES,
 };
 
 /// Trimmed, required text with a length the storage and the QR can afford.
@@ -120,7 +120,9 @@ pub(super) fn valid_shop_theme(raw: &str) -> ApiResult<String> {
 pub(super) fn valid_shop_font(raw: &str) -> ApiResult<String> {
     let value = raw.trim().to_ascii_lowercase();
     if !SHOP_FONTS.contains(&value.as_str()) {
-        return Err(bad("A shop font can be sans, serif or mono."));
+        return Err(bad(
+            "A shop font can be sans, serif, mono, poppins, quicksand, playfair, lora or oswald.",
+        ));
     }
     Ok(value)
 }
@@ -139,8 +141,17 @@ pub(super) fn valid_shop_pattern(raw: &str) -> ApiResult<String> {
     let value = raw.trim().to_ascii_lowercase();
     if !SHOP_PATTERNS.contains(&value.as_str()) {
         return Err(bad(
-            "A shop pattern can be none, fashion, food, fastfood, beauty or grocery.",
+            "A shop pattern can be none, fashion, food, fastfood, beauty, grocery, icecream, coffee, pinstripe, dots, checker, rings or awning.",
         ));
+    }
+    Ok(value)
+}
+
+/// The colour scheme the customer page renders in.
+pub(super) fn valid_shop_color_mode(raw: &str) -> ApiResult<String> {
+    let value = raw.trim().to_ascii_lowercase();
+    if !SHOP_COLOR_MODES.contains(&value.as_str()) {
+        return Err(bad("A shop colour scheme can be auto, light or dark."));
     }
     Ok(value)
 }

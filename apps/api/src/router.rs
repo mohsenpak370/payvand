@@ -105,6 +105,8 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/shops/{id}/products",
     "/api/shops/{id}/categories",
     "/api/shops/{id}/categories/{name}",
+    "/api/shops/{id}/discounts",
+    "/api/shops/{id}/discounts/{discount_id}",
     "/api/shops/{id}/products/{product_id}",
     "/api/shops/{id}/products/{product_id}/variants",
     "/api/shops/{id}/products/{product_id}/variants/{variant_id}",
@@ -580,6 +582,14 @@ fn shop_routes() -> Router<AppState> {
         .route(
             "/api/shops/{id}/categories",
             get(shops::categories).post(shops::add_category),
+        )
+        .route(
+            "/api/shops/{id}/discounts",
+            get(discounts::list_shop_discounts).post(discounts::create_shop_discount),
+        )
+        .route(
+            "/api/shops/{id}/discounts/{discount_id}",
+            patch(discounts::update_shop_discount).delete(discounts::delete_shop_discount),
         )
         .route(
             "/api/shops/{id}/categories/{name}",

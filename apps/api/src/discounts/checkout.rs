@@ -35,10 +35,6 @@ pub async fn use_code(
             "Only the seller whose code this is can record a use.".into(),
         ));
     }
-    percent_for(&state.db, &seller, &code)
-        .await?
-        .ok_or_else(|| bad("That discount code is not valid."))?;
-
     let connection = state.db.connect().map_err(auth::internal)?;
     let mut rows = connection
         .query(
@@ -60,12 +56,17 @@ pub async fn use_code(
     if paid_seller.trim() != seller_wallet {
         return Err(bad("That payment did not settle to this seller."));
     }
+    drop(rows);
+
+    percent_for(&state.db, &seller, &code)
+        .await?
+        .ok_or_else(|| bad("That discount code is not valid."))?;
 
     connection
         .execute(
-            "INSERT INTO discount_redemptions (id, user_id, code, buyer, invoice, created_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6) \
-             ON CONFLICT(user_id, code, buyer) DO NOTHING",
+            "INSERT OR IGNORE INTO discount_redemptions \
+                (id, user_id, code, buyer, invoice, created_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
             (
                 auth::random_id(),
                 seller.clone(),
@@ -83,7 +84,7 @@ pub async fn use_code(
     let mut rows = connection
         .query(
             "SELECT invoice FROM discount_redemptions \
-             WHERE user_id = ?1 AND code = ?2 AND buyer = ?3",
+             WHERE user_id = ?1 AND code = ?2 AND buyer = ?3 AND shop_id IS NULL",
             (seller, code, buyer),
         )
         .await
@@ -122,18 +123,19 @@ pub async fn validate(
     let seller = auth::seller_account(&state.db, seller_wallet)
         .await?
         .ok_or_else(|| bad("That seller does not offer discount codes."))?;
+    let buyer = request
+        .buyer
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty());
+
     let percent_off = percent_for(&state.db, &seller, &code)
         .await?
         .ok_or_else(|| bad("That discount code is not valid."))?;
 
     // A code is once per buyer, so a wallet that has already spent it is told
     // here rather than at the pay button.
-    if let Some(buyer) = request
-        .buyer
-        .as_deref()
-        .map(str::trim)
-        .filter(|v| !v.is_empty())
-    {
+    if let Some(buyer) = buyer {
         if used_by(&state.db, &seller, &code, buyer).await? {
             return Err(bad(
                 "This discount code has already been used by this wallet.",

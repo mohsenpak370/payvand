@@ -65,6 +65,16 @@ pub struct CreateOption {
 
 /// Validates an intent and returns the canonical record plus the QR payload.
 pub fn create_payment(request: CreatePaymentRequest) -> ApiResult<PaymentRecord> {
+    create_payment_with_receipt_total(request, None)
+}
+
+/// Builds a payment whose receipt lines are priced before a discount that is
+/// already baked into its payment options. Used by shop invoices; hand-priced
+/// invoices keep the ordinary matching check.
+pub(crate) fn create_payment_with_receipt_total(
+    request: CreatePaymentRequest,
+    receipt_total: Option<u64>,
+) -> ApiResult<PaymentRecord> {
     parse_pubkey(&request.seller, "seller")?;
     parse_pubkey(&request.reference, "reference")?;
     if !request.payment_pda.is_empty() {
@@ -86,7 +96,7 @@ pub fn create_payment(request: CreatePaymentRequest) -> ApiResult<PaymentRecord>
 
     // Derived before any field is moved out of the request.
     let options = build_options(&request)?;
-    let items = validate_items(request.items, &options)?;
+    let items = validate_items(request.items, &options, receipt_total)?;
 
     let name = request.name.unwrap_or_default().trim().to_string();
     if name.len() > MAX_NAME_LEN {

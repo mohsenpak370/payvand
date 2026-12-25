@@ -101,6 +101,178 @@ async fn refuses_a_seller_without_an_account() {
     assert!(refused.is_err());
 }
 
+async fn add_shop(db: &libsql::Database, id: &str, owner: &str) {
+    db.connect()
+        .expect("connection")
+        .execute(
+            "INSERT INTO shops (id, user_id, name, created_at) VALUES (?1, ?2, 'Cafe', 0)",
+            (id, owner),
+        )
+        .await
+        .expect("shop");
+}
+
+async fn add_shop_code(
+    db: &libsql::Database,
+    id: &str,
+    owner: &str,
+    shop_id: &str,
+    code: &str,
+    kind: &str,
+    percent_off: i64,
+    amount_off: i64,
+    max_discount: Option<i64>,
+) {
+    db.connect()
+        .expect("connection")
+        .execute(
+            "INSERT INTO discount_codes \
+                (id, user_id, shop_id, code, kind, percent_off, amount_off, \
+                 max_discount, created_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0)",
+            (
+                id,
+                owner,
+                shop_id,
+                code,
+                kind,
+                percent_off,
+                amount_off,
+                max_discount,
+            ),
+        )
+        .await
+        .expect("shop code");
+}
+
+/// A shop's fixed and capped codes live in the shared discount table now, but
+/// they are scoped to the shop. The checkout validate endpoint prices only the
+/// seller's account-wide codes, so a shop code must not apply to a seller's
+/// invoice even when that seller owns the shop.
+#[tokio::test]
+async fn refuses_a_sellers_fixed_and_capped_shop_codes() {
+    let db = seeded_db().await;
+    add_account(&db, "seller-a", "a@example.com", "SellerWalletA").await;
+    add_shop(&db, "shop-1", "seller-a").await;
+    add_shop_code(
+        &db,
+        "fixed-code",
+        "seller-a",
+        "shop-1",
+        "FIVE",
+        "fixed",
+        0,
+        5_000_000,
+        None,
+    )
+    .await;
+    add_shop_code(
+        &db,
+        "capped-code",
+        "seller-a",
+        "shop-1",
+        "CAP10",
+        "percent",
+        10,
+        0,
+        Some(5_000_000),
+    )
+    .await;
+    add_code(&db, "seller-a", "SAVE10", 10).await;
+    let state = crate::AppState {
+        db: std::sync::Arc::new(db),
+    };
+
+    for code in ["FIVE", "CAP10"] {
+        let refused = validate(
+            State(state.clone()),
+            Json(ValidateDiscountRequest {
+                code: code.into(),
+                seller: Some("SellerWalletA".into()),
+                price_lamports: 20_000_000,
+                buyer: None,
+            }),
+        )
+        .await;
+        assert!(
+            matches!(&refused, Err(ApiError::BadRequest(message)) if message.contains("not valid")),
+            "a shop code must not price a seller invoice"
+        );
+    }
+
+    // The seller's own account-wide code still works beside the shop codes.
+    let own = validate(
+        State(state),
+        Json(ValidateDiscountRequest {
+            code: "SAVE10".into(),
+            seller: Some("SellerWalletA".into()),
+            price_lamports: 20_000_000,
+            buyer: None,
+        }),
+    )
+    .await
+    .expect("account-wide code")
+    .0;
+    assert_eq!(own.percent_off, 10);
+    assert_eq!(own.discounted_lamports, 18_000_000);
+}
+
+/// A shop owned by another seller cannot be priced through the first seller's
+/// wallet, and its fixed or capped codes stay refused from either side.
+#[tokio::test]
+async fn refuses_a_shop_code_when_the_shop_belongs_to_another_seller() {
+    let db = seeded_db().await;
+    add_account(&db, "seller-a", "a@example.com", "SellerWalletA").await;
+    add_account(&db, "seller-b", "b@example.com", "SellerWalletB").await;
+    add_shop(&db, "shop-b", "seller-b").await;
+    add_shop_code(
+        &db,
+        "fixed-code",
+        "seller-b",
+        "shop-b",
+        "FIVE",
+        "fixed",
+        0,
+        5_000_000,
+        None,
+    )
+    .await;
+    add_shop_code(
+        &db,
+        "capped-code",
+        "seller-b",
+        "shop-b",
+        "CAP10",
+        "percent",
+        10,
+        0,
+        Some(5_000_000),
+    )
+    .await;
+    let state = crate::AppState {
+        db: std::sync::Arc::new(db),
+    };
+
+    for seller in ["SellerWalletA", "SellerWalletB"] {
+        for code in ["FIVE", "CAP10"] {
+            let refused = validate(
+                State(state.clone()),
+                Json(ValidateDiscountRequest {
+                    code: code.into(),
+                    seller: Some(seller.into()),
+                    price_lamports: 20_000_000,
+                    buyer: None,
+                }),
+            )
+            .await;
+            assert!(
+                matches!(&refused, Err(ApiError::BadRequest(message)) if message.contains("not valid")),
+                "{seller} must not price another seller's shop code {code}"
+            );
+        }
+    }
+}
+
 async fn token_for(db: &libsql::Database, user_id: &str) -> String {
     let connection = db.connect().expect("connection");
     auth::issue_session(&connection, user_id)

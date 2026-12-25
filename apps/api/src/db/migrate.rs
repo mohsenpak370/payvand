@@ -12,8 +12,9 @@ use libsql::Database;
 use super::error::DbError;
 use super::schema::{self, SCHEMA};
 use super::upgrades::{
-    has_column, migrate_invoice_columns, migrate_settlements_to_wallets, migrate_shop_currency,
-    migrate_shops_to_a_list, retire_invoice_backfill, retire_saved_payments,
+    has_column, migrate_discounts_to_shop_scope, migrate_invoice_columns,
+    migrate_settlements_to_wallets, migrate_shop_currency, migrate_shops_to_a_list,
+    retire_invoice_backfill, retire_saved_payments,
 };
 
 /// Idempotent, so every serverless cold start is safe.
@@ -38,6 +39,7 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
     }
     migrate_shops_to_a_list(connection).await?;
     migrate_shop_currency(connection).await?;
+    migrate_discounts_to_shop_scope(connection).await?;
     // Saving an invoice code under a shop is retired: its rows are copies of
     // links the seller still holds, and a paid one is dead. Its table goes.
     retire_saved_payments(connection).await?;
@@ -64,6 +66,16 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
     if !has_column(connection, "invoice_meta", "shop_id").await? {
         connection
             .execute("ALTER TABLE invoice_meta ADD COLUMN shop_id TEXT", ())
+            .await?;
+    }
+    // The shop discount code an invoice carried, if any: a settled invoice's
+    // code use is counted from this when its status is read.
+    if !has_column(connection, "invoice_meta", "discount_code").await? {
+        connection
+            .execute(
+                "ALTER TABLE invoice_meta ADD COLUMN discount_code TEXT NOT NULL DEFAULT ''",
+                (),
+            )
             .await?;
     }
     connection
@@ -209,6 +221,7 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
         ("font", "TEXT NOT NULL DEFAULT 'sans'"),
         ("layout", "TEXT NOT NULL DEFAULT 'list'"),
         ("pattern", "TEXT NOT NULL DEFAULT 'none'"),
+        ("color_mode", "TEXT NOT NULL DEFAULT 'auto'"),
     ];
     for (column, definition) in appearance {
         if !has_column(connection, "shops", column).await? {

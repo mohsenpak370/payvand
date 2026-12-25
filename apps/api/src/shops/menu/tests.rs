@@ -14,9 +14,10 @@ fn quote_options_convert_each_accepted_currency_and_apply_the_code() {
     // €1 = $1.08 and 1 SOL = €100, so 0.1 SOL is €10: $10.80 USDC or €10 EURC.
     let read = rates(100.0, 1.08);
     let accepted = vec!["sol".into(), "usdc".into(), "eurc".into()];
-    let discount = PaymentDiscount {
+    let discount = ResolvedShopDiscount {
         code: "SAVE10".into(),
         percent_off: 10,
+        ..Default::default()
     };
 
     let options = build_quote_options(100_000_000, "sol", &accepted, Some(&discount), Some(&read))
@@ -44,4 +45,39 @@ fn quote_options_need_rates_only_for_a_currency_other_than_the_pricing_one() {
 
     let two = vec!["eurc".to_string(), "usdc".to_string()];
     assert!(build_quote_options(5_000_000, "eurc", &two, None, None).is_err());
+}
+
+#[test]
+fn quote_options_apply_fixed_amount_and_percent_cap() {
+    let fixed = ResolvedShopDiscount {
+        code: "FIVE".into(),
+        percent_off: 0,
+        amount_off: 5_000_000,
+        ..Default::default()
+    };
+    let options = build_quote_options(20_000_000, "usdc", &["usdc".into()], Some(&fixed), None)
+        .expect("fixed");
+    assert_eq!(options[0].total, 15_000_000);
+
+    let capped = ResolvedShopDiscount {
+        code: "CAP10".into(),
+        percent_off: 10,
+        amount_off: 0,
+        max_discount: Some(5_000_000),
+        ..Default::default()
+    };
+    let options = build_quote_options(100_000_000, "usdc", &["usdc".into()], Some(&capped), None)
+        .expect("capped");
+    assert_eq!(options[0].total, 95_000_000);
+
+    // A fixed amount that covers the whole cart is refused.
+    let too_big = ResolvedShopDiscount {
+        code: "ALL".into(),
+        percent_off: 0,
+        amount_off: 20_000_000,
+        ..Default::default()
+    };
+    assert!(
+        build_quote_options(20_000_000, "usdc", &["usdc".into()], Some(&too_big), None,).is_err()
+    );
 }

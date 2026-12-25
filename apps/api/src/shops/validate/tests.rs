@@ -45,6 +45,8 @@ fn keeps_a_shop_look_within_its_closed_sets_and_hex_colours() {
     assert_eq!(valid_shop_theme(" Soft ").unwrap(), "soft");
     assert!(valid_shop_theme("dark").is_err());
     assert_eq!(valid_shop_font("SERIF").unwrap(), "serif");
+    assert_eq!(valid_shop_font(" Poppins ").unwrap(), "poppins");
+    assert_eq!(valid_shop_font("oswald").unwrap(), "oswald");
     assert!(valid_shop_font("comic").is_err());
     assert_eq!(valid_shop_layout("Grid").unwrap(), "grid");
     assert!(valid_shop_layout("masonry").is_err());

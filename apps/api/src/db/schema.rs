@@ -5,7 +5,7 @@
 /// row, `key = 'version'`) — not in `PRAGMA user_version`, which Turso refuses.
 /// Bump it in the same change as any statement here or in `upgrades.rs`: a
 /// database already at this version skips the whole pass.
-pub(super) const VERSION: i64 = 12;
+pub(super) const VERSION: i64 = 15;
 
 pub(super) const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS users (
@@ -23,28 +23,21 @@ pub(super) const SCHEMA: &[&str] = &[
     )",
     "CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions(user_id)",
     "CREATE INDEX IF NOT EXISTS sessions_expires_at_idx ON sessions(expires_at)",
-    "CREATE TABLE IF NOT EXISTS discount_codes (
-        id          TEXT PRIMARY KEY,
-        user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        code        TEXT NOT NULL,
-        percent_off INTEGER NOT NULL CHECK (percent_off BETWEEN 1 AND 99),
-        created_at  INTEGER NOT NULL,
-        UNIQUE (user_id, code)
-    )",
+    // Seller discount codes. A code with no shop is the account-wide list: a
+    // percentage only, once per buyer. A code with a shop is that shop's own,
+    // with optional kind, fixed amount, cap and usage limits. `amount_off` and
+    // `max_discount` are in the shop's pricing currency's base units. A NULL
+    // limit means unlimited. Uniqueness and the indexes are created by the
+    // migration pass, because an older table lacks `shop_id` until it is rebuilt.
+    "CREATE TABLE IF NOT EXISTS discount_codes (\n        id                 TEXT PRIMARY KEY,\n        user_id            TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n        shop_id            TEXT REFERENCES shops(id) ON DELETE CASCADE,\n        code               TEXT NOT NULL,\n        kind               TEXT NOT NULL DEFAULT 'percent' CHECK (kind IN ('percent', 'fixed')),\n        percent_off        INTEGER NOT NULL DEFAULT 0,\n        amount_off         INTEGER NOT NULL DEFAULT 0,\n        max_discount       INTEGER,\n        per_customer_limit INTEGER,\n        max_uses           INTEGER,\n        created_at         INTEGER NOT NULL\n    )",
     "CREATE INDEX IF NOT EXISTS discount_codes_user_id_idx ON discount_codes(user_id)",
-    // A code is once per buyer, and the buyer is a wallet: a payment link can be
+    // One row per use of a code. A buyer is a wallet: a payment link can be
     // opened without an account, so an account id would leave most redemptions
     // uncounted. The invoice is kept because it is the evidence — `use_code`
     // reads the payer off the settled invoice rather than trusting a request.
-    "CREATE TABLE IF NOT EXISTS discount_redemptions (
-        id         TEXT PRIMARY KEY,
-        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        code       TEXT NOT NULL,
-        buyer      TEXT NOT NULL,
-        invoice    TEXT NOT NULL,
-        created_at INTEGER NOT NULL,
-        UNIQUE (user_id, code, buyer)
-    )",
+    // `discount_id` keys a shop code's counts, so deleting and recreating that
+    // code starts it fresh; account-wide codes count by user, code and buyer.
+    "CREATE TABLE IF NOT EXISTS discount_redemptions (\n        id          TEXT PRIMARY KEY,\n        discount_id TEXT,\n        user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n        shop_id     TEXT,\n        code        TEXT NOT NULL,\n        buyer       TEXT NOT NULL,\n        invoice     TEXT NOT NULL,\n        created_at  INTEGER NOT NULL\n    )",
     "CREATE INDEX IF NOT EXISTS discount_redemptions_user_id_idx ON discount_redemptions(user_id)",
     // A seller may keep several shops — a café and a bakery — so a shop is a
     // row of its own with an id, listed on the profile and opened on its own
@@ -62,6 +55,7 @@ pub(super) const SCHEMA: &[&str] = &[
         font        TEXT NOT NULL DEFAULT 'sans',
         layout      TEXT NOT NULL DEFAULT 'list',
         pattern     TEXT NOT NULL DEFAULT 'none',
+        color_mode  TEXT NOT NULL DEFAULT 'auto',
         created_at  INTEGER NOT NULL
     )",
     "CREATE INDEX IF NOT EXISTS shops_user_id_idx ON shops(user_id)",
@@ -226,7 +220,7 @@ pub(super) const SCHEMA: &[&str] = &[
     // chain keeps neither — and the feed lists from it now: `amount` and
     // `reference` are what a status read needs, so the history asks the cluster
     // whether an invoice settled rather than for every payment ever made.
-    "CREATE TABLE IF NOT EXISTS invoice_meta (\n        id          TEXT PRIMARY KEY,\n        seller      TEXT NOT NULL,\n        reference   TEXT NOT NULL DEFAULT '',\n        cluster     TEXT NOT NULL DEFAULT '',\n        endpoint    TEXT NOT NULL DEFAULT '',\n        currency    TEXT NOT NULL DEFAULT '',\n        mint        TEXT NOT NULL DEFAULT '',\n        amount      INTEGER NOT NULL DEFAULT 0,\n        memo        TEXT NOT NULL DEFAULT '',\n        seller_user TEXT,\n        reusable_id TEXT NOT NULL DEFAULT '',\n        paid_at     INTEGER NOT NULL DEFAULT 0,\n        name        TEXT NOT NULL,\n        description TEXT NOT NULL,\n        items       TEXT NOT NULL DEFAULT '',\n        shop_id     TEXT,\n        created_at  INTEGER NOT NULL\n    )",
+    "CREATE TABLE IF NOT EXISTS invoice_meta (\n        id          TEXT PRIMARY KEY,\n        seller      TEXT NOT NULL,\n        reference   TEXT NOT NULL DEFAULT '',\n        cluster     TEXT NOT NULL DEFAULT '',\n        endpoint    TEXT NOT NULL DEFAULT '',\n        currency    TEXT NOT NULL DEFAULT '',\n        mint        TEXT NOT NULL DEFAULT '',\n        amount      INTEGER NOT NULL DEFAULT 0,\n        memo        TEXT NOT NULL DEFAULT '',\n        seller_user TEXT,\n        reusable_id TEXT NOT NULL DEFAULT '',\n        paid_at     INTEGER NOT NULL DEFAULT 0,\n        name        TEXT NOT NULL,\n        description TEXT NOT NULL,\n        items       TEXT NOT NULL DEFAULT '',\n        shop_id     TEXT,\n        discount_code TEXT NOT NULL DEFAULT '',\n        created_at  INTEGER NOT NULL\n    )",
     // A reusable code: one offer — price, currency, title, words — that any
     // visitor pays by minting a fresh one-time invoice from it. The chain can
     // settle an invoice once, so the repeatable thing is the row, not an
@@ -268,7 +262,7 @@ mod tests {
     /// The `SCHEMA` this `VERSION` was stamped with. A database already at
     /// `VERSION` skips every statement, so a table added without a bump never
     /// reaches it: fresh test databases pass, and production answers 500.
-    const PINNED: (i64, u64) = (12, 5_297_242_250_557_930_686);
+    const PINNED: (i64, u64) = (15, 11_351_821_426_651_577_271);
 
     /// FNV-1a over every statement, so any edit to `SCHEMA` changes it.
     fn fingerprint() -> u64 {

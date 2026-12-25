@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Payvand API",
-    "version": "3.4.0",
+    "version": "4.0.0",
     "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`.\n\nThe `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against."
   },
   "servers": [
@@ -102,9 +102,10 @@
           "image_url": { "type": "string" },
           "theme": { "type": "string", "enum": ["classic", "soft", "bold"], "description": "The customer page's surface style" },
           "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "The customer page's accent colour" },
-          "font": { "type": "string", "enum": ["sans", "serif", "mono"], "description": "The customer page's typeface" },
+          "font": { "type": "string", "enum": ["sans", "serif", "mono", "poppins", "quicksand", "playfair", "lora", "oswald"], "description": "The customer page's typeface" },
           "layout": { "type": "string", "enum": ["list", "grid"], "description": "How the menu is arranged" },
-          "pattern": { "type": "string", "enum": ["none", "fashion", "food", "fastfood", "beauty", "grocery"], "description": "The pattern drawn on the header card" }
+          "pattern": { "type": "string", "enum": ["none", "fashion", "food", "fastfood", "beauty", "grocery", "icecream", "coffee", "pinstripe", "dots", "checker", "rings", "awning"], "description": "The pattern drawn on the header card" },
+          "color_mode": { "type": "string", "enum": ["auto", "light", "dark"], "description": "The colour scheme the customer page renders in" }
         }
       },
       "ShopAppearance": {
@@ -112,9 +113,10 @@
         "properties": {
           "theme": { "type": "string", "enum": ["classic", "soft", "bold"] },
           "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-          "font": { "type": "string", "enum": ["sans", "serif", "mono"] },
+          "font": { "type": "string", "enum": ["sans", "serif", "mono", "poppins", "quicksand", "playfair", "lora", "oswald"] },
           "layout": { "type": "string", "enum": ["list", "grid"] },
-          "pattern": { "type": "string", "enum": ["none", "fashion", "food", "fastfood", "beauty", "grocery"] }
+          "pattern": { "type": "string", "enum": ["none", "fashion", "food", "fastfood", "beauty", "grocery", "icecream", "coffee", "pinstripe", "dots", "checker", "rings", "awning"] },
+          "color_mode": { "type": "string", "enum": ["auto", "light", "dark"] }
         }
       },
       "Product": {
@@ -159,7 +161,7 @@
         "properties": {
           "currency": { "type": "string", "enum": ["sol", "usdc", "eurc"], "description": "The currency the menu is priced in" },
           "accepted_currencies": { "type": "array", "items": { "type": "string", "enum": ["sol", "usdc", "eurc"] } },
-          "discount": { "type": "object", "nullable": true, "properties": { "code": { "type": "string" }, "percent_off": { "type": "integer" } } },
+          "discount": { "type": "object", "nullable": true, "properties": { "code": { "type": "string" }, "percent_off": { "type": "integer" }, "amount_off": { "type": "integer", "format": "int64", "description": "Fixed amount off in the shop's pricing currency's base units" }, "max_discount": { "type": "integer", "format": "int64", "description": "Most a percentage discount may take off, in the shop's pricing currency's base units" } } },
           "options": { "type": "array", "items": { "$ref": "#/components/schemas/ShopQuoteOption" } }
         },
         "required": ["currency", "accepted_currencies", "options"]
@@ -175,9 +177,10 @@
           "image_url": { "type": "string" },
           "theme": { "type": "string", "enum": ["classic", "soft", "bold"] },
           "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
-          "font": { "type": "string", "enum": ["sans", "serif", "mono"] },
+          "font": { "type": "string", "enum": ["sans", "serif", "mono", "poppins", "quicksand", "playfair", "lora", "oswald"] },
           "layout": { "type": "string", "enum": ["list", "grid"] },
-          "pattern": { "type": "string", "enum": ["none", "fashion", "food", "fastfood", "beauty", "grocery"] },
+          "pattern": { "type": "string", "enum": ["none", "fashion", "food", "fastfood", "beauty", "grocery", "icecream", "coffee", "pinstripe", "dots", "checker", "rings", "awning"] },
+          "color_mode": { "type": "string", "enum": ["auto", "light", "dark"] },
           "products": { "type": "array", "items": { "$ref": "#/components/schemas/Product" } }
         }
       },
@@ -188,6 +191,21 @@
           "code": { "type": "string" },
           "percent_off": { "type": "integer", "minimum": 1, "maximum": 99 }
         }
+      },
+      "ShopDiscountCode": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "code": { "type": "string" },
+          "kind": { "type": "string", "enum": ["percent", "fixed"] },
+          "percent_off": { "type": "integer", "minimum": 0, "maximum": 99 },
+          "amount_off": { "type": "integer", "format": "int64" },
+          "max_discount": { "type": "integer", "format": "int64", "nullable": true },
+          "per_customer_limit": { "type": "integer", "nullable": true },
+          "max_uses": { "type": "integer", "nullable": true },
+          "used": { "type": "integer" }
+        },
+        "required": ["id", "code", "kind", "percent_off", "amount_off", "used"]
       },
       "AdminStats": {
         "type": "object",
@@ -1122,7 +1140,8 @@
                       }
                     }
                   },
-                  "discount_code": { "type": "string", "description": "A code from the shop owner's list" }
+                  "discount_code": { "type": "string", "description": "A code from the shop's list, or the owner's account list" },
+                  "buyer": { "type": "string", "description": "The wallet asking, so a per-customer limit can be checked" }
                 }
               }
             }
@@ -1139,7 +1158,7 @@
       "post": {
         "tags": ["shops"],
         "summary": "Price a cart from the shop's menu and record the invoice",
-        "description": "The request carries what the buyer picked and never what it costs: every variant id is looked up among this shop's own variants and priced from the seller's rows, so a variant from another shop resolves to nothing and a made-up price has nowhere to enter. A sold-out product is refused with its own message. The invoice carries one option per currency the shop accepts, converted at the live rate from the pricing currency, and an optional discount code from the seller's list is baked into its payload. The invoice is filed under the shop and its owner, so the buyer's payment appears in the shop's history like any other. Unauthenticated on purpose: a buyer who scanned the shop's code has no account here.",
+        "description": "The request carries what the buyer picked and never what it costs: every variant id is looked up among this shop's own variants and priced from the seller's rows, so a variant from another shop resolves to nothing and a made-up price has nowhere to enter. A sold-out product is refused with its own message. The invoice carries one option per currency the shop accepts, converted at the live rate from the pricing currency, and an optional discount code from the seller's list is applied to each option's price before the invoice is recorded. The payment and its QR payload carry no discount field. The invoice is filed under the shop and its owner, so the buyer's payment appears in the shop's history like any other. Unauthenticated on purpose: a buyer who scanned the shop's code has no account here.",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "requestBody": {
           "required": true,
@@ -1161,7 +1180,8 @@
                       }
                     }
                   },
-                  "discount_code": { "type": "string", "description": "A code typed in the cart, from the shop owner's list" },
+                  "discount_code": { "type": "string", "description": "A code typed in the cart, from the shop's list or the owner's account list" },
+                  "buyer": { "type": "string", "description": "The wallet asking, so a per-customer limit can be checked" },
                   "cluster": { "type": "string" },
                   "endpoint": { "type": "string" }
                 }
@@ -1382,6 +1402,47 @@
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" }
         }
+      }
+    },
+    "/api/shops/{id}/discounts": {
+      "get": {
+        "tags": ["shops"],
+        "summary": "A shop's discount codes",
+        "security": [{ "session": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "The codes", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/ShopDiscountCode" } } } } } }
+      },
+      "post": {
+        "tags": ["shops"],
+        "summary": "Create a shop discount code",
+        "description": "Create a percentage or fixed-amount code for the shop, with optional per-customer limit, total usage limit and maximum discount cap in the shop's pricing currency.",
+        "security": [{ "session": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["code", "kind"], "properties": { "code": { "type": "string" }, "kind": { "type": "string", "enum": ["percent", "fixed"] }, "percent_off": { "type": "integer", "minimum": 1, "maximum": 99 }, "amount_off": { "type": "integer", "format": "int64" }, "max_discount": { "type": "integer", "format": "int64", "nullable": true }, "per_customer_limit": { "type": "integer", "nullable": true }, "max_uses": { "type": "integer", "nullable": true } } } } } },
+        "responses": { "200": { "description": "The code", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ShopDiscountCode" } } } }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      }
+    },
+    "/api/shops/{id}/discounts/{discount_id}": {
+      "patch": {
+        "tags": ["shops"],
+        "summary": "Update a shop discount's amount or cap",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "discount_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "amount_off": { "type": "integer", "format": "int64" }, "max_discount": { "type": "integer", "format": "int64" } } } } } },
+        "responses": { "200": { "description": "The code", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ShopDiscountCode" } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      },
+      "delete": {
+        "tags": ["shops"],
+        "summary": "Delete one of a shop's discount codes",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "discount_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Removed" }, "400": { "$ref": "#/components/responses/BadRequest" }, "404": { "$ref": "#/components/responses/NotFound" } }
       }
     },
     "/api/shops/{id}/categories": {
