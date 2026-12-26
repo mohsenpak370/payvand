@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { CONTACT_COUNTRY, CONTACT_EMAIL, PRODUCT_TERMS, SITE_NAME } from '#shared/site'
-import { homeJsonLd } from './schema'
+import { guideJsonLd, homeJsonLd } from './schema'
 
 const SITE_URL = 'https://payvand-app.vercel.app'
 const graph = () => homeJsonLd(SITE_URL)['@graph'] as Record<string, unknown>[]
 const node = (type: string) => graph().find(entry => entry['@type'] === type)!
+
+describe('guideJsonLd', () => {
+  it('names the guide as an Article with its own title and description', () => {
+    const data = guideJsonLd('What is Solana?', 'A short guide.')
+
+    expect(data).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      'headline': 'What is Solana?',
+      'description': 'A short guide.'
+    })
+  })
+})
 
 describe('homeJsonLd', () => {
   it('is one graph a crawler can read in one pass', () => {

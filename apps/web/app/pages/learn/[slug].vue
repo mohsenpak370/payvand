@@ -23,9 +23,25 @@ const { data: surround } = await useAsyncData(
   () => queryCollectionItemSurroundings(collection.value, route.path, { fields: ['description'] })
 )
 
+const title = computed(() => t('learn.guideMetaTitle', { title: guide.value?.title ?? '' }))
+const description = computed(() => guide.value?.description ?? '')
+
 useSeoMeta({
-  title: t('learn.guideMetaTitle', { title: guide.value.title }),
-  description: guide.value.description
+  title,
+  description,
+  ogTitle: title,
+  ogDescription: description,
+  twitterTitle: title,
+  twitterDescription: description
+})
+
+// The guide's own title and description as an Article, so a search engine can
+// name the piece without reading the page.
+useHead({
+  script: [{
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify(guideJsonLd(guide.value.title, guide.value.description))
+  }]
 })
 </script>
 

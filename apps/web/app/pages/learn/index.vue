@@ -1,9 +1,16 @@
 <script setup lang="ts">
 const { t, locale } = useI18n()
 
+const title = computed(() => t('learn.metaTitle'))
+const description = computed(() => t('learn.metaDescription'))
+
 useSeoMeta({
-  title: t('learn.metaTitle'),
-  description: t('learn.metaDescription')
+  title,
+  description,
+  ogTitle: title,
+  ogDescription: description,
+  twitterTitle: title,
+  twitterDescription: description
 })
 
 // Each language is its own collection, because the words are the content, not

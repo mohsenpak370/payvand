@@ -1,6 +1,6 @@
 {
   "name": "payvand",
-  "version": "0.63.0",
+  "version": "0.64.0",
   "license": "BUSL-1.1",
   "type": "module",
   "pnpm": {
