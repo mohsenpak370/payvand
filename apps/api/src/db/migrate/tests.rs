@@ -257,6 +257,68 @@ async fn a_version_sixteen_database_gains_the_username_column() {
     );
 }
 
+/// A version-17 database has no `products.options_enabled`. The pass adds the
+/// column: a product with several variants already sold them as options, and
+/// one with a single variant is a plain item.
+#[tokio::test]
+async fn a_version_seventeen_database_marks_products_with_options() {
+    let connection = memory_connection().await;
+    migrate_connection(&connection).await.expect("first start");
+    for statement in [
+        "INSERT INTO users (id, email, password_hash, created_at) \
+         VALUES ('u1', 'u1@example.com', 'h', 1)",
+        "INSERT INTO shops (id, user_id, name, created_at) \
+         VALUES ('s1', 'u1', 'Shop', 1)",
+        "INSERT INTO products (id, user_id, shop_id, name, price_lamports, created_at) \
+         VALUES ('p1', 'u1', 's1', 'Hoody', 100, 1)",
+        "INSERT INTO products (id, user_id, shop_id, name, price_lamports, created_at) \
+         VALUES ('p2', 'u1', 's1', 'Cap', 50, 1)",
+        "INSERT INTO product_variants (id, user_id, shop_id, product_id, name, price_lamports, created_at) \
+         VALUES ('v1', 'u1', 's1', 'p1', 'Small', 100, 1)",
+        "INSERT INTO product_variants (id, user_id, shop_id, product_id, name, price_lamports, created_at) \
+         VALUES ('v2', 'u1', 's1', 'p1', 'Large', 200, 2)",
+        "INSERT INTO product_variants (id, user_id, shop_id, product_id, name, price_lamports, created_at) \
+         VALUES ('v3', 'u1', 's1', 'p2', 'Default', 50, 1)",
+    ] {
+        connection.execute(statement, ()).await.expect("seed");
+    }
+    connection
+        .execute("ALTER TABLE products DROP COLUMN options_enabled", ())
+        .await
+        .expect("the old table has no options_enabled");
+    connection
+        .execute(
+            "UPDATE schema_meta SET value = '17' WHERE key = 'version'",
+            (),
+        )
+        .await
+        .expect("stamp 17");
+
+    migrate_connection(&connection)
+        .await
+        .expect("a version-17 database is upgraded");
+
+    assert!(has_column(&connection, "products", "options_enabled")
+        .await
+        .expect("column"));
+    let mut rows = connection
+        .query("SELECT id, options_enabled FROM products ORDER BY id", ())
+        .await
+        .expect("read products");
+    let mut values = Vec::new();
+    while let Some(row) = rows.next().await.expect("row") {
+        values.push((
+            row.get::<String>(0).expect("id"),
+            row.get::<i64>(1).expect("options_enabled"),
+        ));
+    }
+    assert_eq!(values, vec![("p1".to_string(), 1), ("p2".to_string(), 0)]);
+    assert_eq!(
+        schema_version(&connection).await.expect("version"),
+        schema::VERSION
+    );
+}
+
 /// A database a version-4 build stamped has `wallet_challenges` and no
 /// `wallet_sign_in_requests`. The next start must swap them, or every wallet
 /// sign-in answers 500 and the retired challenges linger.

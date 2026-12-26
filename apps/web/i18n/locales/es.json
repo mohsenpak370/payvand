@@ -1287,7 +1287,12 @@
     "saveVariant": "Guardar",
     "variantFailureTitle": "No se pudo guardar la opción",
     "variantFailure": "No se pudo guardar la opción.",
-    "soldOutHelp": "Stays on the menu, struck through, and cannot be ordered in the meantime."
+    "soldOutHelp": "Stays on the menu, struck through, and cannot be ordered in the meantime.",
+    "optionsLabel": "Opciones",
+    "optionsHelp": "Vende este producto en tallas, colores o extras. Desactivado, es un solo artículo a un solo precio.",
+    "disableOptionsConfirm": "¿Desactivar las opciones? Se quitarán las demás opciones y se mantendrá el precio predeterminado.",
+    "optionsFailureTitle": "No se pudo guardar el ajuste de opciones",
+    "optionsFailure": "No se pudo guardar el ajuste de opciones."
   },
   "shopQr": {
     "title": "Página del cliente",

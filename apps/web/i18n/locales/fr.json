@@ -1287,7 +1287,12 @@
     "saveVariant": "Enregistrer",
     "variantFailureTitle": "Impossible d’enregistrer l’option",
     "variantFailure": "Impossible d’enregistrer l’option.",
-    "soldOutHelp": "Stays on the menu, struck through, and cannot be ordered in the meantime."
+    "soldOutHelp": "Stays on the menu, struck through, and cannot be ordered in the meantime.",
+    "optionsLabel": "Options",
+    "optionsHelp": "Vendez ce produit en tailles, couleurs ou suppléments. Désactivé, c’est un seul article à un seul prix.",
+    "disableOptionsConfirm": "Désactiver les options ? Cela supprime les autres options et garde le prix par défaut.",
+    "optionsFailureTitle": "Impossible d’enregistrer le réglage des options",
+    "optionsFailure": "Impossible d’enregistrer le réglage des options."
   },
   "shopQr": {
     "title": "Page client",

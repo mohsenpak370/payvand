@@ -1287,7 +1287,12 @@
     "saveVariant": "Save",
     "variantFailureTitle": "Could not save the option",
     "variantFailure": "Could not save the option.",
-    "soldOutHelp": "Stays on the menu, struck through, and cannot be ordered in the meantime."
+    "soldOutHelp": "Stays on the menu, struck through, and cannot be ordered in the meantime.",
+    "optionsLabel": "Options",
+    "optionsHelp": "Sell this product in sizes, colours or extras. Off, it is one item at one price.",
+    "disableOptionsConfirm": "Turn off options? This removes the other options and keeps the default price.",
+    "optionsFailureTitle": "Could not save the options setting",
+    "optionsFailure": "Could not save the options setting."
   },
   "shopQr": {
     "title": "Customer page",

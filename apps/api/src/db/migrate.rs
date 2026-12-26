@@ -168,6 +168,25 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
             )
             .await?;
     }
+    // Whether a product is sold in options. Additive: a product with several
+    // variants already sold them as options, and one with a single variant is
+    // a plain item.
+    if !has_column(connection, "products", "options_enabled").await? {
+        connection
+            .execute(
+                "ALTER TABLE products ADD COLUMN options_enabled INTEGER NOT NULL DEFAULT 0",
+                (),
+            )
+            .await?;
+        connection
+            .execute(
+                "UPDATE products SET options_enabled = 1 \
+                 WHERE id IN (SELECT product_id FROM product_variants \
+                              GROUP BY product_id HAVING COUNT(*) > 1)",
+                (),
+            )
+            .await?;
+    }
     // Who started a signed settle when they were not signed in: a hash of the
     // caller's address, which is what an anonymous pause is keyed by.
     if !has_column(connection, "sponsored_settlements", "caller").await? {

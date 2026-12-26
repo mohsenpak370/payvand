@@ -205,6 +205,10 @@ pub struct Product {
     /// struck through, and cannot be paid for.
     #[serde(default)]
     pub sold_out: bool,
+    /// Whether the seller sells this product in options. Off, it is one item at
+    /// one price, and its single variant's name never reaches the menu.
+    #[serde(default)]
+    pub options_enabled: bool,
     pub created_at_unix: i64,
 }
 
@@ -289,6 +293,10 @@ pub struct SaveProductRequest {
     /// away.
     #[serde(default)]
     pub image_url: Option<String>,
+    /// Left out keeps the current value. `false` removes every variant except
+    /// the default one, so the product is a single item again.
+    #[serde(default)]
+    pub options_enabled: Option<bool>,
 }
 
 /// Adds a variant, or edits one. `price_lamports: null` — or no field at all —

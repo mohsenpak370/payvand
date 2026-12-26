@@ -422,8 +422,25 @@ function paymentCount(count: number, shown?: number) {
         </div>
         <div
           v-if="linkedWallet"
-          class="flex shrink-0 items-center gap-2"
+          class="flex shrink-0 flex-wrap items-center justify-end gap-2"
         >
+          <!--
+            Folding the list lives beside Refresh rather than under Load more:
+            it belongs to the card's header, and hiding the list hides the
+            pages below it too.
+          -->
+          <UButton
+            v-if="transactions && transactions.items.length"
+            :icon="txOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+            :label="txOpen
+              ? $t('profile.hide')
+              : $t('profile.showPayments', { count: transactions.items.length }, transactions.items.length)"
+            color="neutral"
+            variant="soft"
+            size="sm"
+            :aria-expanded="txOpen"
+            @click="txOpen = !txOpen"
+          />
           <UButton
             icon="i-lucide-refresh-cw"
             :label="$t('profile.refresh')"
@@ -593,24 +610,14 @@ function paymentCount(count: number, shown?: number) {
       </p>
 
       <p
-        v-else-if="txFiltering && !filteredTransactions.length"
+        v-else-if="txOpen && txFiltering && !filteredTransactions.length"
         class="py-4 text-center text-sm text-muted"
       >
         {{ $t('profile.txNoMatch') }}
       </p>
 
-      <UButton
-        v-else-if="transactions && !txOpen"
-        :label="$t('profile.showPayments', { count: transactions.items.length }, transactions.items.length)"
-        icon="i-lucide-chevron-down"
-        color="neutral"
-        variant="ghost"
-        block
-        @click="txOpen = true"
-      />
-
       <ul
-        v-else-if="transactions"
+        v-else-if="transactions && txOpen"
         class="flex flex-col divide-y divide-default"
       >
         <!--
@@ -668,14 +675,14 @@ function paymentCount(count: number, shown?: number) {
       <!-- The rest of the history: the API answers one page at a time, so a
            long record arrives in the order it happened, not all at once. -->
       <p
-        v-if="moreFailure"
+        v-if="txOpen && moreFailure"
         class="text-xs text-error"
       >
         {{ moreFailure }}
       </p>
 
       <UButton
-        v-if="hasMore"
+        v-if="txOpen && hasMore"
         :label="$t('profile.loadMore')"
         icon="i-lucide-chevron-down"
         color="neutral"
@@ -683,16 +690,6 @@ function paymentCount(count: number, shown?: number) {
         block
         :loading="loadingMore"
         @click="emit('loadMore')"
-      />
-
-      <UButton
-        v-if="txOpen"
-        :label="$t('profile.hide')"
-        icon="i-lucide-chevron-up"
-        color="neutral"
-        variant="ghost"
-        block
-        @click="txOpen = false"
       />
     </div>
 

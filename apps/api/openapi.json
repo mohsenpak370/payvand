@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Payvand API",
-    "version": "4.2.0",
+    "version": "4.3.0",
     "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`.\n\nThe `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against."
   },
   "servers": [
@@ -134,6 +134,7 @@
           "variants": { "type": "array", "items": { "$ref": "#/components/schemas/ProductVariant" }, "description": "Every option the product is sold in, in creation order" },
           "default_variant_id": { "type": "string", "nullable": true, "description": "The variant a variant with no price of its own follows" },
           "sold_out": { "type": "boolean", "description": "Stays on the menu and cannot be paid for" },
+          "options_enabled": { "type": "boolean", "description": "Whether the product is sold in options; off, it is one item at one price and its single option's name is never shown" },
           "created_at_unix": { "type": "integer", "format": "int64" }
         }
       },
@@ -1373,7 +1374,7 @@
         "summary": "Add a product",
         "security": [{ "session": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "details", "category", "price_lamports"], "properties": { "name": { "type": "string", "maxLength": 32 }, "details": { "type": "string", "maxLength": 160 }, "category": { "type": "string", "maxLength": 32 }, "price_lamports": { "type": "integer", "format": "int64" } } } } } },
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "details", "category", "price_lamports"], "properties": { "name": { "type": "string", "maxLength": 32 }, "details": { "type": "string", "maxLength": 160 }, "category": { "type": "string", "maxLength": 32 }, "price_lamports": { "type": "integer", "format": "int64" }, "options_enabled": { "type": "boolean", "description": "Start the product sold in options; off by default" } } } } } },
         "responses": { "200": { "description": "The product", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Product" } } } }, "400": { "$ref": "#/components/responses/BadRequest" } }
       }
     },
@@ -1386,7 +1387,7 @@
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
           { "name": "product_id", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "details", "category", "price_lamports"], "properties": { "name": { "type": "string" }, "details": { "type": "string" }, "category": { "type": "string" }, "price_lamports": { "type": "integer", "format": "int64" } } } } } },
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "details", "category", "price_lamports"], "properties": { "name": { "type": "string" }, "details": { "type": "string" }, "category": { "type": "string" }, "price_lamports": { "type": "integer", "format": "int64" }, "options_enabled": { "type": "boolean", "description": "Setting it to false removes every option except the default one" } } } } } },
         "responses": { "200": { "description": "The product as saved" }, "403": { "$ref": "#/components/responses/Forbidden" } }
       },
       "delete": {

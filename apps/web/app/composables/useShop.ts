@@ -77,6 +77,8 @@ export interface ProductInput {
   price_lamports?: number
   /** Omitted keeps the current value. */
   sold_out?: boolean
+  /** Omitted keeps the current value; `false` removes the other options. */
+  options_enabled?: boolean
   /** A direct https link to a picture. Omitted keeps it; empty clears it. */
   image_url?: string
 }

@@ -81,6 +81,7 @@ fn product(name: &str, price_lamports: u64) -> SaveProductRequest {
         price_lamports: Some(price_lamports),
         sold_out: None,
         image_url: None,
+        options_enabled: None,
     }
 }
 
@@ -473,6 +474,7 @@ async fn variants_follow_the_default_and_the_default_can_move() {
             price_lamports: Some(15_000_000),
             sold_out: None,
             image_url: None,
+            options_enabled: None,
         }),
     )
     .await
@@ -577,6 +579,111 @@ async fn variants_follow_the_default_and_the_default_can_move() {
     )
     .await;
     assert!(last.is_err(), "a product needs at least one variant");
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// Options can be turned on and off. Turning them off keeps the default
+/// variant and its price and removes the others; adding an option turns them
+/// on again.
+#[tokio::test]
+async fn turning_options_off_keeps_only_the_default_variant() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "options@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let seller = bearer(&token);
+
+    let shop = create(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: None,
+            image_url: None,
+            accepted_currencies: None,
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+
+    let item = create_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(product("Flat white", 12_000_000)),
+    )
+    .await
+    .expect("product")
+    .0;
+    assert!(!item.options_enabled, "a new product is one plain item");
+
+    // Options can be turned on before there is a second option.
+    let turned_on = update_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), item.id.clone())),
+        JsonExtractor(SaveProductRequest {
+            options_enabled: Some(true),
+            ..product("Flat white", 12_000_000)
+        }),
+    )
+    .await
+    .expect("options on")
+    .0;
+    assert!(turned_on.options_enabled);
+    assert_eq!(turned_on.variants.len(), 1);
+
+    // A product can be created with options already on.
+    let created_on = create_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(SaveProductRequest {
+            options_enabled: Some(true),
+            ..product("Latte", 9_000_000)
+        }),
+    )
+    .await
+    .expect("product with options")
+    .0;
+    assert!(created_on.options_enabled);
+    assert_eq!(created_on.variants.len(), 1);
+
+    // Adding an option turns options on.
+    let with_option = create_variant(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), item.id.clone())),
+        JsonExtractor(SaveVariantRequest {
+            name: "Large".into(),
+            price_lamports: Some(18_000_000),
+        }),
+    )
+    .await
+    .expect("option")
+    .0;
+    assert!(with_option.options_enabled);
+    assert_eq!(with_option.variants.len(), 2);
+
+    // Turning options off keeps the default variant and its price.
+    let plain = update_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), item.id.clone())),
+        JsonExtractor(SaveProductRequest {
+            options_enabled: Some(false),
+            ..product("Flat white", 12_000_000)
+        }),
+    )
+    .await
+    .expect("options off")
+    .0;
+    assert!(!plain.options_enabled);
+    assert_eq!(plain.variants.len(), 1);
+    assert!(plain.variants[0].is_default);
+    assert_eq!(plain.price_lamports, 12_000_000);
 
     let _ = std::fs::remove_file(path);
 }
@@ -940,6 +1047,7 @@ async fn a_sold_out_product_stays_on_the_menu_but_cannot_be_paid_for() {
                     price_lamports: None,
                     sold_out,
                     image_url: None,
+                    options_enabled: None,
                 }),
             )
             .await

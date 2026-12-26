@@ -320,8 +320,8 @@ the card says it is test-network progress. Progress is per account and visible
 only to that signed-in account. Badges cover linking a wallet, opening a shop,
 adding a product, creating a payment code, 1, 10, 100 and 1000 settled invoices
 paid, 1 and 10 settled sales, a refund, and an account created before 1 April
-2027. Schema version 17 holds `users.username`, `progress_events` and
-`user_badges`; the full rules are in
+2027. Schema version 18 holds `users.username`, `products.options_enabled`,
+`progress_events` and `user_badges`; the full rules are in
 [`plans/archive/0034-gamification-experience-and-badges.md`](plans/archive/0034-gamification-experience-and-badges.md).
 
 ### The installed iPhone app and wallets

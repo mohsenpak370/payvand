@@ -108,16 +108,22 @@ function quantityOf(variantId: string): number {
           class="flex min-w-0 items-center justify-between gap-3 py-2"
         >
           <div class="min-w-0">
+            <!-- The product's name heads the card. A single option is the
+                 product itself, so only its price shows; with two or more
+                 options each row names its choice. -->
             <p
+              v-if="product.variants.length > 1"
               class="text-sm break-words"
               :class="product.sold_out ? 'text-muted line-through' : ''"
             >
-              <!-- The product's name heads the card, so a row names only its option. -->
-              {{ product.variants.length > 1 ? variant.name : product.name }}
+              {{ variant.name }}
             </p>
             <p
-              class="text-xs text-muted tabular-nums"
-              :class="product.sold_out ? 'line-through' : ''"
+              class="tabular-nums"
+              :class="[
+                product.variants.length > 1 ? 'text-xs text-muted' : 'text-sm',
+                product.sold_out ? 'line-through' : ''
+              ]"
             >
               {{ priceInCurrency(variant.resolved_price_lamports, currency) }}
             </p>

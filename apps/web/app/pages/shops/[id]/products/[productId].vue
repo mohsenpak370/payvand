@@ -36,6 +36,10 @@ const productFailure = ref('')
 const soldOut = ref(false)
 const togglingSoldOut = ref(false)
 
+const optionsEnabled = ref(false)
+const togglingOptions = ref(false)
+const optionsFailure = ref('')
+
 /** What each variant's fields hold while it is being edited. */
 const drafts = reactive<Record<string, { name: string, price: string }>>({})
 const savingVariant = ref<string | null>(null)
@@ -94,6 +98,7 @@ function syncDrafts(next: Product) {
 function applyProduct(next: Product) {
   product.value = next
   soldOut.value = next.sold_out ?? false
+  optionsEnabled.value = next.options_enabled === true
   syncDrafts(next)
 }
 
@@ -125,6 +130,29 @@ function textFields() {
     details: details.value.trim(),
     category: category.value.trim(),
     image_url: image.value.trim()
+  }
+}
+
+async function toggleOptions(value: boolean) {
+  if (!product.value || togglingOptions.value) return
+  if (
+    !value
+    && product.value.variants.length > 1
+    && !window.confirm(t('productPage.disableOptionsConfirm'))
+  ) return
+  togglingOptions.value = true
+  optionsFailure.value = ''
+  variantFailure.value = ''
+  try {
+    const updated = await api.updateProduct(shopId.value, productId.value, {
+      ...textFields(),
+      options_enabled: value
+    })
+    applyProduct(updated)
+  } catch (error) {
+    optionsFailure.value = apiErrorMessage(error, t('productPage.optionsFailure'))
+  } finally {
+    togglingOptions.value = false
   }
 }
 
@@ -400,6 +428,7 @@ onMounted(() => {
                 </p>
               </div>
               <UButton
+                v-if="optionsEnabled"
                 :label="$t('productPage.addVariant')"
                 icon="i-lucide-plus"
                 size="sm"
@@ -410,109 +439,173 @@ onMounted(() => {
           </template>
 
           <div class="flex flex-col gap-4">
-            <p class="text-xs text-muted">
-              {{ $t('productPage.defaultHelp', { price: defaultPriceLabel }) }}
-            </p>
-
-            <ul class="flex flex-col divide-y divide-default">
-              <li
-                v-for="variant in product.variants"
-                :key="variant.id"
-                class="flex flex-col gap-3 py-3"
-              >
-                <div class="grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
-                  <UFormField :label="$t('productPage.variantNameLabel')">
-                    <UInput
-                      v-model="drafts[variant.id]!.name"
-                      class="w-full"
-                      :maxlength="20"
-                    />
-                  </UFormField>
-                  <UFormField :label="$t('productPage.variantPriceLabel')">
-                    <div class="flex items-center gap-2">
-                      <UInput
-                        v-model="drafts[variant.id]!.price"
-                        type="number"
-                        min="0"
-                        :step="currency === 'sol' ? '0.001' : '0.01'"
-                        class="min-w-0 flex-1"
-                        :placeholder="defaultPriceLabel"
-                      />
-                      <span class="w-12 shrink-0 text-sm text-muted tabular-nums">{{ unitLabel }}</span>
-                    </div>
-                  </UFormField>
-                  <div class="flex items-center gap-1">
-                    <UButton
-                      :label="$t('productPage.saveVariant')"
-                      icon="i-lucide-check"
-                      size="sm"
-                      :loading="savingVariant === variant.id"
-                      :disabled="!canSaveVariant(variant)"
-                      @click="saveVariant(variant)"
-                    />
-                  </div>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2">
-                  <UBadge
-                    v-if="variant.is_default"
-                    color="primary"
-                    variant="subtle"
-                    size="sm"
-                  >
-                    {{ $t('productPage.defaultBadge') }}
-                  </UBadge>
-                  <UButton
-                    v-else
-                    :label="$t('productPage.makeDefault')"
-                    icon="i-lucide-star"
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    :disabled="variant.price_lamports === null || savingVariant !== null"
-                    :title="$t('productPage.makeDefaultHelp')"
-                    @click="makeDefault(variant)"
-                  />
-                  <span class="text-xs text-muted tabular-nums">
-                    {{ $t('productPage.charges', {
-                      price: priceInCurrency(variant.resolved_price_lamports, currency)
-                    }) }}
-                  </span>
-                  <UButton
-                    :label="$t('productPage.removeVariant')"
-                    icon="i-lucide-trash-2"
-                    color="error"
-                    variant="ghost"
-                    size="xs"
-                    class="ms-auto"
-                    :disabled="product.variants.length <= 1 || savingVariant !== null"
-                    @click="removeVariant(variant)"
-                  />
-                </div>
-
-                <p
-                  v-if="variant.is_default && !priceText(drafts[variant.id]!.price).trim()"
-                  class="text-xs text-warning"
-                >
-                  {{ $t('productPage.defaultNeedsPrice') }}
+            <!-- Options off: one item at one price. The price stays here so the
+                 seller can change it without opening the option fields. -->
+            <div class="flex items-start justify-between gap-3 rounded-md border border-default p-3">
+              <div class="flex flex-col gap-1">
+                <span class="text-sm font-medium">
+                  {{ $t('productPage.optionsLabel') }}
+                </span>
+                <p class="text-xs text-muted">
+                  {{ $t('productPage.optionsHelp') }}
                 </p>
-                <p
-                  v-else-if="!variant.is_default && !priceText(drafts[variant.id]!.price).trim()"
-                  class="text-xs text-muted"
-                >
-                  {{ $t('productPage.inherits', { price: defaultPriceLabel }) }}
-                </p>
-              </li>
-            </ul>
+              </div>
+              <USwitch
+                :model-value="optionsEnabled"
+                :disabled="togglingOptions"
+                @update:model-value="toggleOptions"
+              />
+            </div>
 
             <UAlert
-              v-if="variantFailure"
+              v-if="optionsFailure"
               color="error"
               variant="subtle"
               icon="i-lucide-circle-alert"
-              :title="$t('productPage.variantFailureTitle')"
-              :description="variantFailure"
+              :title="$t('productPage.optionsFailureTitle')"
+              :description="optionsFailure"
             />
+
+            <div
+              v-if="!optionsEnabled && defaultVariant"
+              class="flex flex-col gap-3"
+            >
+              <div class="grid gap-3 sm:grid-cols-[10rem_auto] sm:items-end">
+                <UFormField :label="$t('productPage.variantPriceLabel')">
+                  <div class="flex items-center gap-2">
+                    <UInput
+                      v-model="drafts[defaultVariant.id]!.price"
+                      type="number"
+                      min="0"
+                      :step="currency === 'sol' ? '0.001' : '0.01'"
+                      class="min-w-0 flex-1"
+                      :placeholder="defaultPriceLabel"
+                    />
+                    <span class="w-12 shrink-0 text-sm text-muted tabular-nums">{{ unitLabel }}</span>
+                  </div>
+                </UFormField>
+                <UButton
+                  :label="$t('productPage.saveVariant')"
+                  icon="i-lucide-check"
+                  size="sm"
+                  :loading="savingVariant === defaultVariant.id"
+                  :disabled="!canSaveVariant(defaultVariant) || !priceText(drafts[defaultVariant.id]!.price).trim()"
+                  @click="saveVariant(defaultVariant)"
+                />
+              </div>
+              <p
+                v-if="!priceText(drafts[defaultVariant.id]!.price).trim()"
+                class="text-xs text-warning"
+              >
+                {{ $t('productPage.defaultNeedsPrice') }}
+              </p>
+            </div>
+
+            <template v-else-if="optionsEnabled">
+              <p class="text-xs text-muted">
+                {{ $t('productPage.defaultHelp', { price: defaultPriceLabel }) }}
+              </p>
+
+              <ul class="flex flex-col divide-y divide-default">
+                <li
+                  v-for="variant in product.variants"
+                  :key="variant.id"
+                  class="flex flex-col gap-3 py-3"
+                >
+                  <div class="grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
+                    <UFormField :label="$t('productPage.variantNameLabel')">
+                      <UInput
+                        v-model="drafts[variant.id]!.name"
+                        class="w-full"
+                        :maxlength="20"
+                      />
+                    </UFormField>
+                    <UFormField :label="$t('productPage.variantPriceLabel')">
+                      <div class="flex items-center gap-2">
+                        <UInput
+                          v-model="drafts[variant.id]!.price"
+                          type="number"
+                          min="0"
+                          :step="currency === 'sol' ? '0.001' : '0.01'"
+                          class="min-w-0 flex-1"
+                          :placeholder="defaultPriceLabel"
+                        />
+                        <span class="w-12 shrink-0 text-sm text-muted tabular-nums">{{ unitLabel }}</span>
+                      </div>
+                    </UFormField>
+                    <div class="flex items-center gap-1">
+                      <UButton
+                        :label="$t('productPage.saveVariant')"
+                        icon="i-lucide-check"
+                        size="sm"
+                        :loading="savingVariant === variant.id"
+                        :disabled="!canSaveVariant(variant)"
+                        @click="saveVariant(variant)"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2">
+                    <UBadge
+                      v-if="variant.is_default"
+                      color="primary"
+                      variant="subtle"
+                      size="sm"
+                    >
+                      {{ $t('productPage.defaultBadge') }}
+                    </UBadge>
+                    <UButton
+                      v-else
+                      :label="$t('productPage.makeDefault')"
+                      icon="i-lucide-star"
+                      color="neutral"
+                      variant="ghost"
+                      size="xs"
+                      :disabled="variant.price_lamports === null || savingVariant !== null"
+                      :title="$t('productPage.makeDefaultHelp')"
+                      @click="makeDefault(variant)"
+                    />
+                    <span class="text-xs text-muted tabular-nums">
+                      {{ $t('productPage.charges', {
+                        price: priceInCurrency(variant.resolved_price_lamports, currency)
+                      }) }}
+                    </span>
+                    <UButton
+                      :label="$t('productPage.removeVariant')"
+                      icon="i-lucide-trash-2"
+                      color="error"
+                      variant="ghost"
+                      size="xs"
+                      class="ms-auto"
+                      :disabled="product.variants.length <= 1 || savingVariant !== null"
+                      @click="removeVariant(variant)"
+                    />
+                  </div>
+
+                  <p
+                    v-if="variant.is_default && !priceText(drafts[variant.id]!.price).trim()"
+                    class="text-xs text-warning"
+                  >
+                    {{ $t('productPage.defaultNeedsPrice') }}
+                  </p>
+                  <p
+                    v-else-if="!variant.is_default && !priceText(drafts[variant.id]!.price).trim()"
+                    class="text-xs text-muted"
+                  >
+                    {{ $t('productPage.inherits', { price: defaultPriceLabel }) }}
+                  </p>
+                </li>
+              </ul>
+
+              <UAlert
+                v-if="variantFailure"
+                color="error"
+                variant="subtle"
+                icon="i-lucide-circle-alert"
+                :title="$t('productPage.variantFailureTitle')"
+                :description="variantFailure"
+              />
+            </template>
           </div>
         </UCard>
       </template>

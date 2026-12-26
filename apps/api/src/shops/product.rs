@@ -81,12 +81,13 @@ pub async fn create_product(
     let id = auth::random_id();
     let created_at = auth::unix_now();
     let sold_out = request.sold_out.unwrap_or(false);
+    let options_enabled = request.options_enabled.unwrap_or(false);
     connection
         .execute(
             "INSERT INTO products \
                 (id, user_id, shop_id, name, details, category, price_lamports, \
-                 sold_out, created_at, image_url) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                 sold_out, created_at, image_url, options_enabled) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             (
                 id.clone(),
                 user.id.clone(),
@@ -98,6 +99,7 @@ pub async fn create_product(
                 if sold_out { 1i64 } else { 0i64 },
                 created_at,
                 image_url,
+                if options_enabled { 1i64 } else { 0i64 },
             ),
         )
         .await
@@ -189,10 +191,14 @@ pub async fn update_product(
     let before = product_in_shop(&connection, &user.id, &shop_id, &product_id).await?;
 
     let sold_out_value: Option<i64> = request.sold_out.map(|value| if value { 1 } else { 0 });
+    let options_value = request
+        .options_enabled
+        .map(|value| if value { 1 } else { 0 });
     let updated = connection
         .execute(
             "UPDATE products SET name = ?1, details = ?2, category = ?3, \
-             sold_out = COALESCE(?7, sold_out), image_url = COALESCE(?8, image_url) \
+             sold_out = COALESCE(?7, sold_out), image_url = COALESCE(?8, image_url), \
+             options_enabled = COALESCE(?9, options_enabled) \
              WHERE id = ?4 AND shop_id = ?5 AND user_id = ?6",
             (
                 name,
@@ -203,6 +209,7 @@ pub async fn update_product(
                 user.id.clone(),
                 sold_out_value,
                 image_url,
+                options_value,
             ),
         )
         .await
@@ -213,6 +220,21 @@ pub async fn update_product(
 
     if let Some(price_lamports) = price_lamports {
         move_prices(&connection, &user.id, &shop_id, &before, price_lamports).await?;
+    }
+    // Turning options off keeps the default variant and removes the rest, so
+    // the menu and the cart see a single item again.
+    if request.options_enabled == Some(false) {
+        if let Some(default) = before.variants.iter().find(|variant| variant.is_default) {
+            connection
+                .execute(
+                    "DELETE FROM product_variants \
+                     WHERE user_id = ?1 AND product_id = ?2 AND id != ?3",
+                    (user.id.clone(), product_id.clone(), default.id.clone()),
+                )
+                .await
+                .map_err(auth::internal)?;
+            sync_default_price(&connection, &user.id, &shop_id, &product_id).await?;
+        }
     }
 
     Ok(Json(
@@ -372,6 +394,14 @@ pub async fn create_variant(
             .await
             .map_err(auth::internal)?;
     }
+    // Adding an option means the product is sold in options.
+    connection
+        .execute(
+            "UPDATE products SET options_enabled = 1 WHERE id = ?1 AND user_id = ?2",
+            (product_id.clone(), user.id.clone()),
+        )
+        .await
+        .map_err(auth::internal)?;
     sync_default_price(&connection, &user.id, &shop_id, &product_id).await?;
 
     Ok(Json(

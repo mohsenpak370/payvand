@@ -27,7 +27,6 @@ const UButtonStub = defineComponent({
     variant: { type: String, default: '' },
     size: { type: String, default: '' }
   },
-  emits: ['click'],
   setup(props, { attrs, slots }) {
     return () => h('button', {
       ...attrs,
@@ -92,7 +91,35 @@ const EmptyStub = defineComponent({
   setup: () => () => h('div')
 })
 
-function mountCard() {
+const TX = {
+  id: 'invoice-1',
+  direction: 'received' as const,
+  counterparty: 'wallet',
+  currency: 'sol' as const,
+  amount: 1,
+  decimals: 9,
+  amount_lamports: 1,
+  memo: '',
+  name: '',
+  description: '',
+  status: 'settled' as const,
+  created_at_unix: 1,
+  settled_at_unix: 1
+}
+
+const TRANSACTIONS = {
+  wallet: 'So11111111111111111111111111111111111111112',
+  items: [TX],
+  total: 1,
+  cluster: 'devnet',
+  totals: {
+    received: { sol: 0, usdc: 0, eurc: 0 },
+    fees: { sol: 0, usdc: 0, eurc: 0 },
+    spent: { sol: 0, usdc: 0, eurc: 0 }
+  }
+}
+
+function mountCard(overrides: Record<string, unknown> = {}) {
   return mount(ProfileTransactionsCard, {
     props: {
       linkedWallet: 'So11111111111111111111111111111111111111112',
@@ -100,7 +127,8 @@ function mountCard() {
       loading: false,
       failure: '',
       filterKey: 'profile',
-      exportOpen: false
+      exportOpen: false,
+      ...overrides
     },
     global: {
       stubs: {
@@ -116,7 +144,13 @@ function mountCard() {
         USwitch: EmptyStub,
         UAlert: EmptyStub
       },
-      mocks: { $t: translate }
+      mocks: {
+        $t: translate,
+        referenceCode: (id: string) => id.slice(0, 8),
+        formatDate: () => 'date',
+        shorten: (value: string) => value,
+        statusLabel: (status: string) => status
+      }
     }
   })
 }
@@ -181,5 +215,23 @@ describe.each([
       'profile.refresh',
       'shopTransactions.exportCsv'
     ])
+  })
+
+  it('puts the hide/show toggle in the header instead of under the list', async () => {
+    setViewport(width)
+    const wrapper = mountCard({ transactions: TRANSACTIONS })
+
+    const header = wrapper.find('h2').element.parentElement?.parentElement as HTMLElement
+    expect(header.querySelector('button')?.textContent?.trim()).toBe('profile.hide')
+
+    // Only the header carries the toggle; nothing sits below Load more.
+    const toggles = wrapper.findAll('button')
+      .filter(button => ['profile.hide', 'profile.showPayments:1'].includes(button.text()?.trim() ?? ''))
+    expect(toggles).toHaveLength(1)
+
+    await toggles[0]!.trigger('click')
+    expect(header.querySelector('button')?.textContent?.trim()).toBe('profile.showPayments:1')
+    expect(wrapper.find('ul').exists()).toBe(false)
+    expect(wrapper.findAll('button').map(button => button.text()?.trim())).not.toContain('profile.loadMore')
   })
 })

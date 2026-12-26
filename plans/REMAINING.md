@@ -27,7 +27,7 @@ Left:
       counts with direct queries.
 - [ ] Look at the profile card at desktop and phone widths in English and
       Persian; check RTL stays intact.
-- [ ] Deploy the API (schema version 17, OpenAPI 4.2.0) before the web app.
+- [ ] Deploy the API (schema version 18, OpenAPI 4.3.0) before the web app.
 - [ ] Run `POST /api/admin/progress/backfill` once after the API deploy, then run
       it again and check it adds nothing.
 - [ ] One devnet smoke run: a refund gives the seller the `refund_given` badge

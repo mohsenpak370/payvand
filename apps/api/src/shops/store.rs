@@ -10,7 +10,7 @@ use super::model::{resolve_accepted_currencies, Product, ProductVariant};
 /// The product columns every read selects, in the order [`read_product`] reads
 /// them. `default_variant_id` sits beside the price it mirrors.
 pub(super) const PRODUCT_COLUMNS: &str = "id, shop_id, name, details, category, \
-     price_lamports, default_variant_id, created_at, sold_out, image_url";
+     price_lamports, default_variant_id, created_at, sold_out, image_url, options_enabled";
 
 /// One variant row, before its price is resolved against the default.
 #[derive(Clone)]
@@ -37,6 +37,7 @@ pub(super) fn read_product(row: &libsql::Row) -> ApiResult<Product> {
         created_at_unix: row.get(7).map_err(auth::internal)?,
         sold_out: row.get::<i64>(8).map_err(auth::internal)? != 0,
         image_url: row.get(9).map_err(auth::internal)?,
+        options_enabled: row.get::<i64>(10).map_err(auth::internal)? != 0,
     })
 }
 

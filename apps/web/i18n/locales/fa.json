@@ -1287,7 +1287,12 @@
     "saveVariant": "ذخیره",
     "variantFailureTitle": "گزینه ذخیره نشد",
     "variantFailure": "گزینه ذخیره نشد.",
-    "soldOutHelp": "Stays on the menu, struck through, and cannot be ordered in the meantime."
+    "soldOutHelp": "Stays on the menu, struck through, and cannot be ordered in the meantime.",
+    "optionsLabel": "گزینه‌ها",
+    "optionsHelp": "این محصول را در اندازه‌ها، رنگ‌ها یا افزودنی‌ها بفروشید. وقتی خاموش است، یک کالا با یک قیمت است.",
+    "disableOptionsConfirm": "گزینه‌ها خاموش شوند؟ این کار گزینه‌های دیگر را حذف می‌کند و قیمت پیش‌فرض را نگه می‌دارد.",
+    "optionsFailureTitle": "تنظیم گزینه‌ها ذخیره نشد",
+    "optionsFailure": "تنظیم گزینه‌ها ذخیره نشد."
   },
   "shopQr": {
     "title": "صفحهٔ مشتری",

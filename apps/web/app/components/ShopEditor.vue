@@ -1774,7 +1774,10 @@ onMounted(() => {
                         >
                           ≈ {{ priceHint(product.price_lamports) }}
                         </span>
-                        <span class="text-xs text-muted">
+                        <span
+                          v-if="product.variants.length > 1"
+                          class="text-xs text-muted"
+                        >
                           {{ variantCount(product.variants.length) }}
                         </span>
                       </div>

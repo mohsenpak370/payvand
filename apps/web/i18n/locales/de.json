@@ -1287,7 +1287,12 @@
     "saveVariant": "Speichern",
     "variantFailureTitle": "Die Variante konnte nicht gespeichert werden",
     "variantFailure": "Die Variante konnte nicht gespeichert werden.",
-    "soldOutHelp": "Stays on the menu, struck through, and cannot be ordered in the meantime."
+    "soldOutHelp": "Stays on the menu, struck through, and cannot be ordered in the meantime.",
+    "optionsLabel": "Optionen",
+    "optionsHelp": "Verkaufe dieses Produkt in Größen, Farben oder Extras. Ausgeschaltet ist es ein Artikel zu einem Preis.",
+    "disableOptionsConfirm": "Optionen ausschalten? Das entfernt die anderen Optionen und behält den Standardpreis.",
+    "optionsFailureTitle": "Optionseinstellung konnte nicht gespeichert werden",
+    "optionsFailure": "Optionseinstellung konnte nicht gespeichert werden."
   },
   "shopQr": {
     "title": "Kundenseite",

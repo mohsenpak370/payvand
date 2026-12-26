@@ -521,10 +521,14 @@ html[lang='fa-IR'] {
  * The overlay fills the header card and draws its texture in the seller's
  * accent at low strength, so the shop's name and description stay readable.
  * The seven named-for-a-shop patterns draw a zigzag tile of outlined icons;
- * the rest are gradients. Every one uses the same accent ink.
+ * the rest are gradients. The gradients use the accent ink; the thin icon
+ * outlines mix the accent with the page text colour and use more opacity, so
+ * they stay visible on both light and dark pages.
  */
 .shop-pattern {
   --shop-pattern-ink: color-mix(in oklab, var(--shop-accent) 16%, transparent);
+  --shop-pattern-icon-ink: color-mix(in oklab, var(--shop-accent) 60%, currentColor);
+  --shop-pattern-icon-opacity: 0.42;
   position: absolute;
   inset: 0;
   display: block;
@@ -533,6 +537,8 @@ html[lang='fa-IR'] {
 
 .shop-pattern-bold {
   --shop-pattern-ink: color-mix(in oklab, white 18%, transparent);
+  --shop-pattern-icon-ink: white;
+  --shop-pattern-icon-opacity: 0.36;
 }
 
 /* Clothing: zigzag outlined icons (shirt, hanger, shoe and sunglasses; Tabler Icons, via Iconify). */
@@ -570,8 +576,9 @@ html[lang='fa-IR'] {
   --shop-pattern-icon: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxNTAnIGhlaWdodD0nMTUwJyB2aWV3Qm94PScwIDAgMTUwIDE1MCc+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjQgMzQpIHJvdGF0ZSgtMTYpIHNjYWxlKDEuMDUpIHRyYW5zbGF0ZSgtMTIgLTEyKSI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Ik0zIDE0Yy44My42NDIgMi4wNzcgMS4wMTcgMy41IDFjMS40MjMuMDE3IDIuNjctLjM1OCAzLjUtMXMyLjA3Ny0xLjAxNyAzLjUtMWMxLjQyMy0uMDE3IDIuNjcuMzU4IDMuNSAxTTggM2EyLjQgMi40IDAgMCAwLTEgMmEyLjQgMi40IDAgMCAwIDEgMm00LTRhMi40IDIuNCAwIDAgMC0xIDJhMi40IDIuNCAwIDAgMCAxIDIiLz48cGF0aCBkPSJNMyAxMGgxNHY1YTYgNiAwIDAgMS02IDZIOWE2IDYgMCAwIDEtNi02eiIvPjxwYXRoIGQ9Ik0xNi43NDYgMTYuNzI2YTMgMyAwIDEgMCAuMjUyLTUuNTU1Ii8+PC9nPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2MCA5OCkgcm90YXRlKDE4KSBzY2FsZSgwLjk1KSB0cmFuc2xhdGUoLTEyIC0xMikiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIyIiBkPSJNNC4wODMgNWgxMC44MzRBMS4wOCAxLjA4IDAgMCAxIDE2IDYuMDc3djguNjE1QzE2IDE3LjA3MiAxNC4wNiAxOSAxMS42NjcgMTlINy4zMzNDNC45NCAxOSAzIDE3LjA3MSAzIDE0LjY5MlY2LjA3N0ExLjA4IDEuMDggMCAwIDEgNC4wODMgNU0xNiA4aDIuNWMxLjM4IDAgMi41IDEuMDQ1IDIuNSAyLjMzM3YyLjMzNEMyMSAxMy45NTUgMTkuODggMTUgMTguNSAxNUgxNiIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5NiAzMikgcm90YXRlKC0xNCkgc2NhbGUoMS4wKSB0cmFuc2xhdGUoLTEyIC0xMikiPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIyIj48cGF0aCBkPSJNMyAyMGgxOHYtOGEzIDMgMCAwIDAtMy0zSDZhMyAzIDAgMCAwLTMgM3oiLz48cGF0aCBkPSJNMyAxNC44MDNBMi40IDIuNCAwIDAgMCA0IDE1YTIuNCAyLjQgMCAwIDAgMi0xYTIuNCAyLjQgMCAwIDEgMi0xYTIuNCAyLjQgMCAwIDEgMiAxYTIuNCAyLjQgMCAwIDAgMiAxYTIuNCAyLjQgMCAwIDAgMi0xYTIuNCAyLjQgMCAwIDEgMi0xYTIuNCAyLjQgMCAwIDEgMiAxYTIuNCAyLjQgMCAwIDAgMiAxYy4zNS4wMDcuNjkyLS4wNjIgMS0uMTk3TTEyIDRsMS40NjUgMS42MzhhMiAyIDAgMSAxLTMuMDE1LjA5OXoiLz48L2c+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEzMCA5OCkgcm90YXRlKDE2KSBzY2FsZSgxLjApIHRyYW5zbGF0ZSgtMTIgLTEyKSI+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik04IDEzdi4wMU0xMiAxN3YuMDFNMTIgMTJ2LjAxTTE2IDE0di4wMU0xMSA4di4wMW0yLjE0OC00LjUzNGwyLjY2NyAxLjEwNGE0IDQgMCAwIDAgNC42NTYgNi4xNGwuMDUzLjEzMmEzIDMgMCAwIDEgMCAyLjI5NlExOS43NzkgMTQuMzI4IDE5LjUgMTVxLS4yODMuNjg0LS42NiAyLjIxNmEzIDMgMCAwIDEtMS42MjQgMS42MjNxLTEuNTcyLjM5NC0yLjIxNi42NjFxLS43MTIuMjk1LTEuODUyIDEuMDI0YTMgMyAwIDAgMS0yLjI5NiAwUTkuNjQ5IDE5Ljc3IDkgMTkuNXEtLjcwNy0uMjkyLTIuMjE2LS42NmEzIDMgMCAwIDEtMS42MjMtMS42MjRRNC43NjQgMTUuNjM5IDQuNSAxNXEtLjI5OC0uNzE4LTEuMDI0LTEuODUyYTMgMyAwIDAgMSAwLTIuMjk2UTQuMTk1IDkuNzM2IDQuNSA5cS4yNTctLjYyLjY2LTIuMjE2YTMgMyAwIDAgMSAxLjYyNC0xLjYyM1E4LjMzMSA0Ljc3NyA5IDQuNXEuNjg3LS4yODUgMS44NTItMS4wMjRhMyAzIDAgMCAxIDIuMjk2IDAiLz48L2c+PC9zdmc+");
 }
 
-/* Monochrome icon tiles are masked and painted in the pattern ink, so they
-   follow the accent and turn white on the bold banner like the gradients. */
+/* Monochrome icon tiles are masked and painted in the icon ink, so they
+   follow the accent and the page's light or dark text, and turn white on
+   the bold banner like the gradients. */
 .shop-pattern-fashion,
 .shop-pattern-food,
 .shop-pattern-fastfood,
@@ -579,7 +586,8 @@ html[lang='fa-IR'] {
 .shop-pattern-grocery,
 .shop-pattern-icecream,
 .shop-pattern-coffee {
-  background-color: var(--shop-pattern-ink);
+  background-color: var(--shop-pattern-icon-ink);
+  opacity: var(--shop-pattern-icon-opacity);
   -webkit-mask-image: var(--shop-pattern-icon);
   mask-image: var(--shop-pattern-icon);
   -webkit-mask-repeat: repeat;

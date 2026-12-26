@@ -131,6 +131,11 @@ export interface Product {
   default_variant_id: string | null
   /** Whether the seller has marked this product sold out. */
   sold_out?: boolean
+  /**
+   * Whether the seller sells this product in options. Off, it is one item at one
+   * price, and its single variant's name is never shown on the menu.
+   */
+  options_enabled?: boolean
   created_at_unix: number
 }
 
