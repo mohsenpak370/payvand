@@ -9,6 +9,7 @@
 export interface AuthUser {
   id: string
   email: string
+  username: string | null
   wallet: string | null
   created_at: number
 }

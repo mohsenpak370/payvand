@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Busy counter badge">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dbeafe"/>
+    </linearGradient>
+    <linearGradient id="bag" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#60a5fa"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fcd34d"/>
+      <stop offset="1" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Badge rim with a ring of small studs. -->
+  <circle cx="32" cy="32" r="28" fill="url(#rim)"/>
+  <g fill="#ffffff" opacity=".55">
+    <circle cx="57.6" cy="32" r="1.5"/>
+    <circle cx="54.2" cy="44.8" r="1.5"/>
+    <circle cx="44.8" cy="54.2" r="1.5"/>
+    <circle cx="32" cy="57.6" r="1.5"/>
+    <circle cx="19.2" cy="54.2" r="1.5"/>
+    <circle cx="9.8" cy="44.8" r="1.5"/>
+    <circle cx="6.4" cy="32" r="1.5"/>
+    <circle cx="9.8" cy="19.2" r="1.5"/>
+    <circle cx="19.2" cy="9.8" r="1.5"/>
+    <circle cx="32" cy="6.4" r="1.5"/>
+    <circle cx="44.8" cy="9.8" r="1.5"/>
+    <circle cx="54.2" cy="19.2" r="1.5"/>
+  </g>
+  <circle cx="32" cy="32" r="23.5" fill="url(#face)"/>
+
+  <!-- A busy shop bag with a gold coin marked 10 and speed lines. -->
+  <g fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round" opacity=".85">
+    <path d="M11.5 31h4.5"/>
+    <path d="M10.5 36h5.5"/>
+    <path d="M12 41h4"/>
+  </g>
+  <path d="M26 26v-4a6 6 0 0 1 12 0v4" fill="none" stroke="#1e40af" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M18 25.5h28l-2.1 18.6a2.4 2.4 0 0 1-2.4 2.1H22.5a2.4 2.4 0 0 1-2.4-2.1z" fill="url(#bag)"/>
+  <circle cx="32" cy="35.5" r="10.2" fill="url(#coin)"/>
+  <circle cx="32" cy="35.5" r="8.2" fill="none" stroke="#ffffff" stroke-width=".9" opacity=".45"/>
+  <g fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M26.6 34.3l2.2-1.9v8"/>
+    <ellipse cx="35" cy="36.2" rx="2.9" ry="4.1"/>
+  </g>
+  <circle cx="43.5" cy="43" r="6.2" fill="#ffffff"/>
+  <circle cx="43.5" cy="43" r="6.2" fill="none" stroke="#bbf7d0" stroke-width="1"/>
+  <path d="M40.9 43.2l1.8 1.8 3.2-3.6" fill="none" stroke="#16a34a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

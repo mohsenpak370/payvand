@@ -9,6 +9,7 @@ use crate::payments::ApiResult;
 pub struct User {
     pub id: String,
     pub email: String,
+    pub username: Option<String>,
     pub wallet: Option<String>,
     pub created_at: i64,
 }
@@ -19,7 +20,7 @@ pub(crate) async fn read_user(
 ) -> ApiResult<Option<User>> {
     let mut rows = connection
         .query(
-            "SELECT id, email, wallet, created_at FROM users WHERE id = ?",
+            "SELECT id, email, username, wallet, created_at FROM users WHERE id = ?",
             [id],
         )
         .await
@@ -27,44 +28,50 @@ pub(crate) async fn read_user(
     read_user_row(&mut rows).await
 }
 
+/// Reads an account by its email or its username, returning the hash alongside
+/// it so the caller can check the password. `identifier` must already be
+/// normalised (trimmed and lowercased) by the caller. The two sets cannot
+/// overlap: an email holds `@`, which a username may not.
 pub(super) async fn read_user_with_hash(
     connection: &libsql::Connection,
-    email: &str,
+    identifier: &str,
 ) -> ApiResult<Option<(User, String)>> {
     let mut rows = connection
         .query(
-            "SELECT id, email, wallet, created_at, password_hash FROM users WHERE email = ?",
-            [email],
+            "SELECT id, email, username, wallet, created_at, password_hash \
+             FROM users WHERE email = ?1 OR username = ?1 LIMIT 1",
+            [identifier],
         )
         .await
         .map_err(internal)?;
 
     match rows.next().await.map_err(internal)? {
         Some(row) => {
-            let user = User {
-                id: row.get(0).map_err(internal)?,
-                email: row.get(1).map_err(internal)?,
-                wallet: nullable_text(&row, 2)?,
-                created_at: row.get(3).map_err(internal)?,
-            };
-            let hash: String = row.get(4).map_err(internal)?;
+            let user = decode_user(&row)?;
+            let hash: String = row.get(5).map_err(internal)?;
             Ok(Some((user, hash)))
         }
         None => Ok(None),
     }
 }
 
-/// Decodes the next row of an `id, email, wallet, created_at` selection.
+/// Decodes the next row of an `id, email, username, wallet, created_at`
+/// selection.
 pub(super) async fn read_user_row(rows: &mut libsql::Rows) -> ApiResult<Option<User>> {
     match rows.next().await.map_err(internal)? {
-        Some(row) => Ok(Some(User {
-            id: row.get(0).map_err(internal)?,
-            email: row.get(1).map_err(internal)?,
-            wallet: nullable_text(&row, 2)?,
-            created_at: row.get(3).map_err(internal)?,
-        })),
+        Some(row) => Ok(Some(decode_user(&row)?)),
         None => Ok(None),
     }
+}
+
+fn decode_user(row: &libsql::Row) -> ApiResult<User> {
+    Ok(User {
+        id: row.get(0).map_err(internal)?,
+        email: row.get(1).map_err(internal)?,
+        username: nullable_text(row, 2)?,
+        wallet: nullable_text(row, 3)?,
+        created_at: row.get(4).map_err(internal)?,
+    })
 }
 
 /// The account a seller's wallet address belongs to, if one is linked to it.

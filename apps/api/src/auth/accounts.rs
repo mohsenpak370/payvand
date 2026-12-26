@@ -4,7 +4,9 @@ use axum::extract::{Json, State};
 use axum::http::HeaderMap;
 use serde::{Deserialize, Serialize};
 
-use super::credentials::{hash_off_thread, normalize_email, validate_password, verify_off_thread};
+use super::credentials::{
+    hash_off_thread, normalize_email, normalize_username, validate_password, verify_off_thread,
+};
 use super::session::{bearer_token, issue_session, require_user, token_hash};
 use super::support::{frontend_base_url, internal, is_unique_violation, random_id, unix_now};
 use super::users::{read_user, read_user_with_hash, User};
@@ -87,22 +89,38 @@ pub async fn signin(
     State(state): State<crate::AppState>,
     Json(request): Json<SigninRequest>,
 ) -> ApiResult<Json<AuthResponse>> {
-    let email = normalize_email(&request.email)?;
+    let identifier = if request.email.contains('@') {
+        normalize_email(&request.email)?
+    } else {
+        normalize_username(&request.email)?
+            .ok_or_else(|| ApiError::BadRequest("Enter your username or email address.".into()))?
+    };
+    let connection = state.db.connect().map_err(internal)?;
+
+    let Some((user, hash)) = read_user_with_hash(&connection, &identifier).await? else {
+        // An identifier that names no account is paced by what was typed.
+        crate::rate_limit::hit(
+            &state.db,
+            crate::rate_limit::SIGNIN_EMAIL,
+            &identifier,
+            10,
+            15 * 60,
+        )
+        .await?;
+        return Err(invalid_credentials());
+    };
     // Per account, not just per address: one caller behind many proxies must
-    // not turn a password into a guessing game either.
+    // not turn a password into a guessing game either. The key is the account,
+    // so typing its email and its username does not double the guesses, and a
+    // new username does not reset them.
     crate::rate_limit::hit(
         &state.db,
         crate::rate_limit::SIGNIN_EMAIL,
-        &email,
+        &user.id,
         10,
         15 * 60,
     )
     .await?;
-    let connection = state.db.connect().map_err(internal)?;
-
-    let Some((user, hash)) = read_user_with_hash(&connection, &email).await? else {
-        return Err(invalid_credentials());
-    };
 
     if !verify_off_thread(request.password, hash).await {
         return Err(invalid_credentials());
@@ -136,6 +154,42 @@ pub async fn signout(
 pub async fn me(State(state): State<crate::AppState>, headers: HeaderMap) -> ApiResult<Json<User>> {
     let user = require_user(&state.db, &headers).await?;
     Ok(Json(user))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateMeRequest {
+    pub username: Option<String>,
+}
+
+pub async fn update_me(
+    State(state): State<crate::AppState>,
+    headers: HeaderMap,
+    Json(request): Json<UpdateMeRequest>,
+) -> ApiResult<Json<User>> {
+    let user = require_user(&state.db, &headers).await?;
+    let username = normalize_username(&request.username.unwrap_or_default())?;
+
+    let connection = state.db.connect().map_err(internal)?;
+    let result = connection
+        .execute(
+            "UPDATE users SET username = ?1 WHERE id = ?2",
+            (username, user.id.clone()),
+        )
+        .await;
+    match result {
+        Ok(_) => {}
+        Err(error) if is_unique_violation(&error) => {
+            return Err(ApiError::BadRequest(
+                "That username is already taken.".to_string(),
+            ));
+        }
+        Err(error) => return Err(internal(error)),
+    }
+
+    let updated = read_user(&connection, &user.id)
+        .await?
+        .ok_or_else(|| ApiError::Internal("the account could not be read back".into()))?;
+    Ok(Json(updated))
 }
 
 /// Tells an address that someone tried to sign up with it, with the way back
@@ -176,7 +230,7 @@ async fn notice_existing_account(email: &str) {
 }
 
 fn invalid_credentials() -> ApiError {
-    ApiError::BadRequest("That email and password combination is not valid.".into())
+    ApiError::BadRequest("That username or email and password combination is not valid.".into())
 }
 
 #[cfg(test)]

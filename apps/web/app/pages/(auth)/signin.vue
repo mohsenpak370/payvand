@@ -195,9 +195,9 @@ async function submitWallet() {
       <UFormField :label="$t('signin.emailLabel')">
         <UInput
           v-model="email"
-          type="email"
-          name="email"
-          autocomplete="email"
+          type="text"
+          name="username"
+          autocomplete="username"
           class="w-full"
           :placeholder="$t('signin.emailPlaceholder')"
         />

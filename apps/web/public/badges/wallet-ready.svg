@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Wallet ready badge">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dbeafe"/>
+    </linearGradient>
+    <linearGradient id="wallet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#60a5fa"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Badge rim with a ring of small studs. -->
+  <circle cx="32" cy="32" r="28" fill="url(#rim)"/>
+  <g fill="#ffffff" opacity=".55">
+    <circle cx="57.6" cy="32" r="1.5"/>
+    <circle cx="54.2" cy="44.8" r="1.5"/>
+    <circle cx="44.8" cy="54.2" r="1.5"/>
+    <circle cx="32" cy="57.6" r="1.5"/>
+    <circle cx="19.2" cy="54.2" r="1.5"/>
+    <circle cx="9.8" cy="44.8" r="1.5"/>
+    <circle cx="6.4" cy="32" r="1.5"/>
+    <circle cx="9.8" cy="19.2" r="1.5"/>
+    <circle cx="19.2" cy="9.8" r="1.5"/>
+    <circle cx="32" cy="6.4" r="1.5"/>
+    <circle cx="44.8" cy="9.8" r="1.5"/>
+    <circle cx="54.2" cy="19.2" r="1.5"/>
+  </g>
+  <circle cx="32" cy="32" r="23.5" fill="url(#face)"/>
+
+  <!-- A blue wallet with a gold clasp and a ready check. -->
+  <rect x="20" y="15.5" width="19" height="8" rx="2" fill="#bfdbfe"/>
+  <rect x="16.5" y="20" width="31" height="23" rx="4" fill="url(#wallet)"/>
+  <rect x="37" y="28.5" width="11" height="6.5" rx="3.2" fill="#fbbf24"/>
+  <circle cx="42.5" cy="31.8" r="1.6" fill="#92400e"/>
+  <circle cx="43.5" cy="43.5" r="7" fill="#ffffff"/>
+  <circle cx="43.5" cy="43.5" r="7" fill="none" stroke="#bbf7d0" stroke-width="1"/>
+  <path d="M40.6 43.7l2 2 3.7-4.1" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

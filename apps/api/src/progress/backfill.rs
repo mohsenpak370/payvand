@@ -13,7 +13,7 @@ use crate::auth;
 use crate::payments::ApiResult;
 
 use super::rules::{is_self_payment, EventKind};
-use super::store::{award, Award, AwardOutcome};
+use super::store::{award, ensure_joined_badges_in, Award, AwardOutcome};
 use super::triggers::{self, ACCOUNT_KEY, WALLET_KEY};
 
 /// What one backfill run did, with the new events split by kind.
@@ -292,6 +292,26 @@ pub async fn backfill(db: &libsql::Database) -> ApiResult<BackfillReport> {
         )
         .await?;
         report.record(candidate.kind, outcome);
+    }
+
+    // Badges earned by account age need no event. Give accounts with no
+    // progress event their rows too.
+    let connection = db.connect().map_err(auth::internal)?;
+    let users = {
+        let mut rows = connection
+            .query("SELECT id, created_at FROM users", ())
+            .await
+            .map_err(auth::internal)?;
+        let mut users = Vec::new();
+        while let Some(row) = rows.next().await.map_err(auth::internal)? {
+            let user_id: String = row.get(0).map_err(auth::internal)?;
+            let created_at: i64 = row.get(1).map_err(auth::internal)?;
+            users.push((user_id, created_at));
+        }
+        users
+    };
+    for (user_id, created_at) in users {
+        ensure_joined_badges_in(&connection, &user_id, created_at).await?;
     }
     Ok(report)
 }

@@ -28,7 +28,10 @@ mod users;
 #[cfg(test)]
 mod test_support;
 
-pub use accounts::{me, signin, signout, signup, AuthResponse, SigninRequest, SignupRequest};
+pub use accounts::{
+    me, signin, signout, signup, update_me, AuthResponse, SigninRequest, SignupRequest,
+    UpdateMeRequest,
+};
 pub use credentials::{hash_password, verify_password, MIN_PASSWORD_LEN};
 pub use recovery::{
     forgot_password, reset_password, ForgotPasswordRequest, ResetPasswordRequest,

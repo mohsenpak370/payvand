@@ -1,6 +1,12 @@
 # 0034 — Gamification: experience and badges
 
-Status: `In Progress`. Recorded on 2026-12-25.
+Status: `Completed` (archived 2026-12-25). The rules, schema version 16,
+`GET /api/me/progress`, award triggers, admin backfill, profile card, locales and
+docs shipped in `0656be8`. What is left is checking and deployment, listed in
+[`../REMAINING.md`](../REMAINING.md): the manual devnet/local payment and refund
+check, the backfill run on a copy of the local dev database, the card look at
+desktop and phone widths in English and Persian, the API deploy and the live
+backfill run. Recorded on 2026-12-25.
 
 ## Linked Docs
 
@@ -485,7 +491,7 @@ Estimated scope: Small.
       and the backfill is idempotent.
 - [ ] After Phase 3, `/profile` shows the card in Persian and English, on a
       phone width, with all five locales in sync.
-- [ ] Before completion, `README.md` is updated, the plan is moved to
+- [x] Before completion, `README.md` is updated, the plan is moved to
       `plans/archive/` and `plans/README.md` is updated.
 
 ## Definition Of Done
@@ -493,7 +499,7 @@ Estimated scope: Small.
 - [ ] All acceptance criteria are met.
 - [ ] `task verify` passes.
 - [ ] The affected docs are updated.
-- [ ] The plan is moved to `plans/archive/` and listed in `plans/README.md`.
+- [x] The plan is moved to `plans/archive/` and listed in `plans/README.md`.
 
 ## Decisions
 

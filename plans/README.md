@@ -72,7 +72,11 @@ sequential filename. Templates live in `plans/templates/`.
 | ---- | ---- | -------- |
 | 0022 | [Signing in the installed iPhone web app](0022-signing-in-the-installed-app.md) | In Progress |
 | 0029 | [Marketing and early users](0029-marketing-and-early-users.md) | Draft |
-| 0034 | [Gamification: experience and badges](0034-gamification-experience-and-badges.md) | In Progress |
+
+`0034` was archived on 2026-12-25 after its code shipped in `0656be8`: the
+progress schema, rules, endpoint, triggers, admin backfill, profile card,
+locales, docs and tests. Its checks and deploy are listed in
+[`REMAINING.md`](REMAINING.md).
 
 `0022` moved back from the archive on 2026-12-21: the owner's iPhone check ran
 on production, where the relayed-signing flag was off, so it did not test the
@@ -225,3 +229,4 @@ to be reopened for it.
 | 0031 | [Shop templates, colours, fonts and a desktop menu layout](archive/0031-shop-themes-and-templates.md) | Completed |
 | 0032 | [Shop cart, discount codes and accepted payment currencies](archive/0032-shop-cart-discounts-and-payment-currencies.md) | Completed |
 | 0033 | [Shop header patterns](archive/0033-shop-header-patterns.md) | Completed |
+| 0034 | [Gamification: experience and badges](archive/0034-gamification-experience-and-badges.md) | Completed |

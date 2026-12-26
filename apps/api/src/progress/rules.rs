@@ -128,60 +128,117 @@ pub fn utc_day_bounds(timestamp: i64) -> (i64, i64) {
     (start, start + SECONDS_PER_DAY)
 }
 
-/// A badge and the event count that earns it.
+/// How a badge is earned.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BadgeRule {
+    /// Repeat an event kind until its count reaches `target`.
+    Events { kind: EventKind, target: i64 },
+    /// Own an account created before this unix time.
+    JoinedBefore(i64),
+}
+
+/// A badge and the rule that earns it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BadgeDef {
     pub key: &'static str,
-    pub kind: EventKind,
-    pub target: i64,
+    pub rule: BadgeRule,
 }
 
+impl BadgeDef {
+    /// The count that earns the badge. A "joined before" badge needs one account.
+    pub fn target(&self) -> i64 {
+        match self.rule {
+            BadgeRule::Events { target, .. } => target,
+            BadgeRule::JoinedBefore(_) => 1,
+        }
+    }
+}
+
+/// 2027-04-01 00:00:00 UTC. Accounts created before this time are early adopters.
+pub const EARLY_ADOPTER_UNTIL: i64 = 1_806_537_600;
+
 /// The version 1 badges, in display order.
-pub const BADGES: [BadgeDef; 9] = [
+pub const BADGES: [BadgeDef; 12] = [
     BadgeDef {
         key: "wallet_ready",
-        kind: EventKind::WalletLinked,
-        target: 1,
+        rule: BadgeRule::Events {
+            kind: EventKind::WalletLinked,
+            target: 1,
+        },
     },
     BadgeDef {
         key: "open_for_business",
-        kind: EventKind::ShopCreated,
-        target: 1,
+        rule: BadgeRule::Events {
+            kind: EventKind::ShopCreated,
+            target: 1,
+        },
     },
     BadgeDef {
         key: "menu_ready",
-        kind: EventKind::ProductAdded,
-        target: 1,
+        rule: BadgeRule::Events {
+            kind: EventKind::ProductAdded,
+            target: 1,
+        },
     },
     BadgeDef {
         key: "code_maker",
-        kind: EventKind::ReusableCreated,
-        target: 1,
+        rule: BadgeRule::Events {
+            kind: EventKind::ReusableCreated,
+            target: 1,
+        },
     },
     BadgeDef {
         key: "first_payment",
-        kind: EventKind::BuyerPayment,
-        target: 1,
+        rule: BadgeRule::Events {
+            kind: EventKind::BuyerPayment,
+            target: 1,
+        },
     },
     BadgeDef {
         key: "regular_payer",
-        kind: EventKind::BuyerPayment,
-        target: 10,
+        rule: BadgeRule::Events {
+            kind: EventKind::BuyerPayment,
+            target: 10,
+        },
+    },
+    BadgeDef {
+        key: "hundred_payer",
+        rule: BadgeRule::Events {
+            kind: EventKind::BuyerPayment,
+            target: 100,
+        },
+    },
+    BadgeDef {
+        key: "thousand_payer",
+        rule: BadgeRule::Events {
+            kind: EventKind::BuyerPayment,
+            target: 1000,
+        },
     },
     BadgeDef {
         key: "first_sale",
-        kind: EventKind::SellerSale,
-        target: 1,
+        rule: BadgeRule::Events {
+            kind: EventKind::SellerSale,
+            target: 1,
+        },
     },
     BadgeDef {
         key: "busy_counter",
-        kind: EventKind::SellerSale,
-        target: 10,
+        rule: BadgeRule::Events {
+            kind: EventKind::SellerSale,
+            target: 10,
+        },
     },
     BadgeDef {
         key: "refund_given",
-        kind: EventKind::RefundIssued,
-        target: 1,
+        rule: BadgeRule::Events {
+            kind: EventKind::RefundIssued,
+            target: 1,
+        },
+    },
+    BadgeDef {
+        key: "early_adopter",
+        rule: BadgeRule::JoinedBefore(EARLY_ADOPTER_UNTIL),
     },
 ];
 

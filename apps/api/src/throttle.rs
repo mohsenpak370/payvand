@@ -8,7 +8,8 @@ use crate::rate_limit::{self, HOUR, MINUTE};
 
 /// The routes a stranger can hammer without an account: passwords, discount
 /// codes and the waiting list. Everything else already needs a session, so its
-/// volume is bounded by the account that spends it.
+/// volume is bounded by the account that spends it. The one exception is the
+/// username change, which has a row so a signed-in script cannot loop on it.
 ///
 /// One row per route — the template when it has parameters — as
 /// `(route, bucket per caller, limit, window seconds)` rather than a `match`,
@@ -18,6 +19,9 @@ use crate::rate_limit::{self, HOUR, MINUTE};
 const THROTTLED: &[(&str, &str, u32, u64)] = &[
     ("/api/auth/signup", "signup", 10, HOUR),
     ("/api/auth/signin", "signin", 30, MINUTE),
+    // Changing the optional username needs a session, but a signed-in script
+    // has no reason to loop on it. PATCH is counted here like POST.
+    ("/api/auth/me", "me-update", 20, MINUTE),
     ("/api/auth/forgot-password", "forgot", 10, HOUR),
     // A wallet sign-in's fields: anonymous, and each one a stored row.
     ("/api/auth/wallet/sign-in-input", "challenge", 30, MINUTE),
@@ -118,14 +122,16 @@ const THROTTLED: &[(&str, &str, u32, u64)] = &[
     ("/api/push/test", "push-test", 12, HOUR),
 ];
 
-/// Counts a hit per caller before the request reaches a handler. Only POST is
-/// counted: a page read costs nothing, a guess at a password does.
+/// Counts a hit per caller before the request reaches a handler. Only POST and
+/// PATCH are counted: a page read costs nothing, a guess at a password does.
+/// PATCH counts only where a row names the route.
 pub(super) async fn throttle(
     State(state): State<crate::AppState>,
     request: Request,
     next: axum::middleware::Next,
 ) -> axum::response::Response {
-    if request.method() == Method::POST {
+    let method = request.method();
+    if method == Method::POST || method == Method::PATCH {
         // The route the router matched, not the path in the request: a row that
         // names a parameter (`{token}`) equals the template alone, and a
         // literal comparison would leave every Solana Pay request unmetered.

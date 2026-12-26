@@ -206,6 +206,57 @@ async fn a_pragma_stamped_database_is_stamped_in_a_table() {
         .expect("column"));
 }
 
+/// A version-16 database has no `users.username`. The pass adds the column and
+/// then its unique index; an index on the missing column would fail the whole
+/// upgrade.
+#[tokio::test]
+async fn a_version_sixteen_database_gains_the_username_column() {
+    let connection = memory_connection().await;
+    migrate_connection(&connection).await.expect("first start");
+    connection
+        .execute("DROP INDEX users_username_unique_idx", ())
+        .await
+        .expect("drop the index");
+    connection
+        .execute("ALTER TABLE users DROP COLUMN username", ())
+        .await
+        .expect("the old table has no username");
+    connection
+        .execute(
+            "UPDATE schema_meta SET value = '16' WHERE key = 'version'",
+            (),
+        )
+        .await
+        .expect("stamp 16");
+    assert!(!has_column(&connection, "users", "username")
+        .await
+        .expect("column"));
+
+    migrate_connection(&connection)
+        .await
+        .expect("a version-16 database is upgraded");
+
+    assert!(has_column(&connection, "users", "username")
+        .await
+        .expect("column"));
+    let mut rows = connection
+        .query(
+            "SELECT name FROM sqlite_master \
+             WHERE type = 'index' AND name = 'users_username_unique_idx'",
+            (),
+        )
+        .await
+        .expect("read the catalog");
+    assert!(
+        rows.next().await.expect("step").is_some(),
+        "the upgraded table has no unique username index"
+    );
+    assert_eq!(
+        schema_version(&connection).await.expect("version"),
+        schema::VERSION
+    );
+}
+
 /// A database a version-4 build stamped has `wallet_challenges` and no
 /// `wallet_sign_in_requests`. The next start must swap them, or every wallet
 /// sign-in answers 500 and the retired challenges linger.

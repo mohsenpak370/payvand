@@ -18,6 +18,25 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
+/**
+ * Hand-drawn badge art, one file per badge key under `public/badges/`. A badge
+ * without art yet keeps its check icon.
+ */
+const BADGE_ART: Partial<Record<string, string>> = {
+  wallet_ready: '/badges/wallet-ready.svg',
+  open_for_business: '/badges/open-for-business.svg',
+  menu_ready: '/badges/menu-ready.svg',
+  code_maker: '/badges/code-maker.svg',
+  first_payment: '/badges/first-payment.svg',
+  regular_payer: '/badges/regular-payer.svg',
+  hundred_payer: '/badges/hundred-payer.svg',
+  thousand_payer: '/badges/thousand-payer.svg',
+  first_sale: '/badges/first-sale.svg',
+  busy_counter: '/badges/busy-counter.svg',
+  refund_given: '/badges/refund-given.svg',
+  early_adopter: '/badges/early-adopter.svg'
+}
+
 const levelTitle = computed(() => props.progress
   ? t(`profile.progress.levels.${props.progress.level.key}`)
   : '')
@@ -149,7 +168,17 @@ function earnedText(badge: ProgressBadge) {
             class="flex min-w-0 items-start gap-3 rounded-xl border border-default p-3"
             :class="badge.earned ? 'bg-elevated/60' : ''"
           >
+            <img
+              v-if="BADGE_ART[badge.key]"
+              :src="BADGE_ART[badge.key]"
+              alt=""
+              width="36"
+              height="36"
+              class="size-9 shrink-0"
+              :class="badge.earned ? '' : 'grayscale opacity-50'"
+            >
             <UIcon
+              v-else
               :name="badge.earned ? 'i-lucide-badge-check' : 'i-lucide-circle-dashed'"
               class="mt-0.5 size-5 shrink-0"
               :class="badge.earned ? 'text-success' : 'text-muted'"

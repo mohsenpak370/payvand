@@ -335,6 +335,64 @@ async fn badges_track_progress_and_keep_their_first_date() {
 }
 
 #[tokio::test]
+async fn accounts_created_before_the_cutoff_earn_the_early_adopter_badge() {
+    let (db, path) = temp_db().await;
+    add_user(&db, "user-1", "early@example.com", None).await;
+
+    let progress = read(&db, "user-1").await.expect("read");
+    let early = progress
+        .badges
+        .iter()
+        .find(|badge| badge.key == "early_adopter")
+        .expect("badge");
+    assert!(early.earned);
+    assert_eq!(early.awarded_at, Some(1));
+    assert_eq!(early.progress, 1);
+    assert_eq!(early.target, 1);
+
+    // Reading stores the row for an account with no progress events.
+    let connection = db.connect().expect("connect");
+    let awarded_at: i64 = {
+        let mut rows = connection
+            .query(
+                "SELECT awarded_at FROM user_badges \
+                 WHERE user_id = 'user-1' AND badge_key = 'early_adopter'",
+                (),
+            )
+            .await
+            .expect("badges");
+        rows.next()
+            .await
+            .expect("row")
+            .expect("early_adopter row")
+            .get(0)
+            .expect("awarded_at")
+    };
+    assert_eq!(awarded_at, 1);
+
+    // A later account does not earn it.
+    connection
+        .execute(
+            "INSERT INTO users (id, email, password_hash, wallet, created_at) \
+             VALUES ('user-2', 'late@example.com', 'x', NULL, ?1)",
+            libsql::params![super::rules::EARLY_ADOPTER_UNTIL],
+        )
+        .await
+        .expect("late user");
+    let late = read(&db, "user-2").await.expect("read");
+    let early = late
+        .badges
+        .iter()
+        .find(|badge| badge.key == "early_adopter")
+        .expect("badge");
+    assert!(!early.earned);
+    assert_eq!(early.awarded_at, None);
+    assert_eq!(early.progress, 0);
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
 async fn a_badge_that_no_longer_qualifies_is_removed_without_negative_progress() {
     let (db, path) = temp_db().await;
     add_user(&db, "user-1", "one@example.com", None).await;
@@ -453,6 +511,14 @@ async fn a_new_account_starts_at_zero_with_every_badge_unearned() {
     let state = crate::AppState { db: Arc::new(db) };
     add_user(&state.db, "user-1", "new@example.com", None).await;
     let connection = state.db.connect().expect("connect");
+    // A new account after the early adopter period earns no badge yet.
+    connection
+        .execute(
+            "UPDATE users SET created_at = ?1 WHERE id = 'user-1'",
+            libsql::params![super::rules::EARLY_ADOPTER_UNTIL],
+        )
+        .await
+        .expect("late account");
     let token = crate::auth::issue_session(&connection, "user-1")
         .await
         .expect("session");
@@ -480,7 +546,7 @@ async fn a_new_account_starts_at_zero_with_every_badge_unearned() {
     assert_eq!(badges.len(), BADGES.len());
     for (badge, def) in badges.iter().zip(BADGES.iter()) {
         assert_eq!(badge["key"], def.key);
-        assert_eq!(badge["target"], def.target);
+        assert_eq!(badge["target"], def.target());
         assert_eq!(badge["earned"], false);
         assert!(badge["awarded_at"].is_null());
         assert_eq!(badge["progress"], 0);

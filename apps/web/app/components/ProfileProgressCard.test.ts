@@ -68,9 +68,12 @@ const NEW_ACCOUNT: ProgressResponse = {
     badge('code_maker'),
     badge('first_payment'),
     badge('regular_payer', 10),
+    badge('hundred_payer', 100),
+    badge('thousand_payer', 1000),
     badge('first_sale'),
     badge('busy_counter', 10),
-    badge('refund_given')
+    badge('refund_given'),
+    badge('early_adopter')
   ]
 }
 
@@ -141,6 +144,7 @@ describe('ProfileProgressCard', () => {
       },
       badges: [
         badge('wallet_ready', 1, true, 1, 1_767_225_600),
+        badge('first_sale', 1, false, 0),
         badge('regular_payer', 10, false, 3)
       ]
     }
@@ -152,8 +156,13 @@ describe('ProfileProgressCard', () => {
     expect(text).toContain('profile.progress.toNext:70/100/profile.progress.levels.regular')
     expect(text).toContain('profile.progress.earnedOn:date')
     expect(text).toContain('profile.progress.count:3/10')
-    expect(wrapper.find('[data-icon="i-lucide-badge-check"]').exists()).toBe(true)
-    expect(wrapper.find('[data-icon="i-lucide-circle-dashed"]').exists()).toBe(true)
+    const images = wrapper.findAll('img')
+    expect(images).toHaveLength(3)
+    expect(images[0]!.attributes('src')).toBe('/badges/wallet-ready.svg')
+    expect(images[0]!.classes()).not.toContain('grayscale')
+    expect(images[1]!.attributes('src')).toBe('/badges/first-sale.svg')
+    expect(images[1]!.classes()).toContain('grayscale')
+    expect(images[2]!.attributes('src')).toBe('/badges/regular-payer.svg')
     expect(wrapper.find('[role="progressbar"]').attributes('aria-valuenow')).toBe('70')
     expect(wrapper.find('[role="progressbar"]').attributes('aria-valuemax')).toBe('100')
   })

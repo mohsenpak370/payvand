@@ -41,6 +41,17 @@ export function useAuth() {
     return response.user
   }
 
+  /** Sets the optional username, or removes it when empty. */
+  async function updateUsername(username: string): Promise<AuthUser> {
+    const updated = await $fetch<AuthUser>(`${base}/api/auth/me`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: { username }
+    })
+    setUser(updated)
+    return updated
+  }
+
   async function signout() {
     try {
       await $fetch(`${base}/api/auth/signout`, {
@@ -146,6 +157,7 @@ export function useAuth() {
     refreshUser,
     signup,
     signin,
+    updateUsername,
     signout,
     forgotPassword,
     resetPassword,

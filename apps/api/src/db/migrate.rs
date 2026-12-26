@@ -251,6 +251,21 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
         )
         .await?;
 
+    // An optional, unique username for signing in. Additive: an older account
+    // has none, and the column stays nullable.
+    if !has_column(connection, "users", "username").await? {
+        connection
+            .execute("ALTER TABLE users ADD COLUMN username TEXT", ())
+            .await?;
+    }
+    connection
+        .execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique_idx \
+             ON users(username) WHERE username IS NOT NULL",
+            (),
+        )
+        .await?;
+
     // Stamped only now, once every statement above succeeded: a pass that
     // failed halfway runs again next start rather than looking finished.
     connection

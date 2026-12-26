@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Payvand API",
-    "version": "4.1.0",
+    "version": "4.2.0",
     "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`.\n\nThe `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against."
   },
   "servers": [
@@ -37,6 +37,7 @@
         "properties": {
           "id": { "type": "string" },
           "email": { "type": "string", "format": "email" },
+          "username": { "type": "string", "nullable": true, "description": "The optional username for signing in, when set" },
           "wallet": { "type": "string", "nullable": true, "description": "The linked Solana address, when there is one" }
         },
         "required": ["id", "email"]
@@ -532,8 +533,8 @@
     "/api/auth/signin": {
       "post": {
         "tags": ["auth"],
-        "summary": "Sign in with email and password",
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["email", "password"], "properties": { "email": { "type": "string" }, "password": { "type": "string" } } } } } },
+        "summary": "Sign in with email or username and password",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["email", "password"], "properties": { "email": { "type": "string", "description": "The email address, or the username when one is set" }, "password": { "type": "string" } } } } } },
         "responses": {
           "200": { "description": "The session", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Session" } } } },
           "400": { "$ref": "#/components/responses/BadRequest" },
@@ -557,6 +558,19 @@
         "responses": {
           "200": { "description": "The account", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
           "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "patch": {
+        "tags": ["auth"],
+        "summary": "Set or remove the optional username",
+        "description": "The username is lowercased and must be 3 to 32 characters of letters, numbers, dots, hyphens and underscores. An empty value removes it. A username already taken by another account is refused.",
+        "security": [{ "session": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "username": { "type": "string", "nullable": true, "description": "The new username; empty or null removes it" } } } } } },
+        "responses": {
+          "200": { "description": "The updated account", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "429": { "description": "Too many attempts" }
         }
       }
     },

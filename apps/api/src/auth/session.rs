@@ -44,7 +44,7 @@ async fn resolve_session(db: &SharedDb, token: &str) -> ApiResult<Option<User>> 
     let now = unix_now();
     let mut rows = connection
         .query(
-            "SELECT u.id, u.email, u.wallet, u.created_at \
+            "SELECT u.id, u.email, u.username, u.wallet, u.created_at \
              FROM sessions s JOIN users u ON u.id = s.user_id \
              WHERE s.token_hash = ?1 AND s.expires_at > ?2",
             (token_hash(token), now),
@@ -56,8 +56,9 @@ async fn resolve_session(db: &SharedDb, token: &str) -> ApiResult<Option<User>> 
         Some(row) => Ok(Some(User {
             id: row.get(0).map_err(internal)?,
             email: row.get(1).map_err(internal)?,
-            wallet: nullable_text(&row, 2)?,
-            created_at: row.get(3).map_err(internal)?,
+            username: nullable_text(&row, 2)?,
+            wallet: nullable_text(&row, 3)?,
+            created_at: row.get(4).map_err(internal)?,
         })),
         None => Ok(None),
     }

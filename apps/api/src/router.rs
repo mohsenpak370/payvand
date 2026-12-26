@@ -376,7 +376,7 @@ fn auth_routes() -> Router<AppState> {
         .route("/api/auth/forgot-password", post(auth::forgot_password))
         .route("/api/auth/reset-password", post(auth::reset_password))
         .route("/api/auth/signout", post(auth::signout))
-        .route("/api/auth/me", get(auth::me))
+        .route("/api/auth/me", get(auth::me).patch(auth::update_me))
         .route(
             "/api/auth/wallet/sign-in-input",
             post(wallet::sign_in_input),

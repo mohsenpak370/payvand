@@ -128,7 +128,7 @@ const accountMenu = computed(() => [
                 variant="ghost"
                 icon="i-lucide-circle-user-round"
                 trailing-icon="i-lucide-chevrons-up-down"
-                :label="account.email"
+                :label="account.username || account.email"
                 class="max-w-44"
               />
             </UDropdownMenu>
@@ -206,7 +206,7 @@ const accountMenu = computed(() => [
                 name="i-lucide-user-round"
                 class="size-3.5 shrink-0"
               />
-              <span class="truncate">{{ account.email }}</span>
+              <span class="truncate">{{ account.username || account.email }}</span>
             </span>
             <UButton
               to="/profile"

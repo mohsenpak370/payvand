@@ -41,6 +41,28 @@ pub(super) async fn verify_off_thread(password: String, stored: String) -> bool 
         .unwrap_or(false)
 }
 
+pub(crate) fn normalize_username(username: &str) -> ApiResult<Option<String>> {
+    let trimmed = username.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    let normalized = trimmed.to_lowercase();
+    if normalized.len() < 3 || normalized.len() > 32 {
+        return Err(ApiError::BadRequest(
+            "A username must be between 3 and 32 characters.".into(),
+        ));
+    }
+    if !normalized
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.')
+    {
+        return Err(ApiError::BadRequest(
+            "A username may only use letters, numbers, dots, hyphens and underscores.".into(),
+        ));
+    }
+    Ok(Some(normalized))
+}
+
 pub(crate) fn normalize_email(email: &str) -> ApiResult<String> {
     let normalized = email.trim().to_lowercase();
     if !normalized.is_empty()

@@ -17,6 +17,7 @@ fn seller_account(wallet: &str) -> crate::auth::User {
     crate::auth::User {
         id: "user-1".to_string(),
         email: "seller@example.com".to_string(),
+        username: None,
         wallet: Some(wallet.to_string()),
         created_at: 0,
     }

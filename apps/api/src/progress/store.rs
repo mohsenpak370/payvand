@@ -8,7 +8,7 @@ use serde::Serialize;
 use crate::auth::{self, internal};
 use crate::payments::{ApiError, ApiResult};
 
-use super::rules::{self, EventKind, Level};
+use super::rules::{self, BadgeRule, EventKind, Level};
 
 /// One award to try to record.
 #[derive(Debug, Clone, Copy)]
@@ -143,6 +143,24 @@ async fn daily_count_in(
     }
 }
 
+/// When the account was created, from `users.created_at`.
+async fn account_created_at_in(
+    connection: &libsql::Connection,
+    user_id: &str,
+) -> ApiResult<Option<i64>> {
+    let mut rows = connection
+        .query(
+            "SELECT created_at FROM users WHERE id = ?1",
+            libsql::params![user_id.to_string()],
+        )
+        .await
+        .map_err(internal)?;
+    match rows.next().await.map_err(internal)? {
+        Some(row) => Ok(Some(row.get(0).map_err(internal)?)),
+        None => Ok(None),
+    }
+}
+
 /// How many events of each kind the account has.
 async fn event_counts_in(
     connection: &libsql::Connection,
@@ -173,18 +191,20 @@ async fn recalculate_badges_in(
     awarded_at: i64,
 ) -> ApiResult<()> {
     let counts = event_counts_in(connection, user_id).await?;
+    let joined_at = account_created_at_in(connection, user_id).await?;
     for badge in rules::BADGES {
-        let count = counts.get(badge.kind.as_str()).copied().unwrap_or(0).max(0);
-        if count >= badge.target {
-            connection
-                .execute(
-                    "INSERT INTO user_badges (user_id, badge_key, awarded_at) \
-                     VALUES (?1, ?2, ?3) \
-                     ON CONFLICT(user_id, badge_key) DO NOTHING",
-                    libsql::params![user_id.to_string(), badge.key.to_string(), awarded_at],
-                )
-                .await
-                .map_err(internal)?;
+        let (earned, badge_time) = match badge.rule {
+            BadgeRule::Events { kind, target } => {
+                let count = counts.get(kind.as_str()).copied().unwrap_or(0).max(0);
+                (count >= target, awarded_at)
+            }
+            BadgeRule::JoinedBefore(until) => (
+                joined_at.is_some_and(|created_at| created_at < until),
+                joined_at.unwrap_or(awarded_at),
+            ),
+        };
+        if earned {
+            insert_badge_in(connection, user_id, badge.key, badge_time).await?;
         } else {
             connection
                 .execute(
@@ -198,19 +218,67 @@ async fn recalculate_badges_in(
     Ok(())
 }
 
+/// Inserts one earned badge, keeping the date an existing row already has.
+async fn insert_badge_in(
+    connection: &libsql::Connection,
+    user_id: &str,
+    badge_key: &str,
+    awarded_at: i64,
+) -> ApiResult<()> {
+    connection
+        .execute(
+            "INSERT INTO user_badges (user_id, badge_key, awarded_at) \
+             VALUES (?1, ?2, ?3) \
+             ON CONFLICT(user_id, badge_key) DO NOTHING",
+            libsql::params![user_id.to_string(), badge_key.to_string(), awarded_at],
+        )
+        .await
+        .map_err(internal)?;
+    Ok(())
+}
+
+/// Makes sure the rows for badges earned by account age exist. These badges
+/// need no progress event, so a read or a backfill has to write them.
+pub(super) async fn ensure_joined_badges_in(
+    connection: &libsql::Connection,
+    user_id: &str,
+    created_at: i64,
+) -> ApiResult<()> {
+    for badge in rules::BADGES {
+        if let BadgeRule::JoinedBefore(until) = badge.rule {
+            if created_at < until {
+                insert_badge_in(connection, user_id, badge.key, created_at).await?;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Reads one account's XP, level and badges. The answer holds only aggregate
 /// values: no wallet address, email or payment amount.
 pub async fn read(db: &libsql::Database, user_id: &str) -> ApiResult<ProgressResponse> {
     let connection = db.connect().map_err(internal)?;
     let xp = total_xp_in(&connection, user_id).await?;
     let counts = event_counts_in(&connection, user_id).await?;
+    let joined_at = account_created_at_in(&connection, user_id).await?;
+    if let Some(created_at) = joined_at {
+        ensure_joined_badges_in(&connection, user_id, created_at).await?;
+    }
     let awarded = awarded_badges_in(&connection, user_id).await?;
     let level = rules::level_for_xp(xp);
     let badges = rules::BADGES
         .iter()
         .map(|badge| {
-            let count = counts.get(badge.kind.as_str()).copied().unwrap_or(0).max(0);
-            let earned = count >= badge.target;
+            let (earned, progress) = match badge.rule {
+                BadgeRule::Events { kind, target } => {
+                    let count = counts.get(kind.as_str()).copied().unwrap_or(0).max(0);
+                    (count >= target, count.min(target))
+                }
+                BadgeRule::JoinedBefore(until) => {
+                    let earned = joined_at.is_some_and(|created_at| created_at < until);
+                    (earned, i64::from(earned))
+                }
+            };
             BadgeProgress {
                 key: badge.key,
                 earned,
@@ -219,8 +287,8 @@ pub async fn read(db: &libsql::Database, user_id: &str) -> ApiResult<ProgressRes
                 } else {
                     None
                 },
-                progress: count.min(badge.target),
-                target: badge.target,
+                progress,
+                target: badge.target(),
             }
         })
         .collect();

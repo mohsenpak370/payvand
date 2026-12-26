@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Open for business badge">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dbeafe"/>
+    </linearGradient>
+    <linearGradient id="shop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <clipPath id="awning">
+      <rect x="15" y="13.5" width="34" height="10.5" rx="3"/>
+    </clipPath>
+  </defs>
+
+  <!-- Badge rim with a ring of small studs. -->
+  <circle cx="32" cy="32" r="28" fill="url(#rim)"/>
+  <g fill="#ffffff" opacity=".55">
+    <circle cx="57.6" cy="32" r="1.5"/>
+    <circle cx="54.2" cy="44.8" r="1.5"/>
+    <circle cx="44.8" cy="54.2" r="1.5"/>
+    <circle cx="32" cy="57.6" r="1.5"/>
+    <circle cx="19.2" cy="54.2" r="1.5"/>
+    <circle cx="9.8" cy="44.8" r="1.5"/>
+    <circle cx="6.4" cy="32" r="1.5"/>
+    <circle cx="9.8" cy="19.2" r="1.5"/>
+    <circle cx="19.2" cy="9.8" r="1.5"/>
+    <circle cx="32" cy="6.4" r="1.5"/>
+    <circle cx="44.8" cy="9.8" r="1.5"/>
+    <circle cx="54.2" cy="19.2" r="1.5"/>
+  </g>
+  <circle cx="32" cy="32" r="23.5" fill="url(#face)"/>
+
+  <!-- A small shop with a striped awning: open for business. -->
+  <rect x="18.5" y="26" width="27" height="19" rx="2" fill="url(#shop)"/>
+  <rect x="21" y="30" width="5.5" height="6.5" rx="1" fill="#93c5fd"/>
+  <rect x="37.5" y="30" width="5.5" height="6.5" rx="1" fill="#93c5fd"/>
+  <rect x="28.5" y="32" width="7" height="13" rx="1" fill="#dbeafe"/>
+  <circle cx="33.5" cy="38.5" r="1" fill="#f59e0b"/>
+  <g clip-path="url(#awning)">
+    <rect x="15" y="13.5" width="34" height="10.5" fill="#fbbf24"/>
+    <rect x="20.5" y="13.5" width="3" height="10.5" fill="#ffffff" opacity=".85"/>
+    <rect x="26.5" y="13.5" width="3" height="10.5" fill="#ffffff" opacity=".85"/>
+    <rect x="32.5" y="13.5" width="3" height="10.5" fill="#ffffff" opacity=".85"/>
+    <rect x="38.5" y="13.5" width="3" height="10.5" fill="#ffffff" opacity=".85"/>
+  </g>
+  <circle cx="19.25" cy="24" r="4.25" fill="#fbbf24"/>
+  <circle cx="27.75" cy="24" r="4.25" fill="#f59e0b"/>
+  <circle cx="36.25" cy="24" r="4.25" fill="#fbbf24"/>
+  <circle cx="44.75" cy="24" r="4.25" fill="#f59e0b"/>
+</svg>

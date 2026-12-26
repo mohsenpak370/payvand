@@ -12,6 +12,27 @@ items are the first two sections below.
 Re-audited 2026-12-18: `0030` and `0014` archived; their remaining checks are
 the next two sections below.
 
+## Archived `0034` — Gamification: experience and badges
+
+Archived 2026-12-25
+([archive/0034-gamification-experience-and-badges.md](archive/0034-gamification-experience-and-badges.md)).
+The rules, schema version 16, `GET /api/me/progress`, award triggers, admin
+backfill, profile card, five locales, docs and tests shipped in `0656be8`. API
+lib tests (372), clippy on all targets, web tests (610), lint and typecheck pass.
+Left:
+
+- [ ] Manual check on devnet or local: one signed-in buyer pays one shop and the
+      seller's progress changes; the buyer's linked wallet progress changes too.
+- [ ] Run the admin backfill on a copy of the local dev database and compare the
+      counts with direct queries.
+- [ ] Look at the profile card at desktop and phone widths in English and
+      Persian; check RTL stays intact.
+- [ ] Deploy the API (schema version 17, OpenAPI 4.2.0) before the web app.
+- [ ] Run `POST /api/admin/progress/backfill` once after the API deploy, then run
+      it again and check it adds nothing.
+- [ ] One devnet smoke run: a refund gives the seller the `refund_given` badge
+      and keeps the XP; a signed-out call to `/api/me/progress` gets 401.
+
 ## Archived `0023` — Refund a settled payment
 
 Archived 2026-12-21

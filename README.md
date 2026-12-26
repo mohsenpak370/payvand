@@ -12,8 +12,9 @@ A two-sided Solana payment app.
 - The **Axum API** validates payment requests and reports live on-chain status.
 
 An account is required before either side can be used. Sign-up and sign-in are
-email and password today; `users.wallet` is already in the schema so the same
-account can later also sign in with a Solana wallet.
+email and password today, and an account can also set an optional username on
+its profile and sign in with that; `users.wallet` is already in the schema so
+the same account can later also sign in with a Solana wallet.
 
 ## Stack
 
@@ -35,7 +36,7 @@ apps/web/            Nuxt app (run `pnpm dev` from the repo root)
   app/pages/pay.vue      Buyer: the shared, printable payment page (name, price, QR)
   app/pages/scan.vue     Buyer: scan a QR in the app and pay from this device
   app/pages/budget.vue   Buyer: a monthly allowance a session key spends from
-  app/pages/(auth)/signin.vue   Email + password sign-in
+  app/pages/(auth)/signin.vue   Email or username + password sign-in
   app/pages/(auth)/signup.vue   Create an account
   app/assets/payvand.idl.json   Copy of the Anchor IDL used by the client
 apps/api/            Axum API (also the Vercel Rust function)
@@ -228,6 +229,7 @@ POST /api/auth/forgot-password -> emails a one-time reset link (generic reply)
 POST /api/auth/reset-password -> sets the new password, revokes all sessions
 POST /api/auth/signout       -> revokes the bearer session
 GET  /api/auth/me            -> the signed-in account
+PATCH /api/auth/me           -> sets or removes the optional username
 GET  /api/me/progress        -> the signed-in account's private XP, level and badges
 POST /api/payments           -> validates a request, returns the QR payload
 GET  /api/payments/{pda}     -> live status read from the cluster
@@ -278,6 +280,12 @@ client keeps the token in `localStorage` and sends it as
 each token, so a leaked database dump cannot be replayed as a live session.
 Sessions last 30 days.
 
+An account may set one optional username on its profile (`PATCH /api/auth/me`):
+3 to 32 characters of letters, numbers, dots, hyphens and underscores,
+lowercased and unique. An empty value removes it. `POST /api/auth/signin`
+accepts the email address or the username, and the sign-in pace is counted per
+account, whichever of the two was typed.
+
 Sign-up is deliberately instant — no email confirmation stands between a new
 visitor and the app. Email only appears in **password recovery**:
 `POST /api/auth/forgot-password` answers the same generic message whether or
@@ -309,9 +317,12 @@ fails a payment, refund, link or shop change. Levels are `newcomer` (0),
 seller who records a refund earns the `refund_given` badge once per invoice,
 full or partial. While the app runs on devnet, devnet payments earn progress and
 the card says it is test-network progress. Progress is per account and visible
-only to that signed-in account. Schema version 16 holds `progress_events` and
+only to that signed-in account. Badges cover linking a wallet, opening a shop,
+adding a product, creating a payment code, 1, 10, 100 and 1000 settled invoices
+paid, 1 and 10 settled sales, a refund, and an account created before 1 April
+2027. Schema version 17 holds `users.username`, `progress_events` and
 `user_badges`; the full rules are in
-[`plans/0034-gamification-experience-and-badges.md`](plans/0034-gamification-experience-and-badges.md).
+[`plans/archive/0034-gamification-experience-and-badges.md`](plans/archive/0034-gamification-experience-and-badges.md).
 
 ### The installed iPhone app and wallets
 
