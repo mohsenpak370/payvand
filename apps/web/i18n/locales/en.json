@@ -232,6 +232,7 @@
       "overview": "Overview",
       "accounts": "Accounts",
       "records": "Records",
+      "reports": "Reports",
       "payments": "Payments",
       "chain": "Chain",
       "airdrops": "Airdrops"
@@ -289,6 +290,24 @@
         "faucet": "FAUCET_KEYPAIR is not set on this server, so no starter tokens can be sent.",
         "sponsor": "SPONSOR_KEYPAIR is not set on this server, so no settle can be sponsored."
       }
+    },
+    "reports": {
+      "title": "Shop reports",
+      "count": "{count} report | {count} reports",
+      "fallback": "Complaints from buyers and visitors",
+      "errorTitle": "Shop reports",
+      "searchPlaceholder": "Search by shop, owner, reason or reporter…",
+      "loadFailure": "Could not load the reports.",
+      "deleteFailure": "Could not delete that report.",
+      "deleteConfirm": "Delete this report about {shop}?\n\nIt is removed for good.",
+      "deleteAria": "Delete report",
+      "empty": "No reports match.",
+      "created": "Reported",
+      "shop": "Shop",
+      "reason": "Reason",
+      "message": "Message",
+      "reporter": "Reporter",
+      "range": "{from}–{to} of {total}"
     },
     "airdrops": {
       "title": "Airdrops",
@@ -1405,6 +1424,24 @@
     "thanks": "Thanks for rating this shop.",
     "failure": "Your rating could not be saved. Try again.",
     "summary": "{average} of 5 ({count})"
+  },
+  "shopReport": {
+    "open": "Report this shop",
+    "title": "Report this shop",
+    "help": "Only Payvand's admin reads this report. The shop does not see who wrote it.",
+    "reasonLabel": "What happened?",
+    "reasons": {
+      "fraud": "Fraud or scam",
+      "not_delivered": "I paid and got nothing",
+      "abuse": "Abuse or bad behavior",
+      "other": "Something else"
+    },
+    "messageLabel": "What happened?",
+    "messagePlaceholder": "Describe what happened. Add dates or what you paid if you can.",
+    "submit": "Send report",
+    "thanks": "Thanks. We will check this report.",
+    "close": "Close",
+    "failure": "Your report could not be sent. Try again."
   },
   "shopEditor": {
     "loadFailureTitle": "Could not open this shop",

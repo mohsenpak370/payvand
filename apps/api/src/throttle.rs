@@ -115,6 +115,9 @@ const THROTTLED: &[(&str, &str, u32, u64)] = &[
     // One claim per account is the handler's rule; this is the floor under
     // a script that retries, and it keeps the treasury from being probed.
     ("/api/faucet", "faucet", 6, HOUR),
+    // A visitor reports a shop with no account: five an hour is enough for a
+    // person and stops a script from filling the admin's list.
+    ("/api/shops/{id}/reports", "shop-report", 5, HOUR),
     // A subscription is a row per device, and a test send spends a push
     // service's quota: both are cheap, but neither should be a loop.
     ("/api/push/subscribe", "push-device", 30, HOUR),

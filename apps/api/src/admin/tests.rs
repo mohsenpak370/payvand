@@ -4,9 +4,9 @@ use super::records::{
     ShopEdit,
 };
 use super::{
-    airdrops, backfill_progress, delete_user,
+    airdrops, backfill_progress, delete_report, delete_user,
     feed::shape_feed,
-    is_admin, list_payments, list_users, require_admin, scalar, stats,
+    is_admin, list_payments, list_reports, list_users, require_admin, scalar, stats,
     users::{DEFAULT_PAGE, MAX_PAGE},
     AirdropQuery, PaymentListQuery, UserListQuery,
 };
@@ -243,6 +243,102 @@ async fn admin_gate_stats_search_and_delete() {
     .expect("list codes");
     assert_eq!(codes.0.total, 1, "orphaned code must not inflate total");
 
+    // Reports: the admin reads them newest first, can search by reason, and
+    // deletes one. An anonymous report names no reporter; a signed-in one
+    // names the account. A normal account cannot list or delete them.
+    for (id, reason, message, created, user) in [
+        (
+            "report-1",
+            "fraud",
+            "Never sent the order.",
+            10,
+            Some(seller_id.as_str()),
+        ),
+        ("report-2", "other", "Menu shows wrong prices.", 11, None),
+    ] {
+        records_db
+            .execute(
+                "INSERT INTO shop_reports (id, shop_id, reason, message, user_id, \
+                 caller_hash, created_at) VALUES (?1, 'shop-1', ?2, ?3, ?4, 'hash', ?5)",
+                libsql::params![
+                    id.to_string(),
+                    reason.to_string(),
+                    message.to_string(),
+                    user.map(str::to_string),
+                    created
+                ],
+            )
+            .await
+            .expect("report");
+    }
+    let reports = list_reports(
+        StateExtractor(state.clone()),
+        admin_headers.clone(),
+        QueryExtractor(RecordQuery {
+            search: None,
+            limit: None,
+            offset: None,
+        }),
+    )
+    .await
+    .expect("reports")
+    .0;
+    assert_eq!(reports.total, 2);
+    assert_eq!(reports.items[0].id, "report-2", "newest first");
+    assert_eq!(reports.items[0].shop, "Corner Shop");
+    assert_eq!(reports.items[0].owner, "pleb@example.com");
+    assert_eq!(
+        reports.items[0].reporter, "",
+        "an anonymous report names no account"
+    );
+    assert_eq!(reports.items[1].reporter, "pleb@example.com");
+    let matched = list_reports(
+        StateExtractor(state.clone()),
+        admin_headers.clone(),
+        QueryExtractor(RecordQuery {
+            search: Some("fraud".into()),
+            limit: None,
+            offset: None,
+        }),
+    )
+    .await
+    .expect("search")
+    .0;
+    assert_eq!(matched.total, 1);
+    assert_eq!(matched.items[0].id, "report-1");
+    let denied_reports = list_reports(
+        StateExtractor(state.clone()),
+        user_headers.clone(),
+        QueryExtractor(RecordQuery {
+            search: None,
+            limit: None,
+            offset: None,
+        }),
+    )
+    .await;
+    assert!(matches!(denied_reports, Err(ApiError::Forbidden(_))));
+    let denied_delete = delete_report(
+        StateExtractor(state.clone()),
+        user_headers.clone(),
+        Path("report-1".into()),
+    )
+    .await;
+    assert!(matches!(denied_delete, Err(ApiError::Forbidden(_))));
+    let _ = delete_report(
+        StateExtractor(state.clone()),
+        admin_headers.clone(),
+        Path("report-2".into()),
+    )
+    .await
+    .expect("delete report");
+    let missing_report = delete_report(
+        StateExtractor(state.clone()),
+        admin_headers.clone(),
+        Path("report-2".into()),
+    )
+    .await;
+    assert!(matches!(missing_report, Err(ApiError::NotFound(_))));
+
     // A PATCH that omits optional fields keeps what is already stored.
     let shop_patch: ShopEdit =
         serde_json::from_value(serde_json::json!({ "name": "Corner Shop Renamed" }))
@@ -434,6 +530,7 @@ async fn admin_gate_stats_search_and_delete() {
         "sponsored_settlements",
         "progress_events",
         "user_badges",
+        "shop_reports",
     ] {
         let sql = format!("SELECT COUNT(*) FROM {table} WHERE user_id = ?1");
         let count = scalar(&cleanup_db, &sql).await.expect("count");
@@ -446,6 +543,29 @@ async fn admin_gate_stats_search_and_delete() {
     .await
     .expect("count");
     assert_eq!(invoice_rows, 0, "invoice_meta still names the deleted user");
+
+    // The report outlives both the reporter and the shop it was about: the row
+    // stays, with no account or shop named on it.
+    let reports_after = list_reports(
+        StateExtractor(state.clone()),
+        admin_headers.clone(),
+        QueryExtractor(RecordQuery {
+            search: None,
+            limit: None,
+            offset: None,
+        }),
+    )
+    .await
+    .expect("reports after delete")
+    .0;
+    assert_eq!(reports_after.total, 1);
+    assert_eq!(reports_after.items[0].id, "report-1");
+    assert_eq!(
+        reports_after.items[0].shop, "",
+        "the deleted shop is unnamed"
+    );
+    assert_eq!(reports_after.items[0].owner, "");
+    assert_eq!(reports_after.items[0].reporter, "");
 
     let after = list_users(
         StateExtractor(state.clone()),

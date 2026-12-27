@@ -75,6 +75,8 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/admin/airdrops",
     "/api/admin/waitlist",
     "/api/admin/waitlist/{email}",
+    "/api/admin/reports",
+    "/api/admin/reports/{id}",
     "/api/admin/shops",
     "/api/admin/shops/{id}",
     "/api/admin/products",
@@ -105,6 +107,7 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/shops/{id}/transactions.csv",
     "/api/shops/{id}/refunds",
     "/api/shops/{id}/ratings",
+    "/api/shops/{id}/reports",
     "/api/shops/{id}/receipt",
     "/api/shops/{id}/products",
     "/api/shops/{id}/categories",
@@ -494,6 +497,10 @@ fn admin_routes() -> Router<AppState> {
             "/api/admin/waitlist/{email}",
             delete(admin::remove_waitlist),
         )
+        // Reports: complaints about shops, read and cleared by an operator. The
+        // route that takes them is `POST /api/shops/{id}/reports`.
+        .route("/api/admin/reports", get(admin::list_reports))
+        .route("/api/admin/reports/{id}", delete(admin::delete_report))
         // Records: the seller-owned rows, read and corrected the way a
         // database console would.
         .route("/api/admin/shops", get(admin::list_shops))
@@ -589,6 +596,10 @@ fn shop_routes() -> Router<AppState> {
         // A buyer's 1 to 5 stars for the shop, given with the paid invoice as
         // proof. No account, because a buyer scanning a counter code has none.
         .route("/api/shops/{id}/ratings", post(shops::rate))
+        // A visitor's report about this shop — fraud, abuse, anything wrong. No
+        // account, for the same reason as the rating: a buyer at the counter
+        // has none.
+        .route("/api/shops/{id}/reports", post(shops::report))
         // The buyer's own record of a payment: plain text to an address they
         // type after paying, built from the invoice's row rather than from the
         // request. No account, because a buyer scanning a counter code has none.

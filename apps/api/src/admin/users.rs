@@ -194,13 +194,16 @@ pub async fn delete_user(
             .map_err(auth::internal)?;
     }
     // Invoices are evidence and outlive the account; only the link to it goes.
-    connection
-        .execute(
-            "UPDATE invoice_meta SET seller_user = NULL WHERE seller_user = ?1",
-            [id.as_str()],
-        )
-        .await
-        .map_err(auth::internal)?;
+    // A report outlives the account that sent it the same way.
+    for sql in [
+        "UPDATE invoice_meta SET seller_user = NULL WHERE seller_user = ?1",
+        "UPDATE shop_reports SET user_id = NULL WHERE user_id = ?1",
+    ] {
+        connection
+            .execute(sql, [id.as_str()])
+            .await
+            .map_err(auth::internal)?;
+    }
     let removed = connection
         .execute("DELETE FROM users WHERE id = ?1", [id.as_str()])
         .await

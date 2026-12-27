@@ -2561,3 +2561,158 @@ async fn the_shop_owner_cannot_rate_their_own_shop() {
 
     let _ = std::fs::remove_file(path);
 }
+
+/// A visitor reports a shop with no account: the report is saved with the
+/// reason and words, the caller is kept only as a digest, and a signed-in
+/// reporter is named by their account. A bad reason, a short message, a long
+/// message and an unknown shop are all refused.
+#[tokio::test]
+async fn a_visitor_reports_a_shop_and_the_caller_is_hashed() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "report-owner@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let shop = create(
+        StateExtractor(state.clone()),
+        bearer(&token),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: Some("sol".into()),
+            image_url: None,
+            accepted_currencies: None,
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+
+    let mut caller = HeaderMap::new();
+    caller.insert(
+        "x-forwarded-for",
+        "203.0.113.9".parse().expect("header value"),
+    );
+    let sent = report(
+        StateExtractor(state.clone()),
+        caller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(ReportShopRequest {
+            reason: "FRAUD".into(),
+            message: "Took my SOL and never sent the order.".into(),
+        }),
+    )
+    .await
+    .expect("report")
+    .1
+     .0;
+    assert!(!sent.id.is_empty());
+
+    // Signed in: the reporter's account rides along.
+    let signed = report(
+        StateExtractor(state.clone()),
+        bearer(&token),
+        Path(shop.id.clone()),
+        JsonExtractor(ReportShopRequest {
+            reason: "other".into(),
+            message: "Something else went wrong here.".into(),
+        }),
+    )
+    .await
+    .expect("signed report")
+    .1
+     .0;
+
+    let signed_user: Option<String> = {
+        let connection = state.db.connect().expect("connection");
+        let mut rows = connection
+            .query(
+                "SELECT reason, message, user_id, caller_hash FROM shop_reports WHERE id = ?1",
+                [sent.id.clone()],
+            )
+            .await
+            .expect("read");
+        let row = rows.next().await.expect("row").expect("report row");
+        assert_eq!(row.get::<String>(0).expect("reason"), "fraud");
+        assert_eq!(
+            row.get::<String>(1).expect("message"),
+            "Took my SOL and never sent the order."
+        );
+        assert_eq!(
+            row.get::<Option<String>>(2).expect("user"),
+            None,
+            "an anonymous report names no account"
+        );
+        let hash: String = row.get(3).expect("hash");
+        assert_eq!(hash.len(), 64, "the caller is a sha256 digest");
+        assert!(
+            !hash.contains("203.0.113.9"),
+            "the raw address must not be stored: {hash}"
+        );
+        drop(rows);
+        drop(connection);
+        let connection = state.db.connect().expect("connection");
+        let mut rows = connection
+            .query(
+                "SELECT user_id FROM shop_reports WHERE id = ?1",
+                [signed.id.clone()],
+            )
+            .await
+            .expect("read");
+        let row = rows.next().await.expect("row").expect("report row");
+        row.get::<Option<String>>(0).expect("user")
+    };
+    assert_eq!(signed_user.as_deref(), Some(id.as_str()));
+
+    // A reason outside the closed set is refused.
+    let refused = report(
+        StateExtractor(state.clone()),
+        caller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(ReportShopRequest {
+            reason: "rude".into(),
+            message: "The seller was very rude to me.".into(),
+        }),
+    )
+    .await;
+    assert!(matches!(
+        refused,
+        Err(crate::payments::ApiError::BadRequest(_))
+    ));
+
+    // A message too short to say anything, or too long to read, is refused.
+    let long = "x".repeat(501);
+    for text in ["too short", long.as_str()] {
+        let refused = report(
+            StateExtractor(state.clone()),
+            caller.clone(),
+            Path(shop.id.clone()),
+            JsonExtractor(ReportShopRequest {
+                reason: "abuse".into(),
+                message: text.to_string(),
+            }),
+        )
+        .await;
+        assert!(
+            matches!(refused, Err(crate::payments::ApiError::BadRequest(_))),
+            "{} characters should be refused",
+            text.chars().count()
+        );
+    }
+
+    // An unknown shop answers 404.
+    let unknown = report(
+        StateExtractor(state.clone()),
+        caller,
+        Path("no-such-shop".into()),
+        JsonExtractor(ReportShopRequest {
+            reason: "fraud".into(),
+            message: "This shop never sent my order.".into(),
+        }),
+    )
+    .await;
+    assert!(matches!(
+        unknown,
+        Err(crate::payments::ApiError::NotFound(_))
+    ));
+
+    let _ = std::fs::remove_file(path);
+}

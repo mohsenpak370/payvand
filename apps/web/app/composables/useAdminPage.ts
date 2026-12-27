@@ -2,11 +2,12 @@ import { useAdminAirdrops } from './useAdminAirdrops'
 import { useAdminChain } from './useAdminChain'
 import { useAdminFeed } from './useAdminFeed'
 import { useAdminRecords } from './useAdminRecords'
+import { useAdminReports } from './useAdminReports'
 import { useAdminUsers } from './useAdminUsers'
 import { useAdminWaitlist } from './useAdminWaitlist'
 
 /** The dashboard's tabs, in the order they are shown. */
-export const ADMIN_TABS = ['overview', 'accounts', 'records', 'payments', 'chain', 'airdrops'] as const
+export const ADMIN_TABS = ['overview', 'accounts', 'records', 'reports', 'payments', 'chain', 'airdrops'] as const
 export type AdminTab = (typeof ADMIN_TABS)[number]
 
 export function isAdminTab(value: unknown): value is AdminTab {
@@ -30,8 +31,14 @@ export function useAdminPage() {
   const chain = useAdminChain()
   const airdrops = useAdminAirdrops()
   const records = useAdminRecords()
+  const reports = useAdminReports()
 
-  const busy = computed(() => users.usersBusy.value || waitlist.waitlistBusy.value || records.recordsBusy.value)
+  const busy = computed(() =>
+    users.usersBusy.value
+    || waitlist.waitlistBusy.value
+    || records.recordsBusy.value
+    || reports.reportsBusy.value
+  )
 
   const opened = new Set<AdminTab>()
   /** Loads what a tab shows, once; its refresh buttons reload after that. */
@@ -40,6 +47,7 @@ export function useAdminPage() {
     opened.add(tab)
     if (tab === 'payments') void feed.loadFeed()
     if (tab === 'records') void records.loadRecords()
+    if (tab === 'reports') void reports.loadReports()
     if (tab === 'chain' || tab === 'airdrops') {
       // Both tabs show the server wallets; one read serves the two.
       if (!chain.chain.value && !chain.chainLoading.value) void chain.loadChain()
@@ -54,6 +62,7 @@ export function useAdminPage() {
     ...chain,
     ...airdrops,
     ...records,
+    ...reports,
     busy,
     openTab
   }

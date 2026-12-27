@@ -343,3 +343,25 @@ pub struct ShopRatingResponse {
     pub average: f64,
     pub count: u64,
 }
+
+/// The reasons a report may name. A closed set, so the admin reads one list.
+pub const REPORT_REASONS: [&str; 4] = ["fraud", "not_delivered", "abuse", "other"];
+/// A report is a short complaint, not an essay.
+pub const MIN_REPORT_MESSAGE_LEN: usize = 10;
+pub const MAX_REPORT_MESSAGE_LEN: usize = 500;
+
+/// A visitor's complaint about a shop, for the admin to read. No account and no
+/// invoice: anyone who saw the shop can report it.
+#[derive(Debug, Deserialize)]
+pub struct ReportShopRequest {
+    /// `fraud`, `not_delivered`, `abuse` or `other`.
+    pub reason: String,
+    /// What happened, 10 to 500 characters.
+    pub message: String,
+}
+
+/// The report as saved.
+#[derive(Debug, Serialize)]
+pub struct ShopReportResponse {
+    pub id: String,
+}

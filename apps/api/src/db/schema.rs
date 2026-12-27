@@ -5,7 +5,7 @@
 /// row, `key = 'version'`) — not in `PRAGMA user_version`, which Turso refuses.
 /// Bump it in the same change as any statement here or in `upgrades.rs`: a
 /// database already at this version skips the whole pass.
-pub(super) const VERSION: i64 = 19;
+pub(super) const VERSION: i64 = 20;
 
 pub(super) const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS users (
@@ -106,6 +106,12 @@ pub(super) const SCHEMA: &[&str] = &[
         updated_at INTEGER NOT NULL
     )",
     "CREATE INDEX IF NOT EXISTS shop_ratings_shop_id_idx ON shop_ratings(shop_id)",
+    // A visitor's complaint about a shop, for the admin to read. No account is
+    // needed, because a buyer who scanned a counter code has none: `user_id` is
+    // set only when the caller was signed in, and `caller_hash` is the digest of
+    // the address, never the address itself. A report outlives the shop it names.
+    "CREATE TABLE IF NOT EXISTS shop_reports (\n        id          TEXT PRIMARY KEY,\n        shop_id     TEXT NOT NULL,\n        reason      TEXT NOT NULL,\n        message     TEXT NOT NULL,\n        user_id     TEXT,\n        caller_hash TEXT NOT NULL,\n        created_at  INTEGER NOT NULL\n    )",
+    "CREATE INDEX IF NOT EXISTS shop_reports_created_at_idx ON shop_reports(created_at)",
     "CREATE TABLE IF NOT EXISTS password_resets (
         token_hash TEXT PRIMARY KEY,
         user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -287,7 +293,7 @@ mod tests {
     /// The `SCHEMA` this `VERSION` was stamped with. A database already at
     /// `VERSION` skips every statement, so a table added without a bump never
     /// reaches it: fresh test databases pass, and production answers 500.
-    const PINNED: (i64, u64) = (18, 10_134_353_813_244_469_763);
+    const PINNED: (i64, u64) = (20, 8_290_502_790_880_858_137);
 
     /// FNV-1a over every statement, so any edit to `SCHEMA` changes it.
     fn fingerprint() -> u64 {

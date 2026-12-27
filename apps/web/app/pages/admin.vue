@@ -57,6 +57,16 @@ const {
   recordsNext,
   removeRecord,
   saveRecord,
+  reports,
+  reportsSearch,
+  reportsLoading,
+  reportsFailure,
+  reportsBusy,
+  loadReports,
+  searchReports,
+  reportsPrevious,
+  reportsNext,
+  removeReport,
   busy,
   openTab
 } = useAdminPage()
@@ -65,6 +75,7 @@ const ICONS: Record<AdminTab, string> = {
   overview: 'i-lucide-layout-dashboard',
   accounts: 'i-lucide-users',
   records: 'i-lucide-database',
+  reports: 'i-lucide-flag',
   payments: 'i-lucide-receipt',
   chain: 'i-lucide-blocks',
   airdrops: 'i-lucide-droplets'
@@ -197,6 +208,24 @@ async function saveEdit(edit: RecordEdit, body: Record<string, unknown>, done: (
             :busy="recordsBusy"
             @close="editing = null"
             @save="saveEdit"
+          />
+        </div>
+
+        <div
+          v-show="active === 'reports'"
+          class="flex min-w-0 flex-col gap-6"
+        >
+          <AdminReportsCard
+            :reports="reports"
+            :search="reportsSearch"
+            :loading="reportsLoading"
+            :failure="reportsFailure"
+            :busy="reportsBusy"
+            @refresh="loadReports"
+            @search="searchReports"
+            @previous="reportsPrevious"
+            @next="reportsNext"
+            @remove="removeReport"
           />
         </div>
 

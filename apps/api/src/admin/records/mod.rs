@@ -25,7 +25,7 @@ const DEFAULT_RECORD_PAGE: i64 = 25;
 const MAX_RECORD_PAGE: i64 = 100;
 
 /// The page this request asks for, clamped rather than trusted.
-fn record_page(query: &RecordQuery) -> (i64, i64) {
+pub(super) fn record_page(query: &RecordQuery) -> (i64, i64) {
     (
         query
             .limit
@@ -37,7 +37,7 @@ fn record_page(query: &RecordQuery) -> (i64, i64) {
 
 /// A literal substring pattern: wildcards from the input are stripped rather
 /// than interpreted, so a search can never widen its own scope.
-fn record_search(query: &RecordQuery) -> Option<String> {
+pub(super) fn record_search(query: &RecordQuery) -> Option<String> {
     query
         .search
         .as_deref()

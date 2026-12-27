@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Payvand API",
-    "version": "4.7.0",
+    "version": "4.8.0",
     "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`.\n\nThe `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against."
   },
   "servers": [
@@ -1432,6 +1432,47 @@
         }
       }
     },
+    "/api/shops/{id}/reports": {
+      "post": {
+        "tags": ["shops"],
+        "summary": "Report the shop for bad behavior",
+        "description": "Sends a complaint about the shop — fraud, abuse or anything else wrong — for the platform's admin to read. Unauthenticated on purpose, because a buyer who scanned the shop's code has no account here. Anyone who can open the shop's page can report it, so one caller may send five reports an hour; the caller's address is stored only as a digest. A signed-in caller's account is kept with the report. Nothing here takes the shop down or refunds a payment: an admin reads each report and decides. Report rows outlive the shop they name.",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["reason", "message"],
+                "properties": {
+                  "reason": { "type": "string", "enum": ["fraud", "not_delivered", "abuse", "other"], "description": "What kind of problem this is" },
+                  "message": { "type": "string", "minLength": 10, "maxLength": 500, "description": "What happened" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The report was saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "description": "More than five reports from this caller this hour" }
+        }
+      }
+    },
     "/api/shops/{id}/receipt": {
       "post": {
         "tags": ["shops"],
@@ -1888,6 +1929,68 @@
         "responses": {
           "200": { "description": "Removed", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" } } } } } },
           "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/admin/reports": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "Shop reports from buyers and visitors",
+        "description": "Newest first, one page at a time, searched by shop, owner, reason or reporter. A report outlives its shop: a deleted shop's rows stay, with an empty shop name.",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/search" },
+          { "$ref": "#/components/parameters/recordLimit" },
+          { "$ref": "#/components/parameters/offset" }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of reports",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string" },
+                          "shop_id": { "type": "string" },
+                          "shop": { "type": "string", "description": "The shop's name; empty when the shop is gone" },
+                          "owner": { "type": "string", "description": "The owner's email; empty when the account is gone" },
+                          "reason": { "type": "string", "enum": ["fraud", "not_delivered", "abuse", "other"] },
+                          "message": { "type": "string" },
+                          "reporter": { "type": "string", "description": "The reporter's email when they were signed in; empty otherwise" },
+                          "created_at": { "type": "integer", "format": "int64" }
+                        }
+                      }
+                    },
+                    "total": { "type": "integer" },
+                    "limit": { "type": "integer" },
+                    "offset": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/admin/reports/{id}": {
+      "delete": {
+        "tags": ["admin"],
+        "summary": "Delete one shop report",
+        "security": [{ "session": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "Removed" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" }

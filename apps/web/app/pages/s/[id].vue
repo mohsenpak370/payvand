@@ -570,14 +570,18 @@ function backToMenu() {
       </template>
     </UModal>
 
-    <footer class="border-t border-default px-5 py-5 text-center text-xs text-muted">
-      {{ $t('checkout.poweredBy') }}
-      <NuxtLink
-        to="/"
-        class="font-medium text-primary underline-offset-4 hover:underline"
-      >
-        {{ $t('app.brandWord.lead') }}{{ $t('app.brandWord.rest') }}
-      </NuxtLink>
+    <footer class="flex flex-wrap items-center justify-center gap-2 border-t border-default px-5 py-5 text-center text-xs text-muted">
+      <span>
+        {{ $t('checkout.poweredBy') }}
+        <NuxtLink
+          to="/"
+          class="font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {{ $t('app.brandWord.lead') }}{{ $t('app.brandWord.rest') }}
+        </NuxtLink>
+      </span>
+      <span aria-hidden="true">·</span>
+      <ShopReportForm :shop-id="shopId" />
     </footer>
   </div>
 </template>

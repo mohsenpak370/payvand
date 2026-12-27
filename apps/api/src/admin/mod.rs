@@ -15,6 +15,7 @@ mod feed;
 mod funnel;
 mod progress;
 mod records;
+mod reports;
 mod users;
 mod waitlist;
 
@@ -27,6 +28,7 @@ pub use feed::{list_payments, AdminPayment, PaymentListQuery, PaymentsPage};
 pub use funnel::{funnel, Funnel, FunnelDay, FunnelQuery};
 pub use progress::backfill_progress;
 pub use records::*;
+pub use reports::*;
 pub use users::{delete_user, list_users, stats, AdminUser, Stats, UserListQuery, UserPage};
 pub use waitlist::{remove_waitlist, waitlist, WaitlistEntry, WaitlistPage};
 

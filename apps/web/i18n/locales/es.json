@@ -232,6 +232,7 @@
       "overview": "Resumen",
       "accounts": "Cuentas",
       "records": "Registros",
+      "reports": "Denuncias",
       "payments": "Pagos",
       "chain": "Cadena",
       "airdrops": "Airdrops"
@@ -289,6 +290,24 @@
         "faucet": "FAUCET_KEYPAIR no está configurado en este servidor, así que no se pueden enviar tokens iniciales.",
         "sponsor": "SPONSOR_KEYPAIR no está configurado en este servidor, así que no se puede patrocinar ninguna liquidación."
       }
+    },
+    "reports": {
+      "title": "Denuncias de comercios",
+      "count": "{count} denuncia | {count} denuncias",
+      "fallback": "Quejas de compradores y visitantes",
+      "errorTitle": "Denuncias de comercios",
+      "searchPlaceholder": "Buscar por comercio, dueño, motivo o denunciante…",
+      "loadFailure": "No se pudieron cargar las denuncias.",
+      "deleteFailure": "No se pudo borrar esa denuncia.",
+      "deleteConfirm": "¿Borrar esta denuncia sobre {shop}?\n\nSe elimina para siempre.",
+      "deleteAria": "Borrar denuncia",
+      "empty": "Ninguna denuncia coincide.",
+      "created": "Denunciado",
+      "shop": "Comercio",
+      "reason": "Motivo",
+      "message": "Mensaje",
+      "reporter": "Denunciante",
+      "range": "{from}–{to} de {total}"
     },
     "airdrops": {
       "title": "Airdrops",
@@ -1405,6 +1424,24 @@
     "thanks": "Gracias por calificar este comercio.",
     "failure": "No se pudo guardar tu calificación. Inténtalo de nuevo.",
     "summary": "{average} de 5 ({count})"
+  },
+  "shopReport": {
+    "open": "Denunciar este comercio",
+    "title": "Denunciar este comercio",
+    "help": "Solo el admin de Payvand lee esta denuncia. El comercio no ve quién la escribió.",
+    "reasonLabel": "¿Qué pasó?",
+    "reasons": {
+      "fraud": "Fraude o estafa",
+      "not_delivered": "Pagué y no recibí nada",
+      "abuse": "Abuso o mal comportamiento",
+      "other": "Otra cosa"
+    },
+    "messageLabel": "¿Qué pasó?",
+    "messagePlaceholder": "Describe qué pasó. Añade fechas o lo que pagaste si puedes.",
+    "submit": "Enviar denuncia",
+    "thanks": "Gracias. Revisaremos esta denuncia.",
+    "close": "Cerrar",
+    "failure": "No se pudo enviar tu denuncia. Inténtalo de nuevo."
   },
   "shopEditor": {
     "loadFailureTitle": "No se pudo abrir este comercio",

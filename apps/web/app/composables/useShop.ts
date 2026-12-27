@@ -261,6 +261,11 @@ export interface ShopRatingResponse {
   count: number
 }
 
+/** What `POST /api/shops/{id}/reports` answers after saving a report. */
+export interface ShopReportResponse {
+  id: string
+}
+
 /** Thin wrapper around the API, in the same shape as `usePaymentApi`. */
 /** What `POST /api/shops/{id}/refunds` records and answers. */
 export interface RefundResponse {
@@ -641,6 +646,22 @@ export function useShopApi() {
     })
   }
 
+  /**
+   * Reports a shop for bad behavior, such as fraud. No account is needed:
+   * anyone who saw the shop can report it, and a signed-in reporter's account
+   * rides along so the admin can name them.
+   */
+  async function reportShop(
+    shopId: string,
+    body: { reason: string, message: string }
+  ): Promise<ShopReportResponse> {
+    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/reports`, {
+      method: 'POST',
+      body,
+      headers: authHeaders()
+    })
+  }
+
   return {
     list,
     get,
@@ -670,6 +691,7 @@ export function useShopApi() {
     deleteCategory,
     transactions,
     refundTransaction,
-    rateShop
+    rateShop,
+    reportShop
   }
 }

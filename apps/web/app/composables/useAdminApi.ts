@@ -143,6 +143,21 @@ export interface AdminCode {
   created_at: number
 }
 
+/** One shop report in the admin's reports table. */
+export interface AdminReport {
+  id: string
+  shop_id: string
+  /** The shop's name; empty when the shop is gone. */
+  shop: string
+  /** The owner's email; empty when the account is gone. */
+  owner: string
+  reason: string
+  message: string
+  /** The reporter's email when they were signed in; empty otherwise. */
+  reporter: string
+  created_at: number
+}
+
 /** One page of any record table — they share a shape so the UI can page all. */
 export interface RecordPage<T> {
   items: T[]
@@ -270,6 +285,21 @@ export function useAdminApi() {
     })
   }
 
+  /** Shop reports, searched by shop, owner, reason or reporter. */
+  async function fetchReports(search: string, limit: number, offset: number) {
+    return await $fetch<RecordPage<AdminReport>>(`${base}/api/admin/reports`, {
+      headers: authHeaders(),
+      query: { ...(search ? { search } : {}), limit, offset }
+    })
+  }
+
+  async function deleteReport(id: string): Promise<OkResponse> {
+    return await $fetch<OkResponse>(`${base}/api/admin/reports/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: authHeaders()
+    })
+  }
+
   async function updateShop(
     id: string,
     body: { name: string, description?: string }
@@ -335,6 +365,8 @@ export function useAdminApi() {
     fetchShops,
     fetchProducts,
     fetchCodes,
+    fetchReports,
+    deleteReport,
     updateShop,
     deleteShop,
     updateProduct,

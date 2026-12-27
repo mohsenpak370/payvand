@@ -232,6 +232,7 @@
       "overview": "Vue d'ensemble",
       "accounts": "Comptes",
       "records": "Enregistrements",
+      "reports": "Signalements",
       "payments": "Paiements",
       "chain": "Chaîne",
       "airdrops": "Airdrops"
@@ -289,6 +290,24 @@
         "faucet": "FAUCET_KEYPAIR n'est pas défini sur ce serveur : aucun jeton de départ ne peut être envoyé.",
         "sponsor": "SPONSOR_KEYPAIR n'est pas défini sur ce serveur : aucun règlement ne peut être sponsorisé."
       }
+    },
+    "reports": {
+      "title": "Signalements de boutiques",
+      "count": "{count} signalement | {count} signalements",
+      "fallback": "Plaintes d'acheteurs et de visiteurs",
+      "errorTitle": "Signalements de boutiques",
+      "searchPlaceholder": "Rechercher par boutique, propriétaire, motif ou auteur…",
+      "loadFailure": "Impossible de charger les signalements.",
+      "deleteFailure": "Impossible de supprimer ce signalement.",
+      "deleteConfirm": "Supprimer ce signalement sur {shop} ?\n\nIl est supprimé définitivement.",
+      "deleteAria": "Supprimer le signalement",
+      "empty": "Aucun signalement ne correspond.",
+      "created": "Signalé",
+      "shop": "Boutique",
+      "reason": "Motif",
+      "message": "Message",
+      "reporter": "Auteur",
+      "range": "{from}–{to} sur {total}"
     },
     "airdrops": {
       "title": "Airdrops",
@@ -1405,6 +1424,24 @@
     "thanks": "Merci d’avoir noté cette boutique.",
     "failure": "Ta note n’a pas pu être enregistrée. Réessaie.",
     "summary": "{average} sur 5 ({count})"
+  },
+  "shopReport": {
+    "open": "Signaler cette boutique",
+    "title": "Signaler cette boutique",
+    "help": "Seul l'admin de Payvand lit ce signalement. La boutique ne voit pas qui l'a écrit.",
+    "reasonLabel": "Que s'est-il passé ?",
+    "reasons": {
+      "fraud": "Fraude ou arnaque",
+      "not_delivered": "J'ai payé et je n'ai rien reçu",
+      "abuse": "Abus ou mauvais comportement",
+      "other": "Autre chose"
+    },
+    "messageLabel": "Que s'est-il passé ?",
+    "messagePlaceholder": "Décris ce qui s'est passé. Ajoute des dates ou ce que tu as payé si tu peux.",
+    "submit": "Envoyer le signalement",
+    "thanks": "Merci. Nous vérifierons ce signalement.",
+    "close": "Fermer",
+    "failure": "Ton signalement n'a pas pu être envoyé. Réessaie."
   },
   "shopEditor": {
     "loadFailureTitle": "Impossible d'ouvrir cette boutique",

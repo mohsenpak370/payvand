@@ -160,7 +160,7 @@ async fn maybe_sweep(db: &Database) {
     }
 }
 
-fn digest(bucket: &str, key: &str) -> String {
+pub(crate) fn digest(bucket: &str, key: &str) -> String {
     format!("{:x}", Sha256::digest(format!("{bucket}:{key}").as_bytes()))
 }
 

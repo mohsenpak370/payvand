@@ -232,6 +232,7 @@
       "overview": "Übersicht",
       "accounts": "Konten",
       "records": "Datensätze",
+      "reports": "Meldungen",
       "payments": "Zahlungen",
       "chain": "Chain",
       "airdrops": "Airdrops"
@@ -289,6 +290,24 @@
         "faucet": "FAUCET_KEYPAIR ist auf diesem Server nicht gesetzt, daher kann kein Startguthaben gesendet werden.",
         "sponsor": "SPONSOR_KEYPAIR ist auf diesem Server nicht gesetzt, daher kann keine Abrechnung gesponsert werden."
       }
+    },
+    "reports": {
+      "title": "Shop-Meldungen",
+      "count": "{count} Meldung | {count} Meldungen",
+      "fallback": "Beschwerden von Käufern und Besuchern",
+      "errorTitle": "Shop-Meldungen",
+      "searchPlaceholder": "Nach Shop, Inhaber, Grund oder Melder suchen…",
+      "loadFailure": "Die Meldungen konnten nicht geladen werden.",
+      "deleteFailure": "Diese Meldung konnte nicht gelöscht werden.",
+      "deleteConfirm": "Diese Meldung über {shop} löschen?\n\nSie wird endgültig entfernt.",
+      "deleteAria": "Meldung löschen",
+      "empty": "Keine Meldungen gefunden.",
+      "created": "Gemeldet",
+      "shop": "Shop",
+      "reason": "Grund",
+      "message": "Nachricht",
+      "reporter": "Melder",
+      "range": "{from}–{to} von {total}"
     },
     "airdrops": {
       "title": "Airdrops",
@@ -1405,6 +1424,24 @@
     "thanks": "Danke für deine Bewertung dieses Shops.",
     "failure": "Deine Bewertung konnte nicht gespeichert werden. Versuche es erneut.",
     "summary": "{average} von 5 ({count})"
+  },
+  "shopReport": {
+    "open": "Diesen Shop melden",
+    "title": "Diesen Shop melden",
+    "help": "Nur die Administration von Payvand liest diese Meldung. Der Shop sieht nicht, wer sie geschrieben hat.",
+    "reasonLabel": "Was ist passiert?",
+    "reasons": {
+      "fraud": "Betrug oder Abzocke",
+      "not_delivered": "Ich habe bezahlt und nichts bekommen",
+      "abuse": "Missbrauch oder schlechtes Verhalten",
+      "other": "Etwas anderes"
+    },
+    "messageLabel": "Was ist passiert?",
+    "messagePlaceholder": "Beschreibe, was passiert ist. Nenne Daten oder den Betrag, wenn du kannst.",
+    "submit": "Meldung senden",
+    "thanks": "Danke. Wir prüfen diese Meldung.",
+    "close": "Schließen",
+    "failure": "Deine Meldung konnte nicht gesendet werden. Versuche es erneut."
   },
   "shopEditor": {
     "loadFailureTitle": "Dieser Shop konnte nicht geöffnet werden",
