@@ -186,6 +186,41 @@ pub async fn list_links(
     }
 }
 
+/// Deletes one of the signed-in account's reusable codes.
+///
+/// Payments already made through the code stay in the seller's history; only
+/// the stored offer is removed, so its link can no longer mint a new invoice.
+pub async fn delete_link(
+    db: &libsql::Database,
+    user: &crate::auth::User,
+    id: &str,
+) -> ApiResult<()> {
+    let deleted = async {
+        let connection = db.connect()?;
+        let count = connection
+            .execute(
+                "DELETE FROM reusable_links WHERE id = ?1 AND seller_user = ?2",
+                libsql::params![id.to_string(), user.id.clone()],
+            )
+            .await?;
+        Ok::<u64, crate::db::DbError>(count)
+    }
+    .await;
+
+    match deleted {
+        Ok(0) => Err(ApiError::NotFound(
+            "This payment code does not exist.".to_string(),
+        )),
+        Ok(_) => Ok(()),
+        Err(error) => {
+            tracing::info!(%error, "a reusable link was not deleted");
+            Err(ApiError::Internal(
+                "The payment code could not be deleted.".to_string(),
+            ))
+        }
+    }
+}
+
 /// Mints one fresh invoice for a visitor of this code.
 ///
 /// The reference is random, so two payers of the same code never share an

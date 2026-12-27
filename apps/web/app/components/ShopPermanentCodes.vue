@@ -15,6 +15,9 @@ const api = usePaymentApi()
 const links = ref<ReusableLink[]>([])
 const loading = ref(true)
 const failure = ref('')
+const open = ref(false)
+const deletingId = ref('')
+const deleteFailure = ref('')
 
 /*
  * The code each row has drawn, keyed by that row. `PaymentQr` exposes the
@@ -62,6 +65,23 @@ function printQr(link: ReusableLink) {
   )
 }
 
+async function removeLink(link: ReusableLink) {
+  const confirmed = window.confirm(
+    t('shopPermanentCodes.deleteConfirm', { name: nameOf(link) })
+  )
+  if (!confirmed) return
+  deletingId.value = link.id
+  deleteFailure.value = ''
+  try {
+    await api.deleteReusableLink(link.id)
+    links.value = links.value.filter(item => item.id !== link.id)
+  } catch (error) {
+    deleteFailure.value = apiErrorMessage(error, t('shopPermanentCodes.deleteError'))
+  } finally {
+    deletingId.value = ''
+  }
+}
+
 async function load() {
   loading.value = true
   failure.value = ''
@@ -78,98 +98,133 @@ onMounted(load)
 </script>
 
 <template>
-  <UCard>
-    <template #header>
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-base font-semibold whitespace-nowrap">
+  <div>
+    <button
+      type="button"
+      class="flex w-full items-start justify-between gap-3 text-left"
+      :aria-expanded="open"
+      @click="open = !open"
+    >
+      <span class="min-w-0">
+        <span class="block text-base font-semibold">
           {{ $t('shopPermanentCodes.title') }}
-        </h2>
-        <p class="text-xs text-muted">
+        </span>
+        <span class="block text-xs text-muted">
           {{ $t('shopPermanentCodes.subtitle') }}
-        </p>
-      </div>
-    </template>
-
-    <p
-      v-if="loading"
-      class="text-sm text-muted"
-    >
-      {{ $t('shopPermanentCodes.loading') }}
-    </p>
-
-    <UAlert
-      v-else-if="failure"
-      color="error"
-      variant="subtle"
-      icon="i-lucide-circle-alert"
-      :title="$t('shopPermanentCodes.loadError')"
-      :description="failure"
-    />
-
-    <p
-      v-else-if="!links.length"
-      class="text-sm text-muted"
-    >
-      {{ $t('shopPermanentCodes.empty') }}
-    </p>
+        </span>
+      </span>
+      <UIcon
+        name="i-lucide-chevron-down"
+        class="mt-0.5 size-4 shrink-0 text-muted transition-transform"
+        :class="{ 'rotate-180': open }"
+        aria-hidden="true"
+      />
+    </button>
 
     <div
-      v-else
-      class="grid gap-3 sm:grid-cols-2"
+      v-show="open"
+      class="mt-3 flex flex-col gap-3"
     >
-      <div
-        v-for="link in links"
-        :key="link.id"
-        class="flex flex-col items-center gap-2 rounded-xl border border-default p-3"
+      <UAlert
+        v-if="deleteFailure"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-circle-alert"
+        :title="$t('shopPermanentCodes.deleteError')"
+        :description="deleteFailure"
+      />
+
+      <p
+        v-if="loading"
+        class="text-sm text-muted"
       >
-        <!-- Drawn at the size scanners need; the small frame only makes the
-             thumbnail small, the file it saves is still full size. -->
-        <div class="w-28 max-w-full">
-          <PaymentQr
-            :ref="(el) => keepQr(link, el)"
-            :url="link.path"
-            :size="CODE_SIZE"
-          />
-        </div>
+        {{ $t('shopPermanentCodes.loading') }}
+      </p>
 
-        <div class="w-full min-w-0 text-center">
-          <p class="truncate text-sm font-medium">
-            {{ nameOf(link) }}
-          </p>
-          <p class="text-xs text-muted tabular-nums">
-            {{ priceOf(link) }}
-          </p>
-        </div>
+      <UAlert
+        v-else-if="failure"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-circle-alert"
+        :title="$t('shopPermanentCodes.loadError')"
+        :description="failure"
+      />
 
-        <div class="flex flex-wrap items-center justify-center gap-1.5">
-          <UButton
-            :label="$t('sell.saveQr')"
-            icon="i-lucide-qr-code"
-            size="xs"
-            color="neutral"
-            variant="ghost"
-            :disabled="!drawn[link.id]"
-            @click="saveQr(link)"
-          />
-          <UButton
-            :label="$t('sell.savePdf')"
-            icon="i-lucide-file-down"
-            size="xs"
-            color="neutral"
-            variant="ghost"
-            :disabled="!drawn[link.id]"
-            @click="printQr(link)"
-          />
-          <UButton
-            :to="link.path"
-            :label="$t('shopPermanentCodes.open')"
-            icon="i-lucide-external-link"
-            size="xs"
-            color="neutral"
-            variant="soft"
-          />
+      <p
+        v-else-if="!links.length"
+        class="text-sm text-muted"
+      >
+        {{ $t('shopPermanentCodes.empty') }}
+      </p>
+
+      <div
+        v-else
+        class="grid gap-3 sm:grid-cols-2"
+      >
+        <div
+          v-for="link in links"
+          :key="link.id"
+          class="flex flex-col items-center gap-2 rounded-xl border border-default p-3"
+        >
+          <!-- Drawn at the size scanners need; the small frame only makes the
+               thumbnail small, the file it saves is still full size. -->
+          <div class="w-28 max-w-full">
+            <PaymentQr
+              :ref="(el) => keepQr(link, el)"
+              :url="link.path"
+              :size="CODE_SIZE"
+            />
+          </div>
+
+          <div class="w-full min-w-0 text-center">
+            <p class="truncate text-sm font-medium">
+              {{ nameOf(link) }}
+            </p>
+            <p class="text-xs text-muted tabular-nums">
+              {{ priceOf(link) }}
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-1.5">
+            <UButton
+              :label="$t('sell.saveQr')"
+              icon="i-lucide-qr-code"
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              :disabled="!drawn[link.id]"
+              @click="saveQr(link)"
+            />
+            <UButton
+              :label="$t('sell.savePdf')"
+              icon="i-lucide-file-down"
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              :disabled="!drawn[link.id]"
+              @click="printQr(link)"
+            />
+            <UButton
+              :to="link.path"
+              :label="$t('shopPermanentCodes.open')"
+              icon="i-lucide-external-link"
+              size="xs"
+              color="neutral"
+              variant="soft"
+            />
+            <UButton
+              :label="$t('shopPermanentCodes.delete')"
+              icon="i-lucide-trash-2"
+              size="xs"
+              color="error"
+              variant="ghost"
+              :loading="deletingId === link.id"
+              :disabled="deletingId !== '' && deletingId !== link.id"
+              @click="removeLink(link)"
+            />
+          </div>
         </div>
       </div>
     </div>
-  </UCard>
+  </div>
 </template>

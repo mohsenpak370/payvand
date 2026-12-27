@@ -105,6 +105,19 @@ const headerStyle = computed(() => props.theme === 'bold'
           >
             {{ $t('shopMenu.items', { count: shop.products.length }) }}
           </UBadge>
+          <UBadge
+            v-if="(shop.rating_count ?? 0) > 0"
+            color="neutral"
+            variant="subtle"
+            size="sm"
+            :class="theme === 'bold' ? 'bg-white/15 text-white' : ''"
+          >
+            <UIcon
+              name="i-lucide-star"
+              class="size-3 fill-current text-warning"
+            />
+            {{ $t('shopRating.summary', { average: (shop.rating_average ?? 0).toFixed(1), count: shop.rating_count ?? 0 }) }}
+          </UBadge>
         </div>
       </div>
     </div>

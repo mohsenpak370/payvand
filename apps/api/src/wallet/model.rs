@@ -115,6 +115,10 @@ pub struct MyTransaction {
     /// refund button is only offered when it is set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shop_id: Option<String>,
+    /// This buyer's own 1 to 5 star rating of the shop, when the payment has
+    /// been rated. Only sent for a payment that has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rating: Option<u8>,
     /// The receipt lines the invoice was priced from in the seller's shop, in
     /// the order they were written. Empty for a hand-priced invoice, and for
     /// one made before the app started keeping them.

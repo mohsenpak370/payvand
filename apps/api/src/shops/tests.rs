@@ -2211,3 +2211,353 @@ async fn expiry_keeps_pages_and_shared_links_but_blocks_new_actions_after_grace(
 
     let _ = std::fs::remove_file(path);
 }
+
+/// A buyer rates a shop once per settled payment; a second call changes the
+/// rating, an unpaid invoice is refused, and the menu shows the average.
+#[tokio::test]
+async fn a_settled_payment_rates_its_shop_once() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "rating@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let seller = bearer(&token);
+    let wallet = "So11111111111111111111111111111111111111112".to_string();
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "UPDATE users SET wallet = ?1 WHERE id = ?2",
+                (wallet.clone(), id.clone()),
+            )
+            .await
+            .expect("wallet");
+    }
+    let open = |name: &'static str| {
+        let state = state.clone();
+        let seller = seller.clone();
+        async move {
+            create(
+                StateExtractor(state),
+                seller,
+                JsonExtractor(SaveShopRequest {
+                    name: name.into(),
+                    description: String::new(),
+                    currency: Some("sol".into()),
+                    image_url: None,
+                    accepted_currencies: None,
+                }),
+            )
+            .await
+            .expect("shop")
+            .0
+        }
+    };
+    let shop = open("Corner Shop").await;
+    let other = open("Other Shop").await;
+
+    // A cluster that knows nothing of this invoice: the test writes the
+    // settlement row itself instead.
+    let (endpoint, _hits) = crate::payments::test_support::stub_rpc(|call| {
+        let id = call.get("id").cloned().unwrap_or_default();
+        serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "result": {"context": {"slot": 1}, "value": [null]},
+        })
+    })
+    .await;
+
+    let invoice = "So11111111111111111111111111111111111111112";
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "INSERT INTO invoice_meta (id, seller, shop_id, cluster, endpoint, name, description, created_at) \
+                 VALUES (?1, ?2, ?3, 'devnet', ?4, 'Corner Shop', '', 1)",
+                (
+                    invoice.to_string(),
+                    wallet.clone(),
+                    shop.id.clone(),
+                    endpoint.clone(),
+                ),
+            )
+            .await
+            .expect("invoice row");
+    }
+
+    let rate_it = |rating: u8, shop_id: String| {
+        let state = state.clone();
+        async move {
+            rate(
+                StateExtractor(state),
+                HeaderMap::new(),
+                Path(shop_id),
+                JsonExtractor(RateShopRequest {
+                    invoice: invoice.to_string(),
+                    rating,
+                }),
+            )
+            .await
+        }
+    };
+
+    // An unpaid invoice cannot be rated.
+    assert!(matches!(
+        rate_it(5, shop.id.clone()).await,
+        Err(crate::payments::ApiError::Conflict(_))
+    ));
+
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "INSERT INTO settled_payments \
+                    (invoice, endpoint, seller, reference, mint, amount, memo, payer, \
+                     created_at, settled_at) \
+                 VALUES (?1, 'https://api.devnet.solana.com', ?2, 'ref', '', 5000000, '', \
+                         'buyer-wallet', 1, 2)",
+                (invoice.to_string(), wallet.clone()),
+            )
+            .await
+            .expect("settlement");
+    }
+
+    // Out-of-range ratings are refused, and another shop cannot claim this
+    // invoice.
+    for bad in [0u8, 6u8] {
+        assert!(matches!(
+            rate_it(bad, shop.id.clone()).await,
+            Err(crate::payments::ApiError::BadRequest(_))
+        ));
+    }
+    assert!(matches!(
+        rate_it(5, other.id.clone()).await,
+        Err(crate::payments::ApiError::NotFound(_))
+    ));
+
+    let first = rate_it(5, shop.id.clone()).await.expect("rated").0;
+    assert_eq!(first.rating, 5);
+    assert_eq!(first.average, 5.0);
+    assert_eq!(first.count, 1);
+
+    // The same invoice rates the shop once: a second call changes it.
+    let changed = rate_it(3, shop.id.clone()).await.expect("changed").0;
+    assert_eq!(changed.rating, 3);
+    assert_eq!(changed.average, 3.0);
+    assert_eq!(changed.count, 1);
+
+    // The public menu shows the average and count.
+    let opened = menu(StateExtractor(state.clone()), Path(shop.id.clone()))
+        .await
+        .expect("menu")
+        .0;
+    assert_eq!(opened.rating_average, 3.0);
+    assert_eq!(opened.rating_count, 1);
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// The settlement row is best effort, so a buyer who rates right after paying
+/// may find it missing. The route falls back to the cluster, the same way the
+/// receipt route does, and the chain's answer is enough to rate.
+#[tokio::test]
+async fn a_settled_payment_without_its_row_is_read_from_the_cluster() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "rating-chain@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let seller = bearer(&token);
+    let wallet = "So11111111111111111111111111111111111111112".to_string();
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "UPDATE users SET wallet = ?1 WHERE id = ?2",
+                (wallet.clone(), id.clone()),
+            )
+            .await
+            .expect("wallet");
+    }
+    let shop = create(
+        StateExtractor(state.clone()),
+        seller,
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: Some("sol".into()),
+            image_url: None,
+            accepted_currencies: None,
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+
+    let invoice = "So11111111111111111111111111111111111111112";
+    let pubkey = crate::payments::parse_pubkey(invoice, "invoice").expect("address");
+    use base64::Engine as _;
+    let marker = base64::engine::general_purpose::STANDARD.encode(
+        crate::payments::test_support::receipt_data(pubkey, 1_767_225_600),
+    );
+    let (endpoint, _hits) = crate::payments::test_support::stub_rpc(move |call| {
+        let id = call.get("id").cloned().unwrap_or_default();
+        serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "result": {"context": {"slot": 1}, "value": [{
+                "data": [marker, "base64"],
+                "owner": "4grKZpw6G2zmxv62iKzr8vCJU2g3oAArpcJEeTFimq3J",
+                "lamports": 1,
+                "executable": false,
+                "rentEpoch": 0
+            }]},
+        })
+    })
+    .await;
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "INSERT INTO invoice_meta (id, seller, shop_id, cluster, endpoint, name, description, created_at) \
+                 VALUES (?1, ?2, ?3, 'devnet', ?4, 'Corner Shop', '', 1)",
+                (
+                    invoice.to_string(),
+                    wallet.clone(),
+                    shop.id.clone(),
+                    endpoint.clone(),
+                ),
+            )
+            .await
+            .expect("invoice row");
+    }
+
+    // No settled_payments row: the chain answer settles it.
+    let rated = rate(
+        StateExtractor(state.clone()),
+        HeaderMap::new(),
+        Path(shop.id.clone()),
+        JsonExtractor(RateShopRequest {
+            invoice: invoice.to_string(),
+            rating: 4,
+        }),
+    )
+    .await
+    .expect("rated from the cluster")
+    .0;
+    assert_eq!(rated.rating, 4);
+    assert_eq!(rated.count, 1);
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// The shop's own account cannot rate it, and neither can a payment the shop's
+/// own wallet made. An anonymous caller is still open: with no session token the
+/// request looks the same whether the seller or the buyer sends it.
+#[tokio::test]
+async fn the_shop_owner_cannot_rate_their_own_shop() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "owner-rating@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let wallet = "So11111111111111111111111111111111111111112".to_string();
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "UPDATE users SET wallet = ?1 WHERE id = ?2",
+                (wallet.clone(), id.clone()),
+            )
+            .await
+            .expect("wallet");
+    }
+    let shop = create(
+        StateExtractor(state.clone()),
+        bearer(&token),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: Some("sol".into()),
+            image_url: None,
+            accepted_currencies: None,
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+
+    // A buyer's settled invoice, and a settled invoice the owner paid from the
+    // shop's own wallet.
+    let buyer_invoice = "4grKZpw6G2zmxv62iKzr8vCJU2g3oAArpcJEeTFimq3J";
+    let self_invoice = "SysvarRent111111111111111111111111111111111";
+    {
+        let connection = state.db.connect().expect("connection");
+        for (invoice, payer) in [
+            (buyer_invoice, "buyer-wallet"),
+            (self_invoice, wallet.as_str()),
+        ] {
+            connection
+                .execute(
+                    "INSERT INTO invoice_meta (id, seller, shop_id, cluster, endpoint, name, description, created_at) \
+                     VALUES (?1, ?2, ?3, 'devnet', '', 'Corner Shop', '', 1)",
+                    (
+                        invoice.to_string(),
+                        wallet.clone(),
+                        shop.id.clone(),
+                    ),
+                )
+                .await
+                .expect("invoice row");
+            connection
+                .execute(
+                    "INSERT INTO settled_payments \
+                        (invoice, endpoint, seller, reference, mint, amount, memo, payer, \
+                         created_at, settled_at) \
+                     VALUES (?1, 'https://api.devnet.solana.com', ?2, 'ref', '', 5000000, '', \
+                             ?3, 1, 2)",
+                    (invoice.to_string(), wallet.clone(), payer.to_string()),
+                )
+                .await
+                .expect("settlement");
+        }
+    }
+
+    let rate_it = |invoice: &'static str, headers: HeaderMap| {
+        let state = state.clone();
+        let shop_id = shop.id.clone();
+        async move {
+            rate(
+                StateExtractor(state),
+                headers,
+                Path(shop_id),
+                JsonExtractor(RateShopRequest {
+                    invoice: invoice.to_string(),
+                    rating: 5,
+                }),
+            )
+            .await
+        }
+    };
+
+    // The owning account cannot rate, even with a buyer's invoice.
+    assert!(matches!(
+        rate_it(buyer_invoice, bearer(&token)).await,
+        Err(crate::payments::ApiError::Forbidden(_))
+    ));
+    // Nor can a payment made from the shop's own wallet, signed in or not.
+    assert!(matches!(
+        rate_it(self_invoice, HeaderMap::new()).await,
+        Err(crate::payments::ApiError::Forbidden(_))
+    ));
+    assert!(matches!(
+        rate_it(self_invoice, bearer(&token)).await,
+        Err(crate::payments::ApiError::Forbidden(_))
+    ));
+
+    // An anonymous call with a buyer's invoice still passes: with no token,
+    // nothing in the request shows that the seller sent it, not the buyer.
+    let rated = rate_it(buyer_invoice, HeaderMap::new())
+        .await
+        .expect("anonymous caller still passes")
+        .0;
+    assert_eq!(rated.rating, 5);
+    assert_eq!(rated.count, 1);
+
+    let _ = std::fs::remove_file(path);
+}

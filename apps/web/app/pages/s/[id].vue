@@ -388,6 +388,12 @@ function backToMenu() {
           :shop-id="shopId"
           :invoice-id="invoiceId"
         />
+        <ShopMenuRating
+          v-if="receiptReady"
+          :key="invoiceId"
+          :shop-id="shopId"
+          :invoice-id="invoiceId"
+        />
       </div>
 
       <div

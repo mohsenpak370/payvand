@@ -1396,6 +1396,16 @@
     "receiptSent": "Beleg gesendet — sieh in deinem Postfach nach.",
     "receiptFailure": "Wir konnten diesen Beleg nicht senden. Versuche es erneut."
   },
+  "shopRating": {
+    "title": "Diesen Shop bewerten",
+    "help": "Wie war dein Einkauf in diesem Shop?",
+    "ratingLabel": "Bewertung von 1 bis 5 Sternen",
+    "starLabel": "{star} von 5 Sternen",
+    "submit": "Bewertung senden",
+    "thanks": "Danke für deine Bewertung dieses Shops.",
+    "failure": "Deine Bewertung konnte nicht gespeichert werden. Versuche es erneut.",
+    "summary": "{average} von 5 ({count})"
+  },
   "shopEditor": {
     "loadFailureTitle": "Dieser Shop konnte nicht geöffnet werden",
     "loadFailure": "Dieser Shop konnte nicht geöffnet werden.",
@@ -1802,7 +1812,10 @@
     "loadError": "Diese Codes konnten nicht geladen werden",
     "empty": "Noch keine dauerhaften Codes in diesem Shop — erstelle einen auf der Zahlungsseite; er wird hier aufgelistet und lässt sich erneut drucken.",
     "fallbackLabel": "Dauerhafter Code",
-    "open": "Öffnen"
+    "open": "Öffnen",
+    "delete": "Löschen",
+    "deleteConfirm": "{name} löschen? Der Link funktioniert dann nicht mehr für neue Zahlungen.",
+    "deleteError": "Dieser Code konnte nicht gelöscht werden"
   },
   "shopTransactions": {
     "title": "Transaktionen",

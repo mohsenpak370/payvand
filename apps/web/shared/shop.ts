@@ -82,6 +82,10 @@ export interface Shop {
   layout?: ShopLayout
   pattern?: ShopPattern
   color_mode?: ShopColorMode
+  /** Average star rating, rounded to two decimals; 0 when there are none. */
+  rating_average?: number
+  /** How many payments rated this shop. */
+  rating_count?: number
 }
 
 /**

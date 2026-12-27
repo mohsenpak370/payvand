@@ -25,6 +25,8 @@ export interface MyTransaction {
   /** The shop this payment belongs to; the refund button is only offered when
    *  it is set. */
   shop_id?: string | null
+  /** The buyer's own 1 to 5 star rating of the shop, once rated. */
+  rating?: number | null
   /** The receipt lines the invoice was priced from in the seller's shop, when
    *  it has any; empty for a hand-priced invoice. */
   items?: { name: string, quantity: number, amount_lamports: number }[]

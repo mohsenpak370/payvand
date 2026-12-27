@@ -234,6 +234,10 @@ pub struct ShopWithProducts {
     pub layout: String,
     pub pattern: String,
     pub color_mode: String,
+    /// The average star rating, rounded to two decimals; zero when none yet.
+    pub rating_average: f64,
+    /// How many payments rated this shop.
+    pub rating_count: u64,
     pub products: Vec<Product>,
 }
 
@@ -319,4 +323,23 @@ pub struct CategoryNames {
 #[derive(Debug, Deserialize)]
 pub struct CategoryRequest {
     pub name: String,
+}
+
+/// One buyer's stars for a shop, given with the paid invoice as proof.
+#[derive(Debug, Deserialize)]
+pub struct RateShopRequest {
+    /// The invoice address the buyer paid.
+    pub invoice: String,
+    /// 1 to 5 stars.
+    pub rating: u8,
+}
+
+/// The rating as saved, with the shop's new average.
+#[derive(Debug, Serialize)]
+pub struct ShopRatingResponse {
+    pub invoice: String,
+    pub shop_id: String,
+    pub rating: u8,
+    pub average: f64,
+    pub count: u64,
 }

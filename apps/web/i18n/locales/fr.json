@@ -1396,6 +1396,16 @@
     "receiptSent": "Reçu envoyé — vérifie ta boîte de réception.",
     "receiptFailure": "Nous n’avons pas pu envoyer ce reçu. Réessaie."
   },
+  "shopRating": {
+    "title": "Noter cette boutique",
+    "help": "Comment s’est passé ton achat dans cette boutique ?",
+    "ratingLabel": "Note de 1 à 5 étoiles",
+    "starLabel": "Noter {star} sur 5",
+    "submit": "Envoyer la note",
+    "thanks": "Merci d’avoir noté cette boutique.",
+    "failure": "Ta note n’a pas pu être enregistrée. Réessaie.",
+    "summary": "{average} sur 5 ({count})"
+  },
   "shopEditor": {
     "loadFailureTitle": "Impossible d'ouvrir cette boutique",
     "loadFailure": "Impossible d'ouvrir cette boutique.",
@@ -1802,7 +1812,10 @@
     "loadError": "Impossible de charger ces codes",
     "empty": "Pas encore de code permanent dans cette boutique — créez-en un depuis la page de paiement ; il sera listé ici, prêt à être réimprimé.",
     "fallbackLabel": "Code permanent",
-    "open": "Ouvrir"
+    "open": "Ouvrir",
+    "delete": "Supprimer",
+    "deleteConfirm": "Supprimer {name} ? Son lien ne fonctionnera plus pour de nouveaux paiements.",
+    "deleteError": "Impossible de supprimer ce code"
   },
   "shopTransactions": {
     "title": "Transactions",

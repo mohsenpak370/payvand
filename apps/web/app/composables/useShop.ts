@@ -252,6 +252,15 @@ export function receiptLineName(product: Product, variant: ProductVariant): stri
   return label.length <= 32 ? label : `${label.slice(0, 31)}…`
 }
 
+/** What `POST /api/shops/{id}/ratings` answers after saving a rating. */
+export interface ShopRatingResponse {
+  invoice: string
+  shop_id: string
+  rating: number
+  average: number
+  count: number
+}
+
 /** Thin wrapper around the API, in the same shape as `usePaymentApi`. */
 /** What `POST /api/shops/{id}/refunds` records and answers. */
 export interface RefundResponse {
@@ -617,6 +626,21 @@ export function useShopApi() {
     })
   }
 
+  /**
+   * Rates a shop for one settled payment. No account is needed: the paid
+   * invoice is the proof, and sending again for the same invoice changes it.
+   */
+  async function rateShop(
+    shopId: string,
+    body: { invoice: string, rating: number }
+  ): Promise<ShopRatingResponse> {
+    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/ratings`, {
+      method: 'POST',
+      body,
+      headers: authHeaders()
+    })
+  }
+
   return {
     list,
     get,
@@ -645,6 +669,7 @@ export function useShopApi() {
     renameCategory,
     deleteCategory,
     transactions,
-    refundTransaction
+    refundTransaction,
+    rateShop
   }
 }

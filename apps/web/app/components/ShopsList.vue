@@ -242,8 +242,20 @@ onMounted(async () => {
               </p>
               <!-- One line even on a narrow phone: "2 products" is a count, not
                    a phrase worth wrapping. -->
-              <p class="mt-0.5 text-xs whitespace-nowrap text-muted">
-                {{ productCount(shop.products.length) }}
+              <p class="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">
+                <span class="whitespace-nowrap">{{ productCount(shop.products.length) }}</span>
+                <UBadge
+                  v-if="(shop.rating_count ?? 0) > 0"
+                  color="neutral"
+                  variant="subtle"
+                  size="xs"
+                >
+                  <UIcon
+                    name="i-lucide-star"
+                    class="size-3 fill-current text-warning"
+                  />
+                  {{ $t('shopRating.summary', { average: (shop.rating_average ?? 0).toFixed(1), count: shop.rating_count ?? 0 }) }}
+                </UBadge>
               </p>
             </div>
             <UButton

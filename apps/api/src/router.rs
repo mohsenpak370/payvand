@@ -53,6 +53,7 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/payments/watch",
     "/api/payments/{id}",
     "/api/reusable",
+    "/api/reusable/{id}",
     "/api/reusable/{id}/invoice",
     "/api/solana-pay/icon.svg",
     "/api/solana-pay/{token}",
@@ -103,6 +104,7 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/shops/{id}/transactions",
     "/api/shops/{id}/transactions.csv",
     "/api/shops/{id}/refunds",
+    "/api/shops/{id}/ratings",
     "/api/shops/{id}/receipt",
     "/api/shops/{id}/products",
     "/api/shops/{id}/categories",
@@ -434,6 +436,7 @@ fn reusable_routes() -> Router<AppState> {
         // offer once; every visit mints a fresh one-time invoice from it, so two
         // payers never share an address the chain can only settle once.
         .route("/api/reusable", get(reusable::list).post(reusable::create))
+        .route("/api/reusable/{id}", delete(reusable::delete))
         .route("/api/reusable/{id}/invoice", post(reusable::invoice))
 }
 
@@ -583,6 +586,9 @@ fn shop_routes() -> Router<AppState> {
         // Plan 0023: a seller returns a settled shop payment from their own
         // wallet; the API records it once the transfer is confirmed on chain.
         .route("/api/shops/{id}/refunds", post(crate::refunds::refund))
+        // A buyer's 1 to 5 stars for the shop, given with the paid invoice as
+        // proof. No account, because a buyer scanning a counter code has none.
+        .route("/api/shops/{id}/ratings", post(shops::rate))
         // The buyer's own record of a payment: plain text to an address they
         // type after paying, built from the invoice's row rather than from the
         // request. No account, because a buyer scanning a counter code has none.

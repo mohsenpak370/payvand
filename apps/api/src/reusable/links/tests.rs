@@ -216,6 +216,46 @@ async fn lists_the_accounts_own_codes_and_one_shop_at_a_time() {
     std::fs::remove_file(path).ok();
 }
 
+/// Deleting a code is limited to its owner, and the link stops minting once it
+/// is gone.
+#[tokio::test]
+async fn delete_removes_only_the_accounts_own_code() {
+    let (db, path) = test_db().await;
+    let state = test_state(&db);
+    let seller = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
+    let account = seller_account(seller);
+    let link = create_link(&state, &account, offer(seller))
+        .await
+        .expect("stored offer");
+
+    let stranger = crate::auth::User {
+        id: "user-2".to_string(),
+        ..seller_account(seller)
+    };
+    assert!(matches!(
+        delete_link(&db, &stranger, &link.id).await,
+        Err(ApiError::NotFound(_))
+    ));
+    assert!(
+        mint_invoice(&db, &link.id).await.is_ok(),
+        "a stranger's delete leaves the code alone"
+    );
+
+    delete_link(&db, &account, &link.id)
+        .await
+        .expect("owner delete");
+    assert!(list_links(&db, &account, None)
+        .await
+        .expect("list")
+        .is_empty());
+    assert!(
+        mint_invoice(&db, &link.id).await.is_err(),
+        "a deleted code cannot mint"
+    );
+
+    std::fs::remove_file(path).ok();
+}
+
 #[tokio::test]
 async fn an_offer_pays_the_accounts_own_wallet_only() {
     let (db, path) = test_db().await;

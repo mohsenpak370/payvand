@@ -15,9 +15,10 @@
 //! This file is the public surface. Implementation and unit tests live in the
 //! `reusable/` directory:
 //!
-//! - `handler`: `GET` and `POST /api/reusable`, and `POST /api/reusable/{id}/invoice`
-//! - `links`: storing an offer, listing a seller's own, and minting a
-//!   visitor's invoice from one
+//! - `handler`: `GET`, `POST` and `DELETE /api/reusable`, and
+//!   `POST /api/reusable/{id}/invoice`
+//! - `links`: storing an offer, listing and deleting a seller's own, and
+//!   minting a visitor's invoice from one
 //! - `offer`: the terms a code charges and the invoice they describe
 //! - `model`: the request and response shapes
 
@@ -26,6 +27,6 @@ mod links;
 mod model;
 mod offer;
 
-pub(crate) use handler::{create, invoice, list};
-pub use links::{create_link, list_links, mint_invoice};
+pub(crate) use handler::{create, delete, invoice, list};
+pub use links::{create_link, delete_link, list_links, mint_invoice};
 pub use model::{CreateReusableRequest, ReusableLink, LINK_PATH_PREFIX};

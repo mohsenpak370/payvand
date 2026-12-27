@@ -67,6 +67,7 @@ pub(super) fn match_transactions(
                 // the row that made this invoice names a shop.
                 from_shop: false,
                 shop_id: None,
+                rating: None,
                 // The chain keeps no receipt lines; `fill_invoice_meta` puts
                 // back whatever the seller typed when the code was made.
                 items: Vec::new(),

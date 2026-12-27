@@ -34,6 +34,7 @@ async fn history_rows_carry_the_name_and_receipt_lines() {
         description: String::new(),
         from_shop: false,
         shop_id: None,
+        rating: None,
         items: Vec::new(),
         status: PaymentStatus::Pending,
         refunded_amount: 0,
@@ -116,6 +117,7 @@ async fn history_rows_say_which_payments_came_from_a_shop() {
             description: String::new(),
             from_shop: false,
             shop_id: None,
+            rating: None,
             items: Vec::new(),
             status: PaymentStatus::Settled,
             refunded_amount: 0,
@@ -135,6 +137,68 @@ async fn history_rows_say_which_payments_came_from_a_shop() {
     assert_eq!(items[1].shop_id.as_deref(), Some("shop-1"));
     assert!(!items[2].from_shop, "a payment made in no shop at all");
     assert_eq!(items[2].shop_id, None);
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// The buyer sees the stars they gave on their own payment; the seller, who
+/// sees the same invoice on the other side of the feed, does not. A payment
+/// nobody rated shows no rating.
+#[tokio::test]
+async fn history_rows_carry_the_buyers_own_rating() {
+    let (state, path) = test_state().await;
+    let connection = state.db.connect().expect("connect");
+    connection
+        .execute(
+            "INSERT INTO shop_ratings (invoice, shop_id, rating, created_at, updated_at) \
+             VALUES ('rated-payment', 'shop-1', 4, 10, 20)",
+            (),
+        )
+        .await
+        .expect("rating row");
+    drop(connection);
+
+    let row = |id: &str, direction: &str| MyTransaction {
+        id: id.to_string(),
+        direction: direction.into(),
+        counterparty: "seller".into(),
+        currency: "sol".into(),
+        amount: 1_000,
+        decimals: 9,
+        amount_lamports: 1_000,
+        memo: String::new(),
+        name: String::new(),
+        description: String::new(),
+        from_shop: true,
+        shop_id: Some("shop-1".into()),
+        rating: None,
+        items: Vec::new(),
+        status: PaymentStatus::Settled,
+        refunded_amount: 0,
+        refunded_at_unix: None,
+        created_at_unix: 1,
+        settled_at_unix: 1,
+        fee: None,
+        seller_proceeds: None,
+    };
+    let mut items = vec![
+        row("rated-payment", "sent"),
+        row("rated-payment", "received"),
+        row("unrated-payment", "sent"),
+    ];
+
+    fill_invoice_meta(&state.db, &mut items).await;
+
+    assert_eq!(
+        items[0].rating,
+        Some(4),
+        "the buyer's own rating comes back"
+    );
+    assert_eq!(
+        items[1].rating, None,
+        "the seller does not see the buyer's stars"
+    );
+    assert_eq!(items[2].rating, None, "an unrated payment has no stars");
 
     let _ = std::fs::remove_file(path);
 }
@@ -175,6 +239,7 @@ async fn history_rows_carry_refunds_and_the_refunded_status() {
             description: String::new(),
             from_shop: false,
             shop_id: None,
+            rating: None,
             items: Vec::new(),
             status: PaymentStatus::Settled,
             refunded_amount: 0,

@@ -7,7 +7,7 @@ use axum::Json;
 use crate::payments::ApiError;
 use crate::AppState;
 
-use super::links::{create_link, list_links, mint_invoice};
+use super::links::{create_link, delete_link, list_links, mint_invoice};
 use super::model::{CreateReusableRequest, ListReusableQuery, ReusableLink};
 
 /// `POST /api/reusable` — the seller's own code for a repeatable price.
@@ -29,6 +29,17 @@ pub(crate) async fn list(
 ) -> Result<Json<Vec<ReusableLink>>, ApiError> {
     let user = crate::auth::require_user(&state.db, &headers).await?;
     Ok(Json(list_links(&state.db, &user, query.shop_id).await?))
+}
+
+/// `DELETE /api/reusable/{id}` — remove one of the account's codes.
+pub(crate) async fn delete(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let user = crate::auth::require_user(&state.db, &headers).await?;
+    delete_link(&state.db, &user, &id).await?;
+    Ok(Json(serde_json::json!({ "ok": true })))
 }
 
 /// `POST /api/reusable/{id}/invoice` — a fresh invoice for this visit.

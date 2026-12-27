@@ -17,6 +17,7 @@ fn transaction(id: &str, settled_at: i64) -> MyTransaction {
         description: String::new(),
         from_shop: true,
         shop_id: Some("shop-1".to_string()),
+        rating: None,
         items: vec![PaymentItem {
             name: "Flat white".to_string(),
             quantity: 2,

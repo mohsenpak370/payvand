@@ -7,6 +7,8 @@
 // keeping the shop itself (its customer page, its name and its products).
 // Stacked, the catalogue pushed the payment card out of sight and the payment
 // card buried the catalogue; a tab each keeps whichever one is wanted in view.
+import type { ShopWithProducts } from '~/composables/useShop'
+
 const { t } = useI18n()
 
 useSeoMeta({ title: t('shops.shopMetaTitle') })
@@ -16,6 +18,19 @@ definePageMeta({ middleware: 'auth' })
 const route = useRoute()
 const router = useRouter()
 const shopId = computed(() => String(route.params.id ?? ''))
+
+// The shop's name and its average stars, shown above the tabs. The page still
+// opens without them if the read fails.
+const api = useShopApi()
+const shop = ref<ShopWithProducts | null>(null)
+watch(shopId, async (id) => {
+  if (!id) return
+  try {
+    shop.value = await api.get(id)
+  } catch {
+    shop.value = null
+  }
+}, { immediate: true })
 
 const tabs = computed(() => [
   { value: 'payments' as const, label: t('shops.tabPayments'), icon: 'i-lucide-receipt' },
@@ -61,6 +76,27 @@ const tab = computed<ShopTab>({
       <ShopsExpiredNotice />
 
       <div
+        v-if="shop"
+        class="flex flex-wrap items-center gap-2"
+      >
+        <h2 class="text-lg font-semibold break-words">
+          {{ shop.name }}
+        </h2>
+        <UBadge
+          v-if="(shop.rating_count ?? 0) > 0"
+          color="neutral"
+          variant="subtle"
+          size="sm"
+        >
+          <UIcon
+            name="i-lucide-star"
+            class="size-3 fill-current text-warning"
+          />
+          {{ $t('shopRating.summary', { average: (shop.rating_average ?? 0).toFixed(1), count: shop.rating_count ?? 0 }) }}
+        </UBadge>
+      </div>
+
+      <div
         role="tablist"
         class="flex gap-1 rounded-xl bg-elevated/50 p-1"
       >
@@ -99,8 +135,9 @@ const tab = computed<ShopTab>({
         aria-labelledby="shop-tab-payments"
         class="flex flex-col gap-4"
       >
-        <!-- The full payment form, priced from this shop's menu, on its own
-             page so the code gets the room. -->
+        <!-- One card for taking money on this shop: the payment form's link,
+             then the permanent codes on its counter, folded away until
+             wanted. -->
         <UCard>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -117,14 +154,16 @@ const tab = computed<ShopTab>({
               icon="i-lucide-receipt"
             />
           </div>
-        </UCard>
 
-        <!-- The permanent codes on this shop's counter: what gets printed again
-             without being made again. -->
-        <ShopPermanentCodes
-          :key="shopId"
-          :shop-id="shopId"
-        />
+          <div class="mt-4 border-t border-default pt-4">
+            <!-- The permanent codes on this shop's counter: what gets printed
+                 again without being made again. -->
+            <ShopPermanentCodes
+              :key="shopId"
+              :shop-id="shopId"
+            />
+          </div>
+        </UCard>
 
         <!-- What those codes and this shop's invoices brought in: the record of
              the shop, under the links that take its money. -->

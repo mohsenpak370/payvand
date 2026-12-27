@@ -5,7 +5,7 @@
 /// row, `key = 'version'`) — not in `PRAGMA user_version`, which Turso refuses.
 /// Bump it in the same change as any statement here or in `upgrades.rs`: a
 /// database already at this version skips the whole pass.
-pub(super) const VERSION: i64 = 18;
+pub(super) const VERSION: i64 = 19;
 
 pub(super) const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS users (
@@ -95,6 +95,17 @@ pub(super) const SCHEMA: &[&str] = &[
         created_at INTEGER NOT NULL,
         PRIMARY KEY (shop_id, name)
     )",
+    // A buyer's stars for a shop, one row per paid invoice: the invoice is the
+    // proof of purchase, so a settled payment can be rated once and changed
+    // later. `rating` is 1 to 5.
+    "CREATE TABLE IF NOT EXISTS shop_ratings (
+        invoice    TEXT PRIMARY KEY,
+        shop_id    TEXT NOT NULL,
+        rating     INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+    )",
+    "CREATE INDEX IF NOT EXISTS shop_ratings_shop_id_idx ON shop_ratings(shop_id)",
     "CREATE TABLE IF NOT EXISTS password_resets (
         token_hash TEXT PRIMARY KEY,
         user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -26,6 +26,7 @@ use crate::payments::{
 
 use super::model::{resolve_accepted_currencies, ProductVariant, ShopWithProducts};
 use super::pricing::convert_amount;
+use super::rating::rating_summary;
 use super::store::products_for_shop;
 
 /// The shop's menu, as anyone with its code may see it — no names of buyers, no
@@ -37,6 +38,7 @@ pub async fn menu(
     let connection = state.db.connect().map_err(auth::internal)?;
     let shop = read_shop(&connection, &id).await?;
     let products = products_for_shop(&connection, &shop.owner, &id).await?;
+    let (rating_average, rating_count) = rating_summary(&connection, &id).await?;
     Ok(Json(ShopWithProducts {
         id,
         name: shop.name,
@@ -50,6 +52,8 @@ pub async fn menu(
         layout: shop.layout,
         pattern: shop.pattern,
         color_mode: shop.color_mode,
+        rating_average,
+        rating_count,
         products,
     }))
 }

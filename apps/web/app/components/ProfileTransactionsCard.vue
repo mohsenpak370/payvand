@@ -6,6 +6,7 @@ import type { TxCoin, TxSort } from '~/utils/profileTxFilter'
 import { fiatSortValue, filterTransactions, sortTransactions } from '~/utils/profileTxFilter'
 import { sellerProceedsOf } from '~/utils/profileTotals'
 import { readStoredObject, writeStoredObject } from '~/utils/persistedJson'
+import StarRating from './StarRating.vue'
 
 /**
  * The wallet's payment history. The fetch lives in useProfileTransactions;
@@ -160,9 +161,51 @@ const detailOpen = computed({
     if (!open) {
       selected.value = null
       refundFailure.value = ''
+      ratingFailure.value = ''
     }
   }
 })
+
+/**
+ * The buyer's stars for a shop payment: one settled payment rates its shop
+ * once, and a later save changes that rating. `ratedOverrides` keeps what this
+ * card saved so reopening the modal shows it without rereading the history.
+ */
+const selectedRating = ref<number | null>(null)
+const ratingSaving = ref(false)
+const ratingSaved = ref(false)
+const ratingFailure = ref('')
+const ratedOverrides = ref<Record<string, number>>({})
+
+/** Only the buyer of a settled shop payment may rate the shop. */
+const canRate = computed(() => {
+  const item = selected.value
+  return Boolean(
+    item
+    && item.from_shop
+    && item.shop_id
+    && item.direction === 'sent'
+    && (item.status === 'settled' || item.status === 'refunded')
+  )
+})
+
+async function submitRating() {
+  const item = selected.value
+  if (!item || !item.shop_id || selectedRating.value === null || ratingSaving.value) return
+  ratingSaving.value = true
+  ratingFailure.value = ''
+  try {
+    // Use the rating value at send time, in case the stars changed mid-request.
+    const stars = selectedRating.value
+    await useShopApi().rateShop(item.shop_id, { invoice: item.id, rating: stars })
+    ratedOverrides.value = { ...ratedOverrides.value, [item.id]: stars }
+    ratingSaved.value = true
+  } catch (error) {
+    ratingFailure.value = apiErrorMessage(error, t('shopRating.failure'))
+  } finally {
+    ratingSaving.value = false
+  }
+}
 
 /**
  * What is still left to refund, in the payment's base units. A partial refund
@@ -211,6 +254,9 @@ async function openDetail(item: MyTransaction) {
   selected.value = item
   detailFee.value = null
   refundFailure.value = ''
+  selectedRating.value = ratedOverrides.value[item.id] ?? item.rating ?? null
+  ratingSaved.value = false
+  ratingFailure.value = ''
   const unit = currencySymbol(item.currency)
   // The fee the program logged when this payment settled is the only exact
   // figure: a relayer-paid settle and one a wallet or an allowance paid itself
@@ -754,6 +800,52 @@ function paymentCount(count: number, shown?: number) {
                 <span class="shrink-0 tabular-nums">{{ line.value }}</span>
               </li>
             </ul>
+          </div>
+
+          <!-- A buyer's stars for the shop they paid, here or right after the
+               payment on the shop's own page. -->
+          <div
+            v-if="canRate"
+            class="rounded-xl border border-default p-3"
+          >
+            <p class="text-sm font-medium">
+              {{ $t('shopRating.title') }}
+            </p>
+            <p
+              v-if="ratingSaved"
+              class="mt-1 flex items-center gap-1.5 text-sm"
+            >
+              <UIcon
+                name="i-lucide-check"
+                class="size-4 text-success"
+              />
+              {{ $t('shopRating.thanks') }}
+            </p>
+            <div
+              v-else
+              class="mt-2 flex flex-col gap-2"
+            >
+              <div class="flex flex-wrap items-center gap-2">
+                <StarRating
+                  v-model="selectedRating"
+                  :disabled="ratingSaving"
+                />
+                <UButton
+                  type="button"
+                  :label="$t('shopRating.submit')"
+                  size="sm"
+                  :loading="ratingSaving"
+                  :disabled="selectedRating === null"
+                  @click="submitRating"
+                />
+              </div>
+              <p
+                v-if="ratingFailure"
+                class="text-xs text-error"
+              >
+                {{ ratingFailure }}
+              </p>
+            </div>
           </div>
 
           <p class="text-xs text-muted">

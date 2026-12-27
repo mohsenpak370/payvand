@@ -1396,6 +1396,16 @@
     "receiptSent": "Receipt sent — check your inbox.",
     "receiptFailure": "We could not send that receipt. Try again."
   },
+  "shopRating": {
+    "title": "Rate this shop",
+    "help": "How was your purchase from this shop?",
+    "ratingLabel": "Rating from 1 to 5 stars",
+    "starLabel": "Rate {star} out of 5",
+    "submit": "Send rating",
+    "thanks": "Thanks for rating this shop.",
+    "failure": "Your rating could not be saved. Try again.",
+    "summary": "{average} of 5 ({count})"
+  },
   "shopEditor": {
     "loadFailureTitle": "Could not open this shop",
     "loadFailure": "Could not open this shop.",
@@ -1802,7 +1812,10 @@
     "loadError": "Could not load these codes",
     "empty": "No permanent codes on this shop yet — make one on the payment page and it is listed here, ready to print again.",
     "fallbackLabel": "Permanent code",
-    "open": "Open"
+    "open": "Open",
+    "delete": "Delete",
+    "deleteConfirm": "Delete {name}? Its link will stop working for new payments.",
+    "deleteError": "Could not delete this code"
   },
   "shopTransactions": {
     "title": "Transactions",

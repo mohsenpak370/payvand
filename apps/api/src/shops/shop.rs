@@ -14,6 +14,7 @@ use super::model::{
     DEFAULT_SHOP_FONT, DEFAULT_SHOP_LAYOUT, DEFAULT_SHOP_PATTERN, DEFAULT_SHOP_THEME, MAX_SHOPS,
     MAX_SHOP_DESCRIPTION_LEN, MAX_SHOP_NAME_LEN,
 };
+use super::rating::rating_summary;
 use super::store::{
     attach_variants, products_for_shop, read_product, require_shop, variants_for_user,
     PRODUCT_COLUMNS,
@@ -61,8 +62,16 @@ pub async fn list(
             layout: row.get(8).map_err(auth::internal)?,
             pattern: row.get(10).map_err(auth::internal)?,
             color_mode: row.get(11).map_err(auth::internal)?,
+            rating_average: 0.0,
+            rating_count: 0,
             products: Vec::new(),
         });
+    }
+    // One read per shop, after the shop cursor is closed.
+    for shop in &mut shops {
+        let (rating_average, rating_count) = rating_summary(&connection, &shop.id).await?;
+        shop.rating_average = rating_average;
+        shop.rating_count = rating_count;
     }
 
     // One query for every product and one for their variants, grouped in
@@ -111,6 +120,7 @@ pub async fn get(
     let connection = state.db.connect().map_err(auth::internal)?;
     let shop = require_shop(&connection, &user.id, &id).await?;
     let products = products_for_shop(&connection, &user.id, &id).await?;
+    let (rating_average, rating_count) = rating_summary(&connection, &id).await?;
     Ok(Json(ShopWithProducts {
         id,
         name: shop.name,
@@ -124,6 +134,8 @@ pub async fn get(
         layout: shop.layout,
         pattern: shop.pattern,
         color_mode: shop.color_mode,
+        rating_average,
+        rating_count,
         products,
     }))
 }

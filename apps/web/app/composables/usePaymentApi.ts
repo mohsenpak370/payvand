@@ -595,6 +595,14 @@ export function usePaymentApi() {
     return await $fetch(`${base}/api/reusable${query}`, { headers: authHeaders() })
   }
 
+  /** Deletes one of the account's reusable codes, so its link stops working. */
+  async function deleteReusableLink(id: string): Promise<{ ok: boolean }> {
+    return await $fetch(`${base}/api/reusable/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: authHeaders()
+    })
+  }
+
   /** This visit's own invoice for a reusable code. The buyer needs no account. */
   async function reusableInvoice(id: string): Promise<CreatePaymentResponse> {
     return await $fetch(`${base}/api/reusable/${encodeURIComponent(id)}/invoice`, {
@@ -786,6 +794,7 @@ export function usePaymentApi() {
     createPayment,
     createReusableLink,
     listReusableLinks,
+    deleteReusableLink,
     reusableInvoice,
     getPayment,
     getSponsor,

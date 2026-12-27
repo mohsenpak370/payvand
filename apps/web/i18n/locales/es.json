@@ -1396,6 +1396,16 @@
     "receiptSent": "Recibo enviado: revisa tu bandeja de entrada.",
     "receiptFailure": "No hemos podido enviar ese recibo. Inténtalo de nuevo."
   },
+  "shopRating": {
+    "title": "Califica este comercio",
+    "help": "¿Cómo fue tu compra en este comercio?",
+    "ratingLabel": "Calificación de 1 a 5 estrellas",
+    "starLabel": "Calificar con {star} de 5",
+    "submit": "Enviar calificación",
+    "thanks": "Gracias por calificar este comercio.",
+    "failure": "No se pudo guardar tu calificación. Inténtalo de nuevo.",
+    "summary": "{average} de 5 ({count})"
+  },
   "shopEditor": {
     "loadFailureTitle": "No se pudo abrir este comercio",
     "loadFailure": "No se pudo abrir este comercio.",
@@ -1802,7 +1812,10 @@
     "loadError": "No se pudieron cargar estos códigos",
     "empty": "Todavía no hay códigos permanentes en este comercio — crea uno en la página de pago y aparecerá aquí, listo para imprimir otra vez.",
     "fallbackLabel": "Código permanente",
-    "open": "Abrir"
+    "open": "Abrir",
+    "delete": "Eliminar",
+    "deleteConfirm": "¿Eliminar {name}? Su enlace dejará de funcionar para pagos nuevos.",
+    "deleteError": "No se pudo eliminar este código"
   },
   "shopTransactions": {
     "title": "Transacciones",

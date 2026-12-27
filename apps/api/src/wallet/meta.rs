@@ -80,6 +80,7 @@ pub(super) async fn fill_invoice_meta(db: &libsql::Database, items: &mut [MyTran
     drop(rows);
 
     let refunds = crate::refunds::refunds_by_invoice(db, &ids).await;
+    let ratings = ratings_by_invoice(db, &ids).await;
 
     for item in items {
         if let Some((name, description, receipt, shop_id)) = found.get(&item.id) {
@@ -97,6 +98,14 @@ pub(super) async fn fill_invoice_meta(db: &libsql::Database, items: &mut [MyTran
                 item.shop_id = Some(shop_id.clone());
             }
         }
+        // Only the buyer's own rating is shown, which is this wallet's: the
+        // query above named the invoice, and a shop's seller sees it too, so
+        // the row is only filled for a payment this wallet sent.
+        if item.direction == "sent" {
+            if let Some(rating) = ratings.get(&item.id) {
+                item.rating = Some(*rating);
+            }
+        }
         if let Some(refund) = refunds.get(&item.id) {
             item.refunded_amount = refund.amount;
             item.refunded_at_unix =
@@ -108,6 +117,44 @@ pub(super) async fn fill_invoice_meta(db: &libsql::Database, items: &mut [MyTran
             }
         }
     }
+}
+
+/// The ratings given on these invoices, keyed by invoice. A read that fails
+/// leaves the rows unmarked rather than failing the whole history.
+async fn ratings_by_invoice(
+    db: &libsql::Database,
+    invoices: &[String],
+) -> std::collections::HashMap<String, u8> {
+    let mut found = std::collections::HashMap::new();
+    if invoices.is_empty() {
+        return found;
+    }
+    let Ok(connection) = db.connect() else {
+        return found;
+    };
+    let placeholders = (1..=invoices.len())
+        .map(|index| format!("?{index}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let read = connection
+        .query(
+            &format!("SELECT invoice, rating FROM shop_ratings WHERE invoice IN ({placeholders})"),
+            libsql::params_from_iter(invoices.iter().cloned()),
+        )
+        .await;
+    let Ok(mut rows) = read else {
+        return found;
+    };
+    while let Ok(Some(row)) = rows.next().await {
+        let Ok(invoice) = row.get::<String>(0) else {
+            continue;
+        };
+        let rating = row.get::<i64>(1).unwrap_or(0);
+        if (1..=5).contains(&rating) {
+            found.insert(invoice, rating as u8);
+        }
+    }
+    found
 }
 
 #[cfg(test)]

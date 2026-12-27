@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Payvand API",
-    "version": "4.3.0",
+    "version": "4.7.0",
     "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`.\n\nThe `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against."
   },
   "servers": [
@@ -184,6 +184,8 @@
           "layout": { "type": "string", "enum": ["list", "grid"] },
           "pattern": { "type": "string", "enum": ["none", "fashion", "food", "fastfood", "beauty", "grocery", "icecream", "coffee", "pinstripe", "dots", "checker", "rings", "awning"] },
           "color_mode": { "type": "string", "enum": ["auto", "light", "dark"] },
+          "rating_average": { "type": "number", "format": "double", "description": "Average star rating, rounded to two decimals; 0 when there are none" },
+          "rating_count": { "type": "integer", "description": "How many payments rated this shop" },
           "products": { "type": "array", "items": { "$ref": "#/components/schemas/Product" } }
         }
       },
@@ -209,6 +211,36 @@
           "used": { "type": "integer" }
         },
         "required": ["id", "code", "kind", "percent_off", "amount_off", "used"]
+      },
+      "SubscriptionQuote": {
+        "type": "object",
+        "properties": {
+          "currency": { "type": "string", "enum": ["sol", "usdc", "eurc"] },
+          "amount": { "type": "integer", "format": "int64", "description": "Base units: lamports for SOL, the mint's units for a stablecoin" },
+          "mint": { "type": "string", "nullable": true, "description": "The mint the amount is paid in, or null for SOL" },
+          "discount_percent": { "type": "integer", "description": "How much this currency takes off the euro price: 15 for SOL, 0 for the stablecoins" }
+        },
+        "required": ["currency", "amount", "discount_percent"]
+      },
+      "SubscriptionStatus": {
+        "type": "object",
+        "properties": {
+          "active": { "type": "boolean" },
+          "expired": { "type": "boolean", "description": "True when a paid period has ended, with or without grace remaining" },
+          "expires_at_unix": { "type": "integer", "format": "int64", "description": "Unix timestamp of the end of the paid period; 0 when none was ever paid" },
+          "grace_until_unix": { "type": "integer", "format": "int64", "description": "Unix timestamp when the grace window closes; 0 when none was ever paid" },
+          "in_grace": { "type": "boolean", "description": "True while the paid period has ended but the grace window is still open" },
+          "shop_access": { "type": "boolean", "description": "True when new shop changes and payments are allowed" },
+          "grace_days": { "type": "integer", "format": "int64", "description": "Days of grace after expiry before shop actions stop" },
+          "currency": { "type": "string", "enum": ["sol", "usdc", "eurc"], "nullable": true },
+          "amount": { "type": "integer", "format": "int64", "nullable": true },
+          "price_eur_cents": { "type": "integer", "format": "int64" },
+          "period_days": { "type": "integer", "format": "int64" },
+          "quotes": { "type": "array", "items": { "$ref": "#/components/schemas/SubscriptionQuote" }, "description": "The plan's price in each accepted currency, converted at `rated_at_unix`; empty when no rate could be read" },
+          "rated_at_unix": { "type": "integer", "format": "int64", "description": "When the rate behind `quotes` was read; 0 when there is no quote" },
+          "rates_available": { "type": "boolean", "description": "False when the exchange rate could not be read; the period and plan are still answered without prices" }
+        },
+        "required": ["active", "expired", "expires_at_unix", "grace_until_unix", "in_grace", "shop_access", "grace_days", "price_eur_cents", "period_days", "quotes", "rated_at_unix", "rates_available"]
       },
       "AdminStats": {
         "type": "object",
@@ -743,7 +775,7 @@
           { "name": "scan", "in": "query", "schema": { "type": "string" } },
           { "name": "limit", "in": "query", "schema": { "type": "integer" } }
         ],
-        "responses": { "200": { "description": "Recent transfers" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+        "responses": { "200": { "description": "Recent transfers. A shop payment carries the shop's `shop_id`; the buyer's own 1 to 5 star `rating` is included once the payment is rated." }, "401": { "$ref": "#/components/responses/Unauthorized" } }
       }
     },
     "/api/me/progress": {
@@ -909,6 +941,22 @@
           "400": { "description": "The price or the words were refused" },
           "401": { "description": "No session" },
           "403": { "description": "The wallet is not this account's" }
+        }
+      }
+    },
+    "/api/reusable/{id}": {
+      "delete": {
+        "tags": ["payments"],
+        "summary": "Delete a reusable payment code",
+        "description": "Removes one of the signed-in seller's codes, so its link can no longer mint an invoice. Payments already made through it stay in the seller's history.",
+        "security": [{ "session": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Removed" },
+          "401": { "description": "No session" },
+          "404": { "description": "No such code for this account" }
         }
       }
     },
@@ -1338,6 +1386,52 @@
         }
       }
     },
+    "/api/shops/{id}/ratings": {
+      "post": {
+        "tags": ["shops"],
+        "summary": "Rate the shop for a paid invoice",
+        "description": "Gives the shop 1 to 5 stars, once per settled invoice. Sending a rating again for the same invoice changes it. The invoice must be this shop's own settled payment: one made on its page, or one its reusable code opened. Unauthenticated on purpose, because a buyer who scanned the shop's code has no account here. The shop's owning account is refused with 403, and so is a payment made from the shop owner's linked wallet; a caller with no session can still pass as the buyer, because the request carries nothing that tells them apart.",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["invoice", "rating"],
+                "properties": {
+                  "invoice": { "type": "string", "description": "The invoice address the buyer paid" },
+                  "rating": { "type": "integer", "minimum": 1, "maximum": 5, "description": "Stars from 1 to 5" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved rating and the shop's new average",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "invoice": { "type": "string" },
+                    "shop_id": { "type": "string" },
+                    "rating": { "type": "integer" },
+                    "average": { "type": "number", "format": "double" },
+                    "count": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "403": { "description": "The caller is the shop's owning account, or the payer is the shop owner's linked wallet" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "description": "This payment has not settled yet" }
+        }
+      }
+    },
     "/api/shops/{id}/receipt": {
       "post": {
         "tags": ["shops"],
@@ -1573,7 +1667,7 @@
         "tags": ["subscription"],
         "summary": "Plans and the account's current period",
         "security": [{ "session": [] }],
-        "responses": { "200": { "description": "Prices and the period, when there is one" } }
+        "responses": { "200": { "description": "Prices and the period, when there is one", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SubscriptionStatus" } } } } }
       }
     },
     "/api/subscription/invoice": {
