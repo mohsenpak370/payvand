@@ -4,6 +4,8 @@ description: Los certificados de Votor, la vía rápida del 80 %, el respaldo de
 category: technical
 order: 4
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Alpenglow es el mayor cambio en el consenso de Solana desde su lanzamiento: sustituyó **TowerBFT** por un

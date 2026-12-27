@@ -1,10 +1,61 @@
-//! The account's paid period, and the gate shop mutations go through.
+//! The account's paid period, the grace window after it, and the gate shop
+//! actions go through.
 
 use crate::auth;
 use crate::payments::ApiResult;
 
 #[cfg(test)]
 use super::pricing::PERIOD_SECS;
+
+/// New shop changes and payments stop this long after the paid period ends.
+pub const GRACE_SECS: i64 = 7 * 24 * 60 * 60;
+
+/// Where an account stands relative to its paid period and the grace window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShopAccess {
+    /// The paid period has not ended.
+    Active,
+    /// The paid period ended, but the grace window has not.
+    Grace,
+    /// The grace window has ended.
+    Expired,
+    /// No period was ever paid.
+    NotSubscribed,
+}
+
+impl ShopAccess {
+    /// Whether new shop changes and payments are allowed.
+    pub fn allows_shops(self) -> bool {
+        matches!(self, ShopAccess::Active | ShopAccess::Grace)
+    }
+
+    /// Whether a paid period has ended, with or without grace left.
+    pub fn is_expired(self) -> bool {
+        matches!(self, ShopAccess::Grace | ShopAccess::Expired)
+    }
+}
+
+/// The standing implied by an account's latest expiry.
+pub(super) fn access_at(expires_at: i64, now: i64) -> ShopAccess {
+    if expires_at <= 0 {
+        ShopAccess::NotSubscribed
+    } else if expires_at > now {
+        ShopAccess::Active
+    } else if now < expires_at.saturating_add(GRACE_SECS) {
+        ShopAccess::Grace
+    } else {
+        ShopAccess::Expired
+    }
+}
+
+/// When the grace window closes; 0 when no period was ever paid.
+pub(super) fn grace_until(expires_at: i64) -> i64 {
+    if expires_at > 0 {
+        expires_at.saturating_add(GRACE_SECS)
+    } else {
+        0
+    }
+}
 
 pub(super) async fn latest(
     state: &crate::AppState,
@@ -35,15 +86,24 @@ pub(super) async fn latest(
     }
 }
 
-/// Mutations a lapsed subscription refuses.
-pub async fn require_active(state: &crate::AppState, user_id: &str) -> ApiResult<()> {
-    let (active, _, _, _) = latest(state, user_id).await?;
-    if active {
-        return Ok(());
+/// The account's standing, including the grace window after expiry.
+pub async fn shop_access(state: &crate::AppState, user_id: &str) -> ApiResult<ShopAccess> {
+    let (_, expires_at, _, _) = latest(state, user_id).await?;
+    Ok(access_at(expires_at, auth::unix_now()))
+}
+
+/// Mutations a lapsed subscription refuses once the grace window has closed.
+pub async fn require_shop_access(state: &crate::AppState, user_id: &str) -> ApiResult<()> {
+    match shop_access(state, user_id).await? {
+        ShopAccess::Active | ShopAccess::Grace => Ok(()),
+        ShopAccess::Expired => Err(crate::payments::ApiError::Forbidden(
+            "Your shops subscription has expired. Renew it to create or edit shops, products and payments. Existing shop pages and shared payment links still work."
+                .into(),
+        )),
+        ShopAccess::NotSubscribed => Err(crate::payments::ApiError::Forbidden(
+            "The shops feature needs an active subscription (€1.70 for 30 days).".into(),
+        )),
     }
-    Err(crate::payments::ApiError::Forbidden(
-        "The shops feature needs an active subscription (€1.70 for 30 days).".into(),
-    ))
 }
 
 /// Grants one paid period, for the suites that need a subscribed seller without
@@ -67,3 +127,19 @@ pub(crate) async fn activate_for_tests(db: &libsql::Database, user_id: &str) {
         .await
         .expect("grant subscription");
 }
+
+/// Moves an account's latest period to a chosen expiry, for the grace tests.
+#[cfg(test)]
+pub(crate) async fn set_expiry_for_tests(db: &libsql::Database, user_id: &str, expires_at: i64) {
+    let connection = db.connect().expect("connection");
+    connection
+        .execute(
+            "UPDATE subscriptions SET expires_at = ?1 WHERE user_id = ?2",
+            (expires_at, user_id.to_string()),
+        )
+        .await
+        .expect("move subscription expiry");
+}
+
+#[cfg(test)]
+mod tests;

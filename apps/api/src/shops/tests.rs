@@ -2002,3 +2002,212 @@ async fn a_progress_failure_does_not_fail_a_shop_or_product_write() {
 
     let _ = std::fs::remove_file(path);
 }
+
+/// Expiry keeps existing shop pages and shared payment links working. Shop
+/// changes and new payments stay open through the seven-day grace window, then
+/// stop until the subscription is renewed.
+#[tokio::test]
+async fn expiry_keeps_pages_and_shared_links_but_blocks_new_actions_after_grace() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "grace@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let seller = bearer(&token);
+    let wallet = "So11111111111111111111111111111111111111112";
+
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "UPDATE users SET wallet = ?1 WHERE id = ?2",
+                (wallet.to_string(), id.clone()),
+            )
+            .await
+            .expect("wallet");
+    }
+
+    let shop = create(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: Some("sol".into()),
+            image_url: None,
+            accepted_currencies: None,
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+    let first_product = create_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(product("Flat white", 12_000_000)),
+    )
+    .await
+    .expect("product")
+    .0;
+    let variant_id = first_product.variants[0].id.clone();
+
+    // A reusable code shared while active is the link buyers already have.
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "INSERT INTO reusable_links \
+                    (id, seller, seller_user, shop_id, cluster, endpoint, currency, amount, \
+                     memo, name, description, created_at) \
+                 VALUES ('shared-link', ?1, ?2, ?3, 'devnet', '', 'sol', 5000000, '', 'Coffee', '', 0)",
+                (wallet.to_string(), id.clone(), shop.id.clone()),
+            )
+            .await
+            .expect("shared link");
+    }
+
+    // Expired one second ago: inside the grace window.
+    crate::subscription::set_expiry_for_tests(&state.db, &id, crate::auth::unix_now() - 1).await;
+    assert_eq!(
+        crate::subscription::shop_access(&state, &id)
+            .await
+            .expect("access"),
+        crate::subscription::ShopAccess::Grace
+    );
+
+    let grace_product = create_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(product("Grace special", 9_000_000)),
+    )
+    .await
+    .expect("grace allows shop changes")
+    .0;
+
+    // A public quote still prices the cart during grace.
+    let _ = shop_quote(
+        StateExtractor(state.clone()),
+        Path(shop.id.clone()),
+        JsonExtractor(ShopQuoteRequest {
+            items: vec![ShopInvoiceItem {
+                variant_id: variant_id.clone(),
+                quantity: 1,
+            }],
+            discount_code: None,
+            buyer: None,
+        }),
+    )
+    .await
+    .expect("quote");
+
+    let grace_invoice = shop_invoice(
+        StateExtractor(state.clone()),
+        Path(shop.id.clone()),
+        JsonExtractor(ShopInvoiceRequest {
+            items: vec![ShopInvoiceItem {
+                variant_id: grace_product.variants[0].id.clone(),
+                quantity: 1,
+            }],
+            cluster: "devnet".into(),
+            endpoint: None,
+            discount_code: None,
+            buyer: None,
+        }),
+    )
+    .await
+    .expect("grace allows new shop payments")
+    .0;
+    assert!(grace_invoice.get("payment").is_some());
+
+    // Grace over: existing reads keep working, new actions and payments stop.
+    crate::subscription::set_expiry_for_tests(
+        &state.db,
+        &id,
+        crate::auth::unix_now() - crate::subscription::GRACE_SECS - 1,
+    )
+    .await;
+    assert_eq!(
+        crate::subscription::shop_access(&state, &id)
+            .await
+            .expect("access"),
+        crate::subscription::ShopAccess::Expired
+    );
+
+    // The public menu and the seller's existing shop page remain readable.
+    let public_menu = menu(StateExtractor(state.clone()), Path(shop.id.clone()))
+        .await
+        .expect("public menu")
+        .0;
+    assert!(public_menu
+        .products
+        .iter()
+        .any(|item| item.name == "Grace special"));
+    let seller_page = get(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+    )
+    .await
+    .expect("existing shop page")
+    .0;
+    assert_eq!(seller_page.id, shop.id);
+
+    // New shop changes are refused.
+    let refused_shop = update(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(SaveShopRequest {
+            name: "Renamed too late".into(),
+            description: String::new(),
+            currency: None,
+            image_url: None,
+            accepted_currencies: None,
+        }),
+    )
+    .await;
+    assert!(matches!(
+        refused_shop,
+        Err(crate::payments::ApiError::Forbidden(_))
+    ));
+    let refused_product = create_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(product("Too late", 1_000_000)),
+    )
+    .await;
+    assert!(matches!(
+        refused_product,
+        Err(crate::payments::ApiError::Forbidden(_))
+    ));
+
+    // New payments from the public menu are refused.
+    let refused_invoice = shop_invoice(
+        StateExtractor(state.clone()),
+        Path(shop.id.clone()),
+        JsonExtractor(ShopInvoiceRequest {
+            items: vec![ShopInvoiceItem {
+                variant_id,
+                quantity: 1,
+            }],
+            cluster: "devnet".into(),
+            endpoint: None,
+            discount_code: None,
+            buyer: None,
+        }),
+    )
+    .await;
+    assert!(matches!(
+        refused_invoice,
+        Err(crate::payments::ApiError::Forbidden(_))
+    ));
+
+    // A shared payment link made earlier still mints a fresh invoice.
+    let minted = crate::reusable::mint_invoice(&state.db, "shared-link")
+        .await
+        .expect("shared link keeps working");
+    assert_eq!(minted.0.seller, wallet);
+
+    let _ = std::fs::remove_file(path);
+}

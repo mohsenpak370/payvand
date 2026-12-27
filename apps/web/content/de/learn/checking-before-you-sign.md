@@ -3,12 +3,14 @@ title: Lies, bevor du signierst
 description: Der Bestätigungsbildschirm ist der letzte Moment, in dem irgendjemand eine Zahlung stoppen kann. Was du prüfen solltest und der Unterschied zwischen Geld senden und ein Programm später ausgeben lassen.
 category: safety
 order: 3
+publishedAt: 2026-11-12
+updatedAt: 2026-11-22
 ---
 
 Jede Zahlung in Krypto läuft durch einen Moment: ein Fenster in deinem Wallet, das dich um eine
 Signatur bittet. Bis dahin hat sich nichts bewegt und alles lässt sich kostenlos abbrechen. Danach ist
 die Zahlung endgültig — auf Solana etwa 150 Millisekunden später, ohne Rückgängig für dich oder
-irgendjemand anderen ([warum das so schnell ist](/learn/when-is-a-payment-final)). Behandle diesen
+irgendjemand anderen ([warum das so schnell ist](/de/learn/when-is-a-payment-final)). Behandle diesen
 Bildschirm als die eigentliche Entscheidung, nicht als Formalität zum Wegklicken.
 
 ## Was eine Transaktion wirklich enthält
@@ -27,7 +29,7 @@ Lies jedes Mal vier Dinge:
    sein, nicht eine, die du aus einem Chat kopiert hast.
 4. **Die Gebühr** — auf Solana klein, aber eine absurd hohe Gebühr ist ein Signal, dass die
    Transaktion nicht das ist, was du denkst. Was eine Zahlung über diese Gebühr hinaus kostet, steht
-   in [was eine Zahlung kostet, und warum](/learn/what-a-payment-costs).
+   in [was eine Zahlung kostet, und warum](/de/learn/what-a-payment-costs).
 
 ## Senden ist nicht dasselbe wie Bestätigen
 
@@ -68,5 +70,5 @@ denkst.
   wiederholen.
 
 Wurde etwas signiert, das nicht hätte sein sollen, ist [die Checkliste für ein verlorenes
-Handy](/learn/if-your-phone-is-lost) dieselbe Abfolge: bewegen, was übrig ist, den alten Schlüssel
+Handy](/de/learn/if-your-phone-is-lost) dieselbe Abfolge: bewegen, was übrig ist, den alten Schlüssel
 stoppen und es melden.

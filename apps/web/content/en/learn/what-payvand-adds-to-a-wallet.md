@@ -3,6 +3,8 @@ title: What Payvand adds to a wallet
 description: A wallet can already show a QR code and send USDC. What it leaves to you is the checking — fake coins with real names, requests that ask for more than a payment, and knowing which sale a transfer was for.
 category: payvand
 order: 0
+publishedAt: 2026-11-26
+updatedAt: 2026-11-26
 ---
 
 A wallet such as Phantom or Solflare can already send USDC, EURC or SOL, and most can show a QR

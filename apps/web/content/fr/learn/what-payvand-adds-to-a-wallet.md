@@ -1,8 +1,10 @@
 ---
 title: Ce que Payvand ajoute à un portefeuille
-description: Un portefeuille sait déjà afficher un QR code et envoyer des USDC. Ce qu’il vous laisse, ce sont les vérifications : les faux jetons aux vrais noms, les demandes qui réclament plus qu’un paiement, et savoir à quelle vente correspond un virement.
+description: 'Un portefeuille sait déjà afficher un QR code et envoyer des USDC. Ce qu’il vous laisse, ce sont les vérifications : les faux jetons aux vrais noms, les demandes qui réclament plus qu’un paiement, et savoir à quelle vente correspond un virement.'
 category: payvand
 order: 0
+publishedAt: 2026-11-26
+updatedAt: 2026-11-26
 ---
 
 Un portefeuille comme Phantom ou Solflare sait déjà envoyer des USDC, des EURC ou des SOL, et la
@@ -30,7 +32,7 @@ publiée par Circle elle-même, sont intégrées à Payvand, et le jeton fait pa
 paiement doit atteindre. Un paiement dans un jeton imité part vers une autre adresse, que ce code ne
 surveille pas, et la facture reste **impayée**. S’il est écrit Payé, c’est le vrai jeton qui est
 arrivé. Pour comprendre comment fonctionnent des jetons comme l’USDC, voir
-[les stablecoins, en mots simples](/learn/stablecoins-explained).
+[les stablecoins, en mots simples](/fr/learn/stablecoins-explained).
 
 ## Le client approuve un paiement tout simple
 
@@ -51,9 +53,9 @@ voit dans son portefeuille, c’est ce qui se passe.
 Deux limites, en toute honnêteté :
 
 - Payvand rend sa propre demande simple et claire. Il ne peut pas empêcher un client de signer
-  quelque chose de nuisible sur un autre site : le réflexe de [lisez avant de signer](/learn/checking-before-you-sign)
-  reste utile, tout comme les signaux de [comment reconnaître une arnaque crypto](/learn/spotting-crypto-scams).
-- L’[autorisation mensuelle](/learn/monthly-allowance-explained), facultative, est une autorisation,
+  quelque chose de nuisible sur un autre site : le réflexe de [lisez avant de signer](/fr/learn/checking-before-you-sign)
+  reste utile, tout comme les signaux de [comment reconnaître une arnaque crypto](/fr/learn/spotting-crypto-scams).
+- L’[autorisation mensuelle](/fr/learn/monthly-allowance-explained), facultative, est une autorisation,
   volontairement. C’est le client qui l’ouvre, avec une limite qu’il fixe ; elle ne peut que payer des
   factures et se ferme à tout moment.
 
@@ -62,7 +64,7 @@ Deux limites, en toute honnêteté :
 Le vendeur fixe le prix, la devise et une courte note une seule fois, en créant le code. Le montant
 fait partie de l’adresse de paiement elle-même : un client ne peut pas payer moins, et une page ne
 peut pas changer le prix une fois le code scanné. Un autre montant partirait vers une adresse que ce
-code ne surveille pas. [Ce qui se passe quand vous payez avec un portefeuille](/learn/paying-with-a-wallet)
+code ne surveille pas. [Ce qui se passe quand vous payez avec un portefeuille](/fr/learn/paying-with-a-wallet)
 le détaille étape par étape.
 
 ## Le vendeur sait qui a payé, et pour quoi
@@ -81,7 +83,7 @@ Envoyer des USDC depuis un portefeuille demande un peu de SOL pour les frais de 
 a beaucoup d’USDC et aucun SOL ne peut pas payer du tout, ce qui surprend presque tout le monde la
 première fois. En USDC ou en EURC avec Payvand, notre relayer paie les frais de réseau et se rembourse
 sur les frais inclus dans le prix : le client n’a besoin que du jeton dans lequel il paie.
-[Ce que coûte un paiement](/learn/what-a-payment-costs) montre où va chaque part.
+[Ce que coûte un paiement](/fr/learn/what-a-payment-costs) montre où va chaque part.
 
 ## Et c’est toujours votre portefeuille
 

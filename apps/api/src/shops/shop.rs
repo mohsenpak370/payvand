@@ -148,7 +148,7 @@ pub async fn create(
         Some(raw) => valid_image_url(raw, "The image link")?,
         None => String::new(),
     };
-    crate::subscription::require_active(&state, &user.id).await?;
+    crate::subscription::require_shop_access(&state, &user.id).await?;
     let connection = state.db.connect().map_err(auth::internal)?;
 
     let mut rows = connection
@@ -237,7 +237,7 @@ pub async fn update(
     )?;
     let connection = state.db.connect().map_err(auth::internal)?;
     let current = require_shop(&connection, &user.id, &id).await?;
-    crate::subscription::require_active(&state, &user.id).await?;
+    crate::subscription::require_shop_access(&state, &user.id).await?;
     // A rename leaves the currency alone; a client that sends one is changing
     // what the menu charges, and its prices are converted before it gets here.
     let currency = match request.currency.as_deref() {
@@ -307,7 +307,7 @@ pub async fn update_appearance(
     Json(request): Json<SaveShopAppearanceRequest>,
 ) -> ApiResult<Json<Shop>> {
     let user = auth::require_user(&state.db, &headers).await?;
-    crate::subscription::require_active(&state, &user.id).await?;
+    crate::subscription::require_shop_access(&state, &user.id).await?;
     let connection = state.db.connect().map_err(auth::internal)?;
     let current = require_shop(&connection, &user.id, &id).await?;
 

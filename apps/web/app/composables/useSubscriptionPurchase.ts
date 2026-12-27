@@ -63,6 +63,9 @@ export function useSubscriptionPurchase() {
   )
 
   const active = computed(() => Boolean(status.value?.active))
+  const expired = computed(() => Boolean(status.value?.expired))
+  const inGrace = computed(() => Boolean(status.value?.in_grace))
+  const shopAccess = computed(() => Boolean(status.value?.shop_access))
 
   /** One currency's price, in the money the person hands over. */
   function priceLabel(quote: SubscriptionQuote): string {
@@ -229,6 +232,9 @@ export function useSubscriptionPurchase() {
     quotes,
     covered,
     active,
+    expired,
+    inGrace,
+    shopAccess,
     checkout,
     priceLabel,
     load,

@@ -3,6 +3,8 @@ title: Les stablecoins, en mots simples
 description: Pourquoi un commerce peut afficher ses prix en USDC ou en EURC sans craindre que le prix du jeton bouge, et ce qui les garantit réellement.
 category: basics
 order: 5
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 La plupart des cryptos dont on entend parler ont un prix qui bouge toute la journée. C'est une
@@ -12,7 +14,7 @@ chute de 5 % avant que vous payiez, elle vient de perdre 5 %.
 Un **stablecoin** est un jeton conçu pour valoir toujours une unité d'une monnaie ordinaire. Les
 deux que vous verrez sur Payvand sont **USDC** (un dollar chacun) et **EURC** (un euro chacun),
 tous deux émis par Circle. Ils vivent sur le réseau Solana, qui est la plomberie sous chaque
-paiement ici — [ce qu'est Solana, en mots simples](/learn/what-is-solana).
+paiement ici — [ce qu'est Solana, en mots simples](/fr/learn/what-is-solana).
 
 ## Ce que signifie « garanti »
 

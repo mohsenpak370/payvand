@@ -3,6 +3,8 @@ title: Si votre téléphone est perdu ou volé
 description: La première heure, dans l'ordre — verrouiller le téléphone, déterminer ce qu'il contenait et déplacer tout ce qui était atteignable. Quoi faire pour un portefeuille, et quoi faire pour une autorisation.
 category: safety
 order: 5
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Un téléphone perdu, c'est ennuyeux. Un téléphone perdu avec un portefeuille dessus est un compte à
@@ -26,7 +28,7 @@ Il y a une grande différence entre ces deux cas :
   part. Traitez cela comme sérieux.
 - **Une app comme Payvand**, qui n'a pas de phrase et ne peut pas déplacer votre argent chez elle.
   Le pire cas est le reste de l'autorisation de ce mois —
-  [expliqué ici](/learn/monthly-allowance-explained).
+  [expliqué ici](/fr/learn/monthly-allowance-explained).
 
 ## 3. App de portefeuille : supposez le pire s'il était déverrouillé
 
@@ -41,7 +43,7 @@ Il y a une grande différence entre ces deux cas :
 - Si l'ancien portefeuille ne contenait qu'un petit solde de dépenses, la version sereine est :
   créez un nouveau portefeuille de dépenses, notez la perte, et réjouissez-vous que ce soit la
   caisse et pas le coffre
-  ([pourquoi c'est l'intérêt de deux portefeuilles](/learn/two-wallets)).
+  ([pourquoi c'est l'intérêt de deux portefeuilles](/fr/learn/two-wallets)).
 
 ## 4. Une autorisation : fermez-la depuis un autre appareil
 
@@ -56,7 +58,7 @@ Quelques heures après la perte d'un portefeuille, on est souvent contacté par 
 « récupérer » les fonds contre des frais, ou demandant la phrase de récupération « pour la
 sécuriser ». Les deux sont le même vol, deux fois. Personne de légitime ne peut récupérer un
 portefeuille, et aucun support n'a jamais besoin de votre phrase. Voyez
-[comment reconnaître une arnaque crypto](/learn/spotting-crypto-scams).
+[comment reconnaître une arnaque crypto](/fr/learn/spotting-crypto-scams).
 
 ## 6. Ensuite
 

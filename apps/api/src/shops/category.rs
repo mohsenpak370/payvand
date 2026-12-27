@@ -163,7 +163,7 @@ pub async fn rename_category(
     let new_name = required_text(&request.name, MAX_PRODUCT_CATEGORY_LEN, "The category name")?;
     let connection = state.db.connect().map_err(auth::internal)?;
     require_shop(&connection, &user.id, &shop_id).await?;
-    crate::subscription::require_active(&state, &user.id).await?;
+    crate::subscription::require_shop_access(&state, &user.id).await?;
     if new_name != name {
         let transaction = connection.transaction().await.map_err(auth::internal)?;
         if let Err(error) =
@@ -188,7 +188,7 @@ pub async fn delete_category(
     let user = auth::require_user(&state.db, &headers).await?;
     let connection = state.db.connect().map_err(auth::internal)?;
     require_shop(&connection, &user.id, &shop_id).await?;
-    crate::subscription::require_active(&state, &user.id).await?;
+    crate::subscription::require_shop_access(&state, &user.id).await?;
     let transaction = connection.transaction().await.map_err(auth::internal)?;
     if let Err(error) = delete_category_in(&transaction, &user.id, &shop_id, &name).await {
         let _ = transaction.rollback().await;

@@ -4,6 +4,8 @@ description: اسلات‌ها، shredها، ریشه‌های مرکل، کدگ
 category: technical
 order: 3
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 یک تراکنش امضاشده تا وقتی تولیدکنندهٔ بلاکی آن را درج نکند فقط یک ادعاست. این صفحه دربارهٔ

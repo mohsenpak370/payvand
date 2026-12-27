@@ -3,6 +3,8 @@ title: Was ist eine Blockchain?
 description: Ein gemeinsames Heft mit tausenden Kopien, in dem eine geänderte alte Zeile dich verrät. Deshalb lässt sich eine Krypto-Zahlung nicht heimlich rückgängig machen.
 category: basics
 order: 2
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Vergiss das Wort „Blockchain“ für einen Moment. Stell dir ein Heft vor.
@@ -46,7 +48,7 @@ die das Geld zurückholen kann.
 Das schneidet in beide Richtungen. Ein Laden muss nie befürchten, dass eine Zahlung Wochen später
 zurückgedreht wird — deshalb können Krypto-Zahlungen günstig sein, statt Versicherungskosten zu
 tragen. Und du bekommst dein Geld nicht zurück, wenn du an die falsche Adresse geschickt hast oder
-jemand dich reingelegt hat. Die [Sicherheitsanleitungen](/learn/checking-before-you-sign) handeln
+jemand dich reingelegt hat. Die [Sicherheitsanleitungen](/de/learn/checking-before-you-sign) handeln
 genau von dieser Hälfte des Geschäfts.
 
 ## Wer ins Heft schreibt
@@ -54,7 +56,7 @@ genau von dieser Hälfte des Geschäfts.
 Niemand besitzt es, wer macht dann die Arbeit des Anfügens? Auf Solana sind es Computer, die
 **Validatoren** heißen, sie sind abwechselnd dran. Sie bekommen die kleine Gebühr, die an jeder
 Zahlung hängt, und haben eigenes Geld als Pfand hinterlegt, das sie verlieren, wenn sie betrügen.
-Die nächste Anleitung erklärt das Netzwerk selbst: [Was ist Solana?](/learn/what-is-solana)
+Die nächste Anleitung erklärt das Netzwerk selbst: [Was ist Solana?](/de/learn/what-is-solana)
 
 ## Wer es lesen kann
 
@@ -68,4 +70,4 @@ Adresse).
 Eine Blockchain ist ein Beleg, den niemand fälschen und niemand zurücknehmen kann. An einer
 Ladentheke ist das sehr viel wert, und es heißt: Der Moment, bevor du eine Zahlung bestätigst, ist
 der einzige, in dem jemand sie noch stoppen kann. Auf Solana folgt diesem Moment in deutlich unter
-einer Sekunde ein „fertig“ — [hier steht, was Finalität bedeutet](/learn/when-is-a-payment-final).
+einer Sekunde ein „fertig“ — [hier steht, was Finalität bedeutet](/de/learn/when-is-a-payment-final).

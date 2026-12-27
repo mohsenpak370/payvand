@@ -21,7 +21,7 @@
 //!   `POST /api/subscription/confirm`
 //! - `credit`: verifying a settled invoice and recording its period, including
 //!   the repair of payments nobody confirmed
-//! - `period`: the account's current period and the `require_active` gate
+//! - `period`: the account's current period, the grace window and the gate
 //! - `pricing`: the plan's price and its quote in each currency
 //! - `feed`: the live exchange rate and its cache
 //! - `platform`: the selling account and the cluster
@@ -39,7 +39,7 @@ pub use feed::{rates, RATE_TTL_SECS};
 pub use handler::{confirm, create_invoice, status};
 pub use model::{ConfirmRequest, InvoiceRequest, InvoiceResponse, SubscriptionStatus};
 #[cfg(test)]
-pub(crate) use period::activate_for_tests;
-pub use period::require_active;
+pub(crate) use period::{activate_for_tests, set_expiry_for_tests};
+pub use period::{require_shop_access, shop_access, ShopAccess, GRACE_SECS};
 pub use platform::platform_seller;
 pub use pricing::{quotes_for, Quote, Rates, CURRENCIES, PERIOD_SECS, PLAN_PRICE_EUR_CENTS};

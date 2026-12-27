@@ -4,6 +4,8 @@ description: Sur Solana, tout est un compte à cinq champs avec un propriétaire
 category: technical
 order: 2
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Solana n'a pas d'objet d'état global ni de stockage par contrat. Il a des **comptes**, et chaque

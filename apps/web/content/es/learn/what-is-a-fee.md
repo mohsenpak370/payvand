@@ -3,6 +3,8 @@ title: Por qué cada pago cuesta una fracción de céntimo
 description: Quién cobra la comisión, por qué el precio del código es el coste completo y por qué un pago fallido cuesta algo de todas formas.
 category: basics
 order: 6
+publishedAt: 2026-11-12
+updatedAt: 2026-11-25
 ---
 
 Cada pago es una línea nueva escrita en el cuaderno compartido, y escribirla cuesta trabajo real de un
@@ -64,4 +66,4 @@ Las comisiones no son algo que preocuparte ni presupuestar. El precio del códig
 completo: la comisión de red y la renta del recibo ya están dentro, y siguen siendo tan pequeños que
 es más fácil ignorarlos que calcularlos.
 
-La comisión de red es solo la parte más pequeña de lo que cuesta un pago. A dónde va el resto — la parte del protocolo, el recibo permanente en la cadena y los gastos que mantienen el servicio — está en [lo que cuesta un pago](/learn/what-a-payment-costs).
+La comisión de red es solo la parte más pequeña de lo que cuesta un pago. A dónde va el resto — la parte del protocolo, el recibo permanente en la cadena y los gastos que mantienen el servicio — está en [lo que cuesta un pago](/es/learn/what-a-payment-costs).

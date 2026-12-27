@@ -3,6 +3,8 @@ title: Ce qui se passe quand vous payez avec un portefeuille
 description: Du scan du code à l'arrivée de l'argent — les six étapes de tout paiement crypto, et ce que vous validez réellement.
 category: basics
 order: 4
+publishedAt: 2026-11-12
+updatedAt: 2026-11-22
 ---
 
 Un paiement crypto donne l'impression d'un paiement par carte, parce que l'écran de la boutique se
@@ -24,7 +26,7 @@ montant. Le montant est inscrit dans l'adresse que l'argent doit atteindre.
 La fenêtre du portefeuille liste le paiement. C'est l'écran le plus important de la crypto, alors
 lisez-le : **montant, devise, destinataire, frais de réseau**. Si l'écran dit autre chose que
 l'écran du vendeur, arrêtez-vous et vérifiez pourquoi avant de signer. L'habitude est détaillée
-dans [Lisez avant de signer](/learn/checking-before-you-sign).
+dans [Lisez avant de signer](/fr/learn/checking-before-you-sign).
 
 ## 3. Vous validez, et le portefeuille signe
 
@@ -37,7 +39,7 @@ la clé ; elle reçoit une signature, valable uniquement pour cette transaction 
 La transaction signée est envoyée au réseau et incluse dans un bloc. Sur Solana, cela prend
 normalement quelques secondes pour apparaître, et le paiement devient *définitivement final* en
 bien moins d'une seconde — depuis la mise à jour Alpenglow d'octobre 2026, typiquement environ
-150 millisecondes ([ce que veut dire la finalité](/learn/when-is-a-payment-final)). Vous pouvez
+150 millisecondes ([ce que veut dire la finalité](/fr/learn/when-is-a-payment-final)). Vous pouvez
 suivre ce qui se passe depuis le lien de confirmation affiché par le portefeuille ou l'app.
 
 ## 5. Le côté vendeur se met à jour
@@ -53,7 +55,7 @@ Chaque transaction paie de petits frais de réseau. Sur Solana, les frais de bas
 priorité facultatifs quand le réseau est chargé. Les frais vont au réseau, pas à Payvand ni au
 vendeur.
 
-Ce n'est qu'une ligne de ce que coûte un paiement. [Ce que coûte un paiement, et pourquoi](/learn/what-a-payment-costs)
+Ce n'est qu'une ligne de ce que coûte un paiement. [Ce que coûte un paiement, et pourquoi](/fr/learn/what-a-payment-costs)
 détaille le reste — la part du protocole et le reçu permanent sur la chaîne — et qui paie chaque part.
 
 Il vous faut tout de même un peu de SOL dans le portefeuille pour les payer. Un portefeuille avec
@@ -76,7 +78,7 @@ signés par la clé de session : plus de fenêtre de portefeuille au comptoir.
 
 Ce que cette clé peut faire est volontairement étroit : payer des factures jusqu'au budget que vous
 avez fixé, ce mois-ci, et rien d'autre
-([l'autorisation en mots simples](/learn/monthly-allowance-explained)). Elle ne peut pas envoyer de
+([l'autorisation en mots simples](/fr/learn/monthly-allowance-explained)). Elle ne peut pas envoyer de
 fonds où elle veut, ni dépasser la limite, et vous pouvez fermer l'autorisation à tout moment pour
 ramener le solde restant dans votre portefeuille. Si ce compromis ne vous plaît pas, payez depuis
 votre portefeuille à chaque fois — les deux chemins paient les mêmes factures.

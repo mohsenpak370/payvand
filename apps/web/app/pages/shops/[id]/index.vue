@@ -58,6 +58,8 @@ const tab = computed<ShopTab>({
         {{ $t('shops.backToShops') }}
       </NuxtLink>
 
+      <ShopsExpiredNotice />
+
       <div
         role="tablist"
         class="flex gap-1 rounded-xl bg-elevated/50 p-1"

@@ -3,6 +3,8 @@ title: What a crypto wallet actually is
 description: A wallet is not a purse. It is a pair of keys that proves the money on the network is yours — which is why nobody can reset it for you.
 category: basics
 order: 3
+publishedAt: 2026-11-11
+updatedAt: 2026-11-11
 ---
 
 If you have only ever used a bank, the word "wallet" is misleading. A crypto wallet does not

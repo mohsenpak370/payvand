@@ -3,6 +3,8 @@ title: Por qué el dinero de la app de práctica es falso
 description: La app puede funcionar contra una red de prueba, donde los dólares y los euros son gratis y no valen nada. Cómo darte cuenta, dónde conseguirlos y por qué es el mejor sitio para aprender.
 category: payvand
 order: 2
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Una cadena de bloques tiene más de una versión. La real se llama **mainnet**, y ahí vive el dinero de

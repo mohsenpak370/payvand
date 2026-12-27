@@ -3,6 +3,8 @@ title: Qué es de verdad una cartera cripto
 description: Una cartera no es un monedero. Es un par de claves que demuestra que el dinero de la red es tuyo — y por eso nadie puede restablecerla por ti.
 category: basics
 order: 3
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Si solo has usado un banco, la palabra «cartera» engaña. Una cartera cripto no guarda tu dinero como un
@@ -18,7 +20,7 @@ Lo que guarda la cartera es lo único que puede moverlo: la **clave privada**.
   saldo, y si se filtra no hay a quién llamar.
 - **Tu frase de recuperación** — doce o veinticuatro palabras normales que *son* tu clave privada,
   escritas en una forma que una persona puede respaldar. Más sobre esto en
-  [Tu frase de recuperación es toda la cartera](/learn/protecting-your-seed-phrase).
+  [Tu frase de recuperación es toda la cartera](/es/learn/protecting-your-seed-phrase).
 
 Una app de cartera es un llavero con ventana: guarda las claves en tu dispositivo y te enseña lo que la
 red dice que tiene tu dirección.
@@ -40,7 +42,7 @@ puede restablecer.
   aparece el mismo saldo. La app nunca fue la cartera.
 - **Los pagos son definitivos.** No hay devolución ni botón de «deshacer la transferencia». Comprueba
   el importe y el destinatario antes de aprobar — mira
-  [Lee antes de firmar](/learn/checking-before-you-sign).
+  [Lee antes de firmar](/es/learn/checking-before-you-sign).
 - **La red es pública.** Cualquiera puede ver un saldo y el historial de una dirección. Nadie ve tu
   nombre a menos que lo asocies en algún sitio, así que conviene pensar en una dirección como un
   seudónimo, no como anonimato.
@@ -59,7 +61,7 @@ Casi todo el mundo aprende mejor con cantidades pequeñas. Un orden práctico:
 
 Si estás en la red de prueba de Payvand, los tokens están exactamente para eso: son gratis, no valen
 nada y gastarlos te enseña los mismos gestos que usarás luego con dinero real —
-[hay una guía corta sobre el dinero de práctica](/learn/test-money-on-devnet).
+[hay una guía corta sobre el dinero de práctica](/es/learn/test-money-on-devnet).
 
 El siguiente paso es lo que pasa de verdad cuando pagas:
-[qué ocurre cuando pagas con una cartera](/learn/paying-with-a-wallet).
+[qué ocurre cuando pagas con una cartera](/es/learn/paying-with-a-wallet).

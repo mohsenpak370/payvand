@@ -3,6 +3,8 @@ title: Das monatliche Budget, einfach erklärt
 description: Einmal im Monat bestätigen statt einmal pro Kaffee. Was das Budget die App tun lässt, was sie nie tun kann und was am Monatsende wirklich passiert.
 category: payvand
 order: 1
+publishedAt: 2026-11-12
+updatedAt: 2026-11-27
 ---
 
 Mit einem Wallet zu zahlen heißt jedes Mal ein Fenster und eine Fingerabdruck-Prüfung. Einmal ist das
@@ -70,13 +72,13 @@ eine wiederkehrende Abbuchung gibt es darin nirgends.
 
 Das Limit ist das Höchste, was ein verlorenes oder gestohlenes Gerät dich je kosten könnte, ein
 kleines Limit erfüllt also seinen Zweck, statt ein Kompromiss zu sein. Kombiniere es mit einem Wallet,
-das nur zum Ausgeben dient — [so trennst du ein Ausgabe-Wallet von deinem Ersparten](/learn/two-wallets).
+das nur zum Ausgeben dient — [so trennst du ein Ausgabe-Wallet von deinem Ersparten](/de/learn/two-wallets).
 
 ## Wenn das Handy verloren geht
 
 Wechsle auf ein anderes Gerät, öffne die Budgetseite und **schließe das Budget** mit deinem Wallet:
 Was übrig ist, kommt zurück, und der Schlüssel des verlorenen Geräts funktioniert sofort nicht mehr.
-Dann folge [der Checkliste für ein verlorenes Handy](/learn/if-your-phone-is-lost).
+Dann folge [der Checkliste für ein verlorenes Handy](/de/learn/if-your-phone-is-lost).
 
 ## Wann du besser aus deinem Wallet zahlst
 

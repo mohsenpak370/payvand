@@ -3,6 +3,8 @@ title: Ce qu'est vraiment un portefeuille crypto
 description: Un portefeuille n'est pas une bourse. C'est une paire de clés qui prouve que l'argent sur le réseau est à vous — d'où le fait que personne ne puisse le réinitialiser pour vous.
 category: basics
 order: 3
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Si vous n'avez jamais connu qu'une banque, le mot « portefeuille » trompe. Un portefeuille crypto
@@ -19,7 +21,7 @@ chose qui peut le déplacer : la **clé privée**.
   solde, et il n'y a personne à appeler si elle fuit.
 - **Votre phrase de récupération** — douze ou vingt-quatre mots ordinaires qui *sont* votre clé
   privée, écrits sous une forme que des humains peuvent sauvegarder. On en parle plus loin dans
-  [Votre phrase de récupération, c'est tout le portefeuille](/learn/protecting-your-seed-phrase).
+  [Votre phrase de récupération, c'est tout le portefeuille](/fr/learn/protecting-your-seed-phrase).
 
 Une application de portefeuille est un trousseau plus une fenêtre : elle range les clés sur votre
 appareil et vous montre ce que le réseau dit de votre adresse.
@@ -43,7 +45,7 @@ pas comme un mot de passe qu'on réinitialise.
   le portefeuille.
 - **Les paiements sont définitifs.** Aucun remboursement, aucun bouton « annuler le virement ».
   Vérifiez le montant et le destinataire avant de valider — voyez
-  [Lisez avant de signer](/learn/checking-before-you-sign).
+  [Lisez avant de signer](/fr/learn/checking-before-you-sign).
 - **Le réseau est public.** Tout le monde peut voir un solde et l'historique d'une adresse.
   Personne ne voit votre nom, sauf si vous le rattachez quelque part à l'adresse : une adresse est
   donc un pseudonyme, pas l'anonymat.
@@ -65,7 +67,7 @@ La plupart des gens apprennent mieux avec de petits montants. Un ordre pratique 
 
 Si vous êtes sur le réseau de test de Payvand, c'est exactement à cela que servent les jetons : ils
 sont gratuits, ils ne valent rien, et les dépenser vous apprend les mêmes gestes que vous
-utiliserez plus tard avec de vrais fonds — [il y a un court guide sur l'argent d'entraînement](/learn/test-money-on-devnet).
+utiliserez plus tard avec de vrais fonds — [il y a un court guide sur l'argent d'entraînement](/fr/learn/test-money-on-devnet).
 
 L'étape suivante, c'est ce qui se passe quand vous payez : [ce qui se passe quand vous payez avec
-un portefeuille](/learn/paying-with-a-wallet).
+un portefeuille](/fr/learn/paying-with-a-wallet).

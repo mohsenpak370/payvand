@@ -4,6 +4,8 @@ description: Slots, shreds, Merkle roots, erasure coding, and a mempool that doe
 category: technical
 order: 3
 level: technical
+publishedAt: 2026-11-11
+updatedAt: 2026-11-11
 ---
 
 A signed transaction is only a claim until a block producer includes it. This page is about the

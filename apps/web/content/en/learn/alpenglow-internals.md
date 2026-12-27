@@ -4,6 +4,8 @@ description: Votor's certificates, the 80% fast path, the 60% fallback, and what
 category: technical
 order: 4
 level: technical
+publishedAt: 2026-11-11
+updatedAt: 2026-11-11
 ---
 
 Alpenglow is the largest change to Solana's consensus since launch: it replaced **TowerBFT** with a

@@ -23,7 +23,7 @@ export function useSellPage(shopId?: string) {
   async function loadActivation(): Promise<void> {
     if (!shopScoped.value) return
     try {
-      shopsActivated.value = (await subscription.status()).active
+      shopsActivated.value = (await subscription.status()).shop_access
     } catch {
       // A read that fails proves nothing either way, so the sections stay as
       // they were rather than being taken away from a seller who has paid.

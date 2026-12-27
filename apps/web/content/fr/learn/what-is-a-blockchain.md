@@ -3,6 +3,8 @@ title: Qu'est-ce qu'une blockchain ?
 description: Un carnet partagé avec des milliers de copies, où modifier une vieille ligne vous trahit. C'est pourquoi un paiement en crypto ne peut pas être annulé en douce.
 category: basics
 order: 2
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Oubliez un instant le mot « blockchain ». Imaginez un carnet.
@@ -48,7 +50,7 @@ Cela joue dans les deux sens. Un commerce n'a jamais à craindre qu'un paiement 
 semaines plus tard — c'est pourquoi les paiements en crypto peuvent être bon marché au lieu de
 supporter des coûts d'assurance. Et vous ne pouvez pas récupérer votre argent depuis une mauvaise
 adresse, ni depuis quelqu'un qui vous a trompé. Les
-[guides de sécurité](/learn/checking-before-you-sign) portent entièrement sur cette moitié du
+[guides de sécurité](/fr/learn/checking-before-you-sign) portent entièrement sur cette moitié du
 contrat.
 
 ## Qui écrit dans le carnet
@@ -57,7 +59,7 @@ Personne ne le possède, alors qui fait le travail d'ajouter des pages ? Sur Sol
 d'ordinateurs appelés **validateurs** prennent les tours. Ils reçoivent les frais minuscules
 attachés à chaque paiement, et ils ont de l'argent à eux bloqué en dépôt qu'ils perdent s'ils
 trichent. Le guide suivant explique le réseau lui-même :
-[Qu'est-ce que Solana ?](/learn/what-is-solana)
+[Qu'est-ce que Solana ?](/fr/learn/what-is-solana)
 
 ## Qui peut le lire
 
@@ -72,4 +74,4 @@ Une blockchain est un reçu que personne ne peut falsifier et que personne ne pe
 vaut beaucoup au comptoir d'un commerce, et cela signifie que l'instant avant votre validation est
 le seul instant où quelqu'un peut arrêter un paiement. Sur Solana, cet instant est aujourd'hui
 suivi de « terminé » en bien moins d'une seconde —
-[voici ce que veut dire la finalité](/learn/when-is-a-payment-final).
+[voici ce que veut dire la finalité](/fr/learn/when-is-a-payment-final).

@@ -3,6 +3,8 @@ title: ¿Cuándo está realmente hecho un pago?
 description: Un pago con tarjeta se puede revertir durante semanas. Un pago en Solana se vuelve permanente en menos de un segundo. Qué significa «final» y qué cambió en octubre de 2026.
 category: solana
 order: 2
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Aquí va la versión cotidiana de una pregunta técnica. Acercas el móvil para pagar un café. ¿Cuándo
@@ -60,7 +62,7 @@ error sea un error para siempre. Dirección equivocada, importe equivocado, un s
 vez final, es final, y no hay nadie a quien recurrir.
 
 Así que la velocidad y la irreversibilidad son una sola característica, no dos. Merece la pena leer
-[qué comprobar antes de firmar](/learn/checking-before-you-sign) justo por eso.
+[qué comprobar antes de firmar](/es/learn/checking-before-you-sign) justo por eso.
 
 ## Qué significa para ti
 

@@ -3,6 +3,8 @@ title: Was Payvand einer Wallet hinzufügt
 description: Eine Wallet kann schon einen QR-Code zeigen und USDC senden. Was sie dir überlässt, ist das Prüfen – falsche Coins mit echten Namen, Anfragen, die mehr wollen als eine Zahlung, und die Frage, zu welchem Verkauf eine Überweisung gehört.
 category: payvand
 order: 0
+publishedAt: 2026-11-26
+updatedAt: 2026-11-26
 ---
 
 Eine Wallet wie Phantom oder Solflare kann schon USDC, EURC oder SOL senden, und die meisten können
@@ -28,7 +30,7 @@ veröffentlichter Liste, sind in Payvand fest eingebaut, und der Coin ist Teil d
 Zahlung erreichen muss. Eine Zahlung in einem Doppelgänger-Coin geht an eine andere Adresse, die
 dieser Code nicht überwacht, und die Rechnung bleibt **unbezahlt**. Steht dort Bezahlt, ist der echte
 Coin angekommen. Mehr dazu, wie Coins wie USDC funktionieren, in
-[Stablecoins, einfach erklärt](/learn/stablecoins-explained).
+[Stablecoins, einfach erklärt](/de/learn/stablecoins-explained).
 
 ## Der Kunde bestätigt eine einfache Zahlung
 
@@ -48,9 +50,9 @@ Kunde in der Wallet sieht, ist das, was passiert.
 Zwei ehrliche Grenzen:
 
 - Payvand hält die eigene Anfrage einfach und klar. Es kann nicht verhindern, dass ein Kunde auf einer
-  anderen Seite etwas Schädliches signiert. Die Gewohnheit aus [Lies, bevor du signierst](/learn/checking-before-you-sign)
-  bleibt also wichtig, ebenso die Warnzeichen in [Krypto-Betrug erkennen](/learn/spotting-crypto-scams).
-- Das optionale [Monatsbudget](/learn/monthly-allowance-explained) ist bewusst eine Erlaubnis. Der
+  anderen Seite etwas Schädliches signiert. Die Gewohnheit aus [Lies, bevor du signierst](/de/learn/checking-before-you-sign)
+  bleibt also wichtig, ebenso die Warnzeichen in [Krypto-Betrug erkennen](/de/learn/spotting-crypto-scams).
+- Das optionale [Monatsbudget](/de/learn/monthly-allowance-explained) ist bewusst eine Erlaubnis. Der
   Kunde öffnet es selbst, mit einem Limit, das er festlegt; es kann nur Rechnungen bezahlen und
   jederzeit geschlossen werden.
 
@@ -59,7 +61,7 @@ Zwei ehrliche Grenzen:
 Der Verkäufer legt Preis, Währung und eine kurze Notiz einmal fest, wenn er den Code erstellt. Der
 Betrag ist Teil der Zahlungsadresse selbst. Ein Kunde kann also nicht weniger zahlen, und eine Seite
 kann den Preis nach dem Scannen nicht ändern. Ein anderer Betrag ginge an eine Adresse, die dieser
-Code nicht überwacht. [So läuft eine Zahlung aus der Wallet](/learn/paying-with-a-wallet) zeigt es
+Code nicht überwacht. [So läuft eine Zahlung aus der Wallet](/de/learn/paying-with-a-wallet) zeigt es
 Schritt für Schritt.
 
 ## Der Verkäufer weiß, wer gezahlt hat und wofür
@@ -77,7 +79,7 @@ man glauben muss. Ein Screenshot lässt sich fälschen, ein Code, der auf Bezahl
 USDC aus einer Wallet zu senden braucht ein wenig SOL für die Netzwerkgebühr. Ein Kunde mit viel USDC
 und ohne SOL kann gar nicht zahlen, was die meisten beim ersten Mal überrascht. Bei USDC oder EURC über
 Payvand zahlt unser Relayer die Netzwerkgebühr und wird aus der Gebühr im Preis erstattet. Der Kunde
-braucht also nur den Coin, in dem er zahlt. [Was eine Zahlung kostet](/learn/what-a-payment-costs)
+braucht also nur den Coin, in dem er zahlt. [Was eine Zahlung kostet](/de/learn/what-a-payment-costs)
 zeigt, wohin jeder Teil davon geht.
 
 ## Und es bleibt deine Wallet

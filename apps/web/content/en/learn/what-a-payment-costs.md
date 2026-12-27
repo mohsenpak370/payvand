@@ -3,6 +3,8 @@ title: What a payment costs, and why
 description: Where the money goes when someone pays with Payvand — the network fee, the protocol fee, the permanent record on chain, and the bills that keep the service running.
 category: payvand
 order: 3
+publishedAt: 2026-11-22
+updatedAt: 2026-11-24
 ---
 
 Nothing here is free to run, and almost none of what a payment costs is profit. This page lays out

@@ -4,6 +4,8 @@ description: همه‌چیز بر بستر سولانا یک حساب با پن�
 category: technical
 order: 2
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 سولانا هیچ شیء حالت جهانی و هیچ حافظهٔ مخصوص هر قرارداد ندارد. **حساب** دارد، و هر تکه داده‌ای که

@@ -3,6 +3,8 @@ title: Warum jede Zahlung einen Bruchteil eines Cents kostet
 description: Wer die Gebühr bekommt, warum der Preis auf dem Code die vollen Kosten sind, und warum eine fehlgeschlagene Zahlung trotzdem etwas kostet.
 category: basics
 order: 6
+publishedAt: 2026-11-12
+updatedAt: 2026-11-25
 ---
 
 Jede Zahlung ist eine neue Zeile im gemeinsamen Heft, und sie zu schreiben kostet einen Computer
@@ -65,4 +67,4 @@ Gebühren sind nichts, worüber du dir Sorgen machen oder das du einplanen müss
 Code sind die vollen Kosten: Netzgebühr und Miete des Belegs stecken bereits darin und bleiben so
 klein, dass sie leichter zu ignorieren als auszurechnen sind.
 
-Die Netzwerkgebühr ist nur der kleinste Teil dessen, was eine Zahlung kostet. Wohin der Rest geht — der Anteil des Protokolls, der dauerhafte Beleg auf der Blockchain und die Kosten, die den Dienst am Laufen halten — steht in [Was eine Zahlung kostet](/learn/what-a-payment-costs).
+Die Netzwerkgebühr ist nur der kleinste Teil dessen, was eine Zahlung kostet. Wohin der Rest geht — der Anteil des Protokolls, der dauerhafte Beleg auf der Blockchain und die Kosten, die den Dienst am Laufen halten — steht in [Was eine Zahlung kostet](/de/learn/what-a-payment-costs).

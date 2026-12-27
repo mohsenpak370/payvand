@@ -1,8 +1,10 @@
 ---
 title: Lo que cuesta un pago, y por qué
-description: A dónde va el dinero cuando alguien paga con Payvand: la comisión de red, la del protocolo, el recibo permanente en la cadena y los gastos que mantienen el servicio en marcha.
+description: 'A dónde va el dinero cuando alguien paga con Payvand: la comisión de red, la del protocolo, el recibo permanente en la cadena y los gastos que mantienen el servicio en marcha.'
 category: payvand
 order: 3
+publishedAt: 2026-11-22
+updatedAt: 2026-11-24
 ---
 
 Nada de esto es gratis de mantener, y casi nada de lo que cuesta un pago es beneficio. Esta página

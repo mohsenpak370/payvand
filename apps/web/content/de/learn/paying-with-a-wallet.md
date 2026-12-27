@@ -3,6 +3,8 @@ title: Was passiert, wenn du mit einem Wallet zahlst
 description: Vom Scannen des Codes bis zum ankommenden Geld — die sechs Schritte jeder Krypto-Zahlung, und was du dabei wirklich bestätigst.
 category: basics
 order: 4
+publishedAt: 2026-11-12
+updatedAt: 2026-11-22
 ---
 
 Eine Krypto-Zahlung fühlt sich wie eine Kartenzahlung an, weil der Bildschirm im Laden sich gleich
@@ -24,7 +26,7 @@ An der Anfrage des Verkäufers wurde nichts „an einen Server geschickt“, das
 Im Wallet-Fenster steht die Zahlung. Das ist der wichtigste Bildschirm in Krypto, lies ihn also:
 **Betrag, Währung, Empfänger, Netzwerkgebühr**. Wenn dort etwas anderes steht als auf dem
 Bildschirm des Verkäufers, halt an und prüf warum, bevor du signierst. Diese Gewohnheit steht in
-[Lies, bevor du signierst](/learn/checking-before-you-sign).
+[Lies, bevor du signierst](/de/learn/checking-before-you-sign).
 
 ## 3. Du bestätigst, und das Wallet signiert
 
@@ -38,7 +40,7 @@ Transaktion gilt.
 Die signierte Transaktion wird ins Netzwerk geschickt und in einen Block aufgenommen. Auf Solana
 dauert es normalerweise ein paar Sekunden, bis sie auftaucht, und die Zahlung wird in deutlich unter
 einer Sekunde *dauerhaft endgültig* — seit dem Alpenglow-Upgrade im Oktober 2026 meist etwa 150
-Millisekunden ([was Finalität bedeutet](/learn/when-is-a-payment-final)). Du kannst es über den
+Millisekunden ([was Finalität bedeutet](/de/learn/when-is-a-payment-final)). Du kannst es über den
 Bestätigungslink verfolgen, den Wallet oder App dir zeigt.
 
 ## 5. Auf der Seite des Verkäufers aktualisiert es sich
@@ -54,7 +56,7 @@ Lamports — das sind 0,000005 SOL, ein Bruchteil eines Cents — plus eine opti
 wenn das Netzwerk ausgelastet ist. Die Gebühr geht ans Netzwerk, nicht an Payvand und nicht an den
 Verkäufer.
 
-Das ist nur eine Zeile dessen, was eine Zahlung kostet. [Was eine Zahlung kostet, und warum](/learn/what-a-payment-costs)
+Das ist nur eine Zeile dessen, was eine Zahlung kostet. [Was eine Zahlung kostet, und warum](/de/learn/what-a-payment-costs)
 legt den Rest dar — den Anteil des Protokolls und den dauerhaften Beleg auf der Chain — und wer
 welchen Teil zahlt.
 
@@ -77,7 +79,7 @@ Sitzungsschlüssel, den die App auf deinem Gerät hält. Danach werden Zahlungen
 vom Sitzungsschlüssel signiert, an der Theke gibt es also kein Wallet-Fenster.
 
 Was dieser Schlüssel kann, ist bewusst eng: Er kann Rechnungen bis zum gesetzten Budget bezahlen,
-diesen Monat, und sonst nichts ([das Budget in einfachen Worten](/learn/monthly-allowance-explained)).
+diesen Monat, und sonst nichts ([das Budget in einfachen Worten](/de/learn/monthly-allowance-explained)).
 Er kann kein Geld irgendwohin schicken, wohin er will, nicht über das Limit hinaus, und du kannst das
 Budget jederzeit schließen, um den Rest zurück in dein Wallet zu holen. Wenn dir dieser Tausch nicht
 gefällt, zahle jedes Mal aus deinem Wallet — beide Wege bezahlen dieselben Rechnungen.

@@ -112,6 +112,7 @@ pub async fn create_shop_discount(
 ) -> ApiResult<Json<ShopDiscountCode>> {
     let user = auth::require_user(&state.db, &headers).await?;
     require_own_shop(&state.db, &user.id, Some(&shop_id)).await?;
+    crate::subscription::require_shop_access(&state, &user.id).await?;
     let code = normalize_code(&request.code)?;
 
     let kind = request.kind.trim().to_lowercase();
@@ -215,6 +216,7 @@ pub async fn update_shop_discount(
 ) -> ApiResult<Json<ShopDiscountCode>> {
     let user = auth::require_user(&state.db, &headers).await?;
     require_own_shop(&state.db, &user.id, Some(&shop_id)).await?;
+    crate::subscription::require_shop_access(&state, &user.id).await?;
     if request.amount_off.is_none() && request.max_discount.is_none() {
         return Err(bad("Choose a discount amount to change."));
     }
@@ -285,6 +287,7 @@ pub async fn delete_shop_discount(
 ) -> ApiResult<Json<serde_json::Value>> {
     let user = auth::require_user(&state.db, &headers).await?;
     require_own_shop(&state.db, &user.id, Some(&shop_id)).await?;
+    crate::subscription::require_shop_access(&state, &user.id).await?;
     let connection = state.db.connect().map_err(auth::internal)?;
     connection
         .execute(
@@ -560,6 +563,9 @@ mod tests {
             )
             .await
             .expect("shop");
+        drop(connection);
+        crate::subscription::activate_for_tests(db, id).await;
+        let connection = db.connect().expect("connection");
         auth::issue_session(&connection, id).await.expect("session")
     }
 

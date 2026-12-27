@@ -1,6 +1,8 @@
 use super::*;
 
-async fn test_db() -> (libsql::Database, std::path::PathBuf) {
+use std::sync::Arc;
+
+async fn test_db() -> (Arc<libsql::Database>, std::path::PathBuf) {
     let path = std::env::temp_dir().join(format!(
         "payvand-reusable-test-{}.db",
         crate::auth::random_id()
@@ -10,7 +12,11 @@ async fn test_db() -> (libsql::Database, std::path::PathBuf) {
         .await
         .expect("temp db");
     crate::db::migrate(&db).await.expect("migrate");
-    (db, path)
+    (Arc::new(db), path)
+}
+
+fn test_state(db: &Arc<libsql::Database>) -> crate::AppState {
+    crate::AppState { db: db.clone() }
 }
 
 fn seller_account(wallet: &str) -> crate::auth::User {
@@ -42,8 +48,9 @@ fn offer(seller: &str) -> CreateReusableRequest {
 #[tokio::test]
 async fn an_offer_is_stored_and_mints_a_fresh_invoice_per_visit() {
     let (db, path) = test_db().await;
+    let state = test_state(&db);
     let seller = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
-    let link = create_link(&db, &seller_account(seller), offer(seller))
+    let link = create_link(&state, &seller_account(seller), offer(seller))
         .await
         .expect("stored offer");
     assert_eq!(link.path, format!("{LINK_PATH_PREFIX}{}", link.id));
@@ -142,6 +149,7 @@ async fn an_offer_is_stored_and_mints_a_fresh_invoice_per_visit() {
 #[tokio::test]
 async fn lists_the_accounts_own_codes_and_one_shop_at_a_time() {
     let (db, path) = test_db().await;
+    let state = test_state(&db);
     let seller = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
     let account = seller_account(seller);
 
@@ -164,9 +172,11 @@ async fn lists_the_accounts_own_codes_and_one_shop_at_a_time() {
         )
         .await
         .expect("shop");
+    drop(connection);
+    crate::subscription::activate_for_tests(&db, "user-1").await;
 
     let counter = create_link(
-        &db,
+        &state,
         &account,
         CreateReusableRequest {
             shop_id: Some("shop-1".to_string()),
@@ -175,7 +185,7 @@ async fn lists_the_accounts_own_codes_and_one_shop_at_a_time() {
     )
     .await
     .expect("shop code");
-    let elsewhere = create_link(&db, &account, offer(seller))
+    let elsewhere = create_link(&state, &account, offer(seller))
         .await
         .expect("plain code");
 
@@ -209,8 +219,9 @@ async fn lists_the_accounts_own_codes_and_one_shop_at_a_time() {
 #[tokio::test]
 async fn an_offer_pays_the_accounts_own_wallet_only() {
     let (db, path) = test_db().await;
+    let state = test_state(&db);
     let stranger = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
-    let error = create_link(&db, &seller_account("someone-else"), offer(stranger)).await;
+    let error = create_link(&state, &seller_account("someone-else"), offer(stranger)).await;
     assert!(matches!(error, Err(ApiError::Forbidden(_))));
 
     // And a code nobody made is not invoiced.
@@ -223,6 +234,7 @@ async fn an_offer_pays_the_accounts_own_wallet_only() {
 #[tokio::test]
 async fn creating_a_reusable_code_earns_progress_once() {
     let (db, path) = test_db().await;
+    let state = test_state(&db);
     let seller = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
     let connection = db.connect().expect("connect");
     connection
@@ -236,10 +248,10 @@ async fn creating_a_reusable_code_earns_progress_once() {
     drop(connection);
 
     let account = seller_account(seller);
-    create_link(&db, &account, offer(seller))
+    create_link(&state, &account, offer(seller))
         .await
         .expect("first code");
-    create_link(&db, &account, offer(seller))
+    create_link(&state, &account, offer(seller))
         .await
         .expect("second code");
 
@@ -277,6 +289,7 @@ async fn creating_a_reusable_code_earns_progress_once() {
 #[tokio::test]
 async fn a_progress_failure_does_not_fail_a_reusable_code() {
     let (db, path) = test_db().await;
+    let state = test_state(&db);
     let seller = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
     let connection = db.connect().expect("connect");
     connection
@@ -297,7 +310,7 @@ async fn a_progress_failure_does_not_fail_a_reusable_code() {
         .expect("trigger");
     drop(connection);
 
-    let link = create_link(&db, &seller_account(seller), offer(seller)).await;
+    let link = create_link(&state, &seller_account(seller), offer(seller)).await;
     assert!(
         link.is_ok(),
         "a failed progress write must not fail the reusable code"
@@ -318,6 +331,66 @@ async fn a_progress_failure_does_not_fail_a_reusable_code() {
         .get(0)
         .expect("value");
     assert_eq!(count, 1);
+
+    std::fs::remove_file(path).ok();
+}
+
+/// A shop's new reusable links follow the subscription's grace window, while
+/// links already shared keep minting invoices for buyers.
+#[tokio::test]
+async fn expired_shop_subscription_blocks_new_shop_codes_but_existing_ones_still_mint() {
+    let (db, path) = test_db().await;
+    let state = test_state(&db);
+    let seller = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
+    let account = seller_account(seller);
+    let connection = db.connect().expect("connect");
+    connection
+        .execute(
+            "INSERT INTO users (id, email, password_hash, wallet, created_at) \
+             VALUES ('user-1', 'seller@example.com', 'x', ?1, 0)",
+            libsql::params![seller],
+        )
+        .await
+        .expect("user");
+    connection
+        .execute(
+            "INSERT INTO shops (id, user_id, name, description, created_at) \
+             VALUES ('shop-1', 'user-1', 'Corner Shop', '', 1)",
+            (),
+        )
+        .await
+        .expect("shop");
+    drop(connection);
+    crate::subscription::activate_for_tests(&db, "user-1").await;
+
+    let shop_offer = || CreateReusableRequest {
+        shop_id: Some("shop-1".to_string()),
+        ..offer(seller)
+    };
+
+    let counter = create_link(&state, &account, shop_offer())
+        .await
+        .expect("shop code");
+
+    // Inside the grace window a new shop code is still allowed.
+    crate::subscription::set_expiry_for_tests(&db, "user-1", crate::auth::unix_now() - 1).await;
+    let grace = create_link(&state, &account, shop_offer())
+        .await
+        .expect("grace allows a new shop code");
+
+    // Once grace closes, new shop codes are refused.
+    crate::subscription::set_expiry_for_tests(
+        &db,
+        "user-1",
+        crate::auth::unix_now() - crate::subscription::GRACE_SECS - 1,
+    )
+    .await;
+    let refused = create_link(&state, &account, shop_offer()).await;
+    assert!(matches!(refused, Err(ApiError::Forbidden(_))));
+
+    // Existing shared links still mint fresh invoices for buyers.
+    assert!(mint_invoice(&db, &counter.id).await.is_ok());
+    assert!(mint_invoice(&db, &grace.id).await.is_ok());
 
     std::fs::remove_file(path).ok();
 }

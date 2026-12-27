@@ -3,6 +3,8 @@ title: When is a payment really done?
 description: A card payment can be reversed for weeks. A Solana payment becomes permanent in under a second. What "final" means, and what changed in October 2026.
 category: solana
 order: 2
+publishedAt: 2026-11-11
+updatedAt: 2026-11-11
 ---
 
 Here is the everyday version of a technical question. You tap to pay for a coffee. When can the shop

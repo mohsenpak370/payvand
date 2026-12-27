@@ -209,7 +209,8 @@ async function mountPage(item: Product) {
         UButton: UButtonStub,
         USwitch: USwitchStub,
         UBadge: EmptyStub,
-        UModal: UModalStub
+        UModal: UModalStub,
+        ShopsExpiredNotice: EmptyStub
       },
       mocks: { $t: translate }
     }

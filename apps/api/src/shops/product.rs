@@ -57,7 +57,7 @@ pub async fn create_product(
     };
     let connection = state.db.connect().map_err(auth::internal)?;
     require_shop(&connection, &user.id, &shop_id).await?;
-    crate::subscription::require_active(&state, &user.id).await?;
+    crate::subscription::require_shop_access(&state, &user.id).await?;
     remember_category(&state.db, &user.id, &shop_id, &category).await?;
 
     let mut rows = connection
@@ -185,7 +185,7 @@ pub async fn update_product(
         .transpose()?;
     let connection = state.db.connect().map_err(auth::internal)?;
     require_shop(&connection, &user.id, &shop_id).await?;
-    crate::subscription::require_active(&state, &user.id).await?;
+    crate::subscription::require_shop_access(&state, &user.id).await?;
     remember_category(&state.db, &user.id, &shop_id, &category).await?;
 
     let before = product_in_shop(&connection, &user.id, &shop_id, &product_id).await?;
@@ -315,7 +315,7 @@ pub async fn delete_product(
     let user = auth::require_user(&state.db, &headers).await?;
     let connection = state.db.connect().map_err(auth::internal)?;
     require_shop(&connection, &user.id, &shop_id).await?;
-    crate::subscription::require_active(&state, &user.id).await?;
+    crate::subscription::require_shop_access(&state, &user.id).await?;
     let deleted = connection
         .execute(
             "DELETE FROM products WHERE id = ?1 AND shop_id = ?2 AND user_id = ?3",
@@ -350,7 +350,7 @@ pub async fn create_variant(
     let price = request.price_lamports.map(valid_price).transpose()?;
     let connection = state.db.connect().map_err(auth::internal)?;
     require_shop(&connection, &user.id, &shop_id).await?;
-    crate::subscription::require_active(&state, &user.id).await?;
+    crate::subscription::require_shop_access(&state, &user.id).await?;
     let product = product_in_shop(&connection, &user.id, &shop_id, &product_id).await?;
 
     if product.variants.len() >= MAX_VARIANTS {
@@ -423,7 +423,7 @@ pub async fn update_variant(
     let price = request.price_lamports.map(valid_price).transpose()?;
     let connection = state.db.connect().map_err(auth::internal)?;
     require_shop(&connection, &user.id, &shop_id).await?;
-    crate::subscription::require_active(&state, &user.id).await?;
+    crate::subscription::require_shop_access(&state, &user.id).await?;
     let product = product_in_shop(&connection, &user.id, &shop_id, &product_id).await?;
     let target = product
         .variants
@@ -472,7 +472,7 @@ pub async fn delete_variant(
     let user = auth::require_user(&state.db, &headers).await?;
     let connection = state.db.connect().map_err(auth::internal)?;
     require_shop(&connection, &user.id, &shop_id).await?;
-    crate::subscription::require_active(&state, &user.id).await?;
+    crate::subscription::require_shop_access(&state, &user.id).await?;
     let product = product_in_shop(&connection, &user.id, &shop_id, &product_id).await?;
     let target = product
         .variants
@@ -518,7 +518,7 @@ pub async fn set_default_variant(
     let user = auth::require_user(&state.db, &headers).await?;
     let connection = state.db.connect().map_err(auth::internal)?;
     require_shop(&connection, &user.id, &shop_id).await?;
-    crate::subscription::require_active(&state, &user.id).await?;
+    crate::subscription::require_shop_access(&state, &user.id).await?;
     let product = product_in_shop(&connection, &user.id, &shop_id, &product_id).await?;
     let target = product
         .variants

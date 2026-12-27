@@ -11,10 +11,11 @@ use super::offer::{fresh_reference, invoice_request, Offer, StoredLink};
 
 /// Makes a reusable code for the signed-in seller's own wallet.
 pub async fn create_link(
-    db: &libsql::Database,
+    state: &crate::AppState,
     user: &crate::auth::User,
     request: CreateReusableRequest,
 ) -> ApiResult<ReusableLink> {
+    let db = &state.db;
     // The wallet in the request is the one that gets paid, so it has to be the
     // account's own: an offer in someone else's name would take their money.
     match user.wallet.as_deref() {
@@ -31,6 +32,24 @@ pub async fn create_link(
             "seller is not a wallet address".to_string(),
         ));
     }
+
+    // A code filed under a shop is a new shop payment link: the shop must be
+    // this account's, and the subscription must still allow shop actions.
+    // Plain codes and codes already handed out are never gated here.
+    let shop_id = match request
+        .shop_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+    {
+        Some(_) => {
+            let owned =
+                crate::shops::require_own_shop(db, &user.id, request.shop_id.as_deref()).await?;
+            crate::subscription::require_shop_access(state, &user.id).await?;
+            owned
+        }
+        None => None,
+    };
 
     let currency = request.currency.trim().to_ascii_lowercase();
     let memo = request.memo.trim().to_string();
@@ -70,7 +89,7 @@ pub async fn create_link(
                     id.clone(),
                     seller.clone(),
                     user.id.clone(),
-                    request.shop_id.clone(),
+                    shop_id.clone(),
                     request.cluster.clone(),
                     request.endpoint.clone().unwrap_or_default(),
                     currency.clone(),

@@ -3,6 +3,8 @@ title: What happens when you pay with a wallet
 description: From scanning the code to the money arriving — the six steps every crypto payment goes through, and what you are actually approving.
 category: basics
 order: 4
+publishedAt: 2026-11-11
+updatedAt: 2026-11-22
 ---
 
 A crypto payment feels like a card payment because the shop's screen behaves the same way. Under

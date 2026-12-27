@@ -738,7 +738,9 @@
     "disclaimer": "These guides are general education about how the tools work — not financial advice, and not a promise about the price of anything.",
     "guideMetaTitle": "{title} — Payvand",
     "guideNotFound": "Guide not found",
-    "allGuides": "All guides"
+    "allGuides": "All guides",
+    "publishedOn": "Published {date}",
+    "updatedOn": "Updated {date}"
   },
   "about": {
     "metaTitle": "About Payvand — Solana QR payments",
@@ -931,7 +933,8 @@
     "tabs": {
       "account": "Account",
       "activity": "Activity",
-      "progress": "Progress"
+      "progress": "Progress",
+      "settings": "Settings"
     },
     "usernameTitle": "Username",
     "usernameDescription": "Set a username to sign in with it instead of your email. Use letters, numbers, dots, hyphens and underscores; 3 to 32 characters. Leave it empty to remove it.",
@@ -940,7 +943,6 @@
     "usernameSave": "Save username",
     "usernameSaved": "Username saved.",
     "usernameFailure": "Could not save the username.",
-    "settings": "Settings",
     "walletTitle": "Wallet",
     "walletDescription": "Link your Solana wallet to pay without typing a password and to see your transactions.",
     "linked": "Linked",
@@ -1059,8 +1061,22 @@
       "topLevel": "Top level reached",
       "badgesTitle": "Badges",
       "earned": "Earned",
+      "inProgress": "In progress",
       "earnedOn": "Earned {date}",
       "count": "{progress} of {target}",
+      "badgeDetails": "View {badge} badge details",
+      "rarity": "Rarity",
+      "rarities": {
+        "common": "Common",
+        "uncommon": "Uncommon",
+        "rare": "Rare",
+        "legendary": "Legendary"
+      },
+      "share": "Share",
+      "shareCopied": "Copied to clipboard",
+      "shareFailed": "Could not share this badge.",
+      "shareEarned": "I earned the {badge} badge ({rarity}) on Payvand.",
+      "shareUnearned": "I am working toward the {badge} badge ({rarity}) on Payvand.",
       "levels": {
         "newcomer": "Newcomer",
         "starter": "Starter",
@@ -1070,18 +1086,54 @@
         "legend": "Legend"
       },
       "badges": {
-        "wallet_ready": { "name": "Wallet ready", "rule": "Link a wallet to your account" },
-        "open_for_business": { "name": "Open for business", "rule": "Create a shop" },
-        "menu_ready": { "name": "Menu ready", "rule": "Add a product to a shop" },
-        "code_maker": { "name": "Code maker", "rule": "Create a reusable payment code" },
-        "first_payment": { "name": "First payment", "rule": "Pay one settled invoice as a buyer" },
-        "regular_payer": { "name": "Regular payer", "rule": "Pay 10 settled invoices as a buyer" },
-        "hundred_payer": { "name": "Hundred payments", "rule": "Pay 100 settled invoices as a buyer" },
-        "thousand_payer": { "name": "Thousand payments", "rule": "Pay 1000 settled invoices as a buyer" },
-        "first_sale": { "name": "First sale", "rule": "Receive one settled sale as a seller" },
-        "busy_counter": { "name": "Busy counter", "rule": "Receive 10 settled sales as a seller" },
-        "refund_given": { "name": "Refund given", "rule": "Record a refund for a settled sale" },
-        "early_adopter": { "name": "Early adopter", "rule": "Create your account before 1 April 2027" }
+        "wallet_ready": {
+          "name": "Wallet ready",
+          "rule": "Link a wallet to your account"
+        },
+        "open_for_business": {
+          "name": "Open for business",
+          "rule": "Create a shop"
+        },
+        "menu_ready": {
+          "name": "Menu ready",
+          "rule": "Add a product to a shop"
+        },
+        "code_maker": {
+          "name": "Code maker",
+          "rule": "Create a reusable payment code"
+        },
+        "first_payment": {
+          "name": "First payment",
+          "rule": "Pay one settled invoice as a buyer"
+        },
+        "regular_payer": {
+          "name": "Regular payer",
+          "rule": "Pay 10 settled invoices as a buyer"
+        },
+        "hundred_payer": {
+          "name": "Hundred payments",
+          "rule": "Pay 100 settled invoices as a buyer"
+        },
+        "thousand_payer": {
+          "name": "Thousand payments",
+          "rule": "Pay 1000 settled invoices as a buyer"
+        },
+        "first_sale": {
+          "name": "First sale",
+          "rule": "Receive one settled sale as a seller"
+        },
+        "busy_counter": {
+          "name": "Busy counter",
+          "rule": "Receive 10 settled sales as a seller"
+        },
+        "refund_given": {
+          "name": "Refund given",
+          "rule": "Record a refund for a settled sale"
+        },
+        "early_adopter": {
+          "name": "Early adopter",
+          "rule": "Create your account before 1 April 2027"
+        }
       }
     }
   },
@@ -1188,20 +1240,6 @@
     "pasteHint": "If the QR cannot be scanned, your customer can paste this on the pay page.",
     "hideDetailsButton": "Hide details",
     "emptyCode": "Your QR code will appear here once the payment is created.",
-    "discountsTitle": "Discount codes",
-    "discountsSubtitle": "Optional — buyers type a code at checkout to pay less.",
-    "hide": "Hide",
-    "codesCount": "{count} code | {count} codes",
-    "addCode": "Add code",
-    "deleteAria": "Delete {code}",
-    "noCodes": "No codes yet — add one so buyers can get a discount.",
-    "codeLabel": "Code",
-    "codePlaceholder": "SAVE10",
-    "percentLabel": "Percent off",
-    "percentPlaceholder": "10",
-    "codeErrorTitle": "Discount code error",
-    "addDiscountFailure": "Could not add the discount code.",
-    "deleteDiscountFailure": "Could not delete the discount code.",
     "presentFallbackTitle": "Payment code",
     "scanToPay": "Scan this with a phone camera to pay.",
     "allowDiscountsLabel": "Let buyers use your codes",
@@ -1225,7 +1263,10 @@
     "decreaseAria": "One fewer {name}",
     "increaseAria": "One more {name}",
     "total": "Total",
-    "limit": "A receipt fits {max} different products — make a second payment for more."
+    "limit": "A receipt fits {max} different products — make a second payment for more.",
+    "searchPlaceholder": "Search products…",
+    "clearSearch": "Clear search",
+    "noResults": "No products match that search."
   },
   "shopsList": {
     "title": "Your shops",
@@ -1259,7 +1300,7 @@
     "detailsTitle": "Product details",
     "detailsSubtitle": "What the menu shows, and where it files it.",
     "nameLabel": "Product name",
-    "categoryLabel": "Heading",
+    "categoryLabel": "Category",
     "detailsLabel": "Details",
     "imageLabel": "Image link",
     "imageHelp": "Optional — a direct https link to a picture. Each buyer's browser loads it from that host, never us.",
@@ -1404,13 +1445,13 @@
     "productFailureTitle": "Could not save the product",
     "addProduct": "Add product",
     "categoryLabel": "Category",
-    "categoryHelp": "Optional — the heading this sits under, like “Drinks”.",
+    "categoryHelp": "Optional — the category this product sits under, like “Drinks”.",
     "categoryPlaceholder": "Drinks",
     "categoryDelete": "Delete category {name}",
     "categoryNew": "New category — it will be added to this shop's list when you save.",
     "manageCategories": "Manage categories",
     "categoriesTitle": "Categories",
-    "categoriesSubtitle": "Rename or remove a heading for every product at once.",
+    "categoriesSubtitle": "Rename or remove a category for every product at once.",
     "categoryFailureTitle": "Could not change the categories",
     "categoryRenameAria": "Rename category {name}",
     "categoryNewLabel": "New category name",
@@ -1527,7 +1568,7 @@
   },
   "subscription": {
     "title": "Shops subscription",
-    "description": "€1.70 a month keeps shops and products on this account.",
+    "description": "€1.70 for 30 days. If it expires, you get 7 days to renew before new shop changes and payments stop. Existing shop pages and shared payment links keep working.",
     "active": "Active",
     "inactive": "Not active",
     "loading": "Reading your subscription…",
@@ -1543,7 +1584,14 @@
     "fromAllowance": "Covered by your allowance: this one pays without a wallet approval.",
     "errorTitle": "Subscription",
     "loadFailure": "Could not read your subscription.",
-    "payFailure": "Could not start the subscription payment."
+    "payFailure": "Could not start the subscription payment.",
+    "renew": "Renew subscription",
+    "hideRenewal": "Hide renewal options",
+    "expired": "Expired",
+    "expiredTitle": "Subscription expired",
+    "graceDescription": "Your subscription expired on {date}. You can still make shop changes and create new payments until {graceDate}. Renew now to keep them running.",
+    "blockedDescription": "Your subscription expired on {date}. New shop changes and payments are stopped. Existing shop pages and shared payment links still work.",
+    "renewBuy": "Renew subscription — {price}"
   },
   "shops": {
     "metaTitle": "Shops — Payvand",
@@ -1561,9 +1609,6 @@
     "createPayment": "Create payment"
   },
   "settings": {
-    "metaTitle": "Settings — Payvand",
-    "title": "Settings",
-    "description": "How prices are shown, and which parts of the app you want to see.",
     "languageTitle": "Language",
     "languageDescription": "The language used for menus and labels in this app. Guide text and on-chain memos are not translated.",
     "languageLabel": "App language",

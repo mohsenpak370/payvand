@@ -3,12 +3,14 @@ title: Lee antes de firmar
 description: La pantalla de aprobación es el último momento en que alguien puede parar un pago. Qué comprobar y la diferencia entre enviar dinero y dejar que un programa lo gaste después.
 category: safety
 order: 3
+publishedAt: 2026-11-12
+updatedAt: 2026-11-22
 ---
 
 Todo pago en cripto pasa por un momento: una pantalla en tu cartera que te pide firmar. Hasta ahí no se
 ha movido nada y todo se puede cancelar gratis. Después, el pago es definitivo — en Solana unos 150
 milisegundos más tarde, sin deshacer disponible para ti ni para nadie
-([por qué es tan rápido](/learn/when-is-a-payment-final)). Trata esa pantalla como la decisión real,
+([por qué es tan rápido](/es/learn/when-is-a-payment-final)). Trata esa pantalla como la decisión real,
 no como un trámite que se pasa de largo.
 
 ## Qué contiene de verdad una transacción
@@ -27,7 +29,7 @@ Lee cuatro cosas siempre:
    no una que pegaste de un chat.
 4. **La comisión** — pequeña en Solana, pero una comisión desproporcionada es una señal de que la
    transacción no es lo que crees. Lo que cuesta de verdad un pago, más allá de esa comisión, está en
-   [lo que cuesta un pago, y por qué](/learn/what-a-payment-costs).
+   [lo que cuesta un pago, y por qué](/es/learn/what-a-payment-costs).
 
 ## Enviar no es lo mismo que aprobar
 
@@ -62,5 +64,5 @@ con la pantalla que escaneaste, para y pregunta — una de las dos no es lo que 
   pantalla, así que un ordenador comprometido no puede cambiarlos a tus espaldas.
 - **Ante la duda, rechaza.** Rechazar no cuesta nada y el pago se puede reintentar en un minuto.
 
-Si se firmó algo que no debía, [la lista para un móvil perdido](/learn/if-your-phone-is-lost) es la
+Si se firmó algo que no debía, [la lista para un móvil perdido](/es/learn/if-your-phone-is-lost) es la
 misma secuencia de pasos: mover lo que queda, parar la clave antigua y denunciarlo.

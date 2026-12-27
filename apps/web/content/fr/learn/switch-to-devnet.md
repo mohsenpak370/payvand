@@ -3,6 +3,8 @@ title: Passer votre portefeuille sur devnet
 description: Solflare, Phantom et Backpack ont tous un sélecteur de réseau. Où il se trouve, quoi choisir, et comment être certain que tout ce que vous payez est de l’argent d’entraînement.
 category: basics
 order: 7
+publishedAt: 2026-11-24
+updatedAt: 2026-11-24
 ---
 
 Un portefeuille n’est pas lié à une seule version de Solana. Il garde un sélecteur avec au moins deux
@@ -55,11 +57,11 @@ l’argent réel est une arnaque.
 
 ## À lire ensuite
 
-- [Pourquoi l’argent de l’application d’entraînement est faux](/learn/test-money-on-devnet) — ce qu’est
+- [Pourquoi l’argent de l’application d’entraînement est faux](/fr/learn/test-money-on-devnet) — ce qu’est
   devnet, d’où viennent les jetons gratuits et l’erreur à éviter.
-- [Qu’est-ce qu’un portefeuille crypto ?](/learn/what-is-a-crypto-wallet) — le compte, les clés et qui
+- [Qu’est-ce qu’un portefeuille crypto ?](/fr/learn/what-is-a-crypto-wallet) — le compte, les clés et qui
   peut déplacer quoi.
-- [Payer avec un portefeuille](/learn/paying-with-a-wallet) — ce qui se passe à l’écran quand vous
+- [Payer avec un portefeuille](/fr/learn/paying-with-a-wallet) — ce qui se passe à l’écran quand vous
   approuvez un paiement.
-- [Combien coûte un paiement](/learn/what-a-payment-costs) — les frais, petits à dessein, et pourquoi ils
+- [Combien coûte un paiement](/fr/learn/what-a-payment-costs) — les frais, petits à dessein, et pourquoi ils
   existent.

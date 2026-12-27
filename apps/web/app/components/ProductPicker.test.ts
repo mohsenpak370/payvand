@@ -22,6 +22,25 @@ const UButtonStub = defineComponent({
   }
 })
 
+const UInputStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: String, default: '' } },
+  emits: ['update:modelValue'],
+  setup(props, { attrs, emit }) {
+    return () => h('input', {
+      ...attrs,
+      value: props.modelValue,
+      onInput: (event: Event) => emit('update:modelValue', (event.target as HTMLInputElement).value)
+    })
+  }
+})
+
+const UIconStub = defineComponent({
+  setup() {
+    return () => h('span')
+  }
+})
+
 function variant(id: string): ProductVariant {
   return {
     id,
@@ -49,19 +68,48 @@ function product(id: string, name: string, soldOut = false): Product {
   }
 }
 
+function multiProduct(id: string, name: string, category: string, variantNames: string[]): Product {
+  return {
+    ...product(id, name),
+    category,
+    variants: variantNames.map((variantName, index) => ({
+      ...variant(`${id}-v${index}`),
+      name: variantName,
+      is_default: index === 0
+    })),
+    default_variant_id: `${id}-v0`
+  }
+}
+
 const hoody = product('p1', 'Hoody', true)
 const shops: ShopWithProducts[] = [
   { id: 'shop', name: 'Mason', description: '', currency: 'sol', image_url: '', products: [hoody] }
 ]
+const longMenu: ShopWithProducts[] = [{
+  id: 'menu',
+  name: 'Café',
+  description: '',
+  currency: 'sol',
+  image_url: '',
+  products: [
+    multiProduct('coffee', 'Coffee', 'Drinks', ['Small', 'Large']),
+    multiProduct('tea', 'Tea', 'Drinks', ['Cup']),
+    multiProduct('cake', 'Cake', 'Food', ['Slice', 'Whole']),
+    multiProduct('bread', 'Bread', 'Food', ['Loaf'])
+  ]
+}]
 
 function translate(key: string, params?: { name?: string }) {
   return params?.name ? `${key}:${params.name}` : key
 }
 
-function mountPicker(lines: CartLine[] = []) {
+function mountPicker(lines: CartLine[] = [], pickerShops: ShopWithProducts[] = shops) {
   return mount(ProductPicker, {
-    props: { modelValue: lines, shops },
-    global: { mocks: { $t: translate }, stubs: { UButton: UButtonStub } }
+    props: { modelValue: lines, shops: pickerShops },
+    global: {
+      mocks: { $t: translate },
+      stubs: { UButton: UButtonStub, UInput: UInputStub, UIcon: UIconStub }
+    }
   })
 }
 
@@ -77,6 +125,7 @@ const INCREASE = 'productPicker.increaseAria:Hoody'
 const DECREASE = 'productPicker.decreaseAria:Hoody'
 
 beforeEach(() => {
+  vi.stubGlobal('ref', ref)
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('lamportsToSol', lamportsToSol)
   vi.stubGlobal('useCurrencyPreference', () => ({ currency: ref('usd') }))
@@ -111,5 +160,46 @@ describe('ProductPicker and a sold-out product', () => {
 
     // Zero removes the line rather than leaving a ghost at quantity nil.
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([[]])
+  })
+})
+
+describe('ProductPicker view for a short and a long menu', () => {
+  it('keeps a menu of five options or fewer flat and without search', () => {
+    const wrapper = mountPicker()
+
+    expect(wrapper.find('input[type="search"]').exists()).toBe(false)
+    expect(wrapper.findAll('button[aria-expanded]')).toHaveLength(0)
+  })
+
+  it('collapses categories by default when there are more than five options', async () => {
+    const wrapper = mountPicker([], longMenu)
+
+    expect(wrapper.find('input[type="search"]').exists()).toBe(true)
+    const drinks = wrapper.findAll('button').find(candidate => candidate.text().includes('Drinks'))
+    expect(drinks?.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.findAll('button[aria-label^="productPicker.increaseAria"]')).toHaveLength(0)
+
+    await drinks!.trigger('click')
+
+    const expanded = wrapper.findAll('button').find(candidate => candidate.text().includes('Drinks'))
+    expect(expanded?.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.findAll('button[aria-label^="productPicker.increaseAria"]')).toHaveLength(3)
+  })
+
+  it('finds an option by search and opens only matching categories', async () => {
+    const wrapper = mountPicker([], longMenu)
+    const search = wrapper.find('input[type="search"]')
+
+    await search.setValue('Large')
+
+    const increases = wrapper.findAll('button[aria-label^="productPicker.increaseAria"]')
+    expect(increases.map(item => item.attributes('aria-label'))).toEqual([
+      'productPicker.increaseAria:Coffee · Large'
+    ])
+    expect(wrapper.text()).toContain('Drinks')
+    expect(wrapper.text()).not.toContain('Food')
+
+    await search.setValue('nothing-like-this')
+    expect(wrapper.text()).toContain('productPicker.noResults')
   })
 })

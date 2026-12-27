@@ -446,13 +446,20 @@ html[lang='fa-IR'] {
  * Only the fill is pinned. `--ui-primary` itself stays on the 400 tint, which is
  * what links, prose text and icons read: the 500 blue measures about 3.7:1 on
  * the dark page, and a guide's links were the place it showed worst.
+ *
+ * A shop sets `--shop-accent-ink` from its accent, so a pale shop accent gets
+ * dark button text in both themes.
  */
+.bg-primary.text-inverted {
+  color: var(--shop-accent-ink, var(--ui-text-inverted));
+}
+
 .dark .bg-primary {
   background-color: var(--ui-color-primary-500);
 }
 
 .dark .bg-primary.text-inverted {
-  color: #fff;
+  color: var(--shop-accent-ink, #fff);
 }
 
 /*

@@ -4,6 +4,8 @@ description: Signatures, a message, account flags, a blockhash with an expiry, a
 category: technical
 order: 1
 level: technical
+publishedAt: 2026-11-11
+updatedAt: 2026-11-22
 ---
 
 A transaction is not a request to a server. It is a signed object that either executes completely

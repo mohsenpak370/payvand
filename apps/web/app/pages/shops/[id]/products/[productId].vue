@@ -299,6 +299,8 @@ onMounted(() => {
         {{ $t('productPage.backToShop') }}
       </NuxtLink>
 
+      <ShopsExpiredNotice />
+
       <UAlert
         v-if="loadFailure"
         color="error"

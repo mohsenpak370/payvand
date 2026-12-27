@@ -4,6 +4,8 @@ description: En Solana todo es una cuenta con cinco campos y un dueño. Por qué
 category: technical
 order: 2
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Solana no tiene un objeto de estado global ni almacenamiento por contrato. Tiene **cuentas**, y cada dato

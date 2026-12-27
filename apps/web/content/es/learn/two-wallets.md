@@ -3,6 +3,8 @@ title: Ten dos carteras, una para gastar y otra para ahorrar
 description: La cartera que conectas a las apps debe tener dinero de bolsillo, no ahorros. Cómo separarlas y de qué te protege un saldo pequeño a propósito.
 category: safety
 order: 4
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Una cartera es solo una clave, así que nada te impide tener varias. La separación útil son dos: una
@@ -49,7 +51,7 @@ funciona igual: el importe que fijas se financia desde tu cartera de gasto hacia
 derivada de tu cartera, y una clave que guarda tu dispositivo puede pagar desde ella hasta ese límite y
 no más. Si ese dispositivo se pierde o se compromete, lo máximo que se va es el resto del límite del
 mes — el resto de la cartera queda intacto, y cerrar el presupuesto desde tu cartera recupera todo lo
-que quede. [El presupuesto tiene su propia guía](/learn/monthly-allowance-explained) si es la parte que
+que quede. [El presupuesto tiene su propia guía](/es/learn/monthly-allowance-explained) si es la parte que
 te interesaba.
 
 ## Hábitos que merecen quedarse con una cartera de gasto
@@ -57,7 +59,7 @@ te interesaba.
 - **Nunca escribas una frase de recuperación en una web.** Una cartera por frase, una frase por copia.
   Si la frase de gasto está junto a la de ahorro, la separación te protege menos de lo que crees.
 - **Lee lo que apruebas.** Una firma puede ser un pago o un permiso. La guía
-  [Lee antes de firmar](/learn/checking-before-you-sign) trata las cuatro preguntas que atrapan casi
+  [Lee antes de firmar](/es/learn/checking-before-you-sign) trata las cuatro preguntas que atrapan casi
   todo.
 - **Ten el saldo aburrido.** Una cartera de gasto con un saldo pequeño no merece un ataque.
 - **Cuando algo parezca vaciado, averigua cómo pasó.** Un sitio que aprobaste, una extensión que

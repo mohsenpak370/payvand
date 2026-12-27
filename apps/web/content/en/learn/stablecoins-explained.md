@@ -3,6 +3,8 @@ title: Stablecoins, in plain words
 description: Why a shop can quote prices in USDC or EURC without worrying about the price of the token moving, and what actually backs them.
 category: basics
 order: 5
+publishedAt: 2026-11-11
+updatedAt: 2026-11-11
 ---
 
 Most crypto you hear about has a price that moves all day. That is a terrible property for a

@@ -4,6 +4,8 @@ description: Stake-Konten, Vote-Konten, Warmup, Kommissionen und ein Leader-Zeit
 category: technical
 order: 5
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Das Sicherheitsbudget von Solana ist eingesetztes SOL. Die Staking-Mechanik zu verstehen erklärt, warum
@@ -63,7 +65,7 @@ jeden Vergleich: Die Sicherheit ruht hier auf stake-gewichteter Abstimmung und d
 Delegierende ihren Einsatz abziehen, nicht auf einer Verbrennung.
 
 Einen Block zu bestätigen verlangt **zwei Drittel des aktiven Einsatzes**; die Endgültigkeit unter
-Alpenglow drückt sich in Votors Zertifikaten aus (siehe [die Alpenglow-Seite](/learn/alpenglow-internals)),
+Alpenglow drückt sich in Votors Zertifikaten aus (siehe [die Alpenglow-Seite](/de/learn/alpenglow-internals)),
 wobei der schnelle Pfad 80 % braucht und die Rückfallpfade 60 %-Schwellen nutzen.
 
 ## Was das für eine Anwendung bedeutet

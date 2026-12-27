@@ -3,6 +3,8 @@ title: Si pierdes el móvil o te lo roban
 description: La primera hora, en orden — bloquear el móvil, averiguar qué tenía y mover lo que fuera alcanzable. Qué hacer con una cartera y qué hacer con un presupuesto.
 category: safety
 order: 5
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Un móvil perdido es molesto. Un móvil perdido con una cartera dentro es una cuenta atrás, y la cuenta
@@ -25,7 +27,7 @@ Hay una diferencia enorme entre estos dos casos:
   móvil puede tener las claves, o al menos la frase que apuntaste en algún sitio. Trátalo como grave.
 - **Una app como Payvand**, que no tiene frase de recuperación y no puede mover tu dinero hacia sí
   misma. El peor caso es el resto del presupuesto de este mes —
-  [explicado aquí](/learn/monthly-allowance-explained).
+  [explicado aquí](/es/learn/monthly-allowance-explained).
 
 ## 3. App de cartera: da lo peor por hecho si estaba desbloqueado
 
@@ -37,7 +39,7 @@ Hay una diferencia enorme entre estos dos casos:
   claves, no la contraseña.
 - Si la cartera antigua solo tenía un saldo pequeño de gasto, la versión tranquila es: crea una cartera
   de gasto nueva, toma nota de la pérdida y alégrate de que fuera la caja y no la caja fuerte
-  ([por qué ese es el sentido de tener dos carteras](/learn/two-wallets)).
+  ([por qué ese es el sentido de tener dos carteras](/es/learn/two-wallets)).
 
 ## 4. Un presupuesto: ciérralo desde otro dispositivo
 
@@ -51,7 +53,7 @@ el resto del mes.
 A las pocas horas de perder una cartera, es habitual que alguien te escriba ofreciendo «recuperar» los
 fondos por una comisión, o pidiendo la frase de recuperación «para ponerla a salvo». Las dos cosas son el
 mismo robo, dos veces. Nadie legítimo puede recuperar una cartera, y ningún soporte necesita tu frase.
-Mira [cómo detectar una estafa cripto](/learn/spotting-crypto-scams).
+Mira [cómo detectar una estafa cripto](/es/learn/spotting-crypto-scams).
 
 ## 6. Después
 

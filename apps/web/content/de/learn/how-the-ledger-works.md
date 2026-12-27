@@ -4,6 +4,8 @@ description: Slots, Shreds, Merkle-Wurzeln, Fehlerkorrektur und eine Mempool, di
 category: technical
 order: 3
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Eine signierte Transaktion ist nur eine Behauptung, bis ein Blockproduzent sie aufnimmt. Diese Seite

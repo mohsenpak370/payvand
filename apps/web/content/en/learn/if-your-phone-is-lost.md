@@ -3,6 +3,8 @@ title: If your phone is lost or stolen
 description: The first hour, in order — lock the phone, work out what was on it, and move anything that was reachable. What to do about a wallet, and what to do about an allowance.
 category: safety
 order: 5
+publishedAt: 2026-11-11
+updatedAt: 2026-11-11
 ---
 
 A lost phone is annoying. A lost phone with a wallet on it is a countdown, and the countdown is

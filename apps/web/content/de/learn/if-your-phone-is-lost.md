@@ -3,6 +3,8 @@ title: Wenn dein Handy verloren geht oder gestohlen wird
 description: Die erste Stunde, der Reihe nach — Handy sperren, herausfinden, was darauf war, und alles bewegen, was erreichbar war. Was du bei einem Wallet tust und was bei einem Budget.
 category: safety
 order: 5
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Ein verlorenes Handy ist lästig. Ein verlorenes Handy mit einem Wallet darauf ist ein Countdown, und
@@ -26,7 +28,7 @@ Zwischen diesen beiden Fällen liegt ein großer Unterschied:
   hält vielleicht die Schlüssel oder zumindest die Phrase, die du irgendwo aufgeschrieben hast.
   Behandle das ernst.
 - **Eine App wie Payvand**, die keine Seed-Phrase hat und dein Geld nicht zu sich bewegen kann. Der
-  schlimmste Fall ist der Rest des Budgets dieses Monats — [hier erklärt](/learn/monthly-allowance-explained).
+  schlimmste Fall ist der Rest des Budgets dieses Monats — [hier erklärt](/de/learn/monthly-allowance-explained).
 
 ## 3. Wallet-App: geh vom Schlimmsten aus, wenn es entsperrt war
 
@@ -39,7 +41,7 @@ Zwischen diesen beiden Fällen liegt ein großer Unterschied:
   Schlüssel, nicht das Passwort.
 - Hielt das alte Wallet nur ein kleines Ausgabeguthaben, lautet die ruhige Version: neues Ausgabe-Wallet
   anlegen, den Verlust zur Kenntnis nehmen und froh sein, dass es die Kasse war und nicht der Tresor
-  ([warum das der Sinn zweier Wallets ist](/learn/two-wallets)).
+  ([warum das der Sinn zweier Wallets ist](/de/learn/two-wallets)).
 
 ## 4. Ein Budget: von einem anderen Gerät schließen
 
@@ -54,7 +56,7 @@ Wenige Stunden nach dem Verlust eines Wallets werden Menschen oft von jemandem a
 anbietet, das Geld gegen Gebühr zu „retten“, oder der die Wiederherstellungsphrase „zur Sicherung“
 verlangt. Beides ist derselbe Diebstahl, zweimal. Niemand Seriöses kann ein Wallet wiederherstellen,
 und kein Support-Mitarbeiter braucht je deine Phrase. Siehe [wie du einen Krypto-Betrug
-erkennst](/learn/spotting-crypto-scams).
+erkennst](/de/learn/spotting-crypto-scams).
 
 ## 6. Danach
 

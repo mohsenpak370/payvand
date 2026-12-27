@@ -3,6 +3,8 @@ title: Cómo detectar una estafa cripto
 description: Casi toda pérdida en cripto empieza con alguien que te contacta, o con un sitio que parece uno que conoces. Los patrones son aburridamente repetitivos.
 category: safety
 order: 2
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Las estafas cripto no son sofisticadas. Son repetitivas: el mismo puñado de aperturas, dirigidas al
@@ -34,7 +36,7 @@ misma petición y el mismo robo.
 ## Señal de alarma: un sitio te pide «conectar» y luego firmar algo inesperado
 
 Conectar una cartera solo revela tu dirección. No debería pedirte que apruebes nada. Cuando un sitio sí
-pide una firma, léela — mira [Lee antes de firmar](/learn/checking-before-you-sign). Una página que
+pide una firma, léela — mira [Lee antes de firmar](/es/learn/checking-before-you-sign). Una página que
 parece exactamente la cartera que usas, en una dirección que no reconoces del todo (`paypa1.com`,
 `solana-claim.io`, un punto de más), es una página de phishing.
 
@@ -80,5 +82,5 @@ descargas.
 Si ya ha pasado algo, actúa rápido en vez de callado: mueve lo que quede en la cartera comprometida a
 una cartera nueva con una frase de recuperación nueva y avisa a la plataforma que estabas usando. Nada
 puede revertir un pago confirmado, pero la rapidez limita el daño —
-[la lista para un móvil perdido](/learn/if-your-phone-is-lost) cubre los mismos pasos para un
+[la lista para un móvil perdido](/es/learn/if-your-phone-is-lost) cubre los mismos pasos para un
 dispositivo robado.

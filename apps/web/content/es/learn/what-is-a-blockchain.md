@@ -3,6 +3,8 @@ title: ¿Qué es una cadena de bloques?
 description: Un cuaderno compartido con miles de copias, donde cambiar una línea antigua te delata. Por eso un pago cripto no se puede deshacer a escondidas.
 category: basics
 order: 2
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Olvida la palabra «cadena de bloques» un momento. Imagina un cuaderno.
@@ -46,7 +48,7 @@ tirar del dinero hacia atrás.
 Esto corta por los dos lados. Un comercio nunca tiene que preocuparse de que un pago se le devuelva
 semanas después — por eso los pagos cripto pueden ser baratos en lugar de cargar con costes de
 seguro. Y tú no recuperas el dinero enviado a una dirección equivocada, ni el que le diste a alguien
-que te engañó. Las [guías de seguridad](/learn/checking-before-you-sign) tratan exactamente de esa
+que te engañó. Las [guías de seguridad](/es/learn/checking-before-you-sign) tratan exactamente de esa
 mitad del trato.
 
 ## Quién escribe en el cuaderno
@@ -54,7 +56,7 @@ mitad del trato.
 Como no es de nadie, ¿quién hace el trabajo de añadir páginas? En Solana, un conjunto de ordenadores
 llamados **validadores** se turnan. Cobran la comisión pequeña que lleva cada pago y tienen dinero
 propio depositado como garantía, que pierden si hacen trampas. La siguiente guía explica la red en sí:
-[¿Qué es Solana?](/learn/what-is-solana)
+[¿Qué es Solana?](/es/learn/what-is-solana)
 
 ## Quién puede leerlo
 
@@ -67,4 +69,4 @@ conviene recordarlo (una dirección muy usada en público es una dirección muy 
 Una cadena de bloques es un recibo que nadie puede falsificar y nadie puede deshacer. En el mostrador
 de un comercio vale mucho, y significa que el momento antes de aprobar un pago es el único en el que
 alguien puede pararlo. En Solana a ese momento le sigue un «hecho» en bastante menos de un segundo —
-[aquí está qué significa la finalidad](/learn/when-is-a-payment-final).
+[aquí está qué significa la finalidad](/es/learn/when-is-a-payment-final).

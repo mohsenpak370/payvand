@@ -10,7 +10,7 @@ use crate::payments::{self, bad, ApiResult, CreateOption, CreatePaymentRequest};
 use super::credit::{credit_invoice, credit_unconfirmed};
 use super::feed::rates;
 use super::model::{ConfirmRequest, InvoiceRequest, InvoiceResponse, SubscriptionStatus};
-use super::period::latest;
+use super::period::{access_at, grace_until, latest, ShopAccess, GRACE_SECS};
 use super::platform::{cluster, new_reference, platform_seller};
 use super::pricing::{quoted, quotes_for, PERIOD_SECS, PLAN_PRICE_EUR_CENTS};
 
@@ -25,6 +25,7 @@ pub async fn status(
     if !active && credit_unconfirmed(&state, &user.id).await > 0 {
         (active, expires_at_unix, currency, amount) = latest(&state, &user.id).await?;
     }
+    let access = access_at(expires_at_unix, auth::unix_now());
     let cluster = cluster();
     // Every feed being down costs the prices, not the answer: `rates()` has
     // already logged why, and an active period must still be visible.
@@ -32,7 +33,12 @@ pub async fn status(
     let (quotes, rated_at_unix, rates_available) = quoted(rates.as_ref(), &cluster);
     Ok(Json(SubscriptionStatus {
         active,
+        expired: access.is_expired(),
         expires_at_unix,
+        grace_until_unix: grace_until(expires_at_unix),
+        in_grace: access == ShopAccess::Grace,
+        shop_access: access.allows_shops(),
+        grace_days: GRACE_SECS / (24 * 60 * 60),
         currency,
         amount,
         price_eur_cents: PLAN_PRICE_EUR_CENTS,

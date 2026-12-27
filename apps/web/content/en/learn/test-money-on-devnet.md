@@ -3,6 +3,8 @@ title: Why the money in the practice app is fake
 description: The app can run against a test network, where the dollars and euros are free and worth nothing. How to tell, where to get them, and why that is the best place to learn.
 category: payvand
 order: 2
+publishedAt: 2026-11-11
+updatedAt: 2026-11-11
 ---
 
 A blockchain has more than one version. The real one is called **mainnet**, and real money lives

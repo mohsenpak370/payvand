@@ -3,6 +3,8 @@ title: Qu'est-ce que Solana ?
 description: Un des réseaux de paiement publics — conçu pour beaucoup de petits paiements plutôt que pour quelques gros. Ce qu'il fait, ce qu'il coûte, et qui le dirige (personne).
 category: solana
 order: 1
+publishedAt: 2026-11-12
+updatedAt: 2026-11-22
 ---
 
 Solana est un **réseau**, pas une app et pas une entreprise. C'est un ensemble de règles que des
@@ -10,8 +12,8 @@ milliers d'ordinateurs indépendants suivent pour être d'accord sur le même re
 qui.
 
 Vous ne « vous connecterez » jamais à Solana, comme vous ne vous connectez pas à Visa. Vous utilisez
-un portefeuille ou une app qui lui parle — [Payvand](/learn/monthly-allowance-explained) est une de
-ces apps, et [passer sa carte](/learn/paying-with-a-wallet) en est à peu près l'équivalent
+un portefeuille ou une app qui lui parle — [Payvand](/fr/learn/monthly-allowance-explained) est une de
+ces apps, et [passer sa carte](/fr/learn/paying-with-a-wallet) en est à peu près l'équivalent
 quotidien.
 
 ## Pour quoi il est conçu
@@ -23,11 +25,11 @@ Solana a été conçu pour le cas inverse : un très grand nombre de petits paie
 - **Les paiements sont traités en parallèle** plutôt qu'un par un, ce qui lui permet de suivre des
   milliers de paiements par seconde.
 - **Un paiement est final en bien moins d'une seconde** — environ un septième de seconde en
-  général. [Ce chiffre mérite son propre guide](/learn/when-is-a-payment-final), parce que
+  général. [Ce chiffre mérite son propre guide](/fr/learn/when-is-a-payment-final), parce que
   « final » est le mot qui compte au comptoir d'un commerce.
 - **Les frais sont de 0,000005 SOL**, une fraction de centime, quelle que soit la taille du
-  paiement ([pourquoi c'est ainsi](/learn/what-is-a-fee)) ; le reste de ce que coûte un paiement est
-  dans [ce que coûte un paiement, et pourquoi](/learn/what-a-payment-costs).
+  paiement ([pourquoi c'est ainsi](/fr/learn/what-is-a-fee)) ; le reste de ce que coûte un paiement est
+  dans [ce que coûte un paiement, et pourquoi](/fr/learn/what-a-payment-costs).
 
 ## Qui le tient honnête
 
@@ -62,7 +64,7 @@ les frais.
 
 USDC et EURC sont des jetons émis par Circle qui vivent sur Solana et valent un dollar et un euro
 chacun. Un commerce peut vous annoncer 4,50 EURC et savoir que c'est ce qu'il recevra une seconde
-plus tard — [le guide des stablecoins explique pourquoi cela tient](/learn/stablecoins-explained).
+plus tard — [le guide des stablecoins explique pourquoi cela tient](/fr/learn/stablecoins-explained).
 
 ## Un mot honnête sur les pannes
 

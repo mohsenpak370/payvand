@@ -4,6 +4,8 @@ description: Auf Solana ist alles ein Konto mit fünf Feldern und einem Eigentü
 category: technical
 order: 2
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Solana hat kein globales Zustandsobjekt und keinen Speicher pro Vertrag. Es gibt **Konten**, und jedes

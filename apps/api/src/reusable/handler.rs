@@ -17,7 +17,7 @@ pub(crate) async fn create(
     Json(request): Json<CreateReusableRequest>,
 ) -> Result<Json<ReusableLink>, ApiError> {
     let user = crate::auth::require_user(&state.db, &headers).await?;
-    Ok(Json(create_link(&state.db, &user, request).await?))
+    Ok(Json(create_link(&state, &user, request).await?))
 }
 
 /// `GET /api/reusable?shop_id=…` — the account's own codes, so a printed one

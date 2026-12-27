@@ -3,6 +3,8 @@ title: Why every payment costs a fraction of a cent
 description: Who gets the fee, why the price on the code is the whole cost, and why a failed payment still costs something.
 category: basics
 order: 6
+publishedAt: 2026-11-11
+updatedAt: 2026-11-25
 ---
 
 Every payment is a new line written into the shared notebook, and writing it takes a computer doing

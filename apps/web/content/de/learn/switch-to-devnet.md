@@ -3,6 +3,8 @@ title: Die Wallet auf Devnet umstellen
 description: Solflare, Phantom und Backpack haben alle einen Netzwerk-Schalter. Wo er liegt, was du wählst und woran du sicher erkennst, dass alles, womit du zahlst, Übungsgeld ist.
 category: basics
 order: 7
+publishedAt: 2026-11-24
+updatedAt: 2026-11-24
 ---
 
 Eine Wallet hängt nicht an einer einzigen Version von Solana. Sie hat einen Schalter mit mindestens
@@ -55,11 +57,11 @@ tauschen will, ist Betrug.
 
 ## Als Nächstes lesen
 
-- [Warum das Geld in der Übungs-App fake ist](/learn/test-money-on-devnet) — was Devnet ist, woher die
+- [Warum das Geld in der Übungs-App fake ist](/de/learn/test-money-on-devnet) — was Devnet ist, woher die
   kostenlosen Token kommen und welcher Fehler teuer wird.
-- [Was ist eine Krypto-Wallet?](/learn/what-is-a-crypto-wallet) — das Konto, die Schlüssel und wer was
+- [Was ist eine Krypto-Wallet?](/de/learn/what-is-a-crypto-wallet) — das Konto, die Schlüssel und wer was
   bewegen kann.
-- [Mit einer Wallet bezahlen](/learn/paying-with-a-wallet) — was auf dem Bildschirm passiert, wenn du
+- [Mit einer Wallet bezahlen](/de/learn/paying-with-a-wallet) — was auf dem Bildschirm passiert, wenn du
   eine Zahlung bestätigst.
-- [Was eine Zahlung kostet](/learn/what-a-payment-costs) — die Gebühren, absichtlich klein, und warum es
+- [Was eine Zahlung kostet](/de/learn/what-a-payment-costs) — die Gebühren, absichtlich klein, und warum es
   sie gibt.

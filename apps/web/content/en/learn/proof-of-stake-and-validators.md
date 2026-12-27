@@ -4,6 +4,8 @@ description: Stake accounts, vote accounts, warmup, commissions and a leader sch
 category: technical
 order: 5
 level: technical
+publishedAt: 2026-11-11
+updatedAt: 2026-11-11
 ---
 
 Solana's security budget is staked SOL. Understanding the staking mechanics explains why the network

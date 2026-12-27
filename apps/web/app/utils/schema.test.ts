@@ -7,14 +7,16 @@ const graph = () => homeJsonLd(SITE_URL)['@graph'] as Record<string, unknown>[]
 const node = (type: string) => graph().find(entry => entry['@type'] === type)!
 
 describe('guideJsonLd', () => {
-  it('names the guide as an Article with its own title and description', () => {
-    const data = guideJsonLd('What is Solana?', 'A short guide.')
+  it('names the guide as an Article with its own title, description, and dates', () => {
+    const data = guideJsonLd('What is Solana?', 'A short guide.', '2026-11-11', '2026-11-22')
 
     expect(data).toEqual({
       '@context': 'https://schema.org',
       '@type': 'Article',
       'headline': 'What is Solana?',
-      'description': 'A short guide.'
+      'description': 'A short guide.',
+      'datePublished': '2026-11-11',
+      'dateModified': '2026-11-22'
     })
   })
 })

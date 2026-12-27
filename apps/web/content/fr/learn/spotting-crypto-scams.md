@@ -3,6 +3,8 @@ title: Comment reconnaître une arnaque crypto
 description: Presque toutes les pertes en crypto commencent par quelqu'un qui vous contacte, ou par un site qui ressemble à un site que vous connaissez. Les schémas sont d'une répétition ennuyeuse.
 category: safety
 order: 2
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Les arnaques crypto ne sont pas sophistiquées. Elles sont répétitives : la même poignée de
@@ -35,7 +37,7 @@ propriété » — c'est toujours la même demande, et le même vol.
 
 Connecter un portefeuille révèle seulement votre adresse. Cela ne devrait rien vous demander de
 valider. Quand un site demande une signature, lisez-la — voyez
-[Lisez avant de signer](/learn/checking-before-you-sign). Une page identique à un portefeuille que
+[Lisez avant de signer](/fr/learn/checking-before-you-sign). Une page identique à un portefeuille que
 vous utilisez, sur une adresse que vous reconnaissez mal (`paypa1.com`, `solana-claim.io`, un point
 en trop), est une page d'hameçonnage.
 
@@ -86,5 +88,5 @@ Si quelque chose s'est déjà produit, agissez vite plutôt que discrètement : 
 du portefeuille compromis vers un nouveau portefeuille avec une nouvelle phrase de récupération, et
 prévenez la plateforme que vous utilisiez. Rien ne peut annuler un paiement confirmé, mais la
 rapidité limite les dégâts —
-[la liste de contrôle en cas de téléphone perdu](/learn/if-your-phone-is-lost) couvre les mêmes
+[la liste de contrôle en cas de téléphone perdu](/fr/learn/if-your-phone-is-lost) couvre les mêmes
 étapes pour un appareil volé.

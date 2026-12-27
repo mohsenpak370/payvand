@@ -3,6 +3,8 @@ title: Was ist Krypto?
 description: Geld auf einem gemeinsamen Register statt in der Datenbank einer Bank — was das für dich ändert und was es dir dafür still abverlangt.
 category: basics
 order: 1
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Geld bei einer Bank ist eine Zahl in der Datenbank der Bank. Du kannst diese Datenbank nicht öffnen,
@@ -34,7 +36,7 @@ Zwei Dinge, praktisch gesehen:
 - **Token, die darauf laufen.** USDC und EURC sind Token, die je einen Dollar und einen Euro wert
   sind, ausgegeben von der Firma Circle. Damit wollen die meisten Läden lieber bezahlt werden, weil
   der Preis nicht springt, während du an der Theke stehst. Dazu gibt es
-  [eine eigene Anleitung zu Stablecoins](/learn/stablecoins-explained).
+  [eine eigene Anleitung zu Stablecoins](/de/learn/stablecoins-explained).
 
 ## Was daran besser ist
 
@@ -52,7 +54,7 @@ Zwei Dinge, praktisch gesehen:
 
 - **Es gibt kein Zurücksetzen des Passworts.** Niemand hat eine Ersatzkopie deines Schlüssels,
   also kann ihn auch niemand für dich wiederherstellen. Die zwölf Wörter, die dein Wallet dir gibt,
-  sind das ganze Konto — [bewahre sie richtig auf](/learn/protecting-your-seed-phrase).
+  sind das ganze Konto — [bewahre sie richtig auf](/de/learn/protecting-your-seed-phrase).
 - **Fehler sind endgültig.** Zahl an die falsche Adresse und das Geld ist weg. Keine Rückbuchung,
   keine Hotline.
 - **Du bist die Bank.** Das ist der Punkt und zugleich die Arbeit. Deshalb gibt es die
@@ -66,5 +68,5 @@ ist für jeden sichtbar, der hinschaut, und das für immer.
 Behandle Krypto wie das Bargeld in deiner Tasche, nicht wie dein Erspartes bei der Bank. Halte einen
 kleinen Betrag zum Bezahlen bereit, den Rest bewusst woanders, und lern die zwei, drei Gewohnheiten,
 die fast jeden Verlust verhindern. Fang damit an,
-[was eine Blockchain wirklich ist](/learn/what-is-a-blockchain), und dann damit,
-[was ein Wallet tut](/learn/what-is-a-crypto-wallet).
+[was eine Blockchain wirklich ist](/de/learn/what-is-a-blockchain), und dann damit,
+[was ein Wallet tut](/de/learn/what-is-a-crypto-wallet).

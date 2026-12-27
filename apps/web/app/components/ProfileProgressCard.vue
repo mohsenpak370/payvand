@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed, onBeforeUnmount, ref } from 'vue'
 import type { ProgressBadge, ProgressResponse } from '~/composables/useProfileProgress'
+import { BADGE_ART, type BadgeRarity, badgeRarity } from '~/utils/badges'
 
 /**
  * The account's private level and badges. Rewards are cosmetic: they change no
@@ -18,23 +20,11 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-/**
- * Hand-drawn badge art, one file per badge key under `public/badges/`. A badge
- * without art yet keeps its check icon.
- */
-const BADGE_ART: Partial<Record<string, string>> = {
-  wallet_ready: '/badges/wallet-ready.svg',
-  open_for_business: '/badges/open-for-business.svg',
-  menu_ready: '/badges/menu-ready.svg',
-  code_maker: '/badges/code-maker.svg',
-  first_payment: '/badges/first-payment.svg',
-  regular_payer: '/badges/regular-payer.svg',
-  hundred_payer: '/badges/hundred-payer.svg',
-  thousand_payer: '/badges/thousand-payer.svg',
-  first_sale: '/badges/first-sale.svg',
-  busy_counter: '/badges/busy-counter.svg',
-  refund_given: '/badges/refund-given.svg',
-  early_adopter: '/badges/early-adopter.svg'
+const RARITY_COLORS: Record<BadgeRarity, 'neutral' | 'info' | 'primary' | 'warning'> = {
+  common: 'neutral',
+  uncommon: 'info',
+  rare: 'primary',
+  legendary: 'warning'
 }
 
 const levelTitle = computed(() => props.progress
@@ -81,6 +71,72 @@ function earnedText(badge: ProgressBadge) {
     ? t('profile.progress.earnedOn', { date: formatDate(badge.awarded_at) })
     : t('profile.progress.earned')
 }
+
+function rarityLabel(badge: ProgressBadge) {
+  return t(`profile.progress.rarities.${badgeRarity(badge.key)}`)
+}
+
+function rarityColor(badge: ProgressBadge) {
+  return RARITY_COLORS[badgeRarity(badge.key)]
+}
+
+const selectedBadge = ref<ProgressBadge | null>(null)
+const shareState = ref<'' | 'copied' | 'failed'>('')
+let shareReset: ReturnType<typeof setTimeout> | undefined
+
+const badgeOpen = computed({
+  get: () => selectedBadge.value !== null,
+  set: (open: boolean) => {
+    if (!open) {
+      selectedBadge.value = null
+      shareState.value = ''
+      clearTimeout(shareReset)
+    }
+  }
+})
+
+function openBadge(badge: ProgressBadge) {
+  selectedBadge.value = badge
+  shareState.value = ''
+}
+
+function shareMessage(badge: ProgressBadge) {
+  return badge.earned
+    ? t('profile.progress.shareEarned', { badge: badgeName(badge), rarity: rarityLabel(badge) })
+    : t('profile.progress.shareUnearned', { badge: badgeName(badge), rarity: rarityLabel(badge) })
+}
+
+function isAbortError(error: unknown) {
+  return error instanceof DOMException && error.name === 'AbortError'
+}
+
+async function shareBadge() {
+  const badge = selectedBadge.value
+  if (!badge) return
+  const text = shareMessage(badge)
+  const url = typeof window === 'undefined' ? '' : window.location.origin
+  shareState.value = ''
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      await navigator.share({ title: badgeName(badge), text, url })
+      return
+    }
+  } catch (error) {
+    if (isAbortError(error)) return
+  }
+  try {
+    await navigator.clipboard.writeText(`${text} ${url}`)
+    shareState.value = 'copied'
+  } catch {
+    shareState.value = 'failed'
+  }
+  clearTimeout(shareReset)
+  shareReset = setTimeout(() => {
+    shareState.value = ''
+  }, 2_500)
+}
+
+onBeforeUnmount(() => clearTimeout(shareReset))
 </script>
 
 <template>
@@ -165,43 +221,149 @@ function earnedText(badge: ProgressBadge) {
           <li
             v-for="badge in progress.badges"
             :key="badge.key"
-            class="flex min-w-0 items-start gap-3 rounded-xl border border-default p-3"
-            :class="badge.earned ? 'bg-elevated/60' : ''"
+            class="min-w-0"
           >
-            <img
-              v-if="BADGE_ART[badge.key]"
-              :src="BADGE_ART[badge.key]"
-              alt=""
-              width="36"
-              height="36"
-              class="size-9 shrink-0"
-              :class="badge.earned ? '' : 'grayscale opacity-50'"
+            <button
+              type="button"
+              class="focus-visible:outline-3 outline-primary/25 flex w-full min-w-0 items-start gap-3 rounded-xl border border-default p-3 text-start transition-colors hover:bg-elevated/60"
+              :class="badge.earned ? 'bg-elevated/60' : ''"
+              :aria-label="$t('profile.progress.badgeDetails', { badge: badgeName(badge) })"
+              @click="openBadge(badge)"
             >
-            <UIcon
-              v-else
-              :name="badge.earned ? 'i-lucide-badge-check' : 'i-lucide-circle-dashed'"
-              class="mt-0.5 size-5 shrink-0"
-              :class="badge.earned ? 'text-success' : 'text-muted'"
-            />
-            <div class="flex min-w-0 flex-col gap-0.5 text-start">
-              <span class="text-sm font-medium">{{ badgeName(badge) }}</span>
-              <span class="text-xs text-muted">{{ badgeRule(badge) }}</span>
-              <span
-                v-if="badge.earned"
-                class="text-xs font-medium text-success"
+              <img
+                v-if="BADGE_ART[badge.key]"
+                :src="BADGE_ART[badge.key]"
+                alt=""
+                width="36"
+                height="36"
+                class="size-9 shrink-0"
+                :class="badge.earned ? '' : 'grayscale opacity-50'"
               >
-                {{ earnedText(badge) }}
-              </span>
-              <span
+              <UIcon
                 v-else
-                class="text-xs tabular-nums text-muted"
-              >
-                {{ $t('profile.progress.count', { progress: badge.progress, target: badge.target }) }}
-              </span>
-            </div>
+                :name="badge.earned ? 'i-lucide-badge-check' : 'i-lucide-circle-dashed'"
+                class="mt-0.5 size-5 shrink-0"
+                :class="badge.earned ? 'text-success' : 'text-muted'"
+              />
+              <div class="flex min-w-0 flex-col gap-0.5 text-start">
+                <span class="text-sm font-medium">{{ badgeName(badge) }}</span>
+                <span class="text-xs text-muted">{{ badgeRule(badge) }}</span>
+                <span
+                  v-if="badge.earned"
+                  class="text-xs font-medium text-success"
+                >
+                  {{ earnedText(badge) }}
+                </span>
+                <span
+                  v-else
+                  class="text-xs tabular-nums text-muted"
+                >
+                  {{ $t('profile.progress.count', { progress: badge.progress, target: badge.target }) }}
+                </span>
+              </div>
+            </button>
           </li>
         </ul>
       </div>
     </div>
+
+    <UModal
+      v-model:open="badgeOpen"
+      :title="selectedBadge ? badgeName(selectedBadge) : ''"
+      :description="selectedBadge ? badgeRule(selectedBadge) : undefined"
+      :ui="{ content: 'sm:max-w-md' }"
+    >
+      <template #body>
+        <div
+          v-if="selectedBadge"
+          class="flex flex-col items-center gap-4 text-center"
+        >
+          <div class="flex size-56 items-center justify-center rounded-2xl bg-elevated p-4">
+            <img
+              v-if="BADGE_ART[selectedBadge.key]"
+              :src="BADGE_ART[selectedBadge.key]"
+              :alt="badgeName(selectedBadge)"
+              width="224"
+              height="224"
+              class="size-full object-contain"
+              :class="selectedBadge.earned ? '' : 'grayscale opacity-50'"
+            >
+            <UIcon
+              v-else
+              :name="selectedBadge.earned ? 'i-lucide-badge-check' : 'i-lucide-circle-dashed'"
+              class="size-28"
+              :class="selectedBadge.earned ? 'text-success' : 'text-muted'"
+            />
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-2 text-sm">
+            <span class="text-muted">{{ $t('profile.progress.rarity') }}</span>
+            <UBadge
+              :label="rarityLabel(selectedBadge)"
+              :color="rarityColor(selectedBadge)"
+              variant="subtle"
+              size="sm"
+            />
+            <UBadge
+              v-if="selectedBadge.earned"
+              :label="$t('profile.progress.earned')"
+              color="success"
+              variant="subtle"
+              size="sm"
+            />
+            <UBadge
+              v-else
+              :label="$t('profile.progress.inProgress')"
+              color="neutral"
+              variant="subtle"
+              size="sm"
+            />
+          </div>
+
+          <span
+            v-if="selectedBadge.earned"
+            class="text-sm font-medium text-success"
+          >
+            {{ earnedText(selectedBadge) }}
+          </span>
+          <span
+            v-else
+            class="text-sm tabular-nums text-muted"
+          >
+            {{ $t('profile.progress.count', { progress: selectedBadge.progress, target: selectedBadge.target }) }}
+          </span>
+        </div>
+      </template>
+
+      <template #footer>
+        <div class="flex w-full flex-wrap items-center justify-end gap-2">
+          <span
+            v-if="shareState === 'copied'"
+            class="text-xs text-success"
+            aria-live="polite"
+          >
+            {{ $t('profile.progress.shareCopied') }}
+          </span>
+          <span
+            v-else-if="shareState === 'failed'"
+            class="text-xs text-error"
+            aria-live="polite"
+          >
+            {{ $t('profile.progress.shareFailed') }}
+          </span>
+          <UButton
+            :label="$t('profile.progress.share')"
+            icon="i-lucide-share-2"
+            @click="shareBadge"
+          />
+          <UButton
+            :label="$t('common.close')"
+            color="neutral"
+            variant="ghost"
+            @click="badgeOpen = false"
+          />
+        </div>
+      </template>
+    </UModal>
   </UCard>
 </template>

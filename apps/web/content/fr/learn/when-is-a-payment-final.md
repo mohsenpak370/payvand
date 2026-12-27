@@ -3,6 +3,8 @@ title: Quand un paiement est-il vraiment terminé ?
 description: Un paiement par carte peut être annulé pendant des semaines. Un paiement Solana devient définitif en moins d'une seconde. Ce que veut dire « final », et ce qui a changé en octobre 2026.
 category: solana
 order: 2
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Voici la version quotidienne d'une question technique. Vous payez un café sans contact. Quand la
@@ -62,7 +64,7 @@ que c'est définitif, c'est définitif, et il n'y a personne à qui faire appel.
 
 La rapidité et l'irréversibilité sont donc une seule propriété, pas deux. C'est précisément pour
 cela qu'il vaut la peine de lire
-[ce qu'il faut vérifier avant de signer](/learn/checking-before-you-sign).
+[ce qu'il faut vérifier avant de signer](/fr/learn/checking-before-you-sign).
 
 ## Ce que cela signifie pour vous
 

@@ -112,7 +112,11 @@ const UInputStub = defineComponent({
     return () => h('input', {
       ...attrs,
       value: props.modelValue,
-      onInput: (event: Event) => emit('update:modelValue', (event.target as HTMLInputElement).value)
+      onInput: (event: Event) => {
+        const value = (event.target as HTMLInputElement).value
+        // Nuxt UI's number input writes a number into the model, not text.
+        emit('update:modelValue', attrs.type === 'number' && value !== '' ? Number(value) : value)
+      }
     })
   }
 })
@@ -170,6 +174,19 @@ const UIconStub = defineComponent({
   }
 })
 
+const UColorPickerStub = defineComponent({
+  name: 'UColorPicker',
+  props: { modelValue: { type: String, default: '' } },
+  emits: ['update:modelValue'],
+  setup(_props, { emit }) {
+    return () => h('button', {
+      'type': 'button',
+      'data-color-picker': '',
+      'onClick': () => emit('update:modelValue', '#0EA5E9')
+    })
+  }
+})
+
 const RemoteImageStub = defineComponent({
   name: 'RemoteImage',
   setup: () => () => h('span', { 'data-image': '' })
@@ -186,6 +203,7 @@ const stubs = {
   UBadge: UBadgeStub,
   UAlert: UAlertStub,
   UIcon: UIconStub,
+  UColorPicker: UColorPickerStub,
   RemoteImage: RemoteImageStub
 }
 
@@ -627,10 +645,14 @@ describe('ShopEditor discount codes', () => {
 
     const modal = wrapper.get('[data-modal]')
     await modal.get('[data-label="shopEditor.discountCodeLabel"] input').setValue('save10')
-    await modal.get('[data-label="shopEditor.discountPercentLabel"] input').setValue('10')
-    await modal.get('[data-label="shopEditor.discountMaxLabel"] input').setValue('1')
-    await modal.get('[data-label="shopEditor.discountPerCustomerLabel"] input').setValue('2')
-    await modal.get('[data-label="shopEditor.discountTotalLabel"] input').setValue('5')
+    await modal.get('[data-label="shopEditor.discountPercentLabel"] input').setValue(10)
+    await modal.get('[data-label="shopEditor.discountMaxLabel"] input').setValue(1)
+    await modal.get('[data-label="shopEditor.discountPerCustomerLabel"] input').setValue(2)
+    await modal.get('[data-label="shopEditor.discountTotalLabel"] input').setValue(5)
+
+    // Editing number fields writes numbers into the refs; that must not throw
+    // and close the modal while the seller is still typing.
+    expect(wrapper.find('[data-modal]').exists()).toBe(true)
 
     const submit = modal.findAll('button').find(button => button.text().includes('shopEditor.addDiscount'))
     if (!submit) throw new Error('no submit discount button')
@@ -651,6 +673,19 @@ describe('ShopEditor discount codes', () => {
 })
 
 describe('ShopEditor design', () => {
+  it('scrolls the design section into view smoothly when it opens', async () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {})
+    try {
+      const { wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
+      await openDesign(wrapper)
+      await flushPromises()
+
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
+    } finally {
+      scrollIntoView.mockRestore()
+    }
+  })
+
   it('opens from the details card, saves its look on its own route, then closes', async () => {
     const { api, wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
     expect(wrapper.find('button[data-template="boutique"]').exists()).toBe(false)
@@ -673,6 +708,23 @@ describe('ShopEditor design', () => {
     })
     expect(wrapper.find('button[data-template="boutique"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('shopEditor.appearanceSaved')
+  })
+
+  it('picks a custom accent colour with the same picker on every screen', async () => {
+    const { api, wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
+    await openDesign(wrapper)
+
+    await wrapper.get('button[aria-label="shopEditor.accentCustom"]').trigger('click')
+    await wrapper.get('[data-color-picker]').trigger('click')
+
+    const save = wrapper.findAll('button').find(button => button.text().includes('shopEditor.saveAppearance'))
+    if (!save) throw new Error('no save design button')
+    await save.trigger('click')
+    await flushPromises()
+
+    expect(api.updateShopAppearance).toHaveBeenCalledWith('shop-1', expect.objectContaining({
+      accent: '#0ea5e9'
+    }))
   })
 
   it('picks a header pattern for the kind of shop and saves it', async () => {

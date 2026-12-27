@@ -3,6 +3,8 @@ title: The monthly allowance, in plain words
 description: Approve once a month instead of once per coffee. What the allowance lets the app do, what it can never do, and what actually happens when a month ends.
 category: payvand
 order: 1
+publishedAt: 2026-11-11
+updatedAt: 2026-11-27
 ---
 
 Paying by wallet means a popup and a fingerprint check every time. That is fine once. It is

@@ -38,7 +38,7 @@ const accountMenu = computed(() => [
     ...(showShops.value
       ? [{ label: t('app.account.shops'), icon: 'i-lucide-store', to: '/shops' }]
       : []),
-    { label: t('app.account.settings'), icon: 'i-lucide-settings', to: '/settings' },
+    { label: t('app.account.settings'), icon: 'i-lucide-settings', to: '/profile?tab=settings' },
     ...(isAdmin.value
       ? [{ label: t('app.account.admin'), icon: 'i-lucide-shield-check', to: '/admin' }]
       : [])
@@ -228,7 +228,7 @@ const accountMenu = computed(() => [
               class="justify-start"
             />
             <UButton
-              to="/settings"
+              to="/profile?tab=settings"
               :label="$t('app.account.settings')"
               color="neutral"
               variant="soft"

@@ -3,6 +3,8 @@ title: Gardez deux portefeuilles, un pour dépenser et un pour épargner
 description: Le portefeuille que vous connectez aux apps doit contenir de l'argent de poche, pas votre épargne. Comment les séparer, et de quoi un solde volontairement bas vous protège.
 category: safety
 order: 4
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Un portefeuille n'est qu'une clé : rien ne vous empêche d'en avoir plusieurs. La séparation utile
@@ -57,7 +59,7 @@ dépenses vers un compte de programme dérivé de votre portefeuille, et une cl�
 appareil peut y dépenser jusqu'à cette limite et pas au-delà. Si cet appareil est perdu ou
 compromis, le maximum qui part est le reste de la limite du mois — le reste du portefeuille n'est
 pas touché, et fermer le budget depuis votre portefeuille récupère tout ce qui reste.
-[L'autorisation a son propre guide](/learn/monthly-allowance-explained) si c'est ce qui vous
+[L'autorisation a son propre guide](/fr/learn/monthly-allowance-explained) si c'est ce qui vous
 intéresse.
 
 ## Des habitudes à garder avec un portefeuille de dépenses
@@ -66,7 +68,7 @@ intéresse.
   une phrase par sauvegarde. Si la phrase des dépenses est rangée à côté de celle de l'épargne, la
   séparation protège moins que vous ne le pensez.
 - **Lisez ce que vous approuvez.** Une signature peut être un paiement ou une permission. Le guide
-  [Lisez avant de signer](/learn/checking-before-you-sign) donne les quatre questions qui
+  [Lisez avant de signer](/fr/learn/checking-before-you-sign) donne les quatre questions qui
   rattrapent presque tout.
 - **Gardez un solde ennuyeux.** Un portefeuille de dépenses avec un petit solde ne vaut pas la
   peine d'être attaqué.

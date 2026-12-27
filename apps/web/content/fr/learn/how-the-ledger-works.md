@@ -4,6 +4,8 @@ description: Slots, shreds, racines de Merkle, codage à effacement, et une memp
 category: technical
 order: 3
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Une transaction signée n'est qu'une prétention tant qu'un producteur de blocs ne l'a pas incluse.

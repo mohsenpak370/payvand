@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextTick } from 'vue'
 import type { Product, Shop, ShopAppearance, ShopColorMode, ShopDiscount, ShopFont, ShopLayout, ShopPattern, ShopTheme } from '~/composables/useShop'
 import { priceInCurrency } from '~/composables/useShop'
 import { resolveAcceptedCurrencies } from '#shared/shop'
@@ -8,6 +9,7 @@ import { readStoredObject, writeStoredObject } from '~/utils/persistedJson'
 import type { ShopTemplate } from '~/utils/shopTheme'
 import {
   activeTemplateId,
+  normalizeAccent,
   resolveShopAppearance,
   SHOP_TEMPLATES,
   shopAccentStyle,
@@ -225,6 +227,8 @@ const appearanceFailure = ref('')
 const appearanceSaved = ref(false)
 /** The design controls live inside the details card and open on demand. */
 const designOpen = ref(false)
+const designSection = ref<HTMLElement | null>(null)
+const accentPickerOpen = ref(false)
 /** The shop fields show a read-only summary until the seller asks to edit. */
 const editingDetails = ref(false)
 /** The last look the API confirmed, so closing the design section can undo a try. */
@@ -256,7 +260,7 @@ function applyLook(look: ShopAppearance): void {
   shopColorMode.value = look.color_mode
 }
 
-function toggleDesign(): void {
+async function toggleDesign(): Promise<void> {
   if (designOpen.value) {
     cancelDesign()
     return
@@ -264,11 +268,17 @@ function toggleDesign(): void {
   designOpen.value = true
   appearanceFailure.value = ''
   appearanceSaved.value = false
+  await nextTick()
+  designSection.value?.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  })
 }
 
 function cancelDesign(): void {
   applyLook(savedLook.value)
   designOpen.value = false
+  accentPickerOpen.value = false
   appearanceFailure.value = ''
 }
 
@@ -323,14 +333,12 @@ function applyTemplate(template: ShopTemplate) {
   appearanceSaved.value = false
 }
 
-function pickAccent(accent: string) {
-  shopAccent.value = accent
+function pickAccent(accent: unknown) {
+  if (typeof accent !== 'string') return
+  const next = normalizeAccent(accent)
+  if (!next) return
+  shopAccent.value = next
   appearanceSaved.value = false
-}
-
-function pickAccentFromEvent(event: Event) {
-  const input = event.target as HTMLInputElement | null
-  if (input) pickAccent(input.value)
 }
 
 function setTheme(value: unknown) {
@@ -636,14 +644,19 @@ async function load() {
   }
 }
 
-function toDiscountBaseUnits(raw: string): number | null {
-  const value = Number(raw)
+/** A number input can hold a number or a string, so read both as text. */
+function inputText(value: string | number | null | undefined): string {
+  return value === null || value === undefined ? '' : String(value)
+}
+
+function toDiscountBaseUnits(raw: string | number | null | undefined): number | null {
+  const value = Number(inputText(raw))
   if (!Number.isFinite(value) || value <= 0) return null
   return shopCurrency.value === 'sol' ? solToLamports(value) : Math.round(value * 1_000_000)
 }
 
-function parseDiscountLimit(raw: string): number | null | 'invalid' {
-  const trimmed = raw.trim()
+function parseDiscountLimit(raw: string | number | null | undefined): number | null | 'invalid' {
+  const trimmed = inputText(raw).trim()
   if (!trimmed) return null
   const value = Number(trimmed)
   if (!Number.isInteger(value) || value < 1) return 'invalid'
@@ -651,11 +664,11 @@ function parseDiscountLimit(raw: string): number | null | 'invalid' {
 }
 
 const canSubmitDiscount = computed(() => {
-  if (discountBusy.value || !discountCode.value.trim()) return false
+  if (discountBusy.value || !inputText(discountCode.value).trim()) return false
   if (discountKind.value === 'percent') {
     const percent = Number(discountPercent.value)
     if (!Number.isInteger(percent) || percent < 1 || percent > 99) return false
-    if (discountMax.value.trim() && !toDiscountBaseUnits(discountMax.value)) return false
+    if (inputText(discountMax.value).trim() && !toDiscountBaseUnits(discountMax.value)) return false
   } else if (!toDiscountBaseUnits(discountFixed.value)) {
     return false
   }
@@ -691,12 +704,12 @@ async function submitDiscount() {
     const perCustomer = parseDiscountLimit(discountPerCustomer.value)
     const total = parseDiscountLimit(discountMaxUses.value)
     const body = {
-      code: discountCode.value.trim(),
+      code: inputText(discountCode.value).trim(),
       kind: discountKind.value,
       ...(discountKind.value === 'percent'
         ? {
             percent_off: Number(discountPercent.value),
-            max_discount: discountMax.value.trim()
+            max_discount: inputText(discountMax.value).trim()
               ? toDiscountBaseUnits(discountMax.value)
               : null
           }
@@ -939,6 +952,7 @@ async function saveAppearance() {
     savedLook.value = { ...look }
     appearanceSaved.value = true
     designOpen.value = false
+    accentPickerOpen.value = false
   } catch (error) {
     appearanceFailure.value = apiErrorMessage(error, t('shopEditor.appearanceSaveFailure'))
   } finally {
@@ -1257,7 +1271,8 @@ onMounted(() => {
           <div
             v-if="designOpen"
             id="shop-design-section"
-            class="flex flex-col gap-5 border-t border-default pt-5"
+            ref="designSection"
+            class="flex flex-col gap-5 border-t border-default pt-5 scroll-mt-20"
           >
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -1398,8 +1413,9 @@ onMounted(() => {
                 </div>
               </div>
               <span
-                class="relative inline-flex shrink-0 items-center rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white"
+                class="relative inline-flex shrink-0 items-center rounded-lg bg-primary px-3 py-1.5 text-xs font-medium"
                 :class="appearance.theme === 'bold' ? 'rounded-md' : ''"
+                :style="{ color: 'var(--shop-accent-ink, #fff)' }"
               >
                 {{ $t('shopMenu.pay') }}
               </span>
@@ -1451,22 +1467,31 @@ onMounted(() => {
                     :aria-pressed="appearance.accent === swatch"
                     @click="pickAccent(swatch)"
                   />
-                  <label
-                    class="relative flex size-8 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-default text-xs text-muted hover:border-primary"
-                    :title="$t('shopEditor.accentCustom')"
-                  >
-                    <input
-                      type="color"
-                      :value="appearance.accent"
-                      class="absolute inset-0 size-full cursor-pointer opacity-0"
+                  <UPopover v-model:open="accentPickerOpen">
+                    <button
+                      type="button"
+                      class="flex size-8 cursor-pointer items-center justify-center rounded-full border-2 border-dashed border-default text-muted hover:border-primary"
+                      :title="$t('shopEditor.accentCustom')"
                       :aria-label="$t('shopEditor.accentCustom')"
-                      @input="pickAccentFromEvent"
                     >
-                    <UIcon
-                      name="i-lucide-pipette"
-                      class="size-4"
-                    />
-                  </label>
+                      <UIcon
+                        name="i-lucide-pipette"
+                        class="size-4"
+                      />
+                    </button>
+                    <template #content>
+                      <div class="flex flex-col gap-3 p-4">
+                        <p class="text-xs font-medium text-muted uppercase tracking-wide">
+                          {{ $t('shopEditor.accentCustom') }}
+                        </p>
+                        <UColorPicker
+                          :model-value="appearance.accent"
+                          @update:model-value="pickAccent"
+                        />
+                        <span class="text-center text-xs text-muted tabular-nums">{{ appearance.accent }}</span>
+                      </div>
+                    </template>
+                  </UPopover>
                   <span class="text-xs text-muted tabular-nums">{{ appearance.accent }}</span>
                 </div>
               </UFormField>

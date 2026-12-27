@@ -3,6 +3,8 @@ title: Ce que coûte un paiement, et pourquoi
 description: Où va l’argent quand quelqu’un paie avec Payvand — les frais de réseau, les frais du protocole, le reçu permanent sur la chaîne et les coûts qui font tourner le service.
 category: payvand
 order: 3
+publishedAt: 2026-11-22
+updatedAt: 2026-11-24
 ---
 
 Rien de tout cela n’est gratuit à exploiter, et presque rien de ce que coûte un paiement n’est du

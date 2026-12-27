@@ -738,7 +738,9 @@
     "disclaimer": "Estas guías son educación general sobre cómo funcionan las herramientas — no son asesoramiento financiero ni una promesa sobre el precio de nada.",
     "guideMetaTitle": "{title} — Payvand",
     "guideNotFound": "Guía no encontrada",
-    "allGuides": "Todas las guías"
+    "allGuides": "Todas las guías",
+    "publishedOn": "Publicado el {date}",
+    "updatedOn": "Actualizado el {date}"
   },
   "about": {
     "metaTitle": "Sobre Payvand — pagos QR en Solana",
@@ -931,7 +933,8 @@
     "tabs": {
       "account": "Cuenta",
       "activity": "Actividad",
-      "progress": "Progreso"
+      "progress": "Progreso",
+      "settings": "Ajustes"
     },
     "usernameTitle": "Usuario",
     "usernameDescription": "Elige un usuario para entrar con él en lugar de tu correo. Letras, números, puntos, guiones y guiones bajos; de 3 a 32 caracteres. Déjalo vacío para quitarlo.",
@@ -940,7 +943,6 @@
     "usernameSave": "Guardar usuario",
     "usernameSaved": "Usuario guardado.",
     "usernameFailure": "No se pudo guardar el usuario.",
-    "settings": "Ajustes",
     "walletTitle": "Cartera",
     "walletDescription": "Vincula tu cartera de Solana para pagar sin escribir contraseña y ver tus transacciones.",
     "linked": "Vinculada",
@@ -1059,8 +1061,22 @@
       "topLevel": "Nivel máximo alcanzado",
       "badgesTitle": "Insignias",
       "earned": "Ganada",
+      "inProgress": "En progreso",
       "earnedOn": "Ganada el {date}",
       "count": "{progress} de {target}",
+      "badgeDetails": "Ver detalles de la insignia {badge}",
+      "rarity": "Rareza",
+      "rarities": {
+        "common": "Común",
+        "uncommon": "Poco común",
+        "rare": "Raro",
+        "legendary": "Legendario"
+      },
+      "share": "Compartir",
+      "shareCopied": "Copiado al portapapeles",
+      "shareFailed": "No se pudo compartir esta insignia.",
+      "shareEarned": "Gané la insignia {badge} ({rarity}) en Payvand.",
+      "shareUnearned": "Estoy avanzando hacia la insignia {badge} ({rarity}) en Payvand.",
       "levels": {
         "newcomer": "Novato",
         "starter": "Principiante",
@@ -1070,18 +1086,54 @@
         "legend": "Leyenda"
       },
       "badges": {
-        "wallet_ready": { "name": "Billetera lista", "rule": "Vincula una billetera a tu cuenta" },
-        "open_for_business": { "name": "Negocio abierto", "rule": "Crea una tienda" },
-        "menu_ready": { "name": "Menú listo", "rule": "Añade un producto a una tienda" },
-        "code_maker": { "name": "Creador de códigos", "rule": "Crea un código de pago reutilizable" },
-        "first_payment": { "name": "Primer pago", "rule": "Paga una factura liquidada como comprador" },
-        "regular_payer": { "name": "Pagador habitual", "rule": "Paga 10 facturas liquidadas como comprador" },
-        "hundred_payer": { "name": "Cien pagos", "rule": "Paga 100 facturas liquidadas como comprador" },
-        "thousand_payer": { "name": "Mil pagos", "rule": "Paga 1000 facturas liquidadas como comprador" },
-        "first_sale": { "name": "Primera venta", "rule": "Recibe una venta liquidada como vendedor" },
-        "busy_counter": { "name": "Mostrador ocupado", "rule": "Recibe 10 ventas liquidadas como vendedor" },
-        "refund_given": { "name": "Reembolso dado", "rule": "Registra un reembolso de una venta liquidada" },
-        "early_adopter": { "name": "Pionero", "rule": "Crea tu cuenta antes del 1 de abril de 2027" }
+        "wallet_ready": {
+          "name": "Billetera lista",
+          "rule": "Vincula una billetera a tu cuenta"
+        },
+        "open_for_business": {
+          "name": "Negocio abierto",
+          "rule": "Crea una tienda"
+        },
+        "menu_ready": {
+          "name": "Menú listo",
+          "rule": "Añade un producto a una tienda"
+        },
+        "code_maker": {
+          "name": "Creador de códigos",
+          "rule": "Crea un código de pago reutilizable"
+        },
+        "first_payment": {
+          "name": "Primer pago",
+          "rule": "Paga una factura liquidada como comprador"
+        },
+        "regular_payer": {
+          "name": "Pagador habitual",
+          "rule": "Paga 10 facturas liquidadas como comprador"
+        },
+        "hundred_payer": {
+          "name": "Cien pagos",
+          "rule": "Paga 100 facturas liquidadas como comprador"
+        },
+        "thousand_payer": {
+          "name": "Mil pagos",
+          "rule": "Paga 1000 facturas liquidadas como comprador"
+        },
+        "first_sale": {
+          "name": "Primera venta",
+          "rule": "Recibe una venta liquidada como vendedor"
+        },
+        "busy_counter": {
+          "name": "Mostrador ocupado",
+          "rule": "Recibe 10 ventas liquidadas como vendedor"
+        },
+        "refund_given": {
+          "name": "Reembolso dado",
+          "rule": "Registra un reembolso de una venta liquidada"
+        },
+        "early_adopter": {
+          "name": "Pionero",
+          "rule": "Crea tu cuenta antes del 1 de abril de 2027"
+        }
       }
     }
   },
@@ -1188,20 +1240,6 @@
     "pasteHint": "Si no se puede escanear el QR, tu cliente puede pegar esto en la página de pago.",
     "hideDetailsButton": "Ocultar detalles",
     "emptyCode": "Tu código QR aparecerá aquí en cuanto se cree el pago.",
-    "discountsTitle": "Códigos de descuento",
-    "discountsSubtitle": "Opcional — los compradores escriben un código al pagar y pagan menos.",
-    "hide": "Ocultar",
-    "codesCount": "{count} código | {count} códigos",
-    "addCode": "Añadir código",
-    "deleteAria": "Borrar {code}",
-    "noCodes": "Todavía no hay códigos — añade uno para que los compradores tengan descuento.",
-    "codeLabel": "Código",
-    "codePlaceholder": "SAVE10",
-    "percentLabel": "Descuento en porcentaje",
-    "percentPlaceholder": "10",
-    "codeErrorTitle": "Error en el código de descuento",
-    "addDiscountFailure": "No se pudo añadir el código de descuento.",
-    "deleteDiscountFailure": "No se pudo borrar el código de descuento.",
     "presentFallbackTitle": "Código de pago",
     "scanToPay": "Escanea esto con la cámara de un móvil para pagar.",
     "allowDiscountsLabel": "Dejar que los compradores usen tus códigos",
@@ -1225,7 +1263,10 @@
     "decreaseAria": "Uno menos de {name}",
     "increaseAria": "Uno más de {name}",
     "total": "Total",
-    "limit": "Un recibo admite {max} productos distintos — crea un segundo pago para más."
+    "limit": "Un recibo admite {max} productos distintos — crea un segundo pago para más.",
+    "searchPlaceholder": "Buscar productos…",
+    "clearSearch": "Borrar búsqueda",
+    "noResults": "Ningún producto coincide con esa búsqueda."
   },
   "shopsList": {
     "title": "Tus comercios",
@@ -1259,7 +1300,7 @@
     "detailsTitle": "Detalles del producto",
     "detailsSubtitle": "Lo que muestra el menú y dónde lo coloca.",
     "nameLabel": "Nombre del producto",
-    "categoryLabel": "Apartado",
+    "categoryLabel": "Categoría",
     "detailsLabel": "Detalles",
     "imageLabel": "Enlace de la imagen",
     "imageHelp": "Opcional — un enlace https directo a una imagen. Lo carga el navegador de cada comprador desde ese servidor, nunca nosotros.",
@@ -1404,13 +1445,13 @@
     "productFailureTitle": "No se pudo guardar el producto",
     "addProduct": "Añadir producto",
     "categoryLabel": "Categoría",
-    "categoryHelp": "Opcional — el encabezado bajo el que aparece, como «Bebidas».",
+    "categoryHelp": "Opcional — la categoría bajo la que aparece, como «Bebidas».",
     "categoryPlaceholder": "Bebidas",
     "categoryDelete": "Eliminar la categoría {name}",
     "categoryNew": "Categoría nueva — se añadirá a la lista del comercio al guardar.",
     "manageCategories": "Administrar categorías",
     "categoriesTitle": "Categorías",
-    "categoriesSubtitle": "Cambia el nombre o quita un encabezado de todos los productos a la vez.",
+    "categoriesSubtitle": "Cambia el nombre de una categoría o quítala de todos los productos a la vez.",
     "categoryFailureTitle": "No se pudieron cambiar las categorías",
     "categoryRenameAria": "Cambiar el nombre de la categoría {name}",
     "categoryNewLabel": "Nuevo nombre de categoría",
@@ -1527,7 +1568,7 @@
   },
   "subscription": {
     "title": "Suscripción de tiendas",
-    "description": "1,70 € al mes mantienen las tiendas y productos de esta cuenta.",
+    "description": "1,70 € por 30 días. Si caduca, tienes 7 días para renovar antes de que se detengan los nuevos cambios de tienda y los nuevos pagos. Las páginas de tienda existentes y los enlaces de pago compartidos siguen funcionando.",
     "active": "Activa",
     "inactive": "No activa",
     "loading": "Leyendo tu suscripción…",
@@ -1543,7 +1584,14 @@
     "fromAllowance": "Cubierto por tu límite mensual: este pago no necesita aprobación de la cartera.",
     "errorTitle": "Suscripción",
     "loadFailure": "No se pudo leer tu suscripción.",
-    "payFailure": "No se pudo iniciar el pago de la suscripción."
+    "payFailure": "No se pudo iniciar el pago de la suscripción.",
+    "renew": "Renovar suscripción",
+    "hideRenewal": "Ocultar opciones de renovación",
+    "expired": "Caducada",
+    "expiredTitle": "Suscripción caducada",
+    "graceDescription": "Tu suscripción caducó el {date}. Aún puedes hacer cambios en la tienda y crear pagos nuevos hasta el {graceDate}. Renueva ahora para que sigan funcionando.",
+    "blockedDescription": "Tu suscripción caducó el {date}. Los nuevos cambios de tienda y los nuevos pagos están detenidos. Las páginas de tienda existentes y los enlaces de pago compartidos siguen funcionando.",
+    "renewBuy": "Renovar suscripción — {price}"
   },
   "shops": {
     "metaTitle": "Comercios — Payvand",
@@ -1561,9 +1609,6 @@
     "createPayment": "Crear pago"
   },
   "settings": {
-    "metaTitle": "Ajustes — Payvand",
-    "title": "Ajustes",
-    "description": "Cómo se muestran los precios y qué partes de la app quieres ver.",
     "languageTitle": "Idioma",
     "languageDescription": "El idioma de los menús y las etiquetas de esta app. El texto de las guías y los memos escritos en la cadena no se traducen.",
     "languageLabel": "Idioma de la app",

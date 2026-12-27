@@ -5,6 +5,7 @@ import {
   normalizeAccent,
   resolveShopAppearance,
   SHOP_TEMPLATES,
+  shopAccentInk,
   shopAccentStyle,
   shopFontClass,
   shopPatternClass,
@@ -62,11 +63,23 @@ describe('shopAccentStyle', () => {
   it('paints the primary scale from the accent and rejects a non-colour', () => {
     const style = shopAccentStyle('#047857')
     expect(style['--shop-accent']).toBe('#047857')
+    expect(style['--shop-accent-ink']).toBe('#ffffff')
     expect(style['--ui-primary']).toBe('#047857')
     expect(style['--ui-color-primary-500']).toBe('#047857')
     expect(style['--ui-color-primary-50']).toContain('color-mix')
 
     expect(shopAccentStyle('red')['--shop-accent']).toBe(DEFAULT_SHOP_APPEARANCE.accent)
+  })
+})
+
+describe('shopAccentInk', () => {
+  it('uses white on dark accents and dark ink on pale ones', () => {
+    expect(shopAccentInk('#3f65e8')).toBe('#ffffff')
+    expect(shopAccentInk('#000000')).toBe('#ffffff')
+    expect(shopAccentInk('#fef3c7')).toBe('#111827')
+    expect(shopAccentInk('#ffffff')).toBe('#111827')
+    expect(shopAccentInk('#0ea5e9')).toBe('#111827')
+    expect(shopAccentInk('red')).toBe(shopAccentInk(DEFAULT_SHOP_APPEARANCE.accent))
   })
 })
 

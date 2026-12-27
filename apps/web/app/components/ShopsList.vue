@@ -107,7 +107,7 @@ watch(
     // The shared status, read again: `load` confirms the invoice that was just
     // paid before it answers whether the account is active.
     await purchase.load()
-    const paid = purchase.active.value
+    const paid = purchase.shopAccess.value
     if (paid) clearDraft()
     resumed.value = paid
     needsSubscription.value = !paid
@@ -131,7 +131,7 @@ function openForm() {
   failure.value = ''
   resumed.value = false
   // A status already read says whether the offer belongs here from the start.
-  needsSubscription.value = purchase.status.value ? !purchase.status.value.active : false
+  needsSubscription.value = purchase.status.value ? !purchase.status.value.shop_access : false
   formOpen.value = true
 }
 
@@ -173,7 +173,7 @@ onMounted(async () => {
   // Shared with the card above, and where a payment made in the checkout comes
   // back: `load` confirms the pending invoice before it answers `active`.
   await purchase.load()
-  if (!purchase.status.value?.active) return
+  if (!purchase.status.value?.shop_access) return
   clearDraft()
   resumed.value = true
   needsSubscription.value = false
@@ -322,10 +322,12 @@ onMounted(async () => {
           >
             <div>
               <p class="text-sm font-medium">
-                {{ $t('shopsList.subscriptionNeededTitle') }}
+                {{ purchase.expired.value ? $t('subscription.expiredTitle') : $t('shopsList.subscriptionNeededTitle') }}
               </p>
               <p class="text-xs text-muted">
-                {{ $t('shopsList.subscriptionNeededDescription') }}
+                {{ purchase.expired.value
+                  ? $t('subscription.blockedDescription', { date: new Date((purchase.status.value?.expires_at_unix ?? 0) * 1000).toLocaleDateString() })
+                  : $t('shopsList.subscriptionNeededDescription') }}
               </p>
             </div>
 

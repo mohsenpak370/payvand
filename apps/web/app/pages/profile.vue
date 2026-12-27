@@ -8,12 +8,13 @@ const router = useRouter()
 useSeoMeta({ title: t('profile.metaTitle') })
 definePageMeta({ middleware: 'auth' })
 
-type ProfileTab = 'account' | 'activity' | 'progress'
-const PROFILE_TABS: ProfileTab[] = ['account', 'activity', 'progress']
+type ProfileTab = 'account' | 'activity' | 'progress' | 'settings'
+const PROFILE_TABS: ProfileTab[] = ['account', 'activity', 'progress', 'settings']
 const TAB_ICONS: Record<ProfileTab, string> = {
   account: 'i-lucide-circle-user-round',
   activity: 'i-lucide-history',
-  progress: 'i-lucide-trophy'
+  progress: 'i-lucide-trophy',
+  settings: 'i-lucide-settings'
 }
 
 const tabs = computed<TabsItem[]>(() =>
@@ -144,17 +145,6 @@ function openBudget() {
         v-show="active === 'account'"
         class="flex min-w-0 flex-col gap-6"
       >
-        <div class="flex justify-end">
-          <UButton
-            to="/settings"
-            :label="$t('profile.settings')"
-            icon="i-lucide-settings"
-            color="neutral"
-            variant="ghost"
-            size="sm"
-          />
-        </div>
-
         <ProfileWalletCard
           :linked-wallet="linkedWallet"
           :show-welcome="showWelcome"
@@ -287,6 +277,13 @@ function openBudget() {
           :failure="progressError"
           @retry="refreshProgress"
         />
+      </div>
+
+      <div
+        v-show="active === 'settings'"
+        class="flex min-w-0 flex-col gap-6"
+      >
+        <ProfileSettingsTab />
       </div>
     </div>
   </UPageSection>

@@ -4,6 +4,8 @@ description: Votors Zertifikate, der schnelle Pfad über 80 %, der Rückfall üb
 category: technical
 order: 4
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Alpenglow ist die größte Änderung am Konsens von Solana seit dem Start: Es hat **TowerBFT** durch einen

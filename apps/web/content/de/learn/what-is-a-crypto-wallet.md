@@ -3,6 +3,8 @@ title: Was ein Krypto-Wallet wirklich ist
 description: Ein Wallet ist keine Geldbörse. Es ist ein Schlüsselpaar, das beweist, dass das Geld im Netzwerk dir gehört — deshalb kann es niemand für dich zurücksetzen.
 category: basics
 order: 3
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Wenn du bisher nur eine Bank kennst, ist das Wort „Wallet“ irreführend. Ein Krypto-Wallet hält dein
@@ -19,7 +21,7 @@ kann: der **private Schlüssel**.
   hat, kontrolliert das Guthaben, und wenn er leckt, gibt es niemanden zum Anrufen.
 - **Deine Wiederherstellungsphrase** — zwölf oder vierundzwanzig ganz normale Wörter, die *dein
   privater Schlüssel sind*, in einer Form, die Menschen sichern können. Mehr dazu in
-  [Deine Wiederherstellungsphrase ist das ganze Wallet](/learn/protecting-your-seed-phrase).
+  [Deine Wiederherstellungsphrase ist das ganze Wallet](/de/learn/protecting-your-seed-phrase).
 
 Eine Wallet-App ist ein Schlüsselbund mit Fenster: Sie speichert die Schlüssel auf deinem Gerät und
 zeigt dir, was das Netzwerk als Guthaben dieser Adresse meldet.
@@ -43,7 +45,7 @@ eines Hauses, nicht wie ein Passwort, das man zurücksetzen kann.
   das Wallet.
 - **Zahlungen sind endgültig.** Es gibt keine Rückbuchung und keinen Knopf „Überweisung
   zurückholen“. Prüfe Betrag und Empfänger, bevor du bestätigst — siehe
-  [Lies, bevor du signierst](/learn/checking-before-you-sign).
+  [Lies, bevor du signierst](/de/learn/checking-before-you-sign).
 - **Das Netzwerk ist öffentlich.** Jeder kann ein Guthaben und den Verlauf einer Adresse sehen.
   Niemand sieht deinen Namen, solange du ihn nicht irgendwo mit der Adresse verbindest, deshalb
   solltest du eine Adresse als Pseudonym begreifen, nicht als Anonymität.
@@ -64,7 +66,7 @@ Die meisten lernen am besten mit kleinen Beträgen. Eine praktische Reihenfolge:
 
 Wenn du im Testnetz von Payvand bist, sind genau dafür die Token da: Sie sind kostenlos, sie sind
 nichts wert, und sie auszugeben übt dieselben Bewegungen, die du später mit echtem Geld nutzt —
-[es gibt eine kurze Anleitung zum Übungsgeld](/learn/test-money-on-devnet).
+[es gibt eine kurze Anleitung zum Übungsgeld](/de/learn/test-money-on-devnet).
 
 Der nächste Schritt ist das, was beim Bezahlen wirklich passiert:
-[was passiert, wenn du mit einem Wallet zahlst](/learn/paying-with-a-wallet).
+[was passiert, wenn du mit einem Wallet zahlst](/de/learn/paying-with-a-wallet).

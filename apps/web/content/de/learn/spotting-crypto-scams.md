@@ -3,6 +3,8 @@ title: Wie du einen Krypto-Betrug erkennst
 description: Fast jeder Krypto-Verlust beginnt damit, dass dich jemand kontaktiert, oder mit einer Seite, die einer bekannten gleicht. Die Muster sind langweilig wiederholend.
 category: safety
 order: 2
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Krypto-Betrug ist nicht raffiniert. Er ist repetitiv: dieselbe Handvoll Eröffnungszüge, gerichtet auf
@@ -34,7 +36,7 @@ alles dieselbe Bitte und derselbe Diebstahl.
 ## Warnsignal: Eine Seite will „verbinden“ und dann etwas Unerwartetes signieren lassen
 
 Ein Wallet zu verbinden zeigt nur deine Adresse. Es sollte nichts bestätigen lassen. Wenn eine Seite
-doch eine Signatur verlangt, lies sie — siehe [Lies, bevor du signierst](/learn/checking-before-you-sign).
+doch eine Signatur verlangt, lies sie — siehe [Lies, bevor du signierst](/de/learn/checking-before-you-sign).
 Eine Seite, die genau wie dein Wallet aussieht, auf einer Adresse, die du nicht ganz erkennst
 (`paypa1.com`, `solana-claim.io`, ein zusätzlicher Punkt), ist eine Phishing-Seite.
 
@@ -82,5 +84,5 @@ dreißig Downloads.
 Ist schon etwas passiert, handle schnell statt leise: Beweg, was im kompromittierten Wallet noch übrig
 ist, in ein neues Wallet mit neuer Wiederherstellungsphrase und sag der Plattform Bescheid, die du
 benutzt hast. Nichts kann eine bestätigte Zahlung umkehren, aber Tempo begrenzt den Schaden — [die
-Checkliste für ein verlorenes Handy](/learn/if-your-phone-is-lost) behandelt dieselben Schritte für ein
+Checkliste für ein verlorenes Handy](/de/learn/if-your-phone-is-lost) behandelt dieselben Schritte für ein
 gestohlenes Gerät.

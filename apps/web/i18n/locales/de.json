@@ -738,7 +738,9 @@
     "disclaimer": "Diese Anleitungen sind allgemeine Aufklärung darüber, wie die Werkzeuge funktionieren — keine Finanzberatung und kein Versprechen zum Preis von irgendetwas.",
     "guideMetaTitle": "{title} — Payvand",
     "guideNotFound": "Anleitung nicht gefunden",
-    "allGuides": "Alle Anleitungen"
+    "allGuides": "Alle Anleitungen",
+    "publishedOn": "Veröffentlicht am {date}",
+    "updatedOn": "Aktualisiert am {date}"
   },
   "about": {
     "metaTitle": "Über Payvand — Solana-QR-Zahlungen",
@@ -931,7 +933,8 @@
     "tabs": {
       "account": "Konto",
       "activity": "Aktivität",
-      "progress": "Fortschritt"
+      "progress": "Fortschritt",
+      "settings": "Einstellungen"
     },
     "usernameTitle": "Benutzername",
     "usernameDescription": "Wähle einen Benutzernamen, um dich damit statt mit deiner E-Mail anzumelden. Buchstaben, Zahlen, Punkte, Bindestriche und Unterstriche; 3 bis 32 Zeichen. Leer lassen, um ihn zu entfernen.",
@@ -940,7 +943,6 @@
     "usernameSave": "Benutzername speichern",
     "usernameSaved": "Benutzername gespeichert.",
     "usernameFailure": "Benutzername konnte nicht gespeichert werden.",
-    "settings": "Einstellungen",
     "walletTitle": "Wallet",
     "walletDescription": "Verknüpfe dein Solana-Wallet, um ohne Passworteingabe zu zahlen und deine Transaktionen zu sehen.",
     "linked": "Verknüpft",
@@ -1059,8 +1061,22 @@
       "topLevel": "Höchste Stufe erreicht",
       "badgesTitle": "Abzeichen",
       "earned": "Verdient",
+      "inProgress": "In Arbeit",
       "earnedOn": "Verdient am {date}",
       "count": "{progress} von {target}",
+      "badgeDetails": "Details zum Abzeichen {badge} anzeigen",
+      "rarity": "Seltenheit",
+      "rarities": {
+        "common": "Häufig",
+        "uncommon": "Ungewöhnlich",
+        "rare": "Selten",
+        "legendary": "Legendär"
+      },
+      "share": "Teilen",
+      "shareCopied": "In die Zwischenablage kopiert",
+      "shareFailed": "Dieses Abzeichen konnte nicht geteilt werden.",
+      "shareEarned": "Ich habe das Abzeichen {badge} ({rarity}) auf Payvand verdient.",
+      "shareUnearned": "Ich arbeite auf das Abzeichen {badge} ({rarity}) auf Payvand hin.",
       "levels": {
         "newcomer": "Neuling",
         "starter": "Einsteiger",
@@ -1070,18 +1086,54 @@
         "legend": "Legende"
       },
       "badges": {
-        "wallet_ready": { "name": "Wallet bereit", "rule": "Ein Wallet mit deinem Konto verbinden" },
-        "open_for_business": { "name": "Geschäft eröffnet", "rule": "Einen Shop erstellen" },
-        "menu_ready": { "name": "Speisekarte bereit", "rule": "Ein Produkt zu einem Shop hinzufügen" },
-        "code_maker": { "name": "Code-Ersteller", "rule": "Einen wiederverwendbaren Zahlungscode erstellen" },
-        "first_payment": { "name": "Erste Zahlung", "rule": "Als Käufer eine bezahlte Rechnung zahlen" },
-        "regular_payer": { "name": "Regelmäßiger Zahler", "rule": "Als Käufer 10 bezahlte Rechnungen zahlen" },
-        "hundred_payer": { "name": "Hundert Zahlungen", "rule": "Als Käufer 100 bezahlte Rechnungen zahlen" },
-        "thousand_payer": { "name": "Tausend Zahlungen", "rule": "Als Käufer 1000 bezahlte Rechnungen zahlen" },
-        "first_sale": { "name": "Erster Verkauf", "rule": "Als Verkäufer einen bezahlten Verkauf erhalten" },
-        "busy_counter": { "name": "Viel los am Tresen", "rule": "Als Verkäufer 10 bezahlte Verkäufe erhalten" },
-        "refund_given": { "name": "Rückerstattung gegeben", "rule": "Eine Rückerstattung für einen bezahlten Verkauf erfassen" },
-        "early_adopter": { "name": "Frühstarter", "rule": "Dein Konto vor dem 1. April 2027 erstellen" }
+        "wallet_ready": {
+          "name": "Wallet bereit",
+          "rule": "Ein Wallet mit deinem Konto verbinden"
+        },
+        "open_for_business": {
+          "name": "Geschäft eröffnet",
+          "rule": "Einen Shop erstellen"
+        },
+        "menu_ready": {
+          "name": "Speisekarte bereit",
+          "rule": "Ein Produkt zu einem Shop hinzufügen"
+        },
+        "code_maker": {
+          "name": "Code-Ersteller",
+          "rule": "Einen wiederverwendbaren Zahlungscode erstellen"
+        },
+        "first_payment": {
+          "name": "Erste Zahlung",
+          "rule": "Als Käufer eine bezahlte Rechnung zahlen"
+        },
+        "regular_payer": {
+          "name": "Regelmäßiger Zahler",
+          "rule": "Als Käufer 10 bezahlte Rechnungen zahlen"
+        },
+        "hundred_payer": {
+          "name": "Hundert Zahlungen",
+          "rule": "Als Käufer 100 bezahlte Rechnungen zahlen"
+        },
+        "thousand_payer": {
+          "name": "Tausend Zahlungen",
+          "rule": "Als Käufer 1000 bezahlte Rechnungen zahlen"
+        },
+        "first_sale": {
+          "name": "Erster Verkauf",
+          "rule": "Als Verkäufer einen bezahlten Verkauf erhalten"
+        },
+        "busy_counter": {
+          "name": "Viel los am Tresen",
+          "rule": "Als Verkäufer 10 bezahlte Verkäufe erhalten"
+        },
+        "refund_given": {
+          "name": "Rückerstattung gegeben",
+          "rule": "Eine Rückerstattung für einen bezahlten Verkauf erfassen"
+        },
+        "early_adopter": {
+          "name": "Frühstarter",
+          "rule": "Dein Konto vor dem 1. April 2027 erstellen"
+        }
       }
     }
   },
@@ -1188,20 +1240,6 @@
     "pasteHint": "Wenn der QR-Code nicht gescannt werden kann, kann dein Kunde das auf der Zahlungsseite einfügen.",
     "hideDetailsButton": "Details ausblenden",
     "emptyCode": "Dein QR-Code erscheint hier, sobald die Zahlung erstellt ist.",
-    "discountsTitle": "Rabattcodes",
-    "discountsSubtitle": "Optional — Käufer geben an der Kasse einen Code ein und zahlen weniger.",
-    "hide": "Ausblenden",
-    "codesCount": "{count} Code | {count} Codes",
-    "addCode": "Code hinzufügen",
-    "deleteAria": "{code} löschen",
-    "noCodes": "Noch keine Codes — füge einen hinzu, damit Käufer einen Rabatt bekommen.",
-    "codeLabel": "Code",
-    "codePlaceholder": "SAVE10",
-    "percentLabel": "Rabatt in Prozent",
-    "percentPlaceholder": "10",
-    "codeErrorTitle": "Fehler beim Rabattcode",
-    "addDiscountFailure": "Der Rabattcode konnte nicht hinzugefügt werden.",
-    "deleteDiscountFailure": "Der Rabattcode konnte nicht gelöscht werden.",
     "presentFallbackTitle": "Zahlungscode",
     "scanToPay": "Scanne das mit einer Handykamera, um zu zahlen.",
     "allowDiscountsLabel": "Käufer dürfen deine Codes nutzen",
@@ -1225,7 +1263,10 @@
     "decreaseAria": "Eins weniger {name}",
     "increaseAria": "Eins mehr {name}",
     "total": "Gesamt",
-    "limit": "Eine Rechnung fasst {max} verschiedene Produkte — erstelle für mehr eine zweite Zahlung."
+    "limit": "Eine Rechnung fasst {max} verschiedene Produkte — erstelle für mehr eine zweite Zahlung.",
+    "searchPlaceholder": "Produkte suchen…",
+    "clearSearch": "Suche löschen",
+    "noResults": "Keine Produkte passen zu dieser Suche."
   },
   "shopsList": {
     "title": "Deine Shops",
@@ -1259,7 +1300,7 @@
     "detailsTitle": "Produktdetails",
     "detailsSubtitle": "Was die Karte zeigt und wo es steht.",
     "nameLabel": "Produktname",
-    "categoryLabel": "Rubrik",
+    "categoryLabel": "Kategorie",
     "detailsLabel": "Details",
     "imageLabel": "Bildlink",
     "imageHelp": "Optional — ein direkter https-Link zu einem Bild. Der Browser jedes Käufers lädt es von diesem Host, nie wir.",
@@ -1404,13 +1445,13 @@
     "productFailureTitle": "Produkt konnte nicht gespeichert werden",
     "addProduct": "Produkt hinzufügen",
     "categoryLabel": "Kategorie",
-    "categoryHelp": "Optional — die Überschrift, unter der das hier steht, etwa „Getränke“.",
+    "categoryHelp": "Optional — die Kategorie, unter der das hier steht, etwa „Getränke“.",
     "categoryPlaceholder": "Getränke",
     "categoryDelete": "Kategorie {name} löschen",
     "categoryNew": "Neue Kategorie — sie wird beim Speichern zur Liste dieses Ladens hinzugefügt.",
     "manageCategories": "Kategorien verwalten",
     "categoriesTitle": "Kategorien",
-    "categoriesSubtitle": "Benenne eine Überschrift für alle Produkte auf einmal um oder entferne sie.",
+    "categoriesSubtitle": "Benenne eine Kategorie für alle Produkte auf einmal um oder entferne sie.",
     "categoryFailureTitle": "Die Kategorien konnten nicht geändert werden",
     "categoryRenameAria": "Kategorie {name} umbenennen",
     "categoryNewLabel": "Neuer Kategoriename",
@@ -1527,7 +1568,7 @@
   },
   "subscription": {
     "title": "Shop-Abo",
-    "description": "Für 1,70 € im Monat bleiben Shops und Produkte in diesem Konto verfügbar.",
+    "description": "1,70 € für 30 Tage. Nach Ablauf hast du 7 Tage zum Verlängern, bevor neue Shop-Änderungen und neue Zahlungen stoppen. Bestehende Shop-Seiten und geteilte Zahlungslinks bleiben verfügbar.",
     "active": "Aktiv",
     "inactive": "Nicht aktiv",
     "loading": "Abo wird geladen…",
@@ -1543,7 +1584,14 @@
     "fromAllowance": "Von deinem Monatsbudget gedeckt: Diese Zahlung braucht keine Freigabe im Wallet.",
     "errorTitle": "Abo",
     "loadFailure": "Das Abo konnte nicht geladen werden.",
-    "payFailure": "Die Abo-Zahlung konnte nicht gestartet werden."
+    "payFailure": "Die Abo-Zahlung konnte nicht gestartet werden.",
+    "renew": "Abonnement verlängern",
+    "hideRenewal": "Verlängerungsoptionen ausblenden",
+    "expired": "Abgelaufen",
+    "expiredTitle": "Abonnement abgelaufen",
+    "graceDescription": "Dein Abonnement ist am {date} abgelaufen. Bis {graceDate} kannst du noch Shop-Änderungen vornehmen und neue Zahlungen erstellen. Verlängere jetzt, damit es weiterläuft.",
+    "blockedDescription": "Dein Abonnement ist am {date} abgelaufen. Neue Shop-Änderungen und neue Zahlungen sind gestoppt. Bestehende Shop-Seiten und geteilte Zahlungslinks bleiben verfügbar.",
+    "renewBuy": "Abonnement verlängern — {price}"
   },
   "shops": {
     "metaTitle": "Shops — Payvand",
@@ -1561,9 +1609,6 @@
     "createPayment": "Zahlung erstellen"
   },
   "settings": {
-    "metaTitle": "Einstellungen — Payvand",
-    "title": "Einstellungen",
-    "description": "Wie Preise angezeigt werden und welche Teile der App du sehen willst.",
     "languageTitle": "Sprache",
     "languageDescription": "Die Sprache für Menüs und Beschriftungen in dieser App. Anleitungstexte und On-Chain-Memos werden nicht übersetzt.",
     "languageLabel": "App-Sprache",

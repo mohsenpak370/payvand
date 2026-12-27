@@ -3,6 +3,8 @@ title: Pourquoi chaque paiement coûte une fraction de centime
 description: Qui reçoit les frais, pourquoi le prix affiché est le coût complet, et pourquoi un paiement échoué coûte quand même quelque chose.
 category: basics
 order: 6
+publishedAt: 2026-11-12
+updatedAt: 2026-11-25
 ---
 
 Chaque paiement est une nouvelle ligne écrite dans le carnet partagé, et l'écrire demande à un
@@ -65,4 +67,4 @@ Les frais ne sont ni à craindre ni à budgéter. Le prix affiché est le coût 
 réseau et le loyer du reçu y sont déjà compris, et ils restent si petits qu'il est plus facile de les
 ignorer que de les calculer.
 
-Les frais de réseau ne sont que la plus petite part de ce que coûte un paiement. Où va le reste — la part du protocole, le reçu permanent sur la chaîne et les coûts qui font tourner le service — est décrit dans [ce que coûte un paiement](/learn/what-a-payment-costs).
+Les frais de réseau ne sont que la plus petite part de ce que coûte un paiement. Où va le reste — la part du protocole, le reçu permanent sur la chaîne et les coûts qui font tourner le service — est décrit dans [ce que coûte un paiement](/fr/learn/what-a-payment-costs).

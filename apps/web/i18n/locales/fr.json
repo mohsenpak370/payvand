@@ -738,7 +738,9 @@
     "disclaimer": "Ces guides sont une éducation générale sur le fonctionnement de ces outils — pas un conseil financier, et pas une promesse sur le prix de quoi que ce soit.",
     "guideMetaTitle": "{title} — Payvand",
     "guideNotFound": "Guide introuvable",
-    "allGuides": "Tous les guides"
+    "allGuides": "Tous les guides",
+    "publishedOn": "Publié le {date}",
+    "updatedOn": "Mis à jour le {date}"
   },
   "about": {
     "metaTitle": "À propos de Payvand — paiements QR sur Solana",
@@ -931,7 +933,8 @@
     "tabs": {
       "account": "Compte",
       "activity": "Activité",
-      "progress": "Progression"
+      "progress": "Progression",
+      "settings": "Paramètres"
     },
     "usernameTitle": "Nom d'utilisateur",
     "usernameDescription": "Choisissez un nom d'utilisateur pour vous connecter avec au lieu de votre e-mail. Lettres, chiffres, points, tirets et soulignés ; de 3 à 32 caractères. Laissez vide pour le supprimer.",
@@ -940,7 +943,6 @@
     "usernameSave": "Enregistrer le nom d'utilisateur",
     "usernameSaved": "Nom d'utilisateur enregistré.",
     "usernameFailure": "Impossible d'enregistrer le nom d'utilisateur.",
-    "settings": "Paramètres",
     "walletTitle": "Portefeuille",
     "walletDescription": "Associez votre portefeuille Solana pour payer sans saisir de mot de passe et voir vos transactions.",
     "linked": "Associé",
@@ -1059,8 +1061,22 @@
       "topLevel": "Niveau maximal atteint",
       "badgesTitle": "Badges",
       "earned": "Obtenu",
+      "inProgress": "En cours",
       "earnedOn": "Obtenu le {date}",
       "count": "{progress} sur {target}",
+      "badgeDetails": "Voir les détails du badge {badge}",
+      "rarity": "Rareté",
+      "rarities": {
+        "common": "Commun",
+        "uncommon": "Peu commun",
+        "rare": "Rare",
+        "legendary": "Légendaire"
+      },
+      "share": "Partager",
+      "shareCopied": "Copié dans le presse-papiers",
+      "shareFailed": "Impossible de partager ce badge.",
+      "shareEarned": "J’ai obtenu le badge {badge} ({rarity}) sur Payvand.",
+      "shareUnearned": "Je progresse vers le badge {badge} ({rarity}) sur Payvand.",
       "levels": {
         "newcomer": "Nouveau",
         "starter": "Débutant",
@@ -1070,18 +1086,54 @@
         "legend": "Légende"
       },
       "badges": {
-        "wallet_ready": { "name": "Portefeuille prêt", "rule": "Lier un portefeuille à votre compte" },
-        "open_for_business": { "name": "Prêt pour les affaires", "rule": "Créer une boutique" },
-        "menu_ready": { "name": "Menu prêt", "rule": "Ajouter un produit à une boutique" },
-        "code_maker": { "name": "Créateur de codes", "rule": "Créer un code de paiement réutilisable" },
-        "first_payment": { "name": "Premier paiement", "rule": "Payer une facture réglée en tant qu’acheteur" },
-        "regular_payer": { "name": "Payeur régulier", "rule": "Payer 10 factures réglées en tant qu’acheteur" },
-        "hundred_payer": { "name": "Cent paiements", "rule": "Payer 100 factures réglées en tant qu’acheteur" },
-        "thousand_payer": { "name": "Mille paiements", "rule": "Payer 1000 factures réglées en tant qu’acheteur" },
-        "first_sale": { "name": "Première vente", "rule": "Recevoir une vente réglée en tant que vendeur" },
-        "busy_counter": { "name": "Comptoir occupé", "rule": "Recevoir 10 ventes réglées en tant que vendeur" },
-        "refund_given": { "name": "Remboursement accordé", "rule": "Enregistrer un remboursement pour une vente réglée" },
-        "early_adopter": { "name": "Pionnier", "rule": "Créer votre compte avant le 1er avril 2027" }
+        "wallet_ready": {
+          "name": "Portefeuille prêt",
+          "rule": "Lier un portefeuille à votre compte"
+        },
+        "open_for_business": {
+          "name": "Prêt pour les affaires",
+          "rule": "Créer une boutique"
+        },
+        "menu_ready": {
+          "name": "Menu prêt",
+          "rule": "Ajouter un produit à une boutique"
+        },
+        "code_maker": {
+          "name": "Créateur de codes",
+          "rule": "Créer un code de paiement réutilisable"
+        },
+        "first_payment": {
+          "name": "Premier paiement",
+          "rule": "Payer une facture réglée en tant qu’acheteur"
+        },
+        "regular_payer": {
+          "name": "Payeur régulier",
+          "rule": "Payer 10 factures réglées en tant qu’acheteur"
+        },
+        "hundred_payer": {
+          "name": "Cent paiements",
+          "rule": "Payer 100 factures réglées en tant qu’acheteur"
+        },
+        "thousand_payer": {
+          "name": "Mille paiements",
+          "rule": "Payer 1000 factures réglées en tant qu’acheteur"
+        },
+        "first_sale": {
+          "name": "Première vente",
+          "rule": "Recevoir une vente réglée en tant que vendeur"
+        },
+        "busy_counter": {
+          "name": "Comptoir occupé",
+          "rule": "Recevoir 10 ventes réglées en tant que vendeur"
+        },
+        "refund_given": {
+          "name": "Remboursement accordé",
+          "rule": "Enregistrer un remboursement pour une vente réglée"
+        },
+        "early_adopter": {
+          "name": "Pionnier",
+          "rule": "Créer votre compte avant le 1er avril 2027"
+        }
       }
     }
   },
@@ -1188,20 +1240,6 @@
     "pasteHint": "Si le QR code ne peut pas être scanné, votre client peut coller ceci sur la page de paiement.",
     "hideDetailsButton": "Masquer les détails",
     "emptyCode": "Votre QR code apparaîtra ici dès que le paiement sera créé.",
-    "discountsTitle": "Codes de remise",
-    "discountsSubtitle": "Facultatif — les acheteurs saisissent un code à l'encaissement pour payer moins.",
-    "hide": "Masquer",
-    "codesCount": "{count} code | {count} codes",
-    "addCode": "Ajouter un code",
-    "deleteAria": "Supprimer {code}",
-    "noCodes": "Aucun code pour l'instant — ajoutez-en un pour que les acheteurs profitent d'une remise.",
-    "codeLabel": "Code",
-    "codePlaceholder": "SAVE10",
-    "percentLabel": "Pourcentage de remise",
-    "percentPlaceholder": "10",
-    "codeErrorTitle": "Erreur de code de remise",
-    "addDiscountFailure": "Impossible d'ajouter le code de remise.",
-    "deleteDiscountFailure": "Impossible de supprimer le code de remise.",
     "presentFallbackTitle": "Code de paiement",
     "scanToPay": "Scannez ceci avec l'appareil photo d'un téléphone pour payer.",
     "allowDiscountsLabel": "Laisser les acheteurs utiliser vos codes",
@@ -1225,7 +1263,10 @@
     "decreaseAria": "Un {name} de moins",
     "increaseAria": "Un {name} de plus",
     "total": "Total",
-    "limit": "Un reçu accepte {max} produits différents — créez un second paiement pour en ajouter."
+    "limit": "Un reçu accepte {max} produits différents — créez un second paiement pour en ajouter.",
+    "searchPlaceholder": "Rechercher des produits…",
+    "clearSearch": "Effacer la recherche",
+    "noResults": "Aucun produit ne correspond à cette recherche."
   },
   "shopsList": {
     "title": "Vos boutiques",
@@ -1259,7 +1300,7 @@
     "detailsTitle": "Détails du produit",
     "detailsSubtitle": "Ce que montre le menu, et où il le range.",
     "nameLabel": "Nom du produit",
-    "categoryLabel": "Rubrique",
+    "categoryLabel": "Catégorie",
     "detailsLabel": "Détails",
     "imageLabel": "Lien de l’image",
     "imageHelp": "Facultatif — un lien https direct vers une image. Le navigateur de chaque acheteur le charge depuis cet hôte, jamais nous.",
@@ -1404,13 +1445,13 @@
     "productFailureTitle": "Impossible d'enregistrer le produit",
     "addProduct": "Ajouter le produit",
     "categoryLabel": "Catégorie",
-    "categoryHelp": "Facultatif — le titre sous lequel l’article apparaît, comme « Boissons ».",
+    "categoryHelp": "Facultatif — la catégorie sous laquelle l’article apparaît, comme « Boissons ».",
     "categoryPlaceholder": "Boissons",
     "categoryDelete": "Supprimer la catégorie {name}",
     "categoryNew": "Nouvelle catégorie — elle sera ajoutée à la liste du commerce à l’enregistrement.",
     "manageCategories": "Gérer les catégories",
     "categoriesTitle": "Catégories",
-    "categoriesSubtitle": "Renommez ou supprimez un intitulé pour tous les produits à la fois.",
+    "categoriesSubtitle": "Renommez ou supprimez une catégorie pour tous les produits à la fois.",
     "categoryFailureTitle": "Impossible de modifier les catégories",
     "categoryRenameAria": "Renommer la catégorie {name}",
     "categoryNewLabel": "Nouveau nom de catégorie",
@@ -1527,7 +1568,7 @@
   },
   "subscription": {
     "title": "Abonnement boutiques",
-    "description": "1,70 € par mois gardent les boutiques et produits de ce compte.",
+    "description": "1,70 € pour 30 jours. À l’expiration, vous avez 7 jours pour renouveler avant l’arrêt des nouvelles modifications de boutique et des nouveaux paiements. Les pages de boutique existantes et les liens de paiement partagés continuent de fonctionner.",
     "active": "Actif",
     "inactive": "Inactif",
     "loading": "Lecture de votre abonnement…",
@@ -1543,7 +1584,14 @@
     "fromAllowance": "Couvert par votre budget mensuel : ce paiement ne demande aucune approbation du portefeuille.",
     "errorTitle": "Abonnement",
     "loadFailure": "Impossible de lire votre abonnement.",
-    "payFailure": "Impossible de lancer le paiement de l’abonnement."
+    "payFailure": "Impossible de lancer le paiement de l’abonnement.",
+    "renew": "Renouveler l’abonnement",
+    "hideRenewal": "Masquer les options de renouvellement",
+    "expired": "Expiré",
+    "expiredTitle": "Abonnement expiré",
+    "graceDescription": "Votre abonnement a expiré le {date}. Vous pouvez encore modifier vos boutiques et créer de nouveaux paiements jusqu’au {graceDate}. Renouvelez maintenant pour continuer.",
+    "blockedDescription": "Votre abonnement a expiré le {date}. Les nouvelles modifications de boutique et les nouveaux paiements sont arrêtés. Les pages de boutique existantes et les liens de paiement partagés continuent de fonctionner.",
+    "renewBuy": "Renouveler l’abonnement — {price}"
   },
   "shops": {
     "metaTitle": "Boutiques — Payvand",
@@ -1561,9 +1609,6 @@
     "createPayment": "Créer un paiement"
   },
   "settings": {
-    "metaTitle": "Paramètres — Payvand",
-    "title": "Paramètres",
-    "description": "Comment les prix sont affichés, et quelles parties de l'app vous voulez voir.",
     "languageTitle": "Langue",
     "languageDescription": "La langue des menus et des libellés de cette app. Le texte des guides et les mémos inscrits sur la chaîne ne sont pas traduits.",
     "languageLabel": "Langue de l'app",

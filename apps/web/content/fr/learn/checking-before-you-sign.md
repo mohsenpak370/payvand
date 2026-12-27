@@ -3,12 +3,14 @@ title: Lisez avant de signer
 description: L'écran de validation est le dernier moment où quelqu'un peut arrêter un paiement. Ce qu'il faut vérifier, et la différence entre envoyer de l'argent et laisser un programme en dépenser plus tard.
 category: safety
 order: 3
+publishedAt: 2026-11-12
+updatedAt: 2026-11-22
 ---
 
 Chaque paiement en crypto passe par un moment : un écran dans votre portefeuille qui vous demande de
 signer. Jusque-là, rien n'a bougé et tout peut être annulé gratuitement. Après, le paiement est
 définitif — sur Solana, environ 150 millisecondes plus tard, sans annulation possible ni pour vous
-ni pour personne ([pourquoi c'est aussi rapide](/learn/when-is-a-payment-final)). Traitez cet
+ni pour personne ([pourquoi c'est aussi rapide](/fr/learn/when-is-a-payment-final)). Traitez cet
 écran comme la vraie décision, pas comme une formalité à cliquer.
 
 ## Ce que contient vraiment une transaction
@@ -27,7 +29,7 @@ Lisez quatre choses à chaque fois :
    facture que vous venez de scanner, pas une adresse collée depuis une conversation.
 4. **Les frais** — faibles sur Solana, mais des frais démesurés sont le signe que la transaction
    n'est pas ce que vous croyez. Ce qu'un paiement coûte au-delà de ces frais est décrit dans
-   [ce que coûte un paiement, et pourquoi](/learn/what-a-payment-costs).
+   [ce que coûte un paiement, et pourquoi](/fr/learn/what-a-payment-costs).
 
 ## Envoyer n'est pas la même chose qu'autoriser
 
@@ -71,5 +73,5 @@ vous croyez.
   minute.
 
 Si quelque chose a été signé qui n'aurait pas dû l'être,
-[la liste de contrôle en cas de téléphone perdu](/learn/if-your-phone-is-lost) est la même série
+[la liste de contrôle en cas de téléphone perdu](/fr/learn/if-your-phone-is-lost) est la même série
 d'étapes à suivre : déplacez ce qui reste, arrêtez l'ancienne clé et signalez-le.

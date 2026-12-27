@@ -9,6 +9,10 @@ import { defineCollection, defineContentConfig, z } from '@nuxt/content'
 // locale: the set of files is what a reader of that language gets. `prefix`
 // hides the folder from the URL, so a guide is still /learn/<slug> in every
 // language; the pages pick the collection that matches the current locale.
+// Date-only values (YYYY-MM-DD) so the article's dates do not depend on the
+// build machine's time zone.
+const guideDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+
 const learnSchema = z.object({
   title: z.string(),
   description: z.string(),
@@ -16,7 +20,9 @@ const learnSchema = z.object({
   order: z.number(),
   // Technical guides assume some familiarity with keys and transactions,
   // and are labelled as such wherever they appear.
-  level: z.enum(['beginner', 'technical']).optional()
+  level: z.enum(['beginner', 'technical']).optional(),
+  publishedAt: guideDate,
+  updatedAt: guideDate
 })
 
 export default defineContentConfig({

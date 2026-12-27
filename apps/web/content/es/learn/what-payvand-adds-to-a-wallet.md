@@ -1,8 +1,10 @@
 ---
 title: Lo que Payvand añade a una cartera
-description: Una cartera ya puede mostrar un código QR y enviar USDC. Lo que te deja a ti es comprobar: monedas falsas con nombres reales, solicitudes que piden más que un pago y saber a qué venta corresponde cada transferencia.
+description: 'Una cartera ya puede mostrar un código QR y enviar USDC. Lo que te deja a ti es comprobar: monedas falsas con nombres reales, solicitudes que piden más que un pago y saber a qué venta corresponde cada transferencia.'
 category: payvand
 order: 0
+publishedAt: 2026-11-26
+updatedAt: 2026-11-26
 ---
 
 Una cartera como Phantom o Solflare ya puede enviar USDC, EURC o SOL, y la mayoría puede mostrar un
@@ -29,7 +31,7 @@ Con Payvand nunca tienes que hacerlo. Las direcciones reales de USDC y EURC, tom
 publica la propia Circle, vienen integradas en Payvand, y la moneda forma parte de la dirección a la
 que debe llegar el pago. Un pago con una moneda imitada va a otra dirección, una que este código no
 vigila, así que la factura sigue **sin pagar**. Si pone Pagado, llegó la moneda real. Más sobre cómo
-funcionan monedas como USDC en [las stablecoins, en palabras llanas](/learn/stablecoins-explained).
+funcionan monedas como USDC en [las stablecoins, en palabras llanas](/es/learn/stablecoins-explained).
 
 ## El cliente aprueba un pago sencillo
 
@@ -49,9 +51,9 @@ en la cartera es lo que ocurre.
 Dos límites, con honestidad:
 
 - Payvand hace que su propia solicitud sea sencilla y clara. No puede impedir que un cliente firme
-  algo dañino en otra web, así que el hábito de [lee antes de firmar](/learn/checking-before-you-sign)
-  sigue importando, igual que las señales de [cómo detectar una estafa cripto](/learn/spotting-crypto-scams).
-- El [presupuesto mensual](/learn/monthly-allowance-explained) opcional es un permiso, a propósito. Lo
+  algo dañino en otra web, así que el hábito de [lee antes de firmar](/es/learn/checking-before-you-sign)
+  sigue importando, igual que las señales de [cómo detectar una estafa cripto](/es/learn/spotting-crypto-scams).
+- El [presupuesto mensual](/es/learn/monthly-allowance-explained) opcional es un permiso, a propósito. Lo
   abre el propio cliente, con un límite que él fija; solo puede pagar facturas y se puede cerrar en
   cualquier momento.
 
@@ -60,7 +62,7 @@ Dos límites, con honestidad:
 El vendedor fija el precio, la moneda y una nota corta una sola vez, al crear el código. El importe
 forma parte de la propia dirección de pago, así que un cliente no puede pagar menos y una página no
 puede cambiar el precio después de escanear el código. Un importe distinto iría a una dirección que
-este código no vigila. [Qué pasa cuando pagas con una cartera](/learn/paying-with-a-wallet) lo
+este código no vigila. [Qué pasa cuando pagas con una cartera](/es/learn/paying-with-a-wallet) lo
 explica paso a paso.
 
 ## El vendedor sabe quién pagó y por qué
@@ -79,7 +81,7 @@ Enviar USDC desde una cartera requiere un poco de SOL para la comisión de red. 
 USDC y nada de SOL no puede pagar, algo que sorprende a casi todos la primera vez. Con USDC o EURC en
 Payvand, nuestro relayer paga la comisión de red y se le devuelve con la comisión incluida en el
 precio, así que el cliente solo necesita la moneda con la que paga.
-[Lo que cuesta un pago](/learn/what-a-payment-costs) muestra adónde va cada parte.
+[Lo que cuesta un pago](/es/learn/what-a-payment-costs) muestra adónde va cada parte.
 
 ## Y sigue siendo tu cartera
 

@@ -13,14 +13,73 @@ const lines = defineModel<CartLine[]>({ required: true })
 
 /** Shops with something to sell, in the order the profile lists them. */
 const shelves = computed(() => props.shops.filter(shop => shop.products.length > 0))
-/** Every variant of every product, for keeping the cart in menu order. */
-const allOptions = computed(() =>
+
+interface PickerGroup {
+  key: string
+  label: string
+  currency: ShopWithProducts['currency']
+  options: { product: Product, variant: ProductVariant }[]
+}
+
+/**
+ * Every option in menu order, grouped by shop and category. Below the tree
+ * threshold the headings are plain, as a short menu reads faster flat.
+ */
+const groups = computed<PickerGroup[]>(() =>
   shelves.value.flatMap(shop =>
-    shop.products.flatMap(product =>
-      product.variants.map(variant => ({ product, variant }))
-    )
+    menuGroups(shop.products).map(group => ({
+      key: `${shop.id}:${group.category}`,
+      label: shelves.value.length > 1 && group.category
+        ? `${shop.name} · ${group.category}`
+        : group.category || shop.name,
+      currency: shop.currency,
+      options: group.products.flatMap(product =>
+        product.variants.map(variant => ({ product, variant }))
+      )
+    }))
   )
 )
+
+/** Each variant is a choice of its own, so it counts toward the threshold. */
+const optionCount = computed(() =>
+  groups.value.reduce((total, group) => total + group.options.length, 0)
+)
+const TREE_THRESHOLD = 5
+const treeView = computed(() => optionCount.value > TREE_THRESHOLD)
+
+/** Search and category folding are only shown when the menu is long enough. */
+const query = ref('')
+const searching = computed(() => query.value.trim().length > 0)
+const expandedGroups = ref<string[]>([])
+const isGroupOpen = (key: string) => expandedGroups.value.includes(key)
+function toggleGroup(key: string) {
+  expandedGroups.value = isGroupOpen(key)
+    ? expandedGroups.value.filter(item => item !== key)
+    : [...expandedGroups.value, key]
+}
+
+const visibleGroups = computed(() => {
+  const needle = query.value.trim().toLowerCase()
+  if (!needle) return groups.value
+  return groups.value
+    .map((group) => {
+      const groupMatches = group.label.toLowerCase().includes(needle)
+      const options = groupMatches
+        ? group.options
+        : group.options.filter(({ product, variant }) => [
+            product.name,
+            product.details,
+            product.category,
+            variant.name,
+            variantLabel(product, variant)
+          ].some(text => text.toLowerCase().includes(needle)))
+      return { ...group, options }
+    })
+    .filter(group => group.options.length > 0)
+})
+
+/** Every variant of every product, for keeping the cart in menu order. */
+const allOptions = computed(() => groups.value.flatMap(group => group.options))
 
 // Mirrors `MAX_ITEMS` in the API: every line ends up inside the QR code, so a
 // receipt that added one more would stop being scannable.
@@ -103,39 +162,105 @@ const fiatTotal = computed(() => {
       />
     </div>
 
+    <UInput
+      v-if="treeView"
+      v-model="query"
+      type="search"
+      icon="i-lucide-search"
+      size="sm"
+      enterkeyhint="search"
+      class="min-w-0 flex-1"
+      :placeholder="$t('productPicker.searchPlaceholder')"
+      :aria-label="$t('productPicker.searchPlaceholder')"
+    >
+      <template
+        v-if="query"
+        #trailing
+      >
+        <UButton
+          icon="i-lucide-x"
+          color="neutral"
+          variant="ghost"
+          size="xs"
+          square
+          :aria-label="$t('productPicker.clearSearch')"
+          :title="$t('productPicker.clearSearch')"
+          @click="query = ''"
+        />
+      </template>
+    </UInput>
+
+    <p
+      v-if="treeView && searching && !visibleGroups.length"
+      class="py-2 text-center text-sm text-muted"
+    >
+      {{ $t('productPicker.noResults') }}
+    </p>
+
     <ul
-      v-for="shop in shelves"
-      :key="shop.id"
+      v-if="!treeView || visibleGroups.length"
       class="flex flex-col divide-y divide-default"
     >
       <template
-        v-for="group in menuGroups(shop.products)"
-        :key="`${shop.id}:${group.category}`"
+        v-for="group in treeView ? visibleGroups : groups"
+        :key="group.key"
       >
-        <!-- A category is a heading on the menu; an uncategorised product
-             keeps its place under the shop's own name. -->
-        <li class="pt-2 pb-1 text-xs font-medium text-muted">
-          {{ group.category || shop.name }}
+        <li class="pt-2 pb-1">
+          <button
+            v-if="treeView && !searching"
+            type="button"
+            class="flex w-full items-center gap-1.5 text-start text-xs font-medium tracking-wide text-muted uppercase transition-colors hover:text-default"
+            :aria-expanded="isGroupOpen(group.key)"
+            @click="toggleGroup(group.key)"
+          >
+            <UIcon
+              name="i-lucide-chevron-right"
+              class="size-3.5 shrink-0 transition-transform"
+              :class="isGroupOpen(group.key) ? 'rotate-90' : ''"
+              aria-hidden="true"
+            />
+            <UIcon
+              name="i-lucide-folder"
+              class="size-3.5 shrink-0"
+              aria-hidden="true"
+            />
+            {{ group.label }}
+            <span class="font-normal normal-case tabular-nums">· {{ group.options.length }}</span>
+          </button>
+          <span
+            v-else
+            class="flex items-center gap-1.5 text-xs font-medium text-muted"
+            :class="treeView ? 'tracking-wide uppercase' : ''"
+          >
+            <UIcon
+              v-if="treeView"
+              name="i-lucide-folder"
+              class="size-3.5 shrink-0"
+              aria-hidden="true"
+            />
+            {{ group.label }}
+            <span
+              v-if="treeView"
+              class="font-normal normal-case tabular-nums"
+            >· {{ group.options.length }}</span>
+          </span>
         </li>
-        <template
-          v-for="product in group.products"
-          :key="product.id"
-        >
-          <!-- One row per variant: a size or a colour is a choice the seller
-               makes for the customer, at that variant's own price. -->
+        <template v-if="!treeView || searching || isGroupOpen(group.key)">
+          <!-- One row per option: a size or a colour is a choice the seller
+               makes for the customer, at that option's own price. -->
           <li
-            v-for="variant in product.variants"
-            :key="`${product.id}:${variant.id}`"
+            v-for="option in group.options"
+            :key="`${option.product.id}:${option.variant.id}`"
             class="flex min-w-0 items-center justify-between gap-3 py-2"
           >
             <div class="min-w-0">
               <p
                 class="text-sm break-words"
-                :class="product.sold_out ? 'text-muted line-through' : ''"
+                :class="option.product.sold_out ? 'text-muted line-through' : ''"
               >
-                {{ variantLabel(product, variant) }}
+                {{ variantLabel(option.product, option.variant) }}
                 <span
-                  v-if="product.sold_out"
+                  v-if="option.product.sold_out"
                   class="ms-1 inline-block text-xs font-normal text-error"
                 >
                   {{ $t('common.soldOut') }}
@@ -143,9 +268,9 @@ const fiatTotal = computed(() => {
               </p>
               <p
                 class="text-xs text-muted tabular-nums"
-                :class="product.sold_out ? 'line-through' : ''"
+                :class="option.product.sold_out ? 'line-through' : ''"
               >
-                {{ priceInCurrency(variant.resolved_price_lamports, shop.currency) }}
+                {{ priceInCurrency(option.variant.resolved_price_lamports, group.currency) }}
               </p>
             </div>
 
@@ -156,20 +281,20 @@ const fiatTotal = computed(() => {
                 variant="outline"
                 size="xs"
                 square
-                :disabled="quantityFor(product, variant) === 0"
-                :aria-label="$t('productPicker.decreaseAria', { name: variantLabel(product, variant) })"
-                @click="decrease(product, variant)"
+                :disabled="quantityFor(option.product, option.variant) === 0"
+                :aria-label="$t('productPicker.decreaseAria', { name: variantLabel(option.product, option.variant) })"
+                @click="decrease(option.product, option.variant)"
               />
-              <span class="w-6 text-center text-sm tabular-nums">{{ quantityFor(product, variant) }}</span>
+              <span class="w-6 text-center text-sm tabular-nums">{{ quantityFor(option.product, option.variant) }}</span>
               <UButton
                 icon="i-lucide-plus"
                 color="neutral"
                 variant="outline"
                 size="xs"
                 square
-                :aria-label="$t('productPicker.increaseAria', { name: variantLabel(product, variant) })"
-                :disabled="product.sold_out || (quantityFor(product, variant) === 0 && atLineLimit)"
-                @click="increase(product, variant)"
+                :aria-label="$t('productPicker.increaseAria', { name: variantLabel(option.product, option.variant) })"
+                :disabled="option.product.sold_out || (quantityFor(option.product, option.variant) === 0 && atLineLimit)"
+                @click="increase(option.product, option.variant)"
               />
             </div>
           </li>

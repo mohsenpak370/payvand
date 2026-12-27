@@ -3,6 +3,8 @@ title: Keep two wallets, one to spend and one to save
 description: The wallet you connect to apps should hold pocket money, not savings. How to split them, and what a deliberately small balance protects you from.
 category: safety
 order: 4
+publishedAt: 2026-11-11
+updatedAt: 2026-11-11
 ---
 
 A wallet is just a key, so there is nothing stopping you from having several. The useful split is

@@ -3,6 +3,8 @@ title: L'autorisation mensuelle, en mots simples
 description: Valider une fois par mois au lieu d'une fois par café. Ce que l'autorisation permet à l'app, ce qu'elle ne pourra jamais faire, et ce qui se passe vraiment à la fin d'un mois.
 category: payvand
 order: 1
+publishedAt: 2026-11-12
+updatedAt: 2026-11-27
 ---
 
 Payer par portefeuille signifie une fenêtre et une vérification d'empreinte à chaque fois. C'est
@@ -71,14 +73,14 @@ abonnement ni prélèvement récurrent là-dedans.
 
 La limite est le maximum qu'un appareil perdu ou volé pourrait vous coûter : une limite basse fait
 donc son travail au lieu d'être un compromis. Associez-la à un portefeuille réservé aux dépenses —
-[voici comment séparer un portefeuille de dépenses de votre épargne](/learn/two-wallets).
+[voici comment séparer un portefeuille de dépenses de votre épargne](/fr/learn/two-wallets).
 
 ## Si le téléphone est perdu
 
 Passez sur un autre appareil, ouvrez la page budget et **fermez le budget** avec votre
 portefeuille : ce qui reste revient, et la clé de l'appareil perdu cesse de fonctionner
 immédiatement. Suivez ensuite
-[la liste de contrôle en cas de téléphone perdu](/learn/if-your-phone-is-lost).
+[la liste de contrôle en cas de téléphone perdu](/fr/learn/if-your-phone-is-lost).
 
 ## Quand payer plutôt depuis votre portefeuille
 

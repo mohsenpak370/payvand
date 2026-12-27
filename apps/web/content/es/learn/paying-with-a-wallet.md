@@ -3,6 +3,8 @@ title: Qué pasa cuando pagas con una cartera
 description: Desde escanear el código hasta que llega el dinero — los seis pasos de todo pago cripto y qué estás aprobando en realidad.
 category: basics
 order: 4
+publishedAt: 2026-11-12
+updatedAt: 2026-11-22
 ---
 
 Un pago cripto se siente como un pago con tarjeta porque la pantalla del comercio se comporta igual.
@@ -24,7 +26,7 @@ El importe está metido en la dirección a la que debe llegar el dinero.
 La ventana de la cartera lista el pago. Es la pantalla más importante de cripto, así que léela:
 **importe, moneda, destinatario, comisión de red**. Si la pantalla dice algo distinto de la del
 vendedor, para y averigua por qué antes de firmar. El hábito está en
-[Lee antes de firmar](/learn/checking-before-you-sign).
+[Lee antes de firmar](/es/learn/checking-before-you-sign).
 
 ## 3. Apruebas y la cartera firma
 
@@ -37,7 +39,7 @@ recibe una firma que solo vale para esa transacción exacta.
 La transacción firmada se envía a la red y se incluye en un bloque. En Solana normalmente tarda un par
 de segundos en aparecer, y el pago queda *definitivamente final* en bastante menos de un segundo —
 desde la actualización Alpenglow de octubre de 2026, normalmente unos 150 milisegundos
-([qué significa la finalidad](/learn/when-is-a-payment-final)). Puedes verlo por el enlace de
+([qué significa la finalidad](/es/learn/when-is-a-payment-final)). Puedes verlo por el enlace de
 confirmación que te muestra la cartera o la app.
 
 ## 5. El lado del vendedor se actualiza
@@ -52,7 +54,7 @@ Toda transacción paga una comisión pequeña de red. En Solana la comisión bas
 decir, 0,000005 SOL, una fracción de céntimo — más una comisión de prioridad opcional cuando la red
 está cargada. La comisión va a la red, no a Payvand ni al vendedor.
 
-Eso es solo una línea de lo que cuesta un pago. [Lo que cuesta un pago, y por qué](/learn/what-a-payment-costs)
+Eso es solo una línea de lo que cuesta un pago. [Lo que cuesta un pago, y por qué](/es/learn/what-a-payment-costs)
 detalla el resto — la parte del protocolo y el recibo permanente en la cadena — y quién paga cada parte.
 
 Sí necesitas un poco de SOL en la cartera para pagarla. Una cartera con mucho saldo en stablecoins y
@@ -74,7 +76,7 @@ dispositivo. A partir de ahí, los pagos que caben en el presupuesto los firma l
 que en el mostrador no hay ninguna ventana de cartera.
 
 Lo que esa clave puede hacer es deliberadamente estrecho: puede pagar facturas hasta el presupuesto que
-fijaste, este mes, y nada más ([el presupuesto en palabras llanas](/learn/monthly-allowance-explained)).
+fijaste, este mes, y nada más ([el presupuesto en palabras llanas](/es/learn/monthly-allowance-explained)).
 No puede enviar fondos a donde quiera, no puede pasarse del límite y puedes cerrar el presupuesto
 cuando quieras para devolver el saldo restante a tu cartera. Si ese intercambio no te convence, paga
 cada vez desde tu cartera — los dos caminos pagan las mismas facturas.

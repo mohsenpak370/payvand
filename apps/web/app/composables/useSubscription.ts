@@ -25,8 +25,18 @@ export interface SubscriptionQuote {
 
 export interface SubscriptionStatus {
   active: boolean
+  /** True when a paid period has ended, with or without grace remaining. */
+  expired: boolean
   /** Unix timestamp of the end of the paid period; 0 when none was ever paid. */
   expires_at_unix: number
+  /** Unix timestamp when the grace window closes; 0 when none was ever paid. */
+  grace_until_unix: number
+  /** True while expired but still inside the grace window. */
+  in_grace: boolean
+  /** True when new shop changes and payments are allowed. */
+  shop_access: boolean
+  /** Days of grace after expiry before shop actions stop. */
+  grace_days: number
   currency: string | null
   amount: number | null
   price_eur_cents: number

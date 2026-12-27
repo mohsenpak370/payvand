@@ -5,11 +5,6 @@ export function useSellDiscountCodes() {
   const api = usePaymentApi()
 
   const discounts = ref<DiscountCode[]>([])
-  const newCode = ref('')
-  const newPercent = ref('10')
-  const codeBusy = ref(false)
-  const codeFailure = ref('')
-  const discountsOpen = ref(false)
   // Whether this payment lets the buyer apply one of the seller's codes. Off
   // by default: a seller who attached a code has already decided the price.
   const allowDiscounts = ref(false)
@@ -33,18 +28,6 @@ export function useSellDiscountCodes() {
     }))
   ])
 
-  /** "1 code" / "2 codes", in whatever forms the locale defines. */
-  function codeCount(count: number) {
-    return t('sell.codesCount', { count }, count)
-  }
-
-  const canAddCode = computed(() =>
-    !codeBusy.value
-    && newCode.value.trim().length >= 3
-    && Number(newPercent.value) >= 1
-    && Number(newPercent.value) <= 99
-  )
-
   async function loadDiscounts() {
     try {
       discounts.value = await api.listDiscounts()
@@ -53,48 +36,12 @@ export function useSellDiscountCodes() {
     }
   }
 
-  async function addDiscount() {
-    codeFailure.value = ''
-    codeBusy.value = true
-    try {
-      const created = await api.createDiscount({
-        code: newCode.value,
-        percent_off: Number(newPercent.value)
-      })
-      discounts.value = [created, ...discounts.value]
-      newCode.value = ''
-    } catch (error) {
-      codeFailure.value = apiErrorMessage(error, t('sell.addDiscountFailure'))
-    } finally {
-      codeBusy.value = false
-    }
-  }
-
-  async function removeDiscount(discount: DiscountCode) {
-    codeFailure.value = ''
-    try {
-      await api.deleteDiscount(discount.id)
-      discounts.value = discounts.value.filter(code => code.id !== discount.id)
-    } catch (error) {
-      codeFailure.value = apiErrorMessage(error, t('sell.deleteDiscountFailure'))
-    }
-  }
-
   return {
     discounts,
-    newCode,
-    newPercent,
-    codeBusy,
-    codeFailure,
-    discountsOpen,
     allowDiscounts,
     discountCode,
     selectedDiscount,
     discountOptions,
-    canAddCode,
-    codeCount,
-    loadDiscounts,
-    addDiscount,
-    removeDiscount
+    loadDiscounts
   }
 }

@@ -3,6 +3,8 @@ title: What is crypto?
 description: Money kept on a shared record instead of in a bank's database — what that changes for you, and what it quietly asks of you in return.
 category: basics
 order: 1
+publishedAt: 2026-11-11
+updatedAt: 2026-11-11
 ---
 
 Money in a bank is a number in the bank's own database. You cannot open that database, and you

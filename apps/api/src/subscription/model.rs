@@ -8,8 +8,18 @@ use super::pricing::Quote;
 #[derive(Debug, Serialize)]
 pub struct SubscriptionStatus {
     pub active: bool,
+    /// True when a paid period has ended, with or without grace remaining.
+    pub expired: bool,
     /// Unix timestamp of the end of the paid period; 0 when none was ever paid.
     pub expires_at_unix: i64,
+    /// Unix timestamp when the grace window closes; 0 when none was ever paid.
+    pub grace_until_unix: i64,
+    /// True while the paid period has ended but the grace window is still open.
+    pub in_grace: bool,
+    /// True when new shop changes and payments are allowed.
+    pub shop_access: bool,
+    /// Days of grace after expiry before shop actions stop.
+    pub grace_days: i64,
     pub currency: Option<String>,
     pub amount: Option<u64>,
     pub price_eur_cents: u64,

@@ -3,6 +3,8 @@ title: Qu'est-ce que la crypto ?
 description: De l'argent tenu dans un registre partagé plutôt que dans la base de données d'une banque — ce que cela change pour vous, et ce que cela vous demande en retour.
 category: basics
 order: 1
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 L'argent à la banque est un nombre dans la base de données de la banque. Vous ne pouvez pas ouvrir
@@ -35,7 +37,7 @@ Deux choses, en pratique :
 - **Les jetons posés par-dessus.** USDC et EURC sont des jetons qui valent un dollar et un euro
   chacun, émis par une entreprise appelée Circle. C'est ce que la plupart des commerces préfèrent
   recevoir, parce que le prix ne saute pas pendant que vous êtes au comptoir. Il y a un
-  [guide entier sur les stablecoins](/learn/stablecoins-explained).
+  [guide entier sur les stablecoins](/fr/learn/stablecoins-explained).
 
 ## Ce qu'il y a de mieux
 
@@ -54,7 +56,7 @@ Deux choses, en pratique :
 
 - **Il n'y a pas de réinitialisation de mot de passe.** Personne ne garde de copie de secours de
   votre clé, donc personne ne peut la restaurer pour vous. Les douze mots que votre portefeuille
-  vous donne sont tout le compte — [gardez-les correctement](/learn/protecting-your-seed-phrase).
+  vous donne sont tout le compte — [gardez-les correctement](/fr/learn/protecting-your-seed-phrase).
 - **Les erreurs sont définitives.** Envoyez à la mauvaise adresse et l'argent est perdu. Aucun
   remboursement, aucun service client à appeler.
 - **C'est vous, la banque.** C'est le but, et c'est aussi le travail. Les guides de sécurité
@@ -68,5 +70,5 @@ paiement qu'elle effectue est visible par quiconque regarde, pour toujours.
 Traitez la crypto comme l'argent liquide dans votre poche, pas comme l'épargne à la banque. Gardez
 un petit montant pour payer, gardez le reste quelque part de réfléchi, et apprenez les deux ou
 trois habitudes qui évitent presque toutes les pertes. Commencez par
-[ce qu'est vraiment une blockchain](/learn/what-is-a-blockchain), puis
-[ce que fait un portefeuille](/learn/what-is-a-crypto-wallet).
+[ce qu'est vraiment une blockchain](/fr/learn/what-is-a-blockchain), puis
+[ce que fait un portefeuille](/fr/learn/what-is-a-crypto-wallet).

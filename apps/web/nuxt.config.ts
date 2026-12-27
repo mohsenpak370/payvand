@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 // The manifest's colours are the mark's: the same hex the logo tile and the QR
 // clearing are painted with, so the installed app and the code do not drift.
 import { MARK_BACKGROUND } from './app/utils/brand'
+import { LEARN_LOCALES, learnGuidePath, learnIndexPath } from './shared/learn'
 
 // The cluster the app targets is set in `.env` (`SOLANA_CLUSTER`), not here:
 // 'localnet' for a local `solana-test-validator`, 'devnet' for testing,
@@ -22,11 +23,12 @@ const solanaEndpoint
   = process.env.NUXT_PUBLIC_SOLANA_ENDPOINT
     || (solanaCluster === 'localnet' ? 'http://127.0.0.1:8899' : undefined)
 
-// Every markdown file under content/<locale>/learn is a route. Both locales
-// use the same slugs, so the English set also lists the Persian guides. Nitro's
-// crawler does not follow the card links on the index page, so the guides are
-// listed here and prerendered as static HTML — which also keeps the content
-// database out of the deployed server function's request path.
+// Every markdown file under content/<locale>/learn is a route. All five
+// languages use the same slugs: English keeps `/learn/...`, and the other four
+// live under `/<lang>/learn/...`. Nitro's crawler does not follow the card
+// links on the index page, so every index and guide is listed here and
+// prerendered as static HTML — which also keeps the content database out of
+// the deployed server function's request path.
 // Where Sentry says this build is running, so a preview crash is not counted as
 // a production one. Vercel sets VERCEL_ENV on every deployment; a local build
 // says development.
@@ -41,9 +43,28 @@ const { version } = JSON.parse(
   readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
 ) as { version: string }
 
-const learnGuides = readdirSync(new URL('./content/en/learn', import.meta.url))
-  .filter(file => file.endsWith('.md'))
-  .map(file => `/learn/${file.replace(/\.md$/, '')}`)
+function learnFiles(code: string): string[] {
+  try {
+    return readdirSync(new URL(`./content/${code}/learn`, import.meta.url))
+  } catch {
+    return []
+  }
+}
+
+const learnRoutes = LEARN_LOCALES.flatMap(({ code }) => [
+  learnIndexPath(code),
+  ...learnFiles(code)
+    .filter(file => file.endsWith('.md'))
+    .map(file => learnGuidePath(code, file.replace(/\.md$/, '')))
+])
+const localizedLearnRules = Object.fromEntries(
+  LEARN_LOCALES
+    .filter(({ code }) => code !== 'en')
+    .flatMap(({ code }) => [
+      [`/${code}/learn`, { prerender: true }],
+      [`/${code}/learn/**`, { prerender: true }]
+    ])
+)
 
 export default defineNuxtConfig({
   // `@nuxtjs/i18n` has to come before `@nuxt/ui` in this list: the UI module
@@ -147,6 +168,7 @@ export default defineNuxtConfig({
     // database out of the server function entirely.
     '/learn': { prerender: true },
     '/learn/**': { prerender: true },
+    ...localizedLearnRules,
     // The seller form reads this device's wallet, its session key and, for the
     // camera flow, a live video stream: every input is browser state, so there
     // is nothing for the server to render.
@@ -164,9 +186,9 @@ export default defineNuxtConfig({
     // Plan 0030: the wallet's own browser approving the installed app's
     // allowance. It reads the wallet and the chain, so nothing renders server-side.
     '/approve': { ssr: false },
-    // The currency and the shops switch are browser preferences, so the server
-    // has nothing to render — and would otherwise paint today's default first.
-    '/settings': { ssr: false },
+    // Settings is a tab of the profile page now. Old links and push
+    // notifications still use /settings, so send them to that tab.
+    '/settings': { redirect: { to: '/profile?tab=settings', statusCode: 301 } },
     // The allowance card reads the chain for the connected wallet, and the
     // session and the account's own history live in localStorage: every input
     // is browser state, so there is nothing to render on the server.
@@ -204,7 +226,7 @@ export default defineNuxtConfig({
 
   nitro: {
     prerender: {
-      routes: ['/learn', ...learnGuides, '/sitemap.xml']
+      routes: [...learnRoutes, '/sitemap.xml']
     },
     // The mobile wallet adapter drags in two versions of @noble/curves and
     // @noble/hashes (1.x for @solana/wallet-standard-util, 2.x for the protocol

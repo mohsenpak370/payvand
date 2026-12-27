@@ -4,6 +4,8 @@ description: Des signatures, un message, des drapeaux de compte, un blockhash qu
 category: technical
 order: 1
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-22
 ---
 
 Une transaction n'est pas une requête envoyée à un serveur. C'est un objet signé qui s'exécute
@@ -81,7 +83,7 @@ de slots peut sauter ou prendre du retard, ce qui explique que les clients suive
   la limite que vous demandez, pas le calcul que vous utilisez réellement. Tout va au validateur.
 
 Ce sont les frais du réseau lui-même, et ils ne sont qu'une partie de la facture. [Ce que coûte un
-paiement, et pourquoi](/learn/what-a-payment-costs) couvre le reste — la part du protocole et le reçu
+paiement, et pourquoi](/fr/learn/what-a-payment-costs) couvre le reste — la part du protocole et le reçu
 permanent sur la chaîne — et ce qui fixe le prix de chaque partie.
 
 ## Le calcul : le vrai budget
@@ -111,7 +113,7 @@ Depuis l'activation d'Alpenglow sur mainnet à l'**époque 1064 (21 octobre 2026
 `finalized` signifient tous deux inscrit définitivement ; `processed` signifie exécuté dans une
 banque mais pas encore final. Les notes de mise à jour de Solana recommandent au nouveau code
 d'utiliser `finalized`, et indiquent que `confirmed` doit être retiré dans une version ultérieure.
-Voyez [l'explication de la finalité](/learn/when-is-a-payment-final) pour ce que cela change au
+Voyez [l'explication de la finalité](/fr/learn/when-is-a-payment-final) pour ce que cela change au
 comptoir.
 
 ## Sources

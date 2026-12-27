@@ -3,6 +3,8 @@ title: Stablecoins, einfach erklärt
 description: Warum ein Laden Preise in USDC oder EURC auszeichnen kann, ohne dass ihm der Preis des Tokens davonläuft, und was sie wirklich deckt.
 category: basics
 order: 5
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Das meiste Krypto, von dem man hört, hat einen Preis, der den ganzen Tag schwankt. Für einen Kaffee
@@ -12,7 +14,7 @@ deiner Zahlung um 5 % fällt, hat der Laden gerade 5 % verloren.
 Ein **Stablecoin** ist ein Token, das immer eine Einheit einer gewöhnlichen Währung wert sein soll.
 Die zwei, die du auf Payvand siehst, sind **USDC** (je ein Dollar) und **EURC** (je ein Euro), beide
 von Circle ausgegeben. Sie leben im Solana-Netzwerk, das die Installation unter jeder Zahlung hier
-ist — [was Solana ist, einfach gesagt](/learn/what-is-solana).
+ist — [was Solana ist, einfach gesagt](/de/learn/what-is-solana).
 
 ## Was „gedeckt“ heißt
 

@@ -3,6 +3,8 @@ title: El presupuesto mensual, en palabras llanas
 description: Aprobar una vez al mes en vez de una vez por café. Qué deja hacer el presupuesto, qué no podrá hacer nunca y qué pasa de verdad cuando termina un mes.
 category: payvand
 order: 1
+publishedAt: 2026-11-12
+updatedAt: 2026-11-27
 ---
 
 Pagar con cartera significa una ventana y una comprobación de huella cada vez. Una vez está bien. En un
@@ -66,13 +68,13 @@ acerca a cero, lo dice y ofrece el relleno. No hay ninguna suscripción ni cargo
 
 El límite es lo máximo que te podría costar un dispositivo perdido o robado, así que un límite pequeño
 está haciendo su trabajo en lugar de ser un compromiso. Combínalo con una cartera que solo uses para
-gastar — [así separas una cartera de gasto de tus ahorros](/learn/two-wallets).
+gastar — [así separas una cartera de gasto de tus ahorros](/es/learn/two-wallets).
 
 ## Si se pierde el móvil
 
 Pasa a otro dispositivo, abre la página del presupuesto y **cierra el presupuesto** con tu cartera: lo
 que quede vuelve y la clave del dispositivo perdido deja de funcionar al instante. Después sigue
-[la lista para un móvil perdido](/learn/if-your-phone-is-lost).
+[la lista para un móvil perdido](/es/learn/if-your-phone-is-lost).
 
 ## Cuándo pagar mejor desde tu cartera
 

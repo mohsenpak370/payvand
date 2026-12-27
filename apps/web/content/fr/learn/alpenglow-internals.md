@@ -4,6 +4,8 @@ description: Les certificats de Votor, le chemin rapide à 80 %, le repli à 60 
 category: technical
 order: 4
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Alpenglow est le plus grand changement du consensus de Solana depuis le lancement : il a remplacé

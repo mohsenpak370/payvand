@@ -4,6 +4,8 @@ description: Slots, shreds, raíces de Merkle, codificación de borrado y una me
 category: technical
 order: 3
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Una transacción firmada solo es una afirmación hasta que un productor de bloques la incluye. Esta página

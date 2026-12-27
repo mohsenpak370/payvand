@@ -4,6 +4,8 @@ description: Cuentas de stake, cuentas de voto, warmup, comisiones y un calendar
 category: technical
 order: 5
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 El presupuesto de seguridad de Solana es SOL apostado. Entender la mecánica del staking explica por qué
@@ -61,7 +63,7 @@ comparación: aquí la seguridad se apoya en la votación ponderada por stake y 
 stake, no en una quema.
 
 Confirmar un bloque requiere **dos tercios del stake activo**; la finalidad bajo Alpenglow se expresa
-mediante los certificados de Votor (mira [la página de Alpenglow](/learn/alpenglow-internals)), donde la
+mediante los certificados de Votor (mira [la página de Alpenglow](/es/learn/alpenglow-internals)), donde la
 vía rápida necesita el 80 % y las vías de respaldo usan umbrales del 60 %.
 
 ## Qué significa para una aplicación

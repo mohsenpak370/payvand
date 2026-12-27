@@ -3,6 +3,8 @@ title: Deine Wiederherstellungsphrase ist das ganze Wallet
 description: Zwölf Wörter, die keine Firma zurücksetzen, wiederherstellen oder sperren kann. Wie du sie so aufbewahrst, dass ein verlorenes Handy lästig statt fatal ist.
 category: safety
 order: 1
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Wenn du ein Wallet einrichtest, zeigt es dir zwölf oder vierundzwanzig Wörter — meist
@@ -75,6 +77,6 @@ Payvand fragt nie nach einer Wiederherstellungsphrase und hat keinen Nutzen daf�
 deinem Wallet, und die App bekommt immer nur eine Signatur für die Zahlung, die vor dir liegt.
 
 Ist das Handy schon weg, arbeite stattdessen [die Checkliste für ein verlorenes
-Handy](/learn/if-your-phone-is-lost) durch — dort kommt es auf die Reihenfolge an. Und wenn sich das
-Wort „Wallet“ noch abstrakt anfühlt, ist [was ein Wallet wirklich ist](/learn/what-is-a-crypto-wallet)
+Handy](/de/learn/if-your-phone-is-lost) durch — dort kommt es auf die Reihenfolge an. Und wenn sich das
+Wort „Wallet“ noch abstrakt anfühlt, ist [was ein Wallet wirklich ist](/de/learn/what-is-a-crypto-wallet)
 der Anfang.

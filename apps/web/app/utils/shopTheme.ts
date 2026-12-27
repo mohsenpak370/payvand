@@ -123,6 +123,30 @@ export function normalizeAccent(value: string | null | undefined): string | null
   return HEX_COLOR.test(trimmed) ? trimmed : null
 }
 
+const LIGHT_ACCENT_INK = '#ffffff'
+const DARK_ACCENT_INK = '#111827'
+
+function hexLuminance(hex: string): number {
+  const channel = (offset: number) => {
+    const srgb = parseInt(hex.slice(offset, offset + 2), 16) / 255
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5)
+}
+
+/**
+ * Text that stays readable on an accent fill: white on dark accents and dark
+ * ink on pale ones, whichever has the higher contrast ratio.
+ */
+export function shopAccentInk(accentInput?: string | null): string {
+  const accent = normalizeAccent(accentInput) ?? DEFAULT_SHOP_APPEARANCE.accent
+  const luminance = hexLuminance(accent)
+  const darkLuminance = hexLuminance(DARK_ACCENT_INK)
+  const whiteContrast = 1.05 / (luminance + 0.05)
+  const darkContrast = (luminance + 0.05) / (darkLuminance + 0.05)
+  return darkContrast > whiteContrast ? DARK_ACCENT_INK : LIGHT_ACCENT_INK
+}
+
 function allowed<T extends string>(value: unknown, list: readonly T[]): value is T {
   return typeof value === 'string' && (list as readonly string[]).includes(value)
 }
@@ -199,6 +223,7 @@ export function shopAccentStyle(accentInput?: string | null): Record<string, str
     `color-mix(in oklab, ${accent} ${percent}%, ${other})`
   return {
     '--shop-accent': accent,
+    '--shop-accent-ink': shopAccentInk(accent),
     '--ui-primary': accent,
     '--ui-color-primary-50': mix(8, 'white'),
     '--ui-color-primary-100': mix(16, 'white'),

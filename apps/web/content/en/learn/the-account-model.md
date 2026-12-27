@@ -4,6 +4,8 @@ description: Everything on Solana is an account with five fields and an owner. W
 category: technical
 order: 2
 level: technical
+publishedAt: 2026-11-11
+updatedAt: 2026-11-11
 ---
 
 Solana has no global state object and no per-contract storage. It has **accounts**, and every piece

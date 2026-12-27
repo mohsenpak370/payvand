@@ -3,6 +3,8 @@ title: Your recovery phrase is the whole wallet
 description: Twelve words that no company can reset, recover or freeze. How to store them so that losing your phone is annoying rather than fatal.
 category: safety
 order: 1
+publishedAt: 2026-11-11
+updatedAt: 2026-11-11
 ---
 
 When you set up a wallet it shows you twelve or twenty-four words — usually called a recovery

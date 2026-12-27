@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h } from 'vue'
 import type { ProgressBadge, ProgressResponse } from '~/composables/useProfileProgress'
@@ -49,6 +49,44 @@ const UIconStub = defineComponent({
   }
 })
 
+const UBadgeStub = defineComponent({
+  name: 'UBadge',
+  props: {
+    label: { type: String, default: '' },
+    color: { type: String, default: '' }
+  },
+  setup(props) {
+    return () => h('span', { 'data-badge': props.color }, props.label)
+  }
+})
+
+const UButtonStub = defineComponent({
+  name: 'UButton',
+  props: { label: { type: String, default: '' } },
+  setup(props, { attrs }) {
+    return () => h('button', { ...attrs, type: 'button' }, props.label)
+  }
+})
+
+const UModalStub = defineComponent({
+  name: 'UModal',
+  props: {
+    open: { type: Boolean, default: false },
+    title: { type: String, default: '' },
+    description: { type: String, default: '' }
+  },
+  setup(props, { slots }) {
+    return () => props.open
+      ? h('div', { 'data-modal': '' }, [
+          h('h2', props.title),
+          h('p', props.description),
+          slots.body?.(),
+          slots.footer?.()
+        ])
+      : null
+  }
+})
+
 function badge(key: string, target = 1, earned = false, progress = 0, awardedAt: number | null = null): ProgressBadge {
   return { key, earned, awarded_at: awardedAt, progress, target }
 }
@@ -88,7 +126,10 @@ function mountCard(props: {
       stubs: {
         UCard: UCardStub,
         UAlert: UAlertStub,
-        UIcon: UIconStub
+        UIcon: UIconStub,
+        UBadge: UBadgeStub,
+        UButton: UButtonStub,
+        UModal: UModalStub
       },
       mocks: { $t: translate }
     }
@@ -165,6 +206,49 @@ describe('ProfileProgressCard', () => {
     expect(images[2]!.attributes('src')).toBe('/badges/regular-payer.svg')
     expect(wrapper.find('[role="progressbar"]').attributes('aria-valuenow')).toBe('70')
     expect(wrapper.find('[role="progressbar"]').attributes('aria-valuemax')).toBe('100')
+  })
+
+  it('opens a badge modal with large art, rarity, and share', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
+    const progress: ProgressResponse = {
+      xp: 60,
+      level: {
+        number: 2,
+        key: 'starter',
+        min_xp: 50,
+        next: { number: 3, key: 'regular', min_xp: 150 }
+      },
+      badges: [
+        badge('busy_counter', 10, true, 10, 1_767_225_600),
+        badge('first_sale', 1, false, 0)
+      ]
+    }
+    const wrapper = mountCard({ progress, loading: false, failure: '' })
+
+    await wrapper.findAll('button')[0]!.trigger('click')
+    const modal = wrapper.find('[data-modal]')
+    expect(modal.exists()).toBe(true)
+    expect(modal.text()).toContain('profile.progress.badges.busy_counter.name')
+    expect(modal.text()).toContain('profile.progress.badges.busy_counter.rule')
+    expect(modal.text()).toContain('profile.progress.rarity')
+    expect(modal.text()).toContain('profile.progress.rarities.rare')
+    expect(modal.text()).toContain('profile.progress.earned')
+    const big = modal.find('img')
+    expect(big.attributes('src')).toBe('/badges/busy-counter.svg')
+    expect(big.attributes('width')).toBe('224')
+
+    const share = modal.findAll('button').find(button => button.text().includes('profile.progress.share'))!
+    await share.trigger('click')
+    await flushPromises()
+    expect(writeText).toHaveBeenCalledWith(
+      `profile.progress.shareEarned:profile.progress.badges.busy_counter.name/profile.progress.rarities.rare ${window.location.origin}`
+    )
+    expect(modal.text()).toContain('profile.progress.shareCopied')
+
+    await modal.findAll('button').find(button => button.text().includes('common.close'))!.trigger('click')
+    expect(wrapper.find('[data-modal]').exists()).toBe(false)
   })
 
   it('shows the top level state at legend', () => {

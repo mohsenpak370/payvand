@@ -3,6 +3,8 @@ title: Halt zwei Wallets, eines zum Ausgeben und eines zum Sparen
 description: Das Wallet, das du mit Apps verbindest, sollte Taschengeld halten, nicht dein Erspartes. Wie du sie trennst und wovor ein bewusst kleines Guthaben dich schützt.
 category: safety
 order: 4
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Ein Wallet ist nur ein Schlüssel, also hindert dich nichts daran, mehrere zu haben. Die nützliche
@@ -53,7 +55,7 @@ bewegt, das aus deinem Wallet abgeleitet ist, und ein Schlüssel auf deinem Ger�
 Limit daraus zahlen und nicht weiter. Geht dieses Gerät verloren oder wird es kompromittiert, geht
 höchstens der Rest des Monatslimits — der Rest des Wallets bleibt unberührt, und das Schließen des
 Budgets aus deinem Wallet holt alles Verbliebene zurück. [Das Budget hat seine eigene
-Anleitung](/learn/monthly-allowance-explained), falls du genau deswegen hier bist.
+Anleitung](/de/learn/monthly-allowance-explained), falls du genau deswegen hier bist.
 
 ## Gewohnheiten, die sich mit einem Ausgabe-Wallet lohnen
 
@@ -61,7 +63,7 @@ Anleitung](/learn/monthly-allowance-explained), falls du genau deswegen hier bis
   Sicherung. Liegt die Ausgabe-Phrase neben der Spar-Phrase, schützt dich die Teilung weniger, als du
   denkst.
 - **Lies, was du bestätigst.** Eine Signatur kann eine Zahlung oder eine Erlaubnis sein. Die Anleitung
-  [Lies, bevor du signierst](/learn/checking-before-you-sign) behandelt die vier Fragen, die fast
+  [Lies, bevor du signierst](/de/learn/checking-before-you-sign) behandelt die vier Fragen, die fast
   alles abfangen.
 - **Halt das Guthaben langweilig.** Ein Ausgabe-Wallet mit kleinem Guthaben ist keinen Angriff wert.
 - **Wenn etwas leergeräumt aussieht, finde heraus, wie es passiert ist.** Eine Seite, die du bestätigt

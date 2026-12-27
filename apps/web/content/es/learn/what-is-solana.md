@@ -3,14 +3,16 @@ title: ¿Qué es Solana?
 description: Una de las redes públicas de pago — hecha para muchos pagos pequeños en vez de unos pocos grandes. Qué hace, cuánto cuesta y quién manda (nadie).
 category: solana
 order: 1
+publishedAt: 2026-11-12
+updatedAt: 2026-11-22
 ---
 
 Solana es una **red**, no una app ni una empresa. Es un conjunto de reglas que siguen miles de
 ordenadores independientes para coincidir en el mismo registro de quién pagó a quién.
 
 Nunca vas a «iniciar sesión en Solana», igual que nunca inicias sesión en Visa. Usas una cartera o una
-app que habla con ella — [Payvand](/learn/monthly-allowance-explained) es una de esas apps, y
-[acercar la tarjeta](/learn/paying-with-a-wallet) es más o menos el equivalente cotidiano.
+app que habla con ella — [Payvand](/es/learn/monthly-allowance-explained) es una de esas apps, y
+[acercar la tarjeta](/es/learn/paying-with-a-wallet) es más o menos el equivalente cotidiano.
 
 ## Para qué está hecha
 
@@ -20,11 +22,11 @@ transferencias grandes. Solana se diseñó para el caso contrario: muchísimos p
 - **Los bloques llegan sin parar**, unas cinco veces por segundo.
 - **Los pagos se procesan en paralelo** en vez de uno a uno, y así aguanta miles de pagos por segundo.
 - **Un pago es final en bastante menos de un segundo** — normalmente alrededor de una séptima parte de
-  segundo. [Ese número merece su propia guía](/learn/when-is-a-payment-final), porque «final» es la
+  segundo. [Ese número merece su propia guía](/es/learn/when-is-a-payment-final), porque «final» es la
   palabra que importa en un mostrador.
 - **La comisión es de 0,000005 SOL**, una fracción de céntimo, sea cual sea el tamaño del pago
-  ([por qué funciona así](/learn/what-is-a-fee)); el resto de lo que cuesta un pago está en
-  [lo que cuesta un pago, y por qué](/learn/what-a-payment-costs).
+  ([por qué funciona así](/es/learn/what-is-a-fee)); el resto de lo que cuesta un pago está en
+  [lo que cuesta un pago, y por qué](/es/learn/what-a-payment-costs).
 
 ## Quién la mantiene honesta
 
@@ -55,7 +57,7 @@ preocuparte por el precio para usar la red, más allá de tener un poco de SOL p
 
 USDC y EURC son tokens emitidos por Circle que viven en Solana y valen un dólar y un euro cada uno. Un
 comercio puede cobrarte 4,50 EURC y saber que eso recibirá un segundo después —
-[la guía de stablecoins explica por qué funciona](/learn/stablecoins-explained).
+[la guía de stablecoins explica por qué funciona](/es/learn/stablecoins-explained).
 
 ## Unas palabras honestas sobre las caídas
 

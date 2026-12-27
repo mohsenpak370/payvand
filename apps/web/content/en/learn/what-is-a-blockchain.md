@@ -3,6 +3,8 @@ title: What is a blockchain?
 description: A shared notebook with thousands of copies, where changing one old line gives you away. This is why a crypto payment cannot be quietly undone.
 category: basics
 order: 2
+publishedAt: 2026-11-11
+updatedAt: 2026-11-11
 ---
 
 Forget the word "blockchain" for a moment. Picture a notebook.

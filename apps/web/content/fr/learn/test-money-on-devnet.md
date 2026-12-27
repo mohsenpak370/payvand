@@ -3,6 +3,8 @@ title: Pourquoi l'argent de l'app d'entraînement est faux
 description: L'app peut tourner sur un réseau de test, où les dollars et les euros sont gratuits et ne valent rien. Comment le reconnaître, où en obtenir, et pourquoi c'est le meilleur endroit pour apprendre.
 category: payvand
 order: 2
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Une blockchain a plusieurs versions. La vraie s'appelle **mainnet**, et c'est là que vit le vrai

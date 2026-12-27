@@ -22,6 +22,9 @@ pub(crate) async fn create_payment(
     // else's shop.
     let shop_id =
         crate::shops::require_own_shop(&state.db, &user.id, request.shop_id.as_deref()).await?;
+    if shop_id.is_some() {
+        crate::subscription::require_shop_access(&state, &user.id).await?;
+    }
     let mut payment = crate::payments::create_payment(request)?;
     // The invoice is recorded here, with its name, its facts, the account that
     // made it and the shop it was made on: the feeds list these rows and ask the

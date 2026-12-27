@@ -3,6 +3,8 @@ title: Read before you sign
 description: The approval screen is the last moment anyone can stop a payment. What to check, and the difference between sending money and letting a program spend it later.
 category: safety
 order: 3
+publishedAt: 2026-11-11
+updatedAt: 2026-11-22
 ---
 
 Every payment in crypto passes through one moment: a screen in your wallet asking you to sign.

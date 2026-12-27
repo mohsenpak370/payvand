@@ -3,6 +3,8 @@ title: ¿Qué es cripto?
 description: Dinero que vive en un registro compartido en vez de en la base de datos de un banco — qué cambia para ti y qué te pide a cambio, sin decirlo.
 category: basics
 order: 1
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 El dinero de un banco es un número en la base de datos del propio banco. No puedes abrir esa base de
@@ -32,7 +34,7 @@ Dos cosas, en la práctica:
 - **Los tokens que van encima.** USDC y EURC son tokens que valen un dólar y un euro cada uno, emitidos
   por una empresa llamada Circle. Es con lo que la mayoría de los comercios prefiere cobrar, porque el
   precio no da saltos mientras estás en el mostrador. Hay
-  [una guía entera sobre las stablecoins](/learn/stablecoins-explained).
+  [una guía entera sobre las stablecoins](/es/learn/stablecoins-explained).
 
 ## Qué tiene de mejor
 
@@ -49,7 +51,7 @@ Dos cosas, en la práctica:
 
 - **No hay «he olvidado mi contraseña».** Nadie tiene una copia de tu clave, así que nadie puede
   recuperarla por ti. Las doce palabras que te da tu cartera son la cuenta entera —
-  [guárdalas bien](/learn/protecting-your-seed-phrase).
+  [guárdalas bien](/es/learn/protecting-your-seed-phrase).
 - **Los errores son definitivos.** Envía a la dirección equivocada y el dinero se ha ido. No hay
   devolución ni teléfono de atención al cliente.
 - **Tú eres el banco.** Ese es el punto y también el trabajo. Las guías de seguridad existen por eso.
@@ -62,5 +64,5 @@ es visible para cualquiera que mire, para siempre.
 Trata cripto como el efectivo del bolsillo, no como los ahorros del banco. Ten una cantidad pequeña
 para pagar, guarda el resto en un sitio pensado a propósito y aprende los dos o tres hábitos que
 evitan casi todas las pérdidas. Empieza por
-[qué es una cadena de bloques](/learn/what-is-a-blockchain) y luego por
-[qué hace una cartera](/learn/what-is-a-crypto-wallet).
+[qué es una cadena de bloques](/es/learn/what-is-a-blockchain) y luego por
+[qué hace una cartera](/es/learn/what-is-a-crypto-wallet).

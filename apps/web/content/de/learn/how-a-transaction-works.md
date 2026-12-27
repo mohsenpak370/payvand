@@ -4,6 +4,8 @@ description: Signaturen, eine Nachricht, Konto-Flags, ein Blockhash mit Ablaufda
 category: technical
 order: 1
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-22
 ---
 
 Eine Transaktion ist keine Anfrage an einen Server. Sie ist ein signiertes Objekt, das entweder
@@ -79,7 +81,7 @@ Slotproduktion springen oder nachhängen, deshalb verfolgen Clients `lastValidBl
   vollständig an den Validator.
 
 Das sind die Gebühren des Netzwerks selbst, und sie sind nur ein Teil der Rechnung. [Was eine Zahlung
-kostet, und warum](/learn/what-a-payment-costs) deckt den Rest ab — den Anteil des Protokolls und den
+kostet, und warum](/de/learn/what-a-payment-costs) deckt den Rest ab — den Anteil des Protokolls und den
 dauerhaften Beleg auf der Chain — und woraus jeder Teil bepreist wird.
 
 ## Compute: das eigentliche Budget
@@ -110,7 +112,7 @@ Seit Alpenglow am **21. Oktober 2026 in Epoche 1064** im mainnet aktiviert wurde
 und `finalized` beide dauerhaft festgeschrieben; `processed` heißt in einer Bank ausgeführt, aber noch
 nicht endgültig. Die Upgrade-Hinweise von Solana empfehlen neuem Code, `finalized` zu nutzen, und
 sagen, `confirmed` sei für eine spätere Version zur Entfernung vorgesehen. Was das an einer Theke
-ändert, steht in [der Erklärung zur Endgültigkeit](/learn/when-is-a-payment-final).
+ändert, steht in [der Erklärung zur Endgültigkeit](/de/learn/when-is-a-payment-final).
 
 ## Quellen
 

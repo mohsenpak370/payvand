@@ -3,6 +3,8 @@ title: Switching your wallet to devnet
 description: Solflare, Phantom and Backpack each keep a network switch. Where it is, what to pick, and how to know for certain that everything you pay with is practice money.
 category: basics
 order: 7
+publishedAt: 2026-11-24
+updatedAt: 2026-11-24
 ---
 
 A wallet is not tied to a single version of Solana. It keeps a switch with at least two settings:

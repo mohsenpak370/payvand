@@ -3,6 +3,8 @@ title: Warum das Geld in der Übungs-App falsch ist
 description: Die App kann gegen ein Testnetz laufen, in dem Dollar und Euro kostenlos und wertlos sind. Wie du das erkennst, wo du sie bekommst und warum das der beste Ort zum Lernen ist.
 category: payvand
 order: 2
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Eine Blockchain hat mehr als eine Version. Die echte heißt **mainnet**, dort liegt echtes Geld. Es

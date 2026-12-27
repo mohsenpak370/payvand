@@ -129,35 +129,39 @@ const points = computed(() => [
       </div>
     </section>
 
-    <section class="flex items-center justify-center px-6 py-10 lg:px-10 xl:px-14">
-      <div class="w-full max-w-sm">
-        <div class="mb-8 flex items-center gap-2.5 lg:hidden">
-          <NuxtLink
-            to="/"
-            :aria-label="$t('app.brandHome')"
-            class="focus-visible:outline-3 outline-primary/25 flex items-center gap-2.5 rounded-md"
+    <section class="flex flex-col items-center px-6 py-10 lg:px-10 xl:px-14">
+      <!--
+        Below lg, the brand stays at the top of the screen and the form is
+        centered in the space left under it.
+      -->
+      <div class="mb-8 w-full max-w-sm lg:hidden">
+        <NuxtLink
+          to="/"
+          :aria-label="$t('app.brandHome')"
+          class="focus-visible:outline-3 outline-primary/25 flex items-center gap-2.5 rounded-md"
+        >
+          <img
+            src="/logo.png"
+            alt=""
+            width="356"
+            height="368"
+            class="size-[4.95rem]"
           >
-            <img
-              src="/logo.png"
-              alt=""
-              width="356"
-              height="368"
-              class="size-[4.95rem]"
+          <span class="relative text-[1.8rem] font-bold">
+            <span class="text-primary">{{ $t('app.brandWord.lead') }}</span>{{ $t('app.brandWord.rest') }}
+            <UBadge
+              color="success"
+              variant="subtle"
+              size="sm"
+              class="absolute -top-2 start-full ms-1"
             >
-            <span class="relative text-[1.8rem] font-bold">
-              <span class="text-primary">{{ $t('app.brandWord.lead') }}</span>{{ $t('app.brandWord.rest') }}
-              <UBadge
-                color="success"
-                variant="subtle"
-                size="sm"
-                class="absolute -top-2 start-full ms-1"
-              >
-                {{ cluster }}
-              </UBadge>
-            </span>
-          </NuxtLink>
-        </div>
+              {{ cluster }}
+            </UBadge>
+          </span>
+        </NuxtLink>
+      </div>
 
+      <div class="flex w-full max-w-sm flex-1 flex-col justify-center">
         <slot />
       </div>
     </section>

@@ -3,6 +3,8 @@ title: Votre phrase de récupération, c'est tout le portefeuille
 description: Douze mots qu'aucune entreprise ne peut réinitialiser, récupérer ou geler. Comment les conserver pour que perdre son téléphone soit ennuyeux plutôt que fatal.
 category: safety
 order: 1
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Quand vous configurez un portefeuille, il vous affiche douze ou vingt-quatre mots — souvent appelés
@@ -76,6 +78,6 @@ Payvand ne demande jamais de phrase de récupération et n'en a aucun usage : la
 dans votre portefeuille, et l'app ne reçoit qu'une signature pour le paiement affiché devant vous.
 
 Si le téléphone a déjà disparu, suivez plutôt
-[la liste de contrôle en cas de téléphone perdu](/learn/if-your-phone-is-lost) — l'ordre des étapes
+[la liste de contrôle en cas de téléphone perdu](/fr/learn/if-your-phone-is-lost) — l'ordre des étapes
 y compte. Et si le mot « portefeuille » reste abstrait,
-[ce qu'est vraiment un portefeuille](/learn/what-is-a-crypto-wallet) est le bon point de départ.
+[ce qu'est vraiment un portefeuille](/fr/learn/what-is-a-crypto-wallet) est le bon point de départ.

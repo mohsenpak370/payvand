@@ -87,14 +87,21 @@ export function homeJsonLd(siteUrl: string) {
 
 /**
  * The structured data one guide under /learn carries: an Article named by the
- * guide's own title and description. Search engines read it outside the page,
- * so it repeats those two fields from the guide rather than the site's.
+ * guide's own title, description, and dates. Search engines read it outside the
+ * page, so it repeats those fields from the guide rather than the site's.
  */
-export function guideJsonLd(title: string, description: string) {
+export function guideJsonLd(
+  title: string,
+  description: string,
+  publishedAt: string,
+  updatedAt: string
+) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Article',
     'headline': title,
-    'description': description
+    'description': description,
+    'datePublished': publishedAt,
+    'dateModified': updatedAt
   }
 }

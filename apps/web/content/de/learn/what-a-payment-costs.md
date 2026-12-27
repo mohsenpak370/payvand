@@ -3,6 +3,8 @@ title: Was eine Zahlung kostet, und warum
 description: Wohin das Geld bei einer Zahlung mit Payvand geht — Netzwerkgebühr, Protokollgebühr, der dauerhafte Beleg auf der Blockchain und die Kosten, die den Dienst am Laufen halten.
 category: payvand
 order: 3
+publishedAt: 2026-11-22
+updatedAt: 2026-11-24
 ---
 
 Nichts davon ist kostenlos im Betrieb, und fast nichts an einer Zahlung ist Gewinn. Diese Seite zeigt

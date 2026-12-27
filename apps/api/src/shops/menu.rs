@@ -161,6 +161,15 @@ pub async fn invoice(
 
     let connection = state.db.connect().map_err(auth::internal)?;
     let shop = read_shop(&connection, &id).await?;
+    if !crate::subscription::shop_access(&state, &shop.owner)
+        .await?
+        .allows_shops()
+    {
+        return Err(ApiError::Forbidden(
+            "This shop's subscription has expired, so it cannot take new payments right now."
+                .into(),
+        ));
+    }
     let Some(seller) = shop.seller.clone() else {
         return Err(bad(
             "This shop cannot take payments yet: its owner has not linked a wallet.",

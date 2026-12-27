@@ -3,6 +3,8 @@ title: How to spot a crypto scam
 description: Almost every crypto loss starts with someone contacting you, or with a site that looks like one you know. The patterns are boringly repetitive.
 category: safety
 order: 2
+publishedAt: 2026-11-11
+updatedAt: 2026-11-11
 ---
 
 Crypto scams are not sophisticated. They are repetitive: the same handful of opening moves,

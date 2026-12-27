@@ -3,6 +3,8 @@ title: What is Solana?
 description: One of the public payment networks — built for a lot of small payments rather than a few big ones. What it does, what it costs, and who is in charge (nobody).
 category: solana
 order: 1
+publishedAt: 2026-11-11
+updatedAt: 2026-11-22
 ---
 
 Solana is a **network**, not an app and not a company. It is a set of rules that thousands of

@@ -4,6 +4,8 @@ description: Comptes de mise, comptes de vote, montée en charge, commissions et
 category: technical
 order: 5
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Le budget de sécurité de Solana, c'est du SOL misé. Comprendre la mécanique du staking explique
@@ -65,7 +67,7 @@ mérite d'être dit clairement dans toute comparaison : la sécurité repose ici
 l'enjeu et sur les délégateurs qui retirent leur mise, pas sur une combustion.
 
 Confirmer un bloc demande **deux tiers de la mise active** ; la finalité sous Alpenglow s'exprime
-par les certificats de Votor (voir [la page Alpenglow](/learn/alpenglow-internals)), où le chemin
+par les certificats de Votor (voir [la page Alpenglow](/fr/learn/alpenglow-internals)), où le chemin
 rapide exige 80 % et les chemins de repli des seuils de 60 %.
 
 ## Ce que cela signifie pour une application

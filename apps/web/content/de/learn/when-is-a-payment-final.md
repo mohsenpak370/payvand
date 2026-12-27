@@ -3,6 +3,8 @@ title: Wann ist eine Zahlung wirklich fertig?
 description: Eine Kartenzahlung lässt sich wochenlang zurückdrehen. Eine Solana-Zahlung wird in unter einer Sekunde endgültig. Was „endgültig“ heißt und was sich im Oktober 2026 geändert hat.
 category: solana
 order: 2
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Hier ist die Alltagsversion einer technischen Frage. Du tippst, um einen Kaffee zu bezahlen. Wann kann
@@ -61,7 +63,7 @@ dauerhaft zum Fehler. Falsche Adresse, falscher Betrag, eine Seite, die dich rei
 endgültig, immer endgültig, und niemand da, bei dem du Einspruch einlegen kannst.
 
 Geschwindigkeit und Unumkehrbarkeit sind also eine Eigenschaft, nicht zwei. Genau deshalb lohnt es
-sich, [zu lesen, was du vor dem Signieren prüfen solltest](/learn/checking-before-you-sign).
+sich, [zu lesen, was du vor dem Signieren prüfen solltest](/de/learn/checking-before-you-sign).
 
 ## Was das für dich bedeutet
 

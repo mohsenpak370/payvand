@@ -3,6 +3,8 @@ title: Cambiar tu cartera a devnet
 description: Solflare, Phantom y Backpack tienen todos un selector de red. Dónde está, qué elegir y cómo saber con certeza que todo lo que pagas es dinero de práctica.
 category: basics
 order: 7
+publishedAt: 2026-11-24
+updatedAt: 2026-11-24
 ---
 
 Una cartera no está atada a una sola versión de Solana. Tiene un selector con al menos dos opciones:
@@ -54,10 +56,10 @@ es una estafa.
 
 ## Para leer después
 
-- [Por qué el dinero de la app de práctica es falso](/learn/test-money-on-devnet) — qué es devnet, de
+- [Por qué el dinero de la app de práctica es falso](/es/learn/test-money-on-devnet) — qué es devnet, de
   dónde salen los tokens gratis y qué error evitar.
-- [¿Qué es una cartera cripto?](/learn/what-is-a-crypto-wallet) — la cuenta, las claves y quién puede
+- [¿Qué es una cartera cripto?](/es/learn/what-is-a-crypto-wallet) — la cuenta, las claves y quién puede
   mover qué.
-- [Pagar con una cartera](/learn/paying-with-a-wallet) — qué pasa en pantalla cuando apruebas un pago.
-- [Cuánto cuesta un pago](/learn/what-a-payment-costs) — las comisiones, pequeñas a propósito, y por qué
+- [Pagar con una cartera](/es/learn/paying-with-a-wallet) — qué pasa en pantalla cuando apruebas un pago.
+- [Cuánto cuesta un pago](/es/learn/what-a-payment-costs) — las comisiones, pequeñas a propósito, y por qué
   existen.

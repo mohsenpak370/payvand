@@ -3,6 +3,8 @@ title: Tu frase de recuperación es toda la cartera
 description: Doce palabras que ninguna empresa puede restablecer, recuperar ni congelar. Cómo guardarlas para que perder el móvil sea molesto y no fatal.
 category: safety
 order: 1
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Cuando configuras una cartera te muestra doce o veinticuatro palabras — normalmente llamadas frase de
@@ -68,6 +70,6 @@ Si el paso 3 falla, has encontrado un error de transcripción mientras era barat
 Payvand nunca pide una frase de recuperación y no tiene ningún uso para ella: la firma ocurre en tu
 cartera, y la app solo recibe una firma para el pago que tienes delante.
 
-Si el móvil ya no está, sigue mejor [la lista para un móvil perdido](/learn/if-your-phone-is-lost) —
+Si el móvil ya no está, sigue mejor [la lista para un móvil perdido](/es/learn/if-your-phone-is-lost) —
 ahí el orden de los pasos importa. Y si la palabra «cartera» todavía te suena abstracta,
-[qué es de verdad una cartera](/learn/what-is-a-crypto-wallet) es el sitio por donde empezar.
+[qué es de verdad una cartera](/es/learn/what-is-a-crypto-wallet) es el sitio por donde empezar.

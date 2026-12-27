@@ -3,6 +3,8 @@ title: Las stablecoins, en palabras llanas
 description: Por qué un comercio puede poner precios en USDC o EURC sin preocuparse de que el token se mueva, y qué los respalda de verdad.
 category: basics
 order: 5
+publishedAt: 2026-11-12
+updatedAt: 2026-11-12
 ---
 
 Casi todo el cripto del que oyes hablar tiene un precio que se mueve todo el día. Es una propiedad
@@ -12,7 +14,7 @@ pagues, el comercio acaba de perder un 5 %.
 Una **stablecoin** es un token diseñado para valer siempre una unidad de una moneda corriente. Las dos
 que verás en Payvand son **USDC** (un dólar cada uno) y **EURC** (un euro cada uno), ambas emitidas por
 Circle. Viven en la red de Solana, que es la fontanería debajo de todos los pagos de aquí —
-[qué es Solana, en palabras llanas](/learn/what-is-solana).
+[qué es Solana, en palabras llanas](/es/learn/what-is-solana).
 
 ## Qué significa «respaldado»
 

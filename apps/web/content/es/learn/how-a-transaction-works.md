@@ -4,6 +4,8 @@ description: Firmas, un mensaje, indicadores de cuenta, un blockhash con caducid
 category: technical
 order: 1
 level: technical
+publishedAt: 2026-11-12
+updatedAt: 2026-11-22
 ---
 
 Una transacción no es una petición a un servidor. Es un objeto firmado que o se ejecuta del todo o no
@@ -76,7 +78,7 @@ puede saltarse o retrasarse, y por eso los clientes siguen `lastValidBlockHeight
   Ojo a *solicitado*: pagas por el límite que pides, no por el cómputo que usas. Va entera al validador.
 
 Esas son las comisiones de la red, y son solo una parte de la factura. [Lo que cuesta un pago, y
-por qué](/learn/what-a-payment-costs) cubre el resto — la parte del protocolo y el recibo permanente
+por qué](/es/learn/what-a-payment-costs) cubre el resto — la parte del protocolo y el recibo permanente
 en la cadena — y de qué se saca el precio de cada parte.
 
 ## Cómputo: el presupuesto real
@@ -105,7 +107,7 @@ Desde que Alpenglow se activó en mainnet en la **época 1064 (21 de octubre de 
 `finalized` significan ambos confirmado de forma permanente; `processed` significa ejecutado en un banco
 pero aún no final. Las notas de la actualización recomiendan que el código nuevo use `finalized`, y dicen
 que `confirmed` está previsto para eliminarse en una versión posterior. Mira
-[la explicación de la finalidad](/learn/when-is-a-payment-final) para saber qué cambia eso en un
+[la explicación de la finalidad](/es/learn/when-is-a-payment-final) para saber qué cambia eso en un
 mostrador.
 
 ## Fuentes
