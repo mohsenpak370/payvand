@@ -1153,12 +1153,13 @@
       "shareEarned": "Ich habe das Abzeichen {badge} ({rarity}) auf Payvand verdient.",
       "shareUnearned": "Ich arbeite auf das Abzeichen {badge} ({rarity}) auf Payvand hin.",
       "levels": {
-        "newcomer": "Rekrut",
-        "starter": "Korporal",
-        "regular": "Feldwebel",
-        "pro": "Hauptmann",
-        "champion": "Oberst",
-        "legend": "General"
+        "newcomer": "Neuling",
+        "starter": "Einsteiger",
+        "regular": "Stammgast",
+        "pro": "Profi",
+        "veteran": "Veteran",
+        "champion": "Meister",
+        "legend": "Legende"
       },
       "nft": {
         "title": "NFT zum Sammeln",

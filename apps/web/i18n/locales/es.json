@@ -1153,12 +1153,13 @@
       "shareEarned": "Gané la insignia {badge} ({rarity}) en Payvand.",
       "shareUnearned": "Estoy avanzando hacia la insignia {badge} ({rarity}) en Payvand.",
       "levels": {
-        "newcomer": "Recluta",
-        "starter": "Cabo",
-        "regular": "Sargento",
-        "pro": "Capitán",
-        "champion": "Coronel",
-        "legend": "General"
+        "newcomer": "Novato",
+        "starter": "Principiante",
+        "regular": "Habitual",
+        "pro": "Profesional",
+        "veteran": "Veterano",
+        "champion": "Campeón",
+        "legend": "Leyenda"
       },
       "nft": {
         "title": "NFT de colección",

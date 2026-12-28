@@ -1153,12 +1153,13 @@
       "shareEarned": "J’ai obtenu le badge {badge} ({rarity}) sur Payvand.",
       "shareUnearned": "Je progresse vers le badge {badge} ({rarity}) sur Payvand.",
       "levels": {
-        "newcomer": "Recrue",
-        "starter": "Caporal",
-        "regular": "Sergent",
-        "pro": "Capitaine",
-        "champion": "Colonel",
-        "legend": "Général"
+        "newcomer": "Nouveau",
+        "starter": "Débutant",
+        "regular": "Habitué",
+        "pro": "Pro",
+        "veteran": "Vétéran",
+        "champion": "Champion",
+        "legend": "Légende"
       },
       "nft": {
         "title": "NFT de collection",
@@ -1271,7 +1272,7 @@
         "terms": "Lire les conditions",
         "privacy": "Lire la politique de confidentialité"
       },
-      "rank": "Votre grade : {rank}"
+      "rank": "Votre rang : {rank}"
     }
   },
   "scan": {

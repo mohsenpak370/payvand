@@ -1,24 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Colonel rank">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Champion rank">
   <defs>
-    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
-    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e40af"/><stop offset="1" stop-color="#172554"/></linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38a8fd"/><stop offset="1" stop-color="#516bfd"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16234f"/><stop offset="1" stop-color="#080e20"/></linearGradient>
+    <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="16" y1="0" x2="32" y2="0"><stop offset="0" stop-color="#6d7bff"/><stop offset="1" stop-color="#3b3fd8"/></linearGradient>
+    <linearGradient id="ribbon" gradientUnits="userSpaceOnUse" x1="32" y1="0" x2="48" y2="0"><stop offset="0" stop-color="#3f8bfd"/><stop offset="1" stop-color="#5cc8ff"/></linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
   </defs>
 
-  <!-- A shield patch: a star in a wreath. -->
-  <path d="M32 2.5L57 9v24c0 14-10.5 23.5-25 28.5C17.5 56.5 7 47 7 33V9z" fill="url(#rim)"/>
-  <path d="M32 6.2L53.5 11.8V33c0 12-8.8 20-21.5 24.7C19.300 53 10.5 45 10.5 33V11.8z" fill="url(#face)"/>
-  <g fill="url(#gold)">
-    <ellipse cx="26.4" cy="46.5" rx="4.2" ry="1.9" transform="rotate(-8 26.4 46.5)"/>
-    <ellipse cx="20.3" cy="42.7" rx="4.2" ry="1.9" transform="rotate(17 20.3 42.7)"/>
-    <ellipse cx="16.5" cy="36.6" rx="4.2" ry="1.9" transform="rotate(42 16.5 36.6)"/>
-    <ellipse cx="15.6" cy="29.6" rx="4.2" ry="1.9" transform="rotate(67 15.6 29.6)"/>
-    <ellipse cx="17.7" cy="22.8" rx="4.2" ry="1.9" transform="rotate(92 17.7 22.8)"/>
-    <ellipse cx="37.6" cy="46.5" rx="4.2" ry="1.9" transform="rotate(8 37.6 46.5)"/>
-    <ellipse cx="43.7" cy="42.7" rx="4.2" ry="1.9" transform="rotate(-17 43.7 42.7)"/>
-    <ellipse cx="47.5" cy="36.6" rx="4.2" ry="1.9" transform="rotate(-42 47.5 36.6)"/>
-    <ellipse cx="48.4" cy="29.6" rx="4.2" ry="1.9" transform="rotate(-67 48.4 29.6)"/>
-    <ellipse cx="46.3" cy="22.8" rx="4.2" ry="1.9" transform="rotate(-92 46.3 22.8)"/>
+  <!-- The folded V of the Payvand mark as a chevron: three coins held by two ribbons, inside a gold line. -->
+  <path d="M32 5L55.4 18.5V45.5L32 59L8.6 45.5V18.5z" fill="url(#face)" stroke="url(#rim)" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M32 5L55.4 18.5V45.5L32 59L8.6 45.5V18.5z" fill="none" stroke="url(#coin)" stroke-width="1.2" stroke-linejoin="round" transform="translate(32 32) scale(.88) translate(-32 -32)"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M19 28L32 38" stroke="url(#fold)" stroke-width="4.8"/>
+    <path d="M32 38L45 28" stroke="url(#ribbon)" stroke-width="4.8"/>
+    <path d="M19 37.5L32 47.5" stroke="url(#fold)" stroke-width="4.8"/>
+    <path d="M32 47.5L45 37.5" stroke="url(#ribbon)" stroke-width="4.8"/>
   </g>
-  <path d="M32.0 18.5L34.8 25.2L42.0 25.8L36.5 30.5L38.2 37.5L32.0 33.7L25.8 37.5L27.5 30.5L22.0 25.8L29.2 25.2z" fill="url(#gold)" stroke="#fef3c7" stroke-width=".7" stroke-linejoin="round"/>
+  <circle cx="32" cy="22" r="7.5" fill="url(#coin)" stroke="#fef3c7" stroke-width="0.9"/>
+  <path d="M28.9 19.8L32.0 24.8L35.1 19.8" fill="none" stroke="#92400e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="19.5" cy="20.8" r="3.2" fill="url(#coin)" stroke="#fef3c7" stroke-width="0.8"/>
+  <circle cx="44.5" cy="20.8" r="3.2" fill="url(#coin)" stroke="#fef3c7" stroke-width="0.8"/>
 </svg>

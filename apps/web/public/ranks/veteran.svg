@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Veteran rank">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38a8fd"/><stop offset="1" stop-color="#516bfd"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16234f"/><stop offset="1" stop-color="#080e20"/></linearGradient>
+    <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="16" y1="0" x2="32" y2="0"><stop offset="0" stop-color="#6d7bff"/><stop offset="1" stop-color="#3b3fd8"/></linearGradient>
+    <linearGradient id="ribbon" gradientUnits="userSpaceOnUse" x1="32" y1="0" x2="48" y2="0"><stop offset="0" stop-color="#3f8bfd"/><stop offset="1" stop-color="#5cc8ff"/></linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+  </defs>
+
+  <!-- The folded V of the Payvand mark as a chevron: a coin held by two ribbons. -->
+  <path d="M32 5L55.4 18.5V45.5L32 59L8.6 45.5V18.5z" fill="url(#face)" stroke="url(#rim)" stroke-width="5" stroke-linejoin="round"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M18.5 26L32 36.5" stroke="url(#fold)" stroke-width="5.2"/>
+    <path d="M32 36.5L45.5 26" stroke="url(#ribbon)" stroke-width="5.2"/>
+    <path d="M18.5 36.5L32 47.0" stroke="url(#fold)" stroke-width="5.2"/>
+    <path d="M32 47.0L45.5 36.5" stroke="url(#ribbon)" stroke-width="5.2"/>
+  </g>
+  <circle cx="32" cy="21.5" r="7" fill="url(#coin)" stroke="#fef3c7" stroke-width="0.9"/>
+  <path d="M29.1 19.4L32.0 24.1L34.9 19.4" fill="none" stroke="#92400e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

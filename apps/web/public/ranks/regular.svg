@@ -1,14 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Sergeant rank">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Regular rank">
   <defs>
-    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
-    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e40af"/><stop offset="1" stop-color="#172554"/></linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38a8fd"/><stop offset="1" stop-color="#516bfd"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16234f"/><stop offset="1" stop-color="#080e20"/></linearGradient>
+    <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="16" y1="0" x2="32" y2="0"><stop offset="0" stop-color="#6d7bff"/><stop offset="1" stop-color="#3b3fd8"/></linearGradient>
+    <linearGradient id="ribbon" gradientUnits="userSpaceOnUse" x1="32" y1="0" x2="48" y2="0"><stop offset="0" stop-color="#3f8bfd"/><stop offset="1" stop-color="#5cc8ff"/></linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
   </defs>
 
-  <!-- A shield patch: three chevrons. -->
-  <path d="M32 2.5L57 9v24c0 14-10.5 23.5-25 28.5C17.5 56.5 7 47 7 33V9z" fill="url(#rim)"/>
-  <path d="M32 6.2L53.5 11.8V33c0 12-8.8 20-21.5 24.7C19.300 53 10.5 45 10.5 33V11.8z" fill="url(#face)"/>
-  <path d="M18 25L32 16l14 9v5L32 21l-14 9z" fill="url(#gold)"/>
-  <path d="M18 33L32 24l14 9v5L32 29l-14 9z" fill="url(#gold)"/>
-  <path d="M18 41L32 32l14 9v5L32 37l-14 9z" fill="url(#gold)"/>
+  <!-- The folded V of the Payvand mark as a chevron: three ribbons. -->
+  <path d="M32 5L55.4 18.5V45.5L32 59L8.6 45.5V18.5z" fill="url(#face)" stroke="url(#rim)" stroke-width="5" stroke-linejoin="round"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M19 19L32 28" stroke="url(#fold)" stroke-width="5"/>
+    <path d="M32 28L45 19" stroke="url(#ribbon)" stroke-width="5"/>
+    <path d="M19 28.5L32 37.5" stroke="url(#fold)" stroke-width="5"/>
+    <path d="M32 37.5L45 28.5" stroke="url(#ribbon)" stroke-width="5"/>
+    <path d="M19 38L32 47" stroke="url(#fold)" stroke-width="5"/>
+    <path d="M32 47L45 38" stroke="url(#ribbon)" stroke-width="5"/>
+  </g>
 </svg>

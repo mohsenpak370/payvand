@@ -13,7 +13,7 @@ const KEYS = [...readFileSync(url('../../../api/src/progress/rules.rs'), 'utf8')
 
 describe('rankArt', () => {
   it('has an insignia for every level', () => {
-    expect(KEYS).toHaveLength(6)
+    expect(KEYS).toHaveLength(7)
     for (const key of KEYS) expect(existsSync(url(`../../public${rankArt(key)}`)), key).toBe(true)
   })
 

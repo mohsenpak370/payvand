@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Payvand API",
-    "version": "5.1.0",
+    "version": "5.2.0",
     "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`.\n\nA request body over 64 KB is refused with 413, and a path with its query over 8 KB with 414. Any `cluster` is at most 32 bytes and any `endpoint` at most 512.\n\nThe `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against."
   },
   "servers": [
@@ -418,7 +418,7 @@
         "type": "object",
         "properties": {
           "number": { "type": "integer" },
-          "key": { "type": "string", "enum": ["newcomer", "starter", "regular", "pro", "champion", "legend"] },
+          "key": { "type": "string", "enum": ["newcomer", "starter", "regular", "pro", "veteran", "champion", "legend"] },
           "min_xp": { "type": "integer" },
           "next": {
             "type": "object",

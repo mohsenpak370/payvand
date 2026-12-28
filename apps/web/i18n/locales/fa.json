@@ -1153,12 +1153,13 @@
       "shareEarned": "من نشان {badge} ({rarity}) را در پیوند گرفتم.",
       "shareUnearned": "دارم برای نشان {badge} ({rarity}) در پیوند تلاش می‌کنم.",
       "levels": {
-        "newcomer": "سرباز",
-        "starter": "سرجوخه",
-        "regular": "گروهبان",
-        "pro": "سروان",
-        "champion": "سرهنگ",
-        "legend": "ژنرال"
+        "newcomer": "تازه‌کار",
+        "starter": "شروع‌کننده",
+        "regular": "همیشگی",
+        "pro": "حرفه‌ای",
+        "veteran": "کهنه‌کار",
+        "champion": "قهرمان",
+        "legend": "افسانه"
       },
       "nft": {
         "title": "NFT یادگاری",
@@ -1271,7 +1272,7 @@
         "terms": "خواندن شرایط استفاده",
         "privacy": "خواندن سیاست حریم خصوصی"
       },
-      "rank": "درجهٔ شما: {rank}"
+      "rank": "رتبهٔ شما: {rank}"
     }
   },
   "scan": {

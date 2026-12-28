@@ -1153,12 +1153,13 @@
       "shareEarned": "I earned the {badge} badge ({rarity}) on Payvand.",
       "shareUnearned": "I am working toward the {badge} badge ({rarity}) on Payvand.",
       "levels": {
-        "newcomer": "Recruit",
-        "starter": "Corporal",
-        "regular": "Sergeant",
-        "pro": "Captain",
-        "champion": "Colonel",
-        "legend": "General"
+        "newcomer": "Newcomer",
+        "starter": "Starter",
+        "regular": "Regular",
+        "pro": "Pro",
+        "veteran": "Veteran",
+        "champion": "Champion",
+        "legend": "Legend"
       },
       "nft": {
         "title": "Collectible NFT",

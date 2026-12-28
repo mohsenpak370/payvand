@@ -317,10 +317,10 @@ code (+10), paying a settled invoice (+10, at most 3 a UTC day) and receiving a
 settled sale (+15, at most 5 a UTC day). Self-payments and anonymous buyers earn
 nothing. Every write is idempotent and best effort: a failed progress write never
 fails a payment, refund, link or shop change. Levels are `newcomer` (0),
-`starter` (50), `regular` (150), `pro` (350), `champion` (700) and `legend`
-(1200); the app shows them as ranks, Recruit, Corporal, Sergeant, Captain, Colonel
-and General, with translated names and an insignia in `public/ranks`, which also
-sits beside the profile page's title. Refunds never reverse XP, and a
+`starter` (50), `regular` (150), `pro` (350), `veteran` (500), `champion` (700)
+and `legend` (1200); the app owns their translated titles. Each has an insignia
+in `public/ranks`, made from the folded V of the Payvand mark, which also sits
+beside the profile page's title. Refunds never reverse XP, and a
 seller who records a refund earns the `refund_given` badge once per invoice,
 full or partial. While the app runs on devnet, devnet payments earn progress and
 the card says it is test-network progress. Progress is per account and visible

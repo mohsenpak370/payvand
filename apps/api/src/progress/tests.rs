@@ -85,7 +85,9 @@ fn levels_start_at_exact_thresholds_and_stop_at_legend() {
     assert_eq!(level_for_xp(150).key, "regular");
     assert_eq!(level_for_xp(349).key, "regular");
     assert_eq!(level_for_xp(350).key, "pro");
-    assert_eq!(level_for_xp(699).key, "pro");
+    assert_eq!(level_for_xp(499).key, "pro");
+    assert_eq!(level_for_xp(500).key, "veteran");
+    assert_eq!(level_for_xp(699).key, "veteran");
     assert_eq!(level_for_xp(700).key, "champion");
     assert_eq!(level_for_xp(1199).key, "champion");
     assert_eq!(level_for_xp(1200).key, "legend");
@@ -93,7 +95,7 @@ fn levels_start_at_exact_thresholds_and_stop_at_legend() {
     // A total below zero never reads as a level above newcomer.
     assert_eq!(level_for_xp(-10).key, "newcomer");
 
-    assert_eq!(LEVELS.len(), 6);
+    assert_eq!(LEVELS.len(), 7);
     let top = level_for_xp(1200);
     assert!(next_level(top).is_none());
     assert_eq!(next_level(level_for_xp(0)).expect("starter").number, 2);

@@ -142,8 +142,8 @@ pub struct Level {
     pub min_xp: i64,
 }
 
-/// The six levels, lowest first.
-pub const LEVELS: [Level; 6] = [
+/// The seven levels, lowest first.
+pub const LEVELS: [Level; 7] = [
     Level {
         number: 1,
         key: "newcomer",
@@ -166,11 +166,16 @@ pub const LEVELS: [Level; 6] = [
     },
     Level {
         number: 5,
+        key: "veteran",
+        min_xp: 500,
+    },
+    Level {
+        number: 6,
         key: "champion",
         min_xp: 700,
     },
     Level {
-        number: 6,
+        number: 7,
         key: "legend",
         min_xp: 1200,
     },

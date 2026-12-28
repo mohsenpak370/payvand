@@ -310,7 +310,7 @@ describe('ProfileProgressCard', () => {
   it('shows the top level state at legend', () => {
     const progress: ProgressResponse = {
       xp: 1300,
-      level: { number: 6, key: 'legend', min_xp: 1200, next: null },
+      level: { number: 7, key: 'legend', min_xp: 1200, next: null },
       badges: []
     }
     const wrapper = mountCard({ progress, loading: false, failure: '' })
