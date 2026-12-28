@@ -284,6 +284,8 @@ pub(super) async fn migrate_invoice_columns(
         .execute_batch(
             "CREATE INDEX IF NOT EXISTS invoice_meta_seller_idx \
                 ON invoice_meta(seller, created_at);
+             CREATE INDEX IF NOT EXISTS invoice_meta_reference_idx \
+                ON invoice_meta(reference, seller);
              CREATE INDEX IF NOT EXISTS invoice_meta_user_idx \
                 ON invoice_meta(seller_user, created_at);
              CREATE INDEX IF NOT EXISTS invoice_meta_reusable_idx \

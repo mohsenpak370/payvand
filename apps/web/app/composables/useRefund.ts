@@ -57,6 +57,11 @@ export function transferCheckedInstruction(
 export function useRefund() {
   const api = useShopApi()
   const { t } = useI18n()
+  // Taken here, in setup, and not in `refund`: they read the Solana plugin with
+  // `inject()`, which finds nothing once a click handler is what is running.
+  const { client } = useSolanaClient()
+  const { execute } = useWalletSignAndSendTransaction()
+  const { ensureSellerTokenAccount } = useSellerTokenAccount()
   const refunding = ref(false)
   const failure = ref('')
 
@@ -82,8 +87,6 @@ export function useRefund() {
     try {
       const seller = address(wallet)
       const buyer = address(item.counterparty)
-      const { client } = useSolanaClient()
-      const { execute } = useWalletSignAndSendTransaction()
 
       let instruction: Instruction
       if (item.currency === 'sol') {
@@ -93,7 +96,6 @@ export function useRefund() {
         if (!mint) throw new Error(t('profile.refundFailure'))
         // The seller's token account was opened when the shop priced in this
         // coin; this asks once and does nothing when it is already there.
-        const { ensureSellerTokenAccount } = useSellerTokenAccount()
         await ensureSellerTokenAccount(seller, item.currency as SupportedCurrency, cluster)
         const source = await deriveAssociatedTokenAddress(seller, mint)
         const destination = await deriveAssociatedTokenAddress(buyer, mint)

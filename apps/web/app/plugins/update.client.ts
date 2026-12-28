@@ -32,6 +32,8 @@ export default defineNuxtPlugin(() => {
         title: appT('app.update.title'),
         description: appT('app.update.description'),
         duration: Number.POSITIVE_INFINITY,
+        // Nothing counts down, and the bar would divide infinity by itself.
+        progress: false,
         actions: [{
           label: appT('app.update.action'),
           onClick: () => {

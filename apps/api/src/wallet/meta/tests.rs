@@ -262,3 +262,69 @@ async fn history_rows_carry_refunds_and_the_refunded_status() {
 
     let _ = std::fs::remove_file(path);
 }
+
+/// A discount taken at checkout settles at another address than the invoice's
+/// own, so its details come from the invoice with the same reference — but only
+/// from one the seller's own account made.
+#[tokio::test]
+async fn a_discounted_payment_takes_its_name_from_the_original_invoice() {
+    let (state, path) = test_state().await;
+    let connection = state.db.connect().expect("connect");
+    connection
+        .execute_batch(
+            "INSERT INTO users (id, email, password_hash, created_at, wallet) \
+             VALUES ('owner', 'owner@example.com', '', 1, 'seller'), \
+                    ('stranger', 'stranger@example.com', '', 1, 'other');
+             INSERT INTO invoice_meta \
+                 (id, seller, reference, seller_user, name, description, created_at) \
+             VALUES ('full-price', 'seller', 'ref-1', 'owner', 'Album', 'Five tracks', 1), \
+                    ('forged', 'seller', 'ref-2', 'stranger', 'Forged', 'Forged', 1);
+             INSERT INTO settled_payments \
+                 (invoice, endpoint, seller, reference, mint, amount, memo, payer, \
+                  created_at, settled_at) \
+             VALUES ('discounted', 'ep', 'seller', 'ref-1', '', 900, '', 'buyer', 1, 2), \
+                    ('spoofed', 'ep', 'seller', 'ref-2', '', 900, '', 'buyer', 1, 2);",
+        )
+        .await
+        .expect("rows");
+    drop(connection);
+
+    let mut items: Vec<MyTransaction> = ["discounted", "spoofed"]
+        .into_iter()
+        .map(|id| MyTransaction {
+            id: id.to_string(),
+            direction: "received".into(),
+            counterparty: "buyer".into(),
+            currency: "sol".into(),
+            amount: 900,
+            decimals: 9,
+            amount_lamports: 900,
+            memo: String::new(),
+            name: String::new(),
+            description: String::new(),
+            from_shop: false,
+            shop_id: None,
+            rating: None,
+            items: Vec::new(),
+            status: PaymentStatus::Settled,
+            refunded_amount: 0,
+            refunded_at_unix: None,
+            created_at_unix: 1,
+            settled_at_unix: 2,
+            fee: None,
+            seller_proceeds: None,
+        })
+        .collect();
+
+    fill_invoice_meta(&state.db, &mut items).await;
+
+    assert_eq!(items[0].name, "Album");
+    assert_eq!(items[0].description, "Five tracks");
+    assert_eq!(
+        items[1].name, "",
+        "another account cannot name this payment"
+    );
+    assert_eq!(items[1].description, "");
+
+    let _ = std::fs::remove_file(path);
+}

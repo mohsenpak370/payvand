@@ -79,6 +79,24 @@ pub(super) async fn fill_invoice_meta(db: &libsql::Database, items: &mut [MyTran
     }
     drop(rows);
 
+    // A discount taken at checkout changes the price, and the price is part of
+    // the address: such a payment has no row of its own to name it.
+    let unnamed: Vec<String> = ids
+        .iter()
+        .filter(|id| {
+            found
+                .get(*id)
+                .is_none_or(|(name, description, receipt, _)| {
+                    name.is_empty() && description.is_empty() && receipt.is_empty()
+                })
+        })
+        .cloned()
+        .collect();
+    for (id, (name, description, receipt)) in details_by_reference(db, &unnamed).await {
+        let row = found.entry(id).or_default();
+        (row.0, row.1, row.2) = (name, description, receipt);
+    }
+
     let refunds = crate::refunds::refunds_by_invoice(db, &ids).await;
     let ratings = ratings_by_invoice(db, &ids).await;
 
@@ -117,6 +135,63 @@ pub(super) async fn fill_invoice_meta(db: &libsql::Database, items: &mut [MyTran
             }
         }
     }
+}
+
+/// The name, description and receipt lines of a settled payment whose own
+/// address was never recorded, taken from the invoice it was made from: a
+/// discounted payment keeps the seller and the reference and nothing else.
+///
+/// Only a row written by the account the seller's wallet is linked to counts.
+/// The reference is public once paid, so without that check anyone signed in
+/// could record an invoice under it and put their own words in this history.
+async fn details_by_reference(
+    db: &libsql::Database,
+    invoices: &[String],
+) -> std::collections::HashMap<String, (String, String, Vec<payments::PaymentItem>)> {
+    let mut found = std::collections::HashMap::new();
+    if invoices.is_empty() {
+        return found;
+    }
+    let Ok(connection) = db.connect() else {
+        return found;
+    };
+    let placeholders = (1..=invoices.len())
+        .map(|index| format!("?{index}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let read = connection
+        .query(
+            &format!(
+                "SELECT sp.invoice, m.name, m.description, m.items \
+                 FROM settled_payments sp \
+                 JOIN invoice_meta m ON m.seller = sp.seller AND m.reference = sp.reference \
+                 JOIN users u ON u.id = m.seller_user AND u.wallet = sp.seller \
+                 WHERE sp.invoice IN ({placeholders}) AND sp.reference <> '' \
+                   AND m.id <> sp.invoice"
+            ),
+            libsql::params_from_iter(invoices.iter().cloned()),
+        )
+        .await;
+    let Ok(mut rows) = read else {
+        return found;
+    };
+    while let Ok(Some(row)) = rows.next().await {
+        let Ok(invoice) = row.get::<String>(0) else {
+            continue;
+        };
+        let receipt = row
+            .get::<String>(3)
+            .ok()
+            .and_then(|json| serde_json::from_str::<Vec<payments::PaymentItem>>(&json).ok())
+            .unwrap_or_default();
+        // An invoice has one row per currency, all with the same words.
+        found.entry(invoice).or_insert((
+            row.get::<String>(1).unwrap_or_default(),
+            row.get::<String>(2).unwrap_or_default(),
+            receipt,
+        ));
+    }
+    found
 }
 
 /// The ratings given on these invoices, keyed by invoice. A read that fails

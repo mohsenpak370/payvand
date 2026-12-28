@@ -196,9 +196,21 @@ function ratingOf(item: MyTransaction): number | null {
   return ratedOverrides.value[item.id] ?? item.rating ?? null
 }
 
+/**
+ * What a row says the payment was for: its name, or the best of what it has.
+ * The second line is whatever is left to add — the description, else the memo —
+ * and never repeats the first, since a shop's memo is often its name.
+ */
+function rowText(item: MyTransaction): { title: string, detail: string } {
+  const texts = [item.name, item.description, item.memo].map(text => text.trim()).filter(Boolean)
+  const title = texts[0]
+    ?? (item.direction === 'received' ? t('profile.paymentReceived') : t('profile.paymentSent'))
+  return { title, detail: texts.find(text => text !== title) ?? '' }
+}
+
 /** A row's button names itself, so its stars have to be in that name too. */
 function rowLabel(item: MyTransaction): string {
-  const parts = [t('profile.detailTitle'), referenceCode(item.id)]
+  const parts = [t('profile.detailTitle'), rowText(item).title, referenceCode(item.id)]
   if (isRateable(item)) {
     const stars = ratingOf(item)
     parts.push(stars === null ? t('shopRating.notRated') : t('shopRating.rated', { rating: stars }))
@@ -685,8 +697,8 @@ function paymentCount(count: number, shown?: number) {
         class="flex flex-col divide-y divide-default"
       >
         <!--
-          `min-w-0` lets the row shrink below the memo's full width: the
-          memo is truncated, but its nowrap text would otherwise set this
+          `min-w-0` lets the row shrink below its text's full width: the
+          text is truncated, but its nowrap lines would otherwise set this
           flex item's automatic minimum and widen the whole card.
         -->
         <li
@@ -709,7 +721,13 @@ function paymentCount(count: number, shown?: number) {
             />
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm">
-                {{ item.memo || (item.direction === 'received' ? $t('profile.paymentReceived') : $t('profile.paymentSent')) }}
+                {{ rowText(item).title }}
+              </p>
+              <p
+                v-if="rowText(item).detail"
+                class="truncate text-xs text-muted"
+              >
+                {{ rowText(item).detail }}
               </p>
               <!-- The code first: it is the part a customer reads out and
                  the part a seller searches for, so it has to be legible. -->

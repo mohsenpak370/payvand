@@ -269,3 +269,22 @@ describe('ratings in the transaction list', () => {
     }
   })
 })
+
+describe('what a row says the payment was for', () => {
+  const lines = (item: Record<string, unknown>) =>
+    mountCard({ transactions: { ...TRANSACTIONS, items: [{ ...TX, ...item }] } })
+      .findAll('ul > li p').map(line => line.text())
+
+  it('leads with the name and puts the description under it', () => {
+    const [title, detail] = lines({ name: 'Album', description: 'Five tracks', memo: 'Order 7' })
+    expect(title).toBe('Album')
+    expect(detail).toBe('Five tracks')
+  })
+
+  it('falls back to the memo, and does not say the same thing twice', () => {
+    expect(lines({ memo: 'Order 7' })).toHaveLength(2)
+    expect(lines({ memo: 'Order 7' })[0]).toBe('Order 7')
+    expect(lines({ name: 'Cafe', memo: 'Cafe' })).toHaveLength(2)
+    expect(lines({})[0]).toContain('profile.paymentReceived')
+  })
+})
