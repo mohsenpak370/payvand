@@ -174,6 +174,7 @@ pub async fn delete_user(
         "DELETE FROM sessions WHERE user_id = ?1",
         "DELETE FROM progress_events WHERE user_id = ?1",
         "DELETE FROM user_badges WHERE user_id = ?1",
+        "DELETE FROM notifications WHERE user_id = ?1",
         "DELETE FROM discount_codes WHERE user_id = ?1",
         "DELETE FROM discount_redemptions WHERE user_id = ?1",
         "DELETE FROM password_resets WHERE user_id = ?1",
@@ -196,6 +197,9 @@ pub async fn delete_user(
     // Invoices are evidence and outlive the account; only the link to it goes.
     // A report outlives the account that sent it the same way.
     for sql in [
+        // Before the row below forgets which invoices were this account's.
+        "UPDATE invoice_codes SET payload = json_remove(payload, '$.seller_user') \
+         WHERE id IN (SELECT id FROM invoice_meta WHERE seller_user = ?1)",
         "UPDATE invoice_meta SET seller_user = NULL WHERE seller_user = ?1",
         "UPDATE shop_reports SET user_id = NULL WHERE user_id = ?1",
     ] {

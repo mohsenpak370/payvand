@@ -140,6 +140,10 @@ export interface Product {
    * price, and its single variant's name is never shown on the menu.
    */
   options_enabled?: boolean
+  /** Average star rating of rated orders containing this product; 0 when none. */
+  rating_average?: number
+  /** How many rated orders contained this product. */
+  rating_count?: number
   created_at_unix: number
 }
 

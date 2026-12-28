@@ -181,3 +181,14 @@ fn accepts_the_endpoints_the_operator_already_trusts() {
         "https://api.devnet.solana.com"
     );
 }
+
+#[test]
+fn refuses_an_overlong_endpoint_or_cluster() {
+    let base = "https://api.devnet.solana.com/";
+    let fits = format!("{base}{}", "a".repeat(MAX_ENDPOINT_LEN - base.len()));
+    assert!(resolve_endpoint(Some(&fits), "devnet").is_ok());
+    assert!(resolve_endpoint(Some(&format!("{fits}a")), "devnet").is_err());
+    // An explicit endpoint must not let any cluster name through.
+    let cluster = "d".repeat(MAX_CLUSTER_LEN + 1);
+    assert!(resolve_endpoint(Some(base), &cluster).is_err());
+}

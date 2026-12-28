@@ -326,6 +326,42 @@ afterEach(() => {
   localStorage.clear()
 })
 
+describe('ShopEditor categories', () => {
+  it('adds a category from the manage modal even when no product has a category yet', async () => {
+    const { api, wrapper } = await mountEditor([])
+    api.addCategory.mockResolvedValueOnce(['Bakery', 'Drinks', 'Sweets'])
+
+    await wrapper.get('button[aria-label="shopEditor.manageCategories"]').trigger('click')
+    const modal = wrapper.get('[data-modal]')
+    await modal.get('[data-label="shopEditor.categoryNewLabel"] input').setValue('Sweets')
+    const add = modal.findAll('button').find(button => button.text().includes('shopEditor.categoryAdd'))
+    if (!add) throw new Error('no add category button')
+    await add.trigger('click')
+    await flushPromises()
+
+    expect(api.addCategory).toHaveBeenCalledWith('shop-1', 'Sweets')
+    expect(modal.text()).toContain('Sweets')
+  })
+
+  it('suggests an existing category while adding a product and fills it when picked', async () => {
+    const { wrapper } = await mountEditor([])
+
+    const add = wrapper.findAll('button').find(button => button.text().includes('shopEditor.addProduct'))
+    if (!add) throw new Error('no add product button')
+    await add.trigger('click')
+    const modal = wrapper.get('[data-modal]')
+    const input = modal.get('[data-label="shopEditor.categoryLabel"] input')
+    await input.trigger('focus')
+    await input.setValue('Dri')
+
+    const suggestion = modal.findAll('button').find(button => button.text() === 'Drinks')
+    if (!suggestion) throw new Error('no category suggestion')
+    await suggestion.trigger('click')
+
+    expect((input.element as HTMLInputElement).value).toBe('Drinks')
+  })
+})
+
 describe('ShopEditor product filters', () => {
   it('resets category, availability, and view from the filter popover', async () => {
     const { wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])

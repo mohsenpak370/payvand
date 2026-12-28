@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Payvand API",
-    "version": "4.8.0",
-    "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`.\n\nThe `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against."
+    "version": "5.0.0",
+    "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`.\n\nA request body over 64 KB is refused with 413, and a path with its query over 8 KB with 414. Any `cluster` is at most 32 bytes and any `endpoint` at most 512.\n\nThe `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against."
   },
   "servers": [
     { "url": "https://payvand-api.vercel.app", "description": "Production" },
@@ -17,6 +17,7 @@
     { "name": "discounts", "description": "Seller discount codes" },
     { "name": "wallet", "description": "The signed-in account's transaction feed" },
     { "name": "progress", "description": "Private experience, levels and badges for the signed-in account" },
+    { "name": "notifications", "description": "In-app notifications for the signed-in account" },
     { "name": "solana-pay", "description": "Solana Pay transaction requests" },
     { "name": "sponsor", "description": "The relayer that pays every wallet payment's network fee and rents" },
     { "name": "admin", "description": "Platform oversight — `ADMIN_EMAILS` only" },
@@ -135,6 +136,8 @@
           "default_variant_id": { "type": "string", "nullable": true, "description": "The variant a variant with no price of its own follows" },
           "sold_out": { "type": "boolean", "description": "Stays on the menu and cannot be paid for" },
           "options_enabled": { "type": "boolean", "description": "Whether the product is sold in options; off, it is one item at one price and its single option's name is never shown" },
+          "rating_average": { "type": "number", "format": "double", "description": "Average star rating of the rated orders that contained this product, rounded to two decimals; 0 when there are none" },
+          "rating_count": { "type": "integer", "description": "How many rated orders contained this product" },
           "created_at_unix": { "type": "integer", "format": "int64" }
         }
       },
@@ -449,6 +452,27 @@
           "badges": { "type": "array", "items": { "$ref": "#/components/schemas/ProgressBadge" } }
         },
         "required": ["xp", "level", "badges"]
+      },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "type": "string", "enum": ["payment", "allowance", "admin"] },
+          "title": { "type": "string" },
+          "body": { "type": "string" },
+          "url": { "type": "string", "description": "Optional internal path to open; empty when there is none" },
+          "created_at": { "type": "integer", "format": "int64" },
+          "read_at": { "type": "integer", "format": "int64", "nullable": true }
+        },
+        "required": ["id", "kind", "title", "body", "url", "created_at", "read_at"]
+      },
+      "NotificationsPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Notification" } },
+          "unread": { "type": "integer" }
+        },
+        "required": ["items", "unread"]
       }
     },
     "responses": {
@@ -555,7 +579,7 @@
         "tags": ["auth"],
         "summary": "Create an account",
         "description": "Rate limited to 10 an hour per caller.",
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["email", "password"], "properties": { "email": { "type": "string", "format": "email" }, "password": { "type": "string", "minLength": 8 } } } } } },
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["email", "password"], "properties": { "email": { "type": "string", "format": "email", "maxLength": 254 }, "password": { "type": "string", "minLength": 8, "maxLength": 128 } } } } } },
         "responses": {
           "200": { "description": "The new session", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Session" } } } },
           "400": { "$ref": "#/components/responses/BadRequest" },
@@ -611,7 +635,7 @@
       "post": {
         "tags": ["auth"],
         "summary": "Start a password reset",
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["email"], "properties": { "email": { "type": "string" } } } } } },
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["email"], "properties": { "email": { "type": "string", "maxLength": 254 } } } } } },
         "responses": { "200": { "description": "Always the same answer, whether or not the address exists" } }
       }
     },
@@ -619,7 +643,7 @@
       "post": {
         "tags": ["auth"],
         "summary": "Finish a password reset",
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["token", "password"], "properties": { "token": { "type": "string" }, "password": { "type": "string" } } } } } },
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["token", "password"], "properties": { "token": { "type": "string" }, "password": { "type": "string", "minLength": 8, "maxLength": 128 } } } } } },
         "responses": { "200": { "description": "Password changed" }, "400": { "$ref": "#/components/responses/BadRequest" } }
       }
     },
@@ -794,6 +818,42 @@
         }
       }
     },
+    "/api/me/notifications": {
+      "get": {
+        "tags": ["notifications"],
+        "summary": "The signed-in account's in-app notifications",
+        "description": "Newest first, up to 100 rows, with the unread count.",
+        "security": [{ "session": [] }],
+        "responses": {
+          "200": { "description": "Notifications and unread count", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NotificationsPage" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/me/notifications/{id}/read": {
+      "post": {
+        "tags": ["notifications"],
+        "summary": "Mark one notification read",
+        "security": [{ "session": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "Marked read" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/me/notifications/read-all": {
+      "post": {
+        "tags": ["notifications"],
+        "summary": "Mark every notification read",
+        "security": [{ "session": [] }],
+        "responses": {
+          "200": { "description": "Marked read" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
     "/api/payments": {
       "post": {
         "tags": ["payments"],
@@ -820,6 +880,7 @@
                   "discount_code": { "type": "string" },
                   "allow_discounts": { "type": "boolean" },
                   "shop_id": { "type": "string", "description": "The seller's own shop this invoice is made on; lists the payment on that shop's page. An id that is not the signed-in seller's is refused." },
+                  "product_ids": { "type": "array", "items": { "type": "string" }, "description": "Products the cart contained; a rating of this invoice is copied to them too. Only products of `shop_id` are kept." },
                   "cluster": { "type": "string" },
                   "endpoint": { "type": "string" }
                 }
@@ -857,10 +918,26 @@
         }
       }
     },
+    "/api/payments/{id}/code": {
+      "get": {
+        "tags": ["payments"],
+        "summary": "The invoice a payment link names",
+        "description": "A link is `/p/{id}?k={key}` with one price per accepted currency in base units, such as `&sol=48000000&usdc=4500000`. A client must re-derive every payment address from the answer and refuse it when the addresses or the prices differ from the link.",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "key", "in": "query", "required": true, "description": "The link's `k`", "schema": { "type": "string", "maxLength": 16 } }
+        ],
+        "responses": {
+          "200": { "description": "The same `qrPayload` the invoice was created with", "content": { "application/json": { "schema": { "type": "object", "properties": { "qrPayload": { "type": "string" } } } } } },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
     "/api/solana-pay/{token}": {
       "get": {
         "tags": ["solana-pay"],
         "summary": "Payment request metadata",
+        "description": "`token` is `{id}.{key}` from a payment link, or an older code's whole invoice in base64url.",
         "parameters": [{ "name": "token", "in": "path", "required": true, "schema": { "type": "string" } }],
         "responses": { "200": { "description": "label, icon and the accepted currencies" } }
       },
@@ -1179,7 +1256,7 @@
         "tags": ["shops"],
         "summary": "Create a shop",
         "security": [{ "session": [] }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "description"], "properties": { "name": { "type": "string", "maxLength": 48 }, "description": { "type": "string", "maxLength": 160 }, "currency": { "type": "string", "enum": ["sol", "usdc", "eurc"] }, "accepted_currencies": { "type": "array", "items": { "type": "string", "enum": ["sol", "usdc", "eurc"] }, "description": "Currencies customers may pay in; defaults to the pricing currency and must include it" } } } } } },
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "description"], "properties": { "name": { "type": "string", "maxLength": 48 }, "description": { "type": "string", "maxLength": 300 }, "currency": { "type": "string", "enum": ["sol", "usdc", "eurc"] }, "accepted_currencies": { "type": "array", "items": { "type": "string", "enum": ["sol", "usdc", "eurc"] }, "description": "Currencies customers may pay in; defaults to the pricing currency and must include it" } } } } } },
         "responses": { "200": { "description": "The shop", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Shop" } } } }, "400": { "$ref": "#/components/responses/BadRequest" } }
       }
     },
@@ -1935,6 +2012,38 @@
         }
       }
     },
+    "/api/admin/notifications": {
+      "post": {
+        "tags": ["admin"],
+        "summary": "Send an internal-only notification",
+        "description": "Creates an in-app notification for selected accounts, or for every account when `all_users` is true. Nothing is sent as a push notification.",
+        "security": [{ "session": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["title", "body"],
+                "properties": {
+                  "title": { "type": "string" },
+                  "body": { "type": "string" },
+                  "url": { "type": "string", "description": "Optional internal path that starts with /" },
+                  "user_ids": { "type": "array", "items": { "type": "string" } },
+                  "all_users": { "type": "boolean", "description": "Send to every account; ignores `user_ids`" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Sent", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "sent": { "type": "integer" } } } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
     "/api/admin/reports": {
       "get": {
         "tags": ["admin"],
@@ -1966,6 +2075,8 @@
                           "reason": { "type": "string", "enum": ["fraud", "not_delivered", "abuse", "other"] },
                           "message": { "type": "string" },
                           "reporter": { "type": "string", "description": "The reporter's email when they were signed in; empty otherwise" },
+                          "handled": { "type": "boolean", "description": "True once an admin marked the report as handled" },
+                          "shop_hidden": { "type": "boolean", "description": "True while the reported shop is hidden from buyers" },
                           "created_at": { "type": "integer", "format": "int64" }
                         }
                       }
@@ -1984,6 +2095,14 @@
       }
     },
     "/api/admin/reports/{id}": {
+      "patch": {
+        "tags": ["admin"],
+        "summary": "Mark a shop report as handled or open",
+        "security": [{ "session": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["handled"], "properties": { "handled": { "type": "boolean" } } } } } },
+        "responses": { "200": { "description": "Saved" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      },
       "delete": {
         "tags": ["admin"],
         "summary": "Delete one shop report",
@@ -2030,6 +2149,17 @@
         "security": [{ "session": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "responses": { "200": { "description": "Removed" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/api/admin/shops/{id}/hidden": {
+      "patch": {
+        "tags": ["admin"],
+        "summary": "Hide a shop from buyers or show it again",
+        "description": "A hidden shop answers 404 on its public menu, quote, invoice and report routes.",
+        "security": [{ "session": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["hidden"], "properties": { "hidden": { "type": "boolean" } } } } } },
+        "responses": { "200": { "description": "Saved" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" } }
       }
     },
     "/api/admin/products": {

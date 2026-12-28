@@ -10,7 +10,7 @@
 import type { Product, ProductVariant, Shop, ShopAppearance, ShopWithProducts } from '#shared/shop'
 import type { TransactionsPage } from '~/utils/transactionsPage'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
-import { currencyDecimals, currencySymbol, formatTokenAmount, lamportsToSol } from '~/composables/usePaymentApi'
+import { currencyDecimals, currencySymbol, formatPriceAmount } from '~/composables/usePaymentApi'
 
 // The shapes the catalogue is read in are shared with the server's own reads,
 // so they are defined in `shared/shop.ts` and named from here.
@@ -30,42 +30,34 @@ export type {
 /**
  * One price, written in the unit its shop charges in. Every stored price is in
  * that currency's own base units, so this is the only place that turns one into
- * money a person reads.
+ * money a person reads. It is exact: the checkout shows the same digits.
  */
 export function priceInCurrency(amount: number, currency: SupportedCurrency): string {
-  return currency === 'sol'
-    ? `${lamportsToSol(amount)} SOL`
-    : `${formatTokenAmount(amount, 6)} ${currencySymbol(currency)}`
+  const figure = Number.isFinite(amount)
+    ? formatPriceAmount(Math.round(amount), currencyDecimals(currency))
+    : '—'
+  return `${figure} ${currencySymbol(currency)}`
 }
 
-/** The three cart rows, formatted so the displayed rows subtract exactly. */
+/** The three cart rows, exact, so the displayed rows subtract exactly. */
 export interface CartDisplayTotals {
   subtotal: string
   saved: string
   total: string
 }
 
-/**
- * The cart's three money rows. The subtotal and total keep their own rounding,
- * because the total is what the invoice will charge. The saved row is the
- * difference between the rounded rows, so the three numbers always add up.
- */
+/** The cart's three money rows. The total is what the invoice will charge. */
 export function cartDisplayTotals(
   subtotal: number,
   total: number,
   currency: SupportedCurrency
 ): CartDisplayTotals {
-  const step = 10 ** (currencyDecimals(currency) - 2)
-  const subtotalUnits = Number.isFinite(subtotal) ? Math.round(subtotal / step) : Number.NaN
-  const totalUnits = Number.isFinite(total) ? Math.round(total / step) : Number.NaN
-  const savedUnits = Number.isFinite(subtotalUnits) && Number.isFinite(totalUnits)
-    ? Math.max(0, subtotalUnits - totalUnits)
-    : 0
-  const saved = priceInCurrency(savedUnits * step, currency)
+  const difference = Math.round(subtotal) - Math.round(total)
+  const saved = difference > 0 ? difference : 0
   return {
-    subtotal: priceInCurrency(subtotalUnits * step, currency),
-    saved: savedUnits > 0 ? `−${saved}` : saved,
-    total: priceInCurrency(totalUnits * step, currency)
+    subtotal: priceInCurrency(subtotal, currency),
+    saved: `${saved > 0 ? '−' : ''}${priceInCurrency(saved, currency)}`,
+    total: priceInCurrency(total, currency)
   }
 }
 

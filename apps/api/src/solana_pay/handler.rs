@@ -14,10 +14,10 @@ use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
 use solana_rpc_client::nonblocking::rpc_client::RpcClient;
 
-use crate::payments::{parse_pubkey, resolve_endpoint, ApiError, ApiResult};
+use crate::payments::{bad, parse_pubkey, read_code, resolve_endpoint, ApiError, ApiResult};
 use crate::AppState;
 
-use super::invoice::{decode_invoice, Charge, Invoice};
+use super::invoice::{decode_invoice, parse_invoice, Charge, Invoice};
 use super::model::{AccountQuery, AccountRequest, RequestInfo, TransactionRequest};
 
 /// The invoice in `token`, the currency it is paid in, and that currency's
@@ -27,7 +27,18 @@ async fn priced(
     token: &str,
     currency: Option<&str>,
 ) -> ApiResult<(Invoice, Charge, u64)> {
-    let invoice = decode_invoice(token)?;
+    // `<id>.<key>` is a short link's invoice; anything else is an older code
+    // that carries the whole invoice, whose alphabet has no dot.
+    let invoice = match token.split_once('.') {
+        Some((id, key)) => {
+            let invoice = parse_invoice(&read_code(&state.db, id, key).await?)?;
+            if invoice.id != id {
+                return Err(bad("This is not a Payvand payment code."));
+            }
+            invoice
+        }
+        None => decode_invoice(token)?,
+    };
     let charge = invoice.charge(currency)?;
     let payable = invoice.payable(&state.db, &charge).await?;
     Ok((invoice, charge, payable))

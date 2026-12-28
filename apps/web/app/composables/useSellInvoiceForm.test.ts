@@ -247,6 +247,20 @@ describe('the invoice that invites the buyer\'s own code', () => {
     expect(body.allow_discounts).toBe(false)
     expect(body.discount_code).toBeUndefined()
   })
+
+  it('counts the on-chain note in bytes and the description in characters', async () => {
+    const form = sellFormIn('sol')
+    form.description.value = 'گ'.repeat(300)
+    form.memo.value = 'گ'.repeat(49)
+    await form.createPayment()
+    expect(form.failure.value).toBe('sell.memoTooLong')
+    expect(created).toHaveLength(0)
+
+    form.memo.value = 'گ'.repeat(48)
+    await form.createPayment()
+    expect(created).toHaveLength(1)
+  })
+
   it('names the shop it was made on, so the shop lists the payment', async () => {
     const body = await post({ shopId: 'shop-7', fromProducts: true })
 

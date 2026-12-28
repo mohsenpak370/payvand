@@ -5,9 +5,14 @@
 definePageMeta({ layout: 'blank' })
 
 const route = useRoute()
-const token = computed(() => String(route.params.token ?? ''))
+// A short link needs its query, where the prices are. It is rebuilt from what
+// it says, so a parameter a wallet adds on its way back is not a new invoice.
+const source = computed(() => {
+  const link = shortPaymentLink(route.fullPath)
+  return link ? shortLinkPath(link) : String(route.params.token ?? '')
+})
 </script>
 
 <template>
-  <PaymentCheckout :source="token" />
+  <PaymentCheckout :source="source" />
 </template>

@@ -48,6 +48,7 @@ pub async fn remember_invoice(
         reusable_id,
         shop_id,
         discount_code.as_deref(),
+        &[],
     )
     .await;
 }
@@ -56,6 +57,9 @@ pub async fn remember_invoice(
 /// their discount into the option amounts, so their payment record carries no
 /// discount field; the code is still stored here to count its redemption once
 /// the invoice settles.
+///
+/// `product_ids` names the products an order contained: a rating of this order
+/// is copied to them as well. Empty for an invoice not built from a cart.
 pub async fn remember_invoice_with_code(
     db: &libsql::Database,
     record: &PaymentRecord,
@@ -63,11 +67,13 @@ pub async fn remember_invoice_with_code(
     reusable_id: Option<&str>,
     shop_id: Option<&str>,
     discount_code: Option<&str>,
+    product_ids: &[String],
 ) {
     let name = record.name.trim().to_string();
     let description = record.description.trim().to_string();
     let items = serde_json::to_string(&record.items).unwrap_or_default();
     let discount_code = discount_code.unwrap_or_default().to_string();
+    let product_ids = product_ids.join(",");
     let now = crate::auth::unix_now();
 
     let rows = addresses(record);
@@ -80,8 +86,8 @@ pub async fn remember_invoice_with_code(
                     "INSERT INTO invoice_meta \
                         (id, seller, reference, cluster, endpoint, currency, mint, amount, \
                          memo, seller_user, name, description, items, reusable_id, created_at, \
-                         shop_id, discount_code) \
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17) \
+                         shop_id, discount_code, product_ids) \
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18) \
                      ON CONFLICT(id) DO UPDATE SET \
                         seller = excluded.seller, reference = excluded.reference, \
                         cluster = excluded.cluster, endpoint = excluded.endpoint, \
@@ -93,7 +99,9 @@ pub async fn remember_invoice_with_code(
                         reusable_id = CASE WHEN excluded.reusable_id <> '' \
                             THEN excluded.reusable_id ELSE invoice_meta.reusable_id END, \
                         shop_id = COALESCE(excluded.shop_id, invoice_meta.shop_id), \
-                        discount_code = excluded.discount_code",
+                        discount_code = excluded.discount_code, \
+                        product_ids = CASE WHEN excluded.product_ids <> '' \
+                            THEN excluded.product_ids ELSE invoice_meta.product_ids END",
                     libsql::params![
                         id.clone(),
                         record.seller.clone(),
@@ -113,7 +121,8 @@ pub async fn remember_invoice_with_code(
                         reusable_id.unwrap_or_default().to_string(),
                         now,
                         shop_id.map(str::to_owned),
-                        discount_code.clone()
+                        discount_code.clone(),
+                        product_ids.clone()
                     ],
                 )
                 .await?;

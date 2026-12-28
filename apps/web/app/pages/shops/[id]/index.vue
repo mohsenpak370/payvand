@@ -92,7 +92,7 @@ const tab = computed<ShopTab>({
             name="i-lucide-star"
             class="size-3 fill-current text-warning"
           />
-          {{ $t('shopRating.summary', { average: (shop.rating_average ?? 0).toFixed(1), count: shop.rating_count ?? 0 }) }}
+          {{ $t('shopRating.summary', { average: (shop.rating_average ?? 0).toFixed(1), count: shop.rating_count ?? 0 }, shop.rating_count ?? 0) }}
         </UBadge>
       </div>
 

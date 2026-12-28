@@ -25,6 +25,9 @@ fn normalizes_a_valid_email() {
 fn enforces_the_password_length() {
     assert!(validate_password("short").is_err());
     assert!(validate_password("longenough").is_ok());
+    // Counted in characters, so another script gets the same room.
+    assert!(validate_password(&"گ".repeat(MAX_PASSWORD_LEN)).is_ok());
+    assert!(validate_password(&"a".repeat(MAX_PASSWORD_LEN + 1)).is_err());
 }
 
 #[test]

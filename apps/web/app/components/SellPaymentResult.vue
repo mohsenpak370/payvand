@@ -43,10 +43,7 @@ const reusableUrl = computed(
 )
 const reusablePrice = computed(() => {
   const link = reusable.value
-  if (!link) return ''
-  return link.currency === 'sol'
-    ? `${lamportsToSol(link.amount)} SOL`
-    : `${formatTokenAmount(link.amount, 6)} ${currencySymbol(link.currency)}`
+  return link ? priceInCurrency(link.amount, link.currency) : ''
 })
 const reusableCopied = ref(false)
 let reusableCopiedTimer: ReturnType<typeof setTimeout> | undefined
@@ -177,13 +174,13 @@ function printCode() {
       >
         <p
           v-if="reusable.name"
-          class="text-base font-medium"
+          class="text-base font-medium break-words"
         >
           {{ reusable.name }}
         </p>
         <p
           v-if="reusable.description"
-          class="mt-0.5 text-sm text-muted"
+          class="mt-0.5 text-sm text-muted break-words"
         >
           {{ reusable.description }}
         </p>
@@ -263,13 +260,13 @@ function printCode() {
       >
         <p
           v-if="record.name"
-          class="text-base font-medium"
+          class="text-base font-medium break-words"
         >
           {{ record.name }}
         </p>
         <p
           v-if="record.description"
-          class="mt-0.5 text-sm text-muted"
+          class="mt-0.5 text-sm text-muted break-words"
         >
           {{ record.description }}
         </p>

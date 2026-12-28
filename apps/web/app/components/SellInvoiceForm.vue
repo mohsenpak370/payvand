@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SellPageState } from '~/composables/useSellPage'
+import { MAX_DESCRIPTION_LENGTH } from '~/utils/inputLimits'
 
 const props = defineProps<{
   sell: SellPageState
@@ -213,7 +214,7 @@ const {
               :rows="2"
               class="w-full"
               :placeholder="t('sell.descriptionPlaceholder')"
-              :maxlength="160"
+              :maxlength="MAX_DESCRIPTION_LENGTH"
             />
           </UFormField>
 

@@ -97,11 +97,11 @@ describe('resolveAcceptedCurrencies', () => {
 })
 
 describe('cartDisplayTotals', () => {
-  it('makes the shown discount match the rounded subtotal and total', () => {
+  it('shows every digit, and a discount that is their difference', () => {
     expect(cartDisplayTotals(662_640, 596_376, 'eurc')).toEqual({
-      subtotal: '0.66 EURC',
-      saved: '−0.06 EURC',
-      total: '0.60 EURC'
+      subtotal: '0.66264 EURC',
+      saved: '−0.066264 EURC',
+      total: '0.596376 EURC'
     })
   })
 
@@ -113,12 +113,13 @@ describe('cartDisplayTotals', () => {
     })
   })
 
-  it('does not show a minus sign when the shown discount rounds to zero', () => {
+  it('shows a small SOL discount, and no minus sign without one', () => {
     expect(cartDisplayTotals(32_000_000, 28_800_000, 'sol')).toEqual({
-      subtotal: '0.03 SOL',
-      saved: '0 SOL',
-      total: '0.03 SOL'
+      subtotal: '0.032 SOL',
+      saved: '−0.0032 SOL',
+      total: '0.0288 SOL'
     })
+    expect(cartDisplayTotals(32_000_000, 32_000_000, 'sol').saved).toBe('0 SOL')
   })
 })
 

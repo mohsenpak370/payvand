@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AdminUser } from '~/composables/useAdminApi'
+import { MAX_SEARCH_LENGTH } from '~/utils/inputLimits'
 
 /**
  * Account search, results and paging. The search draft is local to the form;
@@ -41,6 +42,7 @@ function submit() {
     >
       <UInput
         v-model="query"
+        :maxlength="MAX_SEARCH_LENGTH"
         class="min-w-0 flex-1"
         :placeholder="$t('admin.users.searchPlaceholder')"
         icon="i-lucide-search"

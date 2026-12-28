@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { MAX_EMAIL_LENGTH } from '~/utils/inputLimits'
+
 // The first thing a seller should learn is that the money is test money, and
 // the second is how to hear when it is not. This card is both: a plain
 // statement of what Payvand is today, and a waiting list for taking real
@@ -92,6 +94,7 @@ async function join() {
         >
           <UInput
             v-model="email"
+            :maxlength="MAX_EMAIL_LENGTH"
             type="email"
             name="email"
             autocomplete="email"

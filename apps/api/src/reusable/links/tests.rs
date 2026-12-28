@@ -432,5 +432,19 @@ async fn expired_shop_subscription_blocks_new_shop_codes_but_existing_ones_still
     assert!(mint_invoice(&db, &counter.id).await.is_ok());
     assert!(mint_invoice(&db, &grace.id).await.is_ok());
 
+    // A shop hidden by an admin takes no new buyer payments through its codes.
+    {
+        let connection = db.connect().expect("connect");
+        connection
+            .execute("UPDATE shops SET hidden = 1 WHERE id = 'shop-1'", ())
+            .await
+            .expect("hide shop");
+    }
+    let hidden = mint_invoice(&db, &counter.id).await;
+    assert!(
+        matches!(hidden, Err(ApiError::NotFound(_))),
+        "a hidden shop's reusable code cannot mint an invoice"
+    );
+
     std::fs::remove_file(path).ok();
 }

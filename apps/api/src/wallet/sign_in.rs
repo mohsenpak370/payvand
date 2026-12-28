@@ -41,6 +41,10 @@ pub const SIGN_IN_TTL_SECS: i64 = 300;
 /// The SIWS message version. The only one there is.
 pub const SIGN_IN_VERSION: &str = "1";
 
+/// 64 bytes in base58 are never more characters than this. Checked before
+/// decoding, whose cost grows with the square of the length.
+const MAX_SIGNATURE_LEN: usize = 88;
+
 /// Local dev servers, the same two the CORS layer lets in.
 const DEV_ORIGINS: [&str; 2] = ["http://localhost:3000", "http://127.0.0.1:3000"];
 
@@ -214,6 +218,9 @@ pub(super) async fn consume_sign_in(
     signature: &str,
 ) -> ApiResult<()> {
     payments::parse_pubkey(address, "address")?;
+    if signature.len() > MAX_SIGNATURE_LEN {
+        return Err(ApiError::BadRequest("signature must be 64 bytes".into()));
+    }
     let now = auth::unix_now();
     let spent =
         || ApiError::BadRequest("That request expired or was already used — start again.".into());

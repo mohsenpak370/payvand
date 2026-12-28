@@ -198,6 +198,7 @@ pub async fn invoice(
     .await?;
     let discount_code = discount.as_ref().map(|code| code.code.clone());
     let receipt_total = priced.total;
+    let product_ids = priced.product_ids.clone();
 
     // The invoice charges each option's already-discounted total. No discount
     // field rides in the payment record or QR code: the checkout simply pays
@@ -215,7 +216,8 @@ pub async fn invoice(
                     amount: option.total,
                 })
                 .collect(),
-            memo: trim(&shop.name, MAX_MEMO_LEN),
+            // The chain counts the memo in bytes, unlike the two texts below.
+            memo: trim_bytes(&shop.name, MAX_MEMO_LEN),
             name: Some(trim(&shop.name, MAX_NAME_LEN)),
             description: Some(trim(&shop.description, MAX_DESCRIPTION_LEN)),
             items: priced.items,
@@ -239,10 +241,11 @@ pub async fn invoice(
         None,
         Some(&id),
         discount_code.as_deref(),
+        &product_ids,
     )
     .await;
     payment.seller_user = Some(shop.owner.clone());
-    let qr_payload = payment.qr_payload();
+    let qr_payload = crate::payments::issue_code(&state.db, &payment).await?;
     Ok(Json(
         serde_json::json!({ "payment": payment, "qrPayload": qr_payload }),
     ))
@@ -262,12 +265,13 @@ fn check_cart(items: &[ShopInvoiceItem]) -> ApiResult<()> {
 
 /// Looks up every chosen variant among this shop's own rows and sums their
 /// prices. A sold-out variant still resolves, so the request gets its own
-/// message instead of the generic one.
+/// message instead of the generic one. Each chosen item also names its
+/// product, so a rating of this order reaches the products it contained.
 fn price_cart(
     products: &[super::model::Product],
     chosen: &[ShopInvoiceItem],
 ) -> ApiResult<PricedCart> {
-    let mut offered: HashMap<String, (String, u64, bool)> = HashMap::new();
+    let mut offered: HashMap<String, (String, u64, bool, String)> = HashMap::new();
     for product in products {
         for variant in &product.variants {
             offered.insert(
@@ -276,15 +280,17 @@ fn price_cart(
                     line_name(product, variant),
                     variant.resolved_price_lamports,
                     product.sold_out,
+                    product.id.clone(),
                 ),
             );
         }
     }
 
     let mut items = Vec::with_capacity(chosen.len());
+    let mut product_ids: Vec<String> = Vec::new();
     let mut total: u128 = 0;
     for picked in chosen {
-        let Some((name, price, sold_out)) = offered.get(&picked.variant_id) else {
+        let Some((name, price, sold_out, product_id)) = offered.get(&picked.variant_id) else {
             return Err(bad("One of the items is no longer on this shop's menu."));
         };
         if *sold_out {
@@ -294,6 +300,9 @@ fn price_cart(
             return Err(bad(format!(
                 "A line can be for 1 to {MAX_ITEM_QUANTITY} of an item."
             )));
+        }
+        if !product_ids.contains(product_id) {
+            product_ids.push(product_id.clone());
         }
         total += u128::from(*price) * u128::from(picked.quantity);
         items.push(PaymentItem {
@@ -305,12 +314,17 @@ fn price_cart(
     let Ok(total) = u64::try_from(total) else {
         return Err(bad("That order is too large to charge in one payment."));
     };
-    Ok(PricedCart { items, total })
+    Ok(PricedCart {
+        items,
+        total,
+        product_ids,
+    })
 }
 
 struct PricedCart {
     items: Vec<PaymentItem>,
     total: u64,
+    product_ids: Vec<String>,
 }
 
 /// Resolves a code typed in the cart against this shop's own list first, then
@@ -457,6 +471,18 @@ fn trim(value: &str, max: usize) -> String {
         + "…"
 }
 
+/// `trim` for a field counted in bytes, cut between characters.
+fn trim_bytes(value: &str, max: usize) -> String {
+    if value.len() <= max {
+        return value.to_string();
+    }
+    let mut end = max.saturating_sub('…'.len_utf8());
+    while !value.is_char_boundary(end) {
+        end -= 1;
+    }
+    format!("{}…", value[..end].trim_end())
+}
+
 /// 32 random bytes, base58 like any address: two buyers never share an invoice.
 fn fresh_reference() -> ApiResult<String> {
     let mut bytes = [0u8; 32];
@@ -491,7 +517,8 @@ async fn read_shop(connection: &libsql::Connection, shop_id: &str) -> ApiResult<
         .query(
             "SELECT s.user_id, u.wallet, s.name, s.description, s.currency, s.image_url, \
              s.theme, s.accent, s.font, s.layout, s.accepted_currencies, s.pattern, s.color_mode \
-             FROM shops s LEFT JOIN users u ON u.id = s.user_id WHERE s.id = ?1",
+             FROM shops s LEFT JOIN users u ON u.id = s.user_id \
+             WHERE s.id = ?1 AND s.hidden = 0",
             [shop_id.to_string()],
         )
         .await

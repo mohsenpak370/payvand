@@ -82,7 +82,7 @@ const headerStyle = computed(() => props.theme === 'bold'
         </h1>
         <p
           v-if="shop.description"
-          class="mt-1 text-sm"
+          class="mt-1 text-sm break-words"
           :class="theme === 'bold' ? 'text-white/80' : 'text-muted'"
         >
           {{ shop.description }}
@@ -116,7 +116,7 @@ const headerStyle = computed(() => props.theme === 'bold'
               name="i-lucide-star"
               class="size-3 fill-current text-warning"
             />
-            {{ $t('shopRating.summary', { average: (shop.rating_average ?? 0).toFixed(1), count: shop.rating_count ?? 0 }) }}
+            {{ $t('shopRating.summary', { average: (shop.rating_average ?? 0).toFixed(1), count: shop.rating_count ?? 0 }, shop.rating_count ?? 0) }}
           </UBadge>
         </div>
       </div>

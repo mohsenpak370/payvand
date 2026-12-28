@@ -2,7 +2,7 @@ import type { Address } from '@vue-solana/nuxt/kit'
 import type { ComputedRef } from 'vue'
 import type { InvoiceCosts } from '~/utils/invoiceCost'
 import type { PaymentOption, SupportedCurrency } from './usePaymentApi'
-import { verifyPaymentCode } from './checkoutVerification'
+import { resolvePaymentCode, verifyPaymentCode } from './checkoutVerification'
 import { checkoutFailure } from '~/utils/checkoutError'
 import type { PaymentCheckoutState } from './useCheckoutState'
 
@@ -74,10 +74,11 @@ export function useCheckoutLoader(deps: {
     stopPolling()
 
     try {
-      const parsed = parseQrPayload(source)
+      const invoice = await resolvePaymentCode(source, api.paymentCode)
+      const parsed = parseQrPayload(invoice)
 
       // The QR must re-encode the invoice, not the link it arrived on.
-      code.value = unwrapQrText(source)
+      code.value = unwrapQrText(invoice)
       payload.value = parsed
 
       const offered = await verifyPaymentCode(parsed)

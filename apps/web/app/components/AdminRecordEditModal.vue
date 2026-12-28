@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { RecordEdit } from '~/composables/useAdminRecords'
 import { parsePrice, priceField, recordCurrency } from '~/utils/adminRecords'
+import { MAX_DESCRIPTION_LENGTH } from '~/utils/inputLimits'
 
 /**
  * Corrects a shop's name and description, or a product's name, details,
@@ -107,7 +108,7 @@ function submit() {
           <UTextarea
             v-model="description"
             class="w-full"
-            :maxlength="160"
+            :maxlength="MAX_DESCRIPTION_LENGTH"
             autoresize
           />
         </UFormField>
@@ -135,6 +136,7 @@ function submit() {
           >
             <UInput
               v-model="price"
+              :maxlength="32"
               class="w-full"
               inputmode="decimal"
             />

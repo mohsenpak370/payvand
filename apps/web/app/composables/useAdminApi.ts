@@ -155,6 +155,10 @@ export interface AdminReport {
   message: string
   /** The reporter's email when they were signed in; empty otherwise. */
   reporter: string
+  /** True once an admin marked the report as handled. */
+  handled: boolean
+  /** True while the reported shop is hidden from buyers. */
+  shop_hidden: boolean
   created_at: number
 }
 
@@ -169,6 +173,18 @@ export interface RecordPage<T> {
 /** The body every admin write returns. */
 export interface OkResponse {
   ok: true
+}
+
+export interface SendNotificationBody {
+  title: string
+  body: string
+  url?: string
+  user_ids?: string[]
+  all_users?: boolean
+}
+
+export interface SendNotificationResult extends OkResponse {
+  sent: number
 }
 
 /** One UTC day of the stages the API's own rows can prove. */
@@ -261,6 +277,15 @@ export function useAdminApi() {
     })
   }
 
+  /** Creates an internal-only notification for chosen accounts or everyone. */
+  async function sendNotification(body: SendNotificationBody): Promise<SendNotificationResult> {
+    return await $fetch<SendNotificationResult>(`${base}/api/admin/notifications`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body
+    })
+  }
+
   /** Shops, searched by name or owner. */
   async function fetchShops(search: string, limit: number, offset: number) {
     return await $fetch<RecordPage<AdminShop>>(`${base}/api/admin/shops`, {
@@ -293,10 +318,26 @@ export function useAdminApi() {
     })
   }
 
+  async function setReportHandled(id: string, handled: boolean): Promise<OkResponse> {
+    return await $fetch<OkResponse>(`${base}/api/admin/reports/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: { handled }
+    })
+  }
+
   async function deleteReport(id: string): Promise<OkResponse> {
     return await $fetch<OkResponse>(`${base}/api/admin/reports/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: authHeaders()
+    })
+  }
+
+  async function setShopHidden(id: string, hidden: boolean): Promise<OkResponse> {
+    return await $fetch<OkResponse>(`${base}/api/admin/shops/${encodeURIComponent(id)}/hidden`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: { hidden }
     })
   }
 
@@ -366,7 +407,9 @@ export function useAdminApi() {
     fetchProducts,
     fetchCodes,
     fetchReports,
+    setReportHandled,
     deleteReport,
+    setShopHidden,
     updateShop,
     deleteShop,
     updateProduct,
@@ -377,6 +420,7 @@ export function useAdminApi() {
     fetchAirdrops,
     fetchWaitlist,
     removeWaitlistEntry,
-    deleteUser
+    deleteUser,
+    sendNotification
   }
 }

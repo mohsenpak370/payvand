@@ -24,6 +24,10 @@ async function submit() {
     failure.value = t('resetPassword.passwordMin', { length: MIN_PASSWORD_LENGTH })
     return
   }
+  if ([...password.value].length > MAX_PASSWORD_LENGTH) {
+    failure.value = t('resetPassword.passwordMax', { length: MAX_PASSWORD_LENGTH })
+    return
+  }
   if (password.value !== confirm.value) {
     failure.value = t('resetPassword.mismatch')
     return

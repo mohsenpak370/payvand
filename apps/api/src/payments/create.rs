@@ -99,13 +99,15 @@ pub(crate) fn create_payment_with_receipt_total(
     let items = validate_items(request.items, &options, receipt_total)?;
 
     let name = request.name.unwrap_or_default().trim().to_string();
-    if name.len() > MAX_NAME_LEN {
-        return Err(bad(format!("name must be at most {MAX_NAME_LEN} bytes")));
+    if name.chars().count() > MAX_NAME_LEN {
+        return Err(bad(format!(
+            "name must be at most {MAX_NAME_LEN} characters"
+        )));
     }
     let description = request.description.unwrap_or_default().trim().to_string();
-    if description.len() > MAX_DESCRIPTION_LEN {
+    if description.chars().count() > MAX_DESCRIPTION_LEN {
         return Err(bad(format!(
-            "description must be at most {MAX_DESCRIPTION_LEN} bytes"
+            "description must be at most {MAX_DESCRIPTION_LEN} characters"
         )));
     }
 

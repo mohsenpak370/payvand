@@ -24,7 +24,7 @@ fn carries_a_receipt_that_adds_up_to_the_price() {
     assert_eq!(record.items[0].name, "Flat white");
 
     let payload: serde_json::Value =
-        serde_json::from_str(&record.qr_payload()).expect("payload is json");
+        serde_json::from_str(&record.qr_payload("key")).expect("payload is json");
     assert_eq!(payload["items"][0]["quantity"], 2);
     assert_eq!(payload["items"][1]["amount_lamports"], 200_000);
 }

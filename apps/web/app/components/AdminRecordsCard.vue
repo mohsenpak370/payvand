@@ -3,6 +3,7 @@ import type { AdminCode, AdminProduct, AdminShop, RecordPage } from '~/composabl
 import { RECORD_KINDS, type RecordEdit, type RecordKind } from '~/composables/useAdminRecords'
 import { adminDate } from '~/utils/adminFormat'
 import { recordPrice } from '~/utils/adminRecords'
+import { MAX_SEARCH_LENGTH } from '~/utils/inputLimits'
 
 /**
  * Shops, products and discount codes, one table at a time: search, page,
@@ -79,6 +80,7 @@ const pageTo = computed(() =>
         >
           <UInput
             v-model="query"
+            :maxlength="MAX_SEARCH_LENGTH"
             class="min-w-0 flex-1"
             :placeholder="$t(`admin.records.searchPlaceholder.${kind}`)"
             icon="i-lucide-search"

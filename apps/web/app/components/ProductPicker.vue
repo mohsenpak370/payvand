@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { CartLine, Product, ProductVariant, ShopWithProducts } from '~/composables/useShop'
 import { menuGroups, priceInCurrency, variantLabel } from '~/composables/useShop'
+import { MAX_SEARCH_LENGTH } from '~/utils/inputLimits'
 
 // Tapping products is the whole point: a seller behind a counter should price a
 // payment by quantity, not by adding up numbers in their head. The total here
@@ -165,6 +166,7 @@ const fiatTotal = computed(() => {
     <UInput
       v-if="treeView"
       v-model="query"
+      :maxlength="MAX_SEARCH_LENGTH"
       type="search"
       icon="i-lucide-search"
       size="sm"
@@ -271,6 +273,16 @@ const fiatTotal = computed(() => {
                 :class="option.product.sold_out ? 'line-through' : ''"
               >
                 {{ priceInCurrency(option.variant.resolved_price_lamports, group.currency) }}
+              </p>
+              <p
+                v-if="(option.product.rating_count ?? 0) > 0"
+                class="mt-0.5 flex items-center gap-1 text-xs text-muted tabular-nums"
+              >
+                <UIcon
+                  name="i-lucide-star"
+                  class="size-3 shrink-0 fill-current text-warning"
+                />
+                {{ $t('shopRating.summary', { average: (option.product.rating_average ?? 0).toFixed(1), count: option.product.rating_count ?? 0 }, option.product.rating_count ?? 0) }}
               </p>
             </div>
 

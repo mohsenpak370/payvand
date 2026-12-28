@@ -6,14 +6,14 @@ import type {
 } from '~/composables/usePaymentApi'
 import {
   currencySymbol,
-  formatTokenAmount,
   formatTokenAmountExact,
   lamportsToSolExact
 } from '~/composables/usePaymentApi'
 import { currenciesForCluster, mintForCurrency } from '~/composables/usePaymentProgram'
 import type { InvoiceCosts } from '~/utils/invoiceCost'
+import { MAX_DESCRIPTION_LENGTH, MAX_MEMO_BYTES } from '~/utils/inputLimits'
 import type { CartLine, ShopWithProducts } from '~/composables/useShop'
-import { cartTotal as totalCart, receiptLineName } from '~/composables/useShop'
+import { cartTotal as totalCart, priceInCurrency, receiptLineName } from '~/composables/useShop'
 
 interface CreatedPaymentPayload {
   payment: PaymentRecord
@@ -142,9 +142,7 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
 
   /** A price in the money the customer will hand over. */
   function priceLabel(option: { currency: SupportedCurrency, amount: number }): string {
-    return option.currency === 'sol'
-      ? `${lamportsToSol(option.amount)} SOL`
-      : `${formatTokenAmount(option.amount, 6)} ${currencySymbol(option.currency)}`
+    return priceInCurrency(option.amount, option.currency)
   }
 
   /** The price shown next to the form, and the same price after a carried code. */
@@ -279,7 +277,7 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
       failure.value = t('sell.enterPrice')
       return
     }
-    if (memo.value.length > 96) {
+    if (new TextEncoder().encode(memo.value).length > MAX_MEMO_BYTES) {
       failure.value = t('sell.memoTooLong')
       return
     }
@@ -287,7 +285,7 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
       failure.value = t('sell.nameTooLong')
       return
     }
-    if (description.value.trim().length > 160) {
+    if (description.value.trim().length > MAX_DESCRIPTION_LENGTH) {
       failure.value = t('sell.descriptionTooLong')
       return
     }
@@ -347,8 +345,10 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
         // invoice may invite the buyer to bring one of their own.
         discount_code: discountAllowed.value ? options.selectedDiscount.value?.code : undefined,
         allow_discounts: canInviteBuyerCodes.value && options.allowDiscounts.value,
-        // Made on a shop's page, the payment is listed on that shop's page too.
+        // Made on a shop's page, the payment is listed on that shop's page too,
+        // and its products are named so a rating of the order reaches them.
         shop_id: options.shopId,
+        product_ids: [...new Set(cart.value.map(line => line.product.id))],
         cluster: options.cluster
       })
 

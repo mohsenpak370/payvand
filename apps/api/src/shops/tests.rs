@@ -921,6 +921,36 @@ async fn a_buyer_prices_an_invoice_from_the_public_menu() {
         assert_eq!(count, 1);
     }
 
+    // The longest texts a shop can save, in letters of two and four bytes,
+    // must never stop its customers from paying.
+    for letter in ["گ", "🍰"] {
+        let description = letter.repeat(MAX_SHOP_DESCRIPTION_LEN);
+        let _ = update(
+            StateExtractor(state.clone()),
+            seller.clone(),
+            Path(shop.id.clone()),
+            JsonExtractor(SaveShopRequest {
+                name: letter.repeat(MAX_SHOP_NAME_LEN),
+                description: description.clone(),
+                currency: None,
+                image_url: None,
+                accepted_currencies: None,
+            }),
+        )
+        .await
+        .expect("a full-length shop saves");
+        let paid = invoice_for(vec![ShopInvoiceItem {
+            variant_id: oat.clone(),
+            quantity: 1,
+        }])
+        .await
+        .expect("a full-length shop still takes payments")
+        .0;
+        assert_eq!(paid["payment"]["description"], description);
+        let memo = paid["payment"]["memo"].as_str().expect("memo");
+        assert!(memo.len() <= crate::payments::MAX_MEMO_LEN);
+    }
+
     // A variant id from somewhere else is refused, as is an empty order.
     assert!(invoice_for(vec![ShopInvoiceItem {
         variant_id: "not-a-variant".into(),
@@ -2448,6 +2478,224 @@ async fn a_settled_payment_without_its_row_is_read_from_the_cluster() {
     let _ = std::fs::remove_file(path);
 }
 
+/// A rating of an order also goes to every product the order contained, and
+/// the menu shows each product's own average and vote count. Changing the
+/// rating changes both; a product the order did not contain stays unrated.
+#[tokio::test]
+async fn a_rating_of_an_order_reaches_the_products_it_contained() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "product-rating@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let seller = bearer(&token);
+    let wallet = "So11111111111111111111111111111111111111112".to_string();
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "UPDATE users SET wallet = ?1 WHERE id = ?2",
+                (wallet.clone(), id.clone()),
+            )
+            .await
+            .expect("wallet");
+    }
+    let shop = create(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: Some("sol".into()),
+            image_url: None,
+            accepted_currencies: None,
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+    let coffee = create_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(product("Flat white", 12_000_000)),
+    )
+    .await
+    .expect("coffee")
+    .0;
+    let croissant = create_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(product("Croissant", 8_000_000)),
+    )
+    .await
+    .expect("croissant")
+    .0;
+
+    // An order of one Flat white records that product beside the invoice.
+    let created = shop_invoice(
+        StateExtractor(state.clone()),
+        Path(shop.id.clone()),
+        JsonExtractor(ShopInvoiceRequest {
+            items: vec![ShopInvoiceItem {
+                variant_id: coffee.variants[0].id.clone(),
+                quantity: 1,
+            }],
+            cluster: "devnet".into(),
+            endpoint: None,
+            discount_code: None,
+            buyer: None,
+        }),
+    )
+    .await
+    .expect("invoice")
+    .0;
+    let invoice = created["payment"]["id"]
+        .as_str()
+        .expect("invoice id")
+        .to_string();
+    let stored: String = {
+        let connection = state.db.connect().expect("connection");
+        let mut rows = connection
+            .query(
+                "SELECT product_ids FROM invoice_meta WHERE id = ?1",
+                [invoice.clone()],
+            )
+            .await
+            .expect("read");
+        rows.next()
+            .await
+            .expect("row")
+            .expect("invoice row")
+            .get(0)
+            .expect("product ids")
+    };
+    assert_eq!(
+        stored, coffee.id,
+        "the order names the product it contained"
+    );
+
+    // Settle it so it can be rated.
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "INSERT INTO settled_payments \
+                    (invoice, endpoint, seller, reference, mint, amount, memo, payer, \
+                     created_at, settled_at) \
+                 VALUES (?1, 'https://api.devnet.solana.com', ?2, 'ref', '', 12000000, '', \
+                         'buyer-wallet', 1, 2)",
+                (invoice.clone(), wallet.clone()),
+            )
+            .await
+            .expect("settlement");
+    }
+
+    let rate_it = |rating: u8, invoice: String| {
+        let state = state.clone();
+        let shop_id = shop.id.clone();
+        async move {
+            rate(
+                StateExtractor(state),
+                HeaderMap::new(),
+                Path(shop_id),
+                JsonExtractor(RateShopRequest { invoice, rating }),
+            )
+            .await
+        }
+    };
+    let rated = rate_it(4, invoice.clone()).await.expect("rated").0;
+    assert_eq!(rated.average, 4.0);
+    assert_eq!(rated.count, 1);
+
+    let opened = menu(StateExtractor(state.clone()), Path(shop.id.clone()))
+        .await
+        .expect("menu")
+        .0;
+    let row = |name: &str| {
+        opened
+            .products
+            .iter()
+            .find(|product| product.name == name)
+            .expect("product")
+    };
+    assert_eq!(row("Flat white").rating_average, 4.0);
+    assert_eq!(row("Flat white").rating_count, 1);
+    assert_eq!(row("Croissant").rating_average, 0.0);
+    assert_eq!(row("Croissant").rating_count, 0);
+
+    // The same invoice rated again changes the product's rating, not its count.
+    let _ = rate_it(2, invoice).await.expect("changed");
+    let opened = menu(StateExtractor(state.clone()), Path(shop.id.clone()))
+        .await
+        .expect("menu")
+        .0;
+    let flat_white = opened
+        .products
+        .iter()
+        .find(|product| product.name == "Flat white")
+        .expect("coffee");
+    assert_eq!(flat_white.rating_average, 2.0);
+    assert_eq!(flat_white.rating_count, 1);
+
+    // A second order, of the croissant, rates that product alone.
+    let second = shop_invoice(
+        StateExtractor(state.clone()),
+        Path(shop.id.clone()),
+        JsonExtractor(ShopInvoiceRequest {
+            items: vec![ShopInvoiceItem {
+                variant_id: croissant.variants[0].id.clone(),
+                quantity: 1,
+            }],
+            cluster: "devnet".into(),
+            endpoint: None,
+            discount_code: None,
+            buyer: None,
+        }),
+    )
+    .await
+    .expect("second invoice")
+    .0;
+    let second_invoice = second["payment"]["id"]
+        .as_str()
+        .expect("second id")
+        .to_string();
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "INSERT INTO settled_payments \
+                    (invoice, endpoint, seller, reference, mint, amount, memo, payer, \
+                     created_at, settled_at) \
+                 VALUES (?1, 'https://api.devnet.solana.com', ?2, 'ref', '', 8000000, '', \
+                         'buyer-wallet', 1, 2)",
+                (second_invoice.clone(), wallet),
+            )
+            .await
+            .expect("second settlement");
+    }
+    let _ = rate_it(5, second_invoice).await.expect("second rated");
+    let opened = menu(StateExtractor(state.clone()), Path(shop.id.clone()))
+        .await
+        .expect("menu")
+        .0;
+    let flat_white = opened
+        .products
+        .iter()
+        .find(|product| product.name == "Flat white")
+        .expect("coffee");
+    let croissant = opened
+        .products
+        .iter()
+        .find(|product| product.name == "Croissant")
+        .expect("croissant");
+    assert_eq!(flat_white.rating_average, 2.0);
+    assert_eq!(flat_white.rating_count, 1);
+    assert_eq!(croissant.rating_average, 5.0);
+    assert_eq!(croissant.rating_count, 1);
+
+    let _ = std::fs::remove_file(path);
+}
+
 /// The shop's own account cannot rate it, and neither can a payment the shop's
 /// own wallet made. An anonymous caller is still open: with no session token the
 /// request looks the same whether the seller or the buyer sends it.
@@ -2697,6 +2945,32 @@ async fn a_visitor_reports_a_shop_and_the_caller_is_hashed() {
             text.chars().count()
         );
     }
+
+    // A hidden shop answers 404 -- no visitor can report it.
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "UPDATE shops SET hidden = 1 WHERE id = ?1",
+                [shop.id.clone()],
+            )
+            .await
+            .expect("hide");
+    }
+    let hidden = report(
+        StateExtractor(state.clone()),
+        caller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(ReportShopRequest {
+            reason: "fraud".into(),
+            message: "This shop never sent my order.".into(),
+        }),
+    )
+    .await;
+    assert!(matches!(
+        hidden,
+        Err(crate::payments::ApiError::NotFound(_))
+    ));
 
     // An unknown shop answers 404.
     let unknown = report(

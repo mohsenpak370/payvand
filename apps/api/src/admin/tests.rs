@@ -1,12 +1,14 @@
 use super::airdrops::{DEFAULT_AIRDROP_PAGE, MAX_AIRDROP_PAGE};
 use super::records::{
-    list_codes, list_products, list_shops, update_product, update_shop, ProductEdit, RecordQuery,
-    ShopEdit,
+    list_codes, list_products, list_shops, set_shop_hidden, update_product, update_shop,
+    ProductEdit, RecordQuery, ShopEdit, ShopVisibility,
 };
+use super::reports::ReportHandled;
 use super::{
     airdrops, backfill_progress, delete_report, delete_user,
     feed::shape_feed,
-    is_admin, list_payments, list_reports, list_users, require_admin, scalar, stats,
+    is_admin, list_payments, list_reports, list_users, require_admin, scalar, set_report_handled,
+    stats,
     users::{DEFAULT_PAGE, MAX_PAGE},
     AirdropQuery, PaymentListQuery, UserListQuery,
 };
@@ -292,6 +294,8 @@ async fn admin_gate_stats_search_and_delete() {
         "an anonymous report names no account"
     );
     assert_eq!(reports.items[1].reporter, "pleb@example.com");
+    assert!(!reports.items[0].handled, "a new report is open");
+    assert!(!reports.items[0].shop_hidden, "the shop starts visible");
     let matched = list_reports(
         StateExtractor(state.clone()),
         admin_headers.clone(),
@@ -324,6 +328,118 @@ async fn admin_gate_stats_search_and_delete() {
     )
     .await;
     assert!(matches!(denied_delete, Err(ApiError::Forbidden(_))));
+    let denied_handle = set_report_handled(
+        StateExtractor(state.clone()),
+        user_headers.clone(),
+        Path("report-1".into()),
+        JsonExtractor(ReportHandled { handled: true }),
+    )
+    .await;
+    assert!(matches!(denied_handle, Err(ApiError::Forbidden(_))));
+    // An admin marks a report handled, then reopens it; an unknown id is 404.
+    let _ = set_report_handled(
+        StateExtractor(state.clone()),
+        admin_headers.clone(),
+        Path("report-1".into()),
+        JsonExtractor(ReportHandled { handled: true }),
+    )
+    .await
+    .expect("mark handled");
+    let handled = list_reports(
+        StateExtractor(state.clone()),
+        admin_headers.clone(),
+        QueryExtractor(RecordQuery {
+            search: Some("fraud".into()),
+            limit: None,
+            offset: None,
+        }),
+    )
+    .await
+    .expect("handled")
+    .0;
+    assert!(handled.items[0].handled);
+    let _ = set_report_handled(
+        StateExtractor(state.clone()),
+        admin_headers.clone(),
+        Path("report-1".into()),
+        JsonExtractor(ReportHandled { handled: false }),
+    )
+    .await
+    .expect("reopen");
+    let reopened = list_reports(
+        StateExtractor(state.clone()),
+        admin_headers.clone(),
+        QueryExtractor(RecordQuery {
+            search: Some("fraud".into()),
+            limit: None,
+            offset: None,
+        }),
+    )
+    .await
+    .expect("reopened")
+    .0;
+    assert!(!reopened.items[0].handled);
+    let missing_handle = set_report_handled(
+        StateExtractor(state.clone()),
+        admin_headers.clone(),
+        Path("no-such-report".into()),
+        JsonExtractor(ReportHandled { handled: true }),
+    )
+    .await;
+    assert!(matches!(missing_handle, Err(ApiError::NotFound(_))));
+    // Hiding a shop takes it off the public menu; showing it brings it back.
+    // A normal account cannot hide one.
+    let denied_hide = set_shop_hidden(
+        StateExtractor(state.clone()),
+        user_headers.clone(),
+        Path("shop-1".into()),
+        JsonExtractor(ShopVisibility { hidden: true }),
+    )
+    .await;
+    assert!(matches!(denied_hide, Err(ApiError::Forbidden(_))));
+    let _ = set_shop_hidden(
+        StateExtractor(state.clone()),
+        admin_headers.clone(),
+        Path("shop-1".into()),
+        JsonExtractor(ShopVisibility { hidden: true }),
+    )
+    .await
+    .expect("hide shop");
+    let hidden_reports = list_reports(
+        StateExtractor(state.clone()),
+        admin_headers.clone(),
+        QueryExtractor(RecordQuery {
+            search: None,
+            limit: None,
+            offset: None,
+        }),
+    )
+    .await
+    .expect("hidden reports")
+    .0;
+    assert!(hidden_reports.items[0].shop_hidden);
+    let menu_hidden =
+        crate::shops::menu(StateExtractor(state.clone()), Path("shop-1".into())).await;
+    assert!(
+        matches!(menu_hidden, Err(ApiError::NotFound(_))),
+        "a hidden shop is not on the public menu"
+    );
+    let _ = set_shop_hidden(
+        StateExtractor(state.clone()),
+        admin_headers.clone(),
+        Path("shop-1".into()),
+        JsonExtractor(ShopVisibility { hidden: false }),
+    )
+    .await
+    .expect("show shop");
+    let missing_hide = set_shop_hidden(
+        StateExtractor(state.clone()),
+        admin_headers.clone(),
+        Path("no-such-shop".into()),
+        JsonExtractor(ShopVisibility { hidden: true }),
+    )
+    .await;
+    assert!(matches!(missing_hide, Err(ApiError::NotFound(_))));
     let _ = delete_report(
         StateExtractor(state.clone()),
         admin_headers.clone(),
@@ -496,13 +612,46 @@ async fn admin_gate_stats_search_and_delete() {
         "INSERT INTO invoice_meta (id, seller, reference, cluster, endpoint, currency, mint, \
          amount, memo, seller_user, name, description, items, created_at) \
          VALUES ('meta-1', 'seller-1', '', 'devnet', '', 'SOL', '', 1, '', ?1, 'n', 'd', '', 7)",
+        "INSERT INTO invoice_codes (id, key, payload, created_at) \
+         VALUES ('meta-1', 'key-1', json_object('id', 'meta-1', 'seller_user', ?1), 7)",
         "INSERT INTO progress_events (id, user_id, kind, source_key, points, created_at) \
          VALUES ('event-1', ?1, 'wallet_linked', 'wallet', 20, 7)",
         "INSERT INTO user_badges (user_id, badge_key, awarded_at) \
          VALUES (?1, 'wallet_ready', 7)",
+        "INSERT INTO notifications (id, user_id, kind, title, body, url, created_at) \
+         VALUES ('note-1', ?1, 'admin', 't', 'b', '', 7)",
     ] {
         records_db.execute(sql, [seller_id.as_str()]).await.expect("child row");
     }
+
+    // Admin custom notifications are internal rows for chosen accounts or all.
+    let denied_notice = crate::notifications::admin_send(
+        StateExtractor(state.clone()),
+        user_headers.clone(),
+        JsonExtractor(crate::notifications::AdminSendRequest {
+            title: "Hi".into(),
+            body: "Hello".into(),
+            url: None,
+            user_ids: vec![],
+            all_users: true,
+        }),
+    )
+    .await;
+    assert!(matches!(denied_notice, Err(ApiError::Forbidden(_))));
+    let sent_notice = crate::notifications::admin_send(
+        StateExtractor(state.clone()),
+        admin_headers.clone(),
+        JsonExtractor(crate::notifications::AdminSendRequest {
+            title: "Service update".into(),
+            body: "New features are live.".into(),
+            url: Some("/profile".into()),
+            user_ids: vec![],
+            all_users: true,
+        }),
+    )
+    .await
+    .expect("send notice");
+    assert_eq!(sent_notice.0["sent"], 2);
 
     // Deleting the pleb removes the account and its session.
     let pleb_id = found.0.items[0].id.clone();
@@ -530,19 +679,26 @@ async fn admin_gate_stats_search_and_delete() {
         "sponsored_settlements",
         "progress_events",
         "user_badges",
+        "notifications",
         "shop_reports",
     ] {
-        let sql = format!("SELECT COUNT(*) FROM {table} WHERE user_id = ?1");
+        let sql = format!("SELECT COUNT(*) FROM {table} WHERE user_id = '{pleb_id}'");
         let count = scalar(&cleanup_db, &sql).await.expect("count");
         assert_eq!(count, 0, "{table} still has rows for the deleted user");
     }
     let invoice_rows = scalar(
         &cleanup_db,
-        "SELECT COUNT(*) FROM invoice_meta WHERE seller_user = ?1",
+        &format!("SELECT COUNT(*) FROM invoice_meta WHERE seller_user = '{pleb_id}'"),
     )
     .await
     .expect("count");
     assert_eq!(invoice_rows, 0, "invoice_meta still names the deleted user");
+    let codes = |condition: &str| format!("SELECT COUNT(*) FROM invoice_codes WHERE {condition}");
+    let named = codes(&format!("instr(payload, '{pleb_id}') > 0"));
+    let named = scalar(&cleanup_db, &named).await;
+    assert_eq!(named.expect("count"), 0, "a payment link still names them");
+    let kept = scalar(&cleanup_db, &codes("id = 'meta-1'")).await;
+    assert_eq!(kept.expect("count"), 1, "the link itself still opens");
 
     // The report outlives both the reporter and the shop it was about: the row
     // stays, with no account or shop named on it.
@@ -563,6 +719,10 @@ async fn admin_gate_stats_search_and_delete() {
     assert_eq!(
         reports_after.items[0].shop, "",
         "the deleted shop is unnamed"
+    );
+    assert!(
+        !reports_after.items[0].shop_hidden,
+        "a gone shop is not hidden"
     );
     assert_eq!(reports_after.items[0].owner, "");
     assert_eq!(reports_after.items[0].reporter, "");

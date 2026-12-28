@@ -1,4 +1,5 @@
-//! Compact QR payload written into every payment code.
+//! The invoice as the web app and the wallets exchange it. A link names it by
+//! address and key (`code.rs`); links made before that carry it whole.
 
 use serde::Serialize;
 
@@ -8,8 +9,9 @@ use super::model::{PaymentDiscount, PaymentItem, PaymentOption, PaymentRecord};
 pub const QR_PAYLOAD_VERSION: u8 = 1;
 
 impl PaymentRecord {
-    /// Compact, self-describing blob the seller encodes into the QR code.
-    pub fn qr_payload(&self) -> String {
+    /// Self-describing blob a payment link stands for. `key` opens the stored
+    /// copy, and its presence tells the web app that a short link will work.
+    pub(super) fn qr_payload(&self, key: &str) -> String {
         // An invoice that takes SOL and nothing else keeps the old shape: the
         // code scans exactly as it did before a seller could offer currencies.
         let many = self.options.len() > 1 || self.options.iter().any(|option| !option.is_sol());
@@ -23,6 +25,7 @@ impl PaymentRecord {
         serde_json::to_string(&QrPayload {
             v: QR_PAYLOAD_VERSION,
             id: primary,
+            key,
             seller: &self.seller,
             // Lets the buyer's screen ask the API for this seller's codes.
             seller_user: self.seller_user.as_deref(),
@@ -50,6 +53,7 @@ fn is_false(value: &bool) -> bool {
 struct QrPayload<'a> {
     v: u8,
     id: &'a str,
+    key: &'a str,
     seller: &'a str,
     seller_user: Option<&'a str>,
     reference: &'a str,

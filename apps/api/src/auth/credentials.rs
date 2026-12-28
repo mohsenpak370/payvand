@@ -5,6 +5,11 @@ use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 use crate::payments::{ApiError, ApiResult};
 
 pub const MIN_PASSWORD_LEN: usize = 8;
+/// The longest password a new account or a reset may choose, in characters.
+pub const MAX_PASSWORD_LEN: usize = 128;
+/// The longest password a sign-in hashes, in bytes. Wider than the rule above,
+/// so an account made before that rule can still sign in.
+pub(super) const MAX_SIGNIN_PASSWORD_BYTES: usize = 4 * 1024;
 
 pub fn hash_password(password: &str) -> ApiResult<String> {
     Argon2::default()
@@ -80,12 +85,17 @@ pub(crate) fn normalize_email(email: &str) -> ApiResult<String> {
 }
 
 pub(super) fn validate_password(password: &str) -> ApiResult<String> {
-    if password.len() >= MIN_PASSWORD_LEN {
-        return Ok(password.to_string());
+    if password.len() < MIN_PASSWORD_LEN {
+        return Err(ApiError::BadRequest(format!(
+            "The password must be at least {MIN_PASSWORD_LEN} characters."
+        )));
     }
-    Err(ApiError::BadRequest(format!(
-        "The password must be at least {MIN_PASSWORD_LEN} characters."
-    )))
+    if password.chars().count() > MAX_PASSWORD_LEN {
+        return Err(ApiError::BadRequest(format!(
+            "The password must be at most {MAX_PASSWORD_LEN} characters."
+        )));
+    }
+    Ok(password.to_string())
 }
 
 #[cfg(test)]

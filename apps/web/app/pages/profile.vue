@@ -9,7 +9,7 @@ useSeoMeta({ title: t('profile.metaTitle') })
 definePageMeta({ middleware: 'auth' })
 
 type ProfileTab = 'account' | 'activity' | 'progress' | 'settings'
-const PROFILE_TABS: ProfileTab[] = ['account', 'activity', 'progress', 'settings']
+const PROFILE_TABS: ProfileTab[] = ['account', 'activity', 'settings', 'progress']
 const TAB_ICONS: Record<ProfileTab, string> = {
   account: 'i-lucide-circle-user-round',
   activity: 'i-lucide-history',
@@ -207,6 +207,7 @@ function openBudget() {
             <UFormField :label="$t('profile.usernameLabel')">
               <UInput
                 v-model="usernameDraft"
+                :maxlength="32"
                 name="username"
                 autocomplete="username"
                 class="w-full"

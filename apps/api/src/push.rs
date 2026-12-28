@@ -393,6 +393,19 @@ pub async fn nudge(
             continue;
         }
 
+        let locale = group.first().map(|d| d.locale.as_str()).unwrap_or("en");
+        let (title, body) = nudge_copy(locale);
+        // Mirror the reminder in the app even if no device accepts the push.
+        let internal_recorded = crate::notifications::record(
+            &state.db,
+            &user_id,
+            crate::notifications::KIND_ALLOWANCE,
+            title,
+            body,
+            "/budget",
+        )
+        .await
+        .is_ok();
         let mut delivered = false;
         for device in group {
             let (title, body) = nudge_copy(&device.locale);
@@ -405,7 +418,9 @@ pub async fn nudge(
                 Err(error) => tracing::warn!(%error, endpoint = %device.endpoint, "push failed"),
             }
         }
-        if delivered {
+        // One notice and one nudge row per account per month once either road
+        // worked; if both failed, the next daily run tries again.
+        if delivered || internal_recorded {
             record_nudge(&state, &user_id, now).await?;
         }
     }

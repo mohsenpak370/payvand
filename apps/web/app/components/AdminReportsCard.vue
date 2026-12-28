@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AdminReport, RecordPage } from '~/composables/useAdminApi'
 import { adminDate } from '~/utils/adminFormat'
+import { MAX_SEARCH_LENGTH } from '~/utils/inputLimits'
 
 /**
  * Shop reports: what visitors sent about shops, with the shop, its owner and
@@ -20,6 +21,8 @@ const emit = defineEmits<{
   search: [query: string]
   previous: []
   next: []
+  handle: [report: AdminReport]
+  hide: [report: AdminReport]
   remove: [report: AdminReport]
 }>()
 
@@ -57,6 +60,7 @@ function reportCount(count: number) {
         >
           <UInput
             v-model="query"
+            :maxlength="MAX_SEARCH_LENGTH"
             class="min-w-0 flex-1"
             :placeholder="$t('admin.reports.searchPlaceholder')"
             icon="i-lucide-search"
@@ -136,6 +140,24 @@ function reportCount(count: number) {
               <p class="truncate text-xs text-muted">
                 {{ report.owner || '—' }}
               </p>
+              <UBadge
+                v-if="report.shop_hidden"
+                color="error"
+                variant="subtle"
+                size="sm"
+                class="mt-1"
+              >
+                {{ $t('admin.reports.hidden') }}
+              </UBadge>
+              <UBadge
+                v-if="report.handled"
+                color="success"
+                variant="subtle"
+                size="sm"
+                class="mt-1"
+              >
+                {{ $t('admin.reports.handled') }}
+              </UBadge>
             </td>
             <td class="max-w-[9rem] py-2 pe-3">
               {{ $t(`shopReport.reasons.${report.reason}`) }}
@@ -147,6 +169,50 @@ function reportCount(count: number) {
               {{ report.reporter || '—' }}
             </td>
             <td class="py-2 text-right whitespace-nowrap">
+              <UButton
+                v-if="report.handled"
+                icon="i-lucide-rotate-ccw"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                :disabled="busy"
+                :aria-label="$t('admin.reports.markOpen')"
+                :title="$t('admin.reports.markOpen')"
+                @click="emit('handle', report)"
+              />
+              <UButton
+                v-else
+                icon="i-lucide-check"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                :disabled="busy"
+                :aria-label="$t('admin.reports.markHandled')"
+                :title="$t('admin.reports.markHandled')"
+                @click="emit('handle', report)"
+              />
+              <UButton
+                v-if="report.shop_hidden"
+                icon="i-lucide-eye"
+                color="warning"
+                variant="ghost"
+                size="sm"
+                :disabled="busy || !report.shop"
+                :aria-label="$t('admin.reports.showShop')"
+                :title="$t('admin.reports.showShop')"
+                @click="emit('hide', report)"
+              />
+              <UButton
+                v-else
+                icon="i-lucide-eye-off"
+                color="warning"
+                variant="ghost"
+                size="sm"
+                :disabled="busy || !report.shop"
+                :aria-label="$t('admin.reports.hideShop')"
+                :title="$t('admin.reports.hideShop')"
+                @click="emit('hide', report)"
+              />
               <UButton
                 icon="i-lucide-trash-2"
                 color="error"

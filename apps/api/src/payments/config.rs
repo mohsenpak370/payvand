@@ -227,6 +227,11 @@ pub(crate) fn redact_endpoint(raw: &str) -> String {
     origin_of(raw).unwrap_or_else(|| raw.trim().to_string())
 }
 
+/// Both are stored on every invoice, and an allowed origin says nothing about
+/// the path after it, so their lengths are bounded here for every caller.
+const MAX_ENDPOINT_LEN: usize = 512;
+const MAX_CLUSTER_LEN: usize = 32;
+
 /// Explicit endpoint wins, then the cluster's configured URL, then the cluster
 /// default.
 ///
@@ -235,7 +240,13 @@ pub(crate) fn redact_endpoint(raw: &str) -> String {
 /// a request-forgery tool pointed at anything the function can reach — cloud
 /// metadata, an internal admin port, a service on the same private network.
 pub(crate) fn resolve_endpoint(endpoint: Option<&str>, cluster: &str) -> ApiResult<String> {
+    if cluster.len() > MAX_CLUSTER_LEN {
+        return Err(bad("That cluster name is too long."));
+    }
     if let Some(endpoint) = endpoint {
+        if endpoint.len() > MAX_ENDPOINT_LEN {
+            return Err(bad("That RPC endpoint is too long."));
+        }
         let origin =
             origin_of(endpoint).ok_or_else(|| bad("endpoint must be an http(s) rpc url"))?;
         if !allowed_origins().contains(&origin) {

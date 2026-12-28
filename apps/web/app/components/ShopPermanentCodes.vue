@@ -39,9 +39,7 @@ function nameOf(link: ReusableLink) {
 }
 
 function priceOf(link: ReusableLink) {
-  return link.currency === 'sol'
-    ? `${lamportsToSol(link.amount)} SOL`
-    : `${formatTokenAmount(link.amount, currencyDecimals(link.currency))} ${currencySymbol(link.currency)}`
+  return priceInCurrency(link.amount, link.currency)
 }
 
 function saveQr(link: ReusableLink) {

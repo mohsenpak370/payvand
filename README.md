@@ -233,6 +233,7 @@ PATCH /api/auth/me           -> sets or removes the optional username
 GET  /api/me/progress        -> the signed-in account's private XP, level and badges
 POST /api/payments           -> validates a request, returns the QR payload
 GET  /api/payments/{pda}     -> live status read from the cluster
+GET  /api/payments/{pda}/code -> the invoice behind a payment link (needs its key)
 POST /api/payments/watch     -> status of many payment addresses at once
 GET  /api/solana-pay/{token} -> wallet metadata for a scanned QR (label/icon/message)
 POST /api/solana-pay/{token} -> unsigned settle_payment transaction for the wallet
@@ -959,15 +960,21 @@ serverless cold start.
 
 ## Notes and next steps
 
-- The QR encodes a [Solana Pay transaction request](https://docs.solanapay.com/spec):
-  `solana:<api-origin>/api/solana-pay/<token>`, where the token is the same
-  invoice JSON (`{v,id,seller,seller_user,reference,amount_lamports,memo,cluster,endpoint}`)
-  base64url-encoded. A wallet recognizes the scheme, POSTs its account and
-  signs the `settle_payment` transaction the API builds, so it settles exactly
-  like a payment made inside the app. The app's scanner decodes the token back
-  into the invoice, and a pasted raw payload or `?p=` share link still works.
-  The shareable link (`<origin>/pay?p=<payload>`) is unchanged and remains the
-  way any phone camera opens the printable payment page.
+- The QR is a link, `<origin>/p/<id>?k=<key>&sol=…&usdc=…&eurc=…`: the
+  invoice's address, a random key, and the price in each accepted currency in
+  its base units. The name, description, items and seller come from
+  `GET /api/payments/{id}/code` (table `invoice_codes`), so their length never
+  makes the code denser. The page does not trust that answer: it re-derives
+  every payment address from the seller, the reference and the price, and
+  refuses to take a payment unless the addresses, the currencies and the prices
+  are the link's own (`resolvePaymentCode`). The key is there because a paid
+  invoice's address is public on chain and would otherwise let anyone read what
+  was bought. `fiat` and `design` only change how the page looks.
+- Codes from before that carry the whole invoice (`/p/<token>`, `?p=` and
+  `solana:` links, raw JSON) and still open without a lookup.
+- A wallet can be handed a [Solana Pay transaction request](https://docs.solanapay.com/spec),
+  `solana:<api-origin>/api/solana-pay/<token>`, where the token is `<id>.<key>`
+  or an older code's whole invoice.
 - Cluster defaults in the API are the public `api.*.solana.com` endpoints. For
   anything beyond testing, set the per-cluster `SOLANA_RPC_URL_<CLUSTER>` to a
   dedicated provider (Alchemy on the free tier today), and set the web

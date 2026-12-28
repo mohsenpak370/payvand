@@ -145,6 +145,7 @@ pub async fn add_category(
     let name = required_text(&request.name, MAX_PRODUCT_CATEGORY_LEN, "The category name")?;
     let connection = state.db.connect().map_err(auth::internal)?;
     require_shop(&connection, &user.id, &shop_id).await?;
+    crate::subscription::require_shop_access(&state, &user.id).await?;
     remember_category(&state.db, &user.id, &shop_id, &name).await?;
     drop(connection);
     categories(State(state), headers, Path(shop_id)).await

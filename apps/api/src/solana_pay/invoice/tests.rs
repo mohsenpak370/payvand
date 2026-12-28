@@ -245,3 +245,53 @@ fn rejects_an_id_that_is_none_of_the_options() {
     // `id` is still the SOL address, which this code no longer offers.
     assert!(decode_invoice(&token_of(&invoice)).is_err());
 }
+
+/// A short link's invoice prices like the code that carries it whole.
+#[tokio::test]
+async fn reads_a_stored_invoice() {
+    let db = seeded_db().await;
+    let mut request = crate::payments::test_support::sample_request();
+    request.name = Some("Flat white".into());
+    let record = crate::payments::create_payment(request).expect("valid request");
+    let payload = crate::payments::issue_code(&db, &record)
+        .await
+        .expect("stored");
+    let invoice = parse_invoice(&payload).expect("verifies");
+    assert_eq!(invoice.id, record.id);
+    assert_eq!(invoice.label(), "Flat white");
+
+    let edited = payload.replace("\"amount_lamports\":1000000", "\"amount_lamports\":1");
+    assert_ne!(edited, payload);
+    assert!(parse_invoice(&edited).is_err(), "an edited row is refused");
+}
+
+/// A wallet names a short link's invoice as `<id>.<key>`, and only with both.
+#[tokio::test]
+async fn a_wallet_reads_a_short_token() {
+    use crate::solana_pay::handler::info;
+    use axum::extract::{Path, State};
+    use axum::http::HeaderMap;
+
+    let state = crate::AppState {
+        db: std::sync::Arc::new(seeded_db().await),
+    };
+    let mut request = crate::payments::test_support::sample_request();
+    request.name = Some("Flat white".into());
+    let record = crate::payments::create_payment(request).expect("valid request");
+    let payload = crate::payments::issue_code(&state.db, &record)
+        .await
+        .expect("stored");
+    let payload: serde_json::Value = serde_json::from_str(&payload).expect("json");
+    let key = payload["key"].as_str().expect("key");
+
+    let read = |token: String| info(State(state.clone()), HeaderMap::new(), Path(token));
+    let named = read(format!("{}.{key}", record.id))
+        .await
+        .expect("metadata");
+    assert_eq!(named.0.label, "Flat white");
+    assert!(read(format!("{}.wrong", record.id)).await.is_err());
+    assert!(
+        read(record.id.clone()).await.is_err(),
+        "the id alone is public"
+    );
+}

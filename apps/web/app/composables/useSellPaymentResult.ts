@@ -5,7 +5,7 @@ import type {
   PaymentRecord,
   SupportedCurrency
 } from '~/composables/usePaymentApi'
-import { currencySymbol, formatTokenAmount } from '~/composables/usePaymentApi'
+import { priceInCurrency } from '~/composables/useShop'
 import { CARD_DESIGNS, cardDesignOf, type CardDesign } from '~/utils/cardDesigns'
 
 export const CODE_SIZE = 320
@@ -60,9 +60,7 @@ export function useSellPaymentResult(options: UseSellPaymentResultOptions) {
 
   /** A price in the money the customer will hand over. */
   function priceLabel(option: { currency: SupportedCurrency, amount: number }): string {
-    return option.currency === 'sol'
-      ? `${lamportsToSol(option.amount)} SOL`
-      : `${formatTokenAmount(option.amount, 6)} ${currencySymbol(option.currency)}`
+    return priceInCurrency(option.amount, option.currency)
   }
 
   /** What a carried discount code took off, in the currency this code charges. */
@@ -107,9 +105,9 @@ export function useSellPaymentResult(options: UseSellPaymentResultOptions) {
   function paidAmountLabel(current: PaymentRecord): string {
     const option = current.options?.[0]
     if (option && option.currency !== 'sol') {
-      return `${formatTokenAmount(option.amount, option.decimals)} ${currencySymbol(option.currency)}`
+      return priceInCurrency(option.amount, option.currency)
     }
-    return `${lamportsToSol(current.amount_lamports)} SOL`
+    return priceInCurrency(current.amount_lamports, 'sol')
   }
 
   function applyCreated(created: {

@@ -12,8 +12,8 @@ import {
   type WireBytes
 } from './usePaymentProgram'
 import {
-  formatTokenAmount,
-  lamportsToSol,
+  formatPriceAmount,
+  lamportsToSolExact,
   type PaymentOption,
   type PaymentQrPayload,
   type PaymentRecord
@@ -31,7 +31,7 @@ import { oneSignatureFee, unrentableShortfall } from '~/utils/walletBalance'
 /** The price as the buyer reads it: "1 SOL", "1.50 USDC". */
 function priceLabel(option: PaymentOption, amount: number): string {
   const decimals = option.currency === 'sol' ? 9 : option.decimals
-  return `${formatTokenAmount(amount, decimals)} ${option.currency.toUpperCase()}`
+  return `${formatPriceAmount(amount, decimals)} ${option.currency.toUpperCase()}`
 }
 
 /**
@@ -67,8 +67,8 @@ function unrentableRefusal(
   return new CheckoutFailure(
     'wallet_leaves_unrentable_balance',
     appT('errors.walletLeavesUnrentableBalance', {
-      shortfall: lamportsToSol(shortfall),
-      minimum: lamportsToSol(minimum)
+      shortfall: lamportsToSolExact(shortfall),
+      minimum: lamportsToSolExact(minimum)
     })
   )
 }
@@ -286,7 +286,7 @@ export function useCheckoutPayment(deps: {
     if (held < needed) {
       throw new CheckoutFailure('payment_needs_sol', appT('errors.paymentNeedsSol', {
         lamports: needed,
-        sol: lamportsToSol(needed)
+        sol: lamportsToSolExact(needed)
       }))
     }
     // The wallet fronts both rents and its signature, and the program returns

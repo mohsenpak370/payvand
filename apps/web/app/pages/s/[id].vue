@@ -359,7 +359,7 @@ function backToMenu() {
     :data-shop-theme="appearance.theme"
     :data-shop-layout="appearance.layout"
   >
-    <main class="flex flex-1 justify-center px-5 py-8">
+    <main class="flex flex-1 flex-col items-center px-5 py-8">
       <!-- The checkout owns the page once an invoice exists: the buyer's next
            step is paying, not browsing. -->
       <div
@@ -398,7 +398,7 @@ function backToMenu() {
 
       <div
         v-else
-        class="w-full max-w-6xl"
+        class="flex w-full max-w-6xl flex-1 flex-col"
       >
         <p
           v-if="loading"
@@ -527,22 +527,24 @@ function backToMenu() {
                screen while the menu scrolls; tapping it opens the full cart. -->
           <div
             v-if="basket.lines.value.length"
-            class="sticky bottom-4 z-20 mt-4 flex items-center justify-between gap-3 rounded-2xl border border-default bg-default p-3 shadow-lg lg:hidden"
+            class="sticky bottom-4 z-20 mt-auto pt-4 lg:hidden"
           >
-            <div class="min-w-0">
-              <p class="text-xs text-muted">
-                {{ $t('shopMenu.items', { count: basket.lines.value.length }) }}
-              </p>
-              <p class="text-base font-semibold tabular-nums">
-                {{ previewTotal }}
-              </p>
+            <div class="flex items-center justify-between gap-3 rounded-2xl border border-default bg-default p-3 shadow-lg">
+              <div class="min-w-0">
+                <p class="text-xs text-muted">
+                  {{ $t('shopMenu.items', { count: basket.lines.value.length }) }}
+                </p>
+                <p class="text-base font-semibold tabular-nums">
+                  {{ previewTotal }}
+                </p>
+              </div>
+              <UButton
+                :label="$t('shopMenu.viewCart')"
+                icon="i-lucide-shopping-cart"
+                size="lg"
+                @click="cartOpen = true"
+              />
             </div>
-            <UButton
-              :label="$t('shopMenu.viewCart')"
-              icon="i-lucide-shopping-cart"
-              size="lg"
-              @click="cartOpen = true"
-            />
           </div>
         </template>
       </div>

@@ -308,13 +308,13 @@ const priceCurrency = computed<FiatCurrency>(() => payload.value?.currency ?? cu
 
 /** The amount as it is charged, in the currency the buyer picked. */
 const payableNumber = computed(() =>
-  formatTokenAmount(payableAmount.value, selected.value.decimals)
+  formatPriceAmount(payableAmount.value, selected.value.decimals)
 )
 const payableLabel = computed(() =>
   `${payableNumber.value} ${currencySymbol(selected.value.currency)}`
 )
 const priceLabel = computed(() =>
-  `${formatTokenAmount(priceAmount.value, selected.value.decimals)} ${currencySymbol(selected.value.currency)}`
+  `${formatPriceAmount(priceAmount.value, selected.value.decimals)} ${currencySymbol(selected.value.currency)}`
 )
 
 /**
@@ -341,7 +341,7 @@ const receiptLines = computed(() => {
   return items.value.map(item => ({
     name: item.name,
     quantity: item.quantity,
-    amount: `${formatTokenAmount(
+    amount: `${formatPriceAmount(
       Math.round(item.amount_lamports * item.quantity * share),
       selected.value.decimals
     )} ${currencySymbol(selected.value.currency)}`
@@ -660,14 +660,26 @@ if (!props.embedded) {
             v-else
             class="flex flex-col items-center text-center"
           >
-            <h1 class="text-xl font-semibold">
+            <h1 class="max-w-full text-xl font-semibold break-words">
               {{ heading }}
             </h1>
             <p
               v-if="paymentDescription"
-              class="mt-1 text-sm text-muted"
+              class="mt-1 max-w-full text-sm break-words text-muted"
             >
               {{ paymentDescription }}
+            </p>
+            <!-- The prices prove the link was not edited, not who made it: the
+                 buyer has to see whose wallet is paid before paying it. -->
+            <p
+              v-if="sellerShort"
+              class="mt-1 text-xs text-muted"
+            >
+              {{ $t('checkout.details.seller') }}
+              <bdi
+                class="font-mono"
+                :title="payload?.seller"
+              >{{ sellerShort }}</bdi>
             </p>
 
             <!-- What the money is for, line by line. A receipt the customer can
@@ -754,7 +766,7 @@ if (!props.embedded) {
                 >
                   <dt>{{ $t('checkout.protocolFee') }}</dt>
                   <dd>
-                    ≈ {{ formatTokenAmount(costs.payerPays - costs.amount, selected.decimals) }}
+                    ≈ {{ formatPriceAmount(costs.payerPays - costs.amount, selected.decimals) }}
                     {{ currencySymbol(selected.currency) }}
                   </dd>
                 </div>
@@ -764,7 +776,7 @@ if (!props.embedded) {
                     {{ $t('checkout.networkFeeCovered') }}
                   </dd>
                   <dd v-else>
-                    ≈ {{ lamportsToSol(costs.sponsorshipFee) }} SOL
+                    ≈ {{ formatPriceAmount(costs.sponsorshipFee, 9) }} SOL
                   </dd>
                 </div>
               </dl>

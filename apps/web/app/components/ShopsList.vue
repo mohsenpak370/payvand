@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ShopWithProducts } from '~/composables/useShop'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
+import { MAX_DESCRIPTION_LENGTH } from '~/utils/inputLimits'
 
 // A seller may keep several shops — a café and a bakery. The /shops page lists
 // them; each one opens on its own page, where its catalogue is edited. The
@@ -254,7 +255,7 @@ onMounted(async () => {
                     name="i-lucide-star"
                     class="size-3 fill-current text-warning"
                   />
-                  {{ $t('shopRating.summary', { average: (shop.rating_average ?? 0).toFixed(1), count: shop.rating_count ?? 0 }) }}
+                  {{ $t('shopRating.summary', { average: (shop.rating_average ?? 0).toFixed(1), count: shop.rating_count ?? 0 }, shop.rating_count ?? 0) }}
                 </UBadge>
               </p>
             </div>
@@ -304,7 +305,7 @@ onMounted(async () => {
               v-model="description"
               class="w-full"
               :placeholder="$t('shopsList.descriptionPlaceholder')"
-              :maxlength="160"
+              :maxlength="MAX_DESCRIPTION_LENGTH"
             />
           </UFormField>
 

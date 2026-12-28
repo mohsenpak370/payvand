@@ -99,7 +99,8 @@ const longMenu: ShopWithProducts[] = [{
   ]
 }]
 
-function translate(key: string, params?: { name?: string }) {
+function translate(key: string, params?: Record<string, unknown>) {
+  if (params?.count !== undefined) return `${key}:${params.average}:${params.count}`
   return params?.name ? `${key}:${params.name}` : key
 }
 
@@ -160,6 +161,24 @@ describe('ProductPicker and a sold-out product', () => {
 
     // Zero removes the line rather than leaving a ghost at quantity nil.
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([[]])
+  })
+})
+
+describe('ProductPicker product ratings', () => {
+  it('shows a rating only for products that have one', () => {
+    const rated = { ...product('p2', 'Latte'), rating_average: 4.5, rating_count: 2 }
+    const menu: ShopWithProducts[] = [{
+      id: 'shop',
+      name: 'Mason',
+      description: '',
+      currency: 'sol',
+      image_url: '',
+      products: [product('p1', 'Hoody'), rated]
+    }]
+    const wrapper = mountPicker([], menu)
+
+    expect(wrapper.text()).toContain('shopRating.summary:4.5:2')
+    expect(wrapper.text().match(/shopRating\.summary/g)).toHaveLength(1)
   })
 })
 

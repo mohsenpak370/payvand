@@ -230,6 +230,11 @@ pub async fn mint_invoice(db: &libsql::Database, id: &str) -> ApiResult<(Payment
     let link = load_link(db, id)
         .await?
         .ok_or_else(|| ApiError::NotFound("This payment code does not exist.".to_string()))?;
+    if link.shop_hidden {
+        return Err(ApiError::NotFound(
+            "This payment code does not exist.".to_string(),
+        ));
+    }
 
     let reference = fresh_reference()?;
     let request = invoice_request(&reference, &link.offer());
@@ -242,7 +247,7 @@ pub async fn mint_invoice(db: &libsql::Database, id: &str) -> ApiResult<(Payment
     crate::payments::remember_invoice(db, &payment, Some(&link.seller_user), Some(id), None).await;
     payment.seller_user = Some(link.seller_user.clone());
     payment.created_at_unix = crate::auth::unix_now();
-    let qr_payload = payment.qr_payload();
+    let qr_payload = crate::payments::issue_code(db, &payment).await?;
     Ok((payment, qr_payload))
 }
 
@@ -251,9 +256,10 @@ async fn load_link(db: &libsql::Database, id: &str) -> ApiResult<Option<StoredLi
         let connection = db.connect()?;
         let mut rows = connection
             .query(
-                "SELECT seller, seller_user, cluster, endpoint, currency, amount, \
-                        memo, name, description \
-                 FROM reusable_links WHERE id = ?1",
+                "SELECT l.seller, l.seller_user, l.cluster, l.endpoint, l.currency, l.amount, \
+                        l.memo, l.name, l.description, COALESCE(s.hidden, 0) \
+                 FROM reusable_links l LEFT JOIN shops s ON s.id = l.shop_id \
+                 WHERE l.id = ?1",
                 libsql::params![id.to_string()],
             )
             .await?;
@@ -267,6 +273,7 @@ async fn load_link(db: &libsql::Database, id: &str) -> ApiResult<Option<StoredLi
             memo: row.get(6).unwrap_or_default(),
             name: row.get(7).unwrap_or_default(),
             description: row.get(8).unwrap_or_default(),
+            shop_hidden: row.get::<i64>(9).unwrap_or(0) != 0,
         }))
     }
     .await;

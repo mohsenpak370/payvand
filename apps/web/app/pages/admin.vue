@@ -66,7 +66,23 @@ const {
   searchReports,
   reportsPrevious,
   reportsNext,
+  handleReport,
+  hideReportedShop,
   removeReport,
+  notificationsSearch,
+  notificationsUsers,
+  notificationsUsersLoading,
+  notificationsSelected,
+  notificationsAllUsers,
+  notificationsBusy,
+  notificationsFailure,
+  notificationsSentCount,
+  searchNotificationUsers,
+  toggleNotificationUser,
+  setNotificationAllUsers,
+  selectShownNotificationUsers,
+  clearSelectedNotificationUsers,
+  sendNotification,
   busy,
   openTab
 } = useAdminPage()
@@ -76,6 +92,7 @@ const ICONS: Record<AdminTab, string> = {
   accounts: 'i-lucide-users',
   records: 'i-lucide-database',
   reports: 'i-lucide-flag',
+  notifications: 'i-lucide-bell',
   payments: 'i-lucide-receipt',
   chain: 'i-lucide-blocks',
   airdrops: 'i-lucide-droplets'
@@ -225,7 +242,31 @@ async function saveEdit(edit: RecordEdit, body: Record<string, unknown>, done: (
             @search="searchReports"
             @previous="reportsPrevious"
             @next="reportsNext"
+            @handle="handleReport"
+            @hide="hideReportedShop"
             @remove="removeReport"
+          />
+        </div>
+
+        <div
+          v-show="active === 'notifications'"
+          class="flex min-w-0 flex-col gap-6"
+        >
+          <AdminNotificationsCard
+            :search="notificationsSearch"
+            :users="notificationsUsers"
+            :users-loading="notificationsUsersLoading"
+            :selected="notificationsSelected"
+            :all-users="notificationsAllUsers"
+            :busy="notificationsBusy"
+            :failure="notificationsFailure"
+            :sent-count="notificationsSentCount"
+            @search="searchNotificationUsers"
+            @toggle="toggleNotificationUser"
+            @all-users="setNotificationAllUsers"
+            @select-shown="selectShownNotificationUsers"
+            @clear-selected="clearSelectedNotificationUsers"
+            @send="sendNotification"
           />
         </div>
 

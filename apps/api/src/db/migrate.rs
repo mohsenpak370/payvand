@@ -84,6 +84,16 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
             (),
         )
         .await?;
+    // The products an order contained, comma separated: a rating of that order
+    // is copied to these products as well. Additive: an older invoice has none.
+    if !has_column(connection, "invoice_meta", "product_ids").await? {
+        connection
+            .execute(
+                "ALTER TABLE invoice_meta ADD COLUMN product_ids TEXT NOT NULL DEFAULT ''",
+                (),
+            )
+            .await?;
+    }
     // Plan 0030: an allowance ticket names the wallet linked when it was issued.
     // A table made before the column gets it empty, and an empty wallet never
     // matches a linked one, so those tickets read as gone; they lived ten
@@ -269,6 +279,23 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
             (),
         )
         .await?;
+
+    // A shop hidden from buyers by an admin, and the time an admin marked a
+    // report as handled. Additive: an older shop is visible and an older
+    // report is open.
+    if !has_column(connection, "shops", "hidden").await? {
+        connection
+            .execute(
+                "ALTER TABLE shops ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0",
+                (),
+            )
+            .await?;
+    }
+    if !has_column(connection, "shop_reports", "handled_at").await? {
+        connection
+            .execute("ALTER TABLE shop_reports ADD COLUMN handled_at INTEGER", ())
+            .await?;
+    }
 
     // An optional, unique username for signing in. Additive: an older account
     // has none, and the column stays nullable.

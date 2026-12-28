@@ -42,6 +42,7 @@
       "shops": "Shops",
       "settings": "Einstellungen",
       "admin": "Admin",
+      "notifications": "Benachrichtigungen",
       "signOut": "Abmelden"
     },
     "auth": {
@@ -228,11 +229,33 @@
       "previous": "Zurück",
       "next": "Weiter"
     },
+    "notifications": {
+      "title": "Benachrichtigung senden",
+      "description": "Nur eine interne Benachrichtigung in der App. Es wird keine Push-Nachricht gesendet.",
+      "allUsers": "An alle Konten senden",
+      "selectShown": "Angezeigte auswählen",
+      "clearSelected": "Leeren",
+      "selectedCount": "{count} ausgewählt",
+      "loadFailure": "Die Konten konnten nicht geladen werden.",
+      "titleLabel": "Titel",
+      "titlePlaceholder": "Worum geht es?",
+      "bodyLabel": "Nachricht",
+      "bodyPlaceholder": "Nachricht schreiben…",
+      "urlLabel": "Link (optional)",
+      "urlHelp": "Ein interner Seitenpfad, zum Beispiel /profile oder /budget.",
+      "send": "Benachrichtigung senden",
+      "sent": "An {count} Konto gesendet. | An {count} Konten gesendet.",
+      "required": "Titel und Nachricht sind nötig.",
+      "chooseAccount": "Wähle mindestens ein Konto.",
+      "allConfirm": "Diese Benachrichtigung an alle Konten senden?",
+      "sendFailure": "Die Benachrichtigung konnte nicht gesendet werden."
+    },
     "tabs": {
       "overview": "Übersicht",
       "accounts": "Konten",
       "records": "Datensätze",
       "reports": "Meldungen",
+      "notifications": "Benachrichtigungen",
       "payments": "Zahlungen",
       "chain": "Chain",
       "airdrops": "Airdrops"
@@ -301,6 +324,15 @@
       "deleteFailure": "Diese Meldung konnte nicht gelöscht werden.",
       "deleteConfirm": "Diese Meldung über {shop} löschen?\n\nSie wird endgültig entfernt.",
       "deleteAria": "Meldung löschen",
+      "handled": "Bearbeitet",
+      "hidden": "Verborgen",
+      "markHandled": "Als bearbeitet markieren",
+      "markOpen": "Als offen markieren",
+      "handleFailure": "Diese Meldung konnte nicht aktualisiert werden.",
+      "hideShop": "Shop verbergen",
+      "showShop": "Shop anzeigen",
+      "hideConfirm": "{shop} vor Käufern verbergen?\n\nSeite und Menü funktionieren nicht mehr, bis Sie den Shop wieder anzeigen. Der Shop und seine Meldungen bleiben erhalten. Bereits getätigte Zahlungen ändern sich nicht.",
+      "hideFailure": "Dieser Shop konnte nicht verborgen oder angezeigt werden.",
       "empty": "Keine Meldungen gefunden.",
       "created": "Gemeldet",
       "shop": "Shop",
@@ -424,6 +456,7 @@
     "confirmPlaceholder": "Passwort erneut eingeben",
     "enterEmail": "Gib deine E-Mail-Adresse ein.",
     "passwordMin": "Das Passwort muss mindestens {length} Zeichen haben.",
+    "passwordMax": "Das Passwort darf höchstens {length} Zeichen haben.",
     "mismatch": "Die beiden Passwörter stimmen nicht überein.",
     "createFailure": "Das Konto konnte nicht erstellt werden.",
     "submit": "Konto erstellen",
@@ -461,6 +494,7 @@
     "failureTitle": "Das Passwort konnte nicht zurückgesetzt werden",
     "expired": "Dieser Link ist ungültig oder abgelaufen. Fordere einen neuen an.",
     "passwordMin": "Das Passwort muss mindestens {length} Zeichen haben.",
+    "passwordMax": "Das Passwort darf höchstens {length} Zeichen haben.",
     "mismatch": "Die beiden Passwörter stimmen nicht überein.",
     "submit": "Neues Passwort speichern"
   },
@@ -850,7 +884,7 @@
     "visible": {
       "title": "Was andere sehen können",
       "codeLead": "Ein Zahlungscode.",
-      "codeBody": "Er steckt in einer URL oder einem QR-Code und enthält die Wallet-Adresse des Verkäufers, den Betrag, eine Referenz, den Artikelnamen und das Memo, das der Verkäufer eingegeben hat. Wurde der Code im angemeldeten Zustand erstellt, trägt er außerdem die Konto-ID des Verkäufers als Hinweis, damit der Bezahlvorgang die Rabattcodes dieses Verkäufers anbieten kann. Wer den Code hat, sieht das alles.",
+      "codeBody": "Er steckt in einer URL oder einem QR-Code und enthält die Adresse der Rechnung, einen zufälligen Schlüssel und den Preis in jeder Währung. Die Seite, die er öffnet, liest den Rest von unserem Server: die Wallet-Adresse des Verkäufers, eine Referenz, die Artikelnamen, die Beschreibung und das Memo, das der Verkäufer eingegeben hat, sowie die Konto-ID des Verkäufers, wenn der Code im angemeldeten Zustand erstellt wurde, damit der Bezahlvorgang die Rabattcodes dieses Verkäufers anbieten kann. Ältere Codes enthalten das alles selbst. Wer den Code hat, sieht das alles.",
       "shopLead": "Ein Shop.",
       "shopBody": "Shops haben einen öffentlichen Link: Name, Beschreibung, Produkte und Preise darauf kann jeder lesen, der den Link hat.",
       "chainLead": "Die Blockchain.",
@@ -944,6 +978,28 @@
     "doneTitle": "Bestätigt",
     "doneBody": "Geh zurück zur Payvand-App. Dein Budget ist dort bereit, und Zahlungen innerhalb davon brauchen kein Wallet.",
     "key": "Für den App-Schlüssel {key}. Bestätige nur, wenn deine Payvand-App denselben Schlüssel zeigt."
+  },
+  "notices": {
+    "achievementTitle": "Erfolg freigeschaltet",
+    "achievementBody": "Glückwunsch! Du hast das Abzeichen {badge} erhalten.",
+    "notificationTitle": "Neue Benachrichtigung",
+    "close": "Schließen"
+  },
+  "notifications": {
+    "metaTitle": "Benachrichtigungen — Payvand",
+    "title": "Benachrichtigungen",
+    "description": "Zahlungen, Budget-Erinnerungen und Nachrichten vom Payvand-Team. Sie bleiben hier, wenn du eine Push-Nachricht verpasst.",
+    "paymentReceived": "Zahlung erhalten",
+    "allowanceResetTitle": "Dein Budget ist zurückgesetzt",
+    "allowanceResetBody": "Ein neuer Monat: Das Limit gilt wieder voll, im Topf liegt aber nur, was übrig war. Füll auf, um wieder daraus zu zahlen.",
+    "backToProfile": "Zurück zum Profil",
+    "markAllRead": "Alle als gelesen markieren",
+    "unread": "Ungelesen",
+    "markRead": "Als gelesen markieren",
+    "empty": "Noch keine Benachrichtigungen.",
+    "seeMore": "Mehr anzeigen",
+    "retry": "Erneut versuchen",
+    "actionFailure": "Die Benachrichtigung konnte nicht aktualisiert werden."
   },
   "profile": {
     "metaTitle": "Profil — Payvand",
@@ -1320,6 +1376,8 @@
     "detailsSubtitle": "Was die Karte zeigt und wo es steht.",
     "nameLabel": "Produktname",
     "categoryLabel": "Kategorie",
+    "categoryPlaceholder": "Getränke",
+    "categoryNew": "Neue Kategorie — sie wird beim Speichern zur Liste dieses Ladens hinzugefügt.",
     "detailsLabel": "Details",
     "imageLabel": "Bildlink",
     "imageHelp": "Optional — ein direkter https-Link zu einem Bild. Der Browser jedes Käufers lädt es von diesem Host, nie wir.",
@@ -1423,7 +1481,7 @@
     "submit": "Bewertung senden",
     "thanks": "Danke für deine Bewertung dieses Shops.",
     "failure": "Deine Bewertung konnte nicht gespeichert werden. Versuche es erneut.",
-    "summary": "{average} von 5 ({count})"
+    "summary": "{average} Sterne · {count} Stimme | {average} Sterne · {count} Stimmen"
   },
   "shopReport": {
     "open": "Diesen Shop melden",
@@ -1502,6 +1560,8 @@
     "categoryFailureTitle": "Die Kategorien konnten nicht geändert werden",
     "categoryRenameAria": "Kategorie {name} umbenennen",
     "categoryNewLabel": "Neuer Kategoriename",
+    "categoryAdd": "Kategorie hinzufügen",
+    "categoryAddFailure": "Die Kategorie konnte nicht hinzugefügt werden.",
     "categorySave": "Speichern",
     "categoryRenameFailure": "Die Kategorie konnte nicht umbenannt werden.",
     "categoryDeleteConfirm": "„{name}“ von allen Produkten entfernen? Diese Produkte haben dann keine Kategorie.",

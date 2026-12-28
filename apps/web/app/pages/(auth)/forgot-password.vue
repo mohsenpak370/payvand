@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { MAX_EMAIL_LENGTH } from '~/utils/inputLimits'
+
 const { t } = useI18n()
 
 useSeoMeta({ title: t('forgotPassword.metaTitle') })
@@ -48,6 +50,7 @@ async function submit() {
       <UFormField :label="$t('forgotPassword.emailLabel')">
         <UInput
           v-model="email"
+          :maxlength="MAX_EMAIL_LENGTH"
           type="email"
           name="email"
           autocomplete="email"

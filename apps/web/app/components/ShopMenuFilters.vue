@@ -3,6 +3,7 @@
 // the shelves and the order stay above the list, and narrow or rearrange it as
 // they are used.
 import type { ProductSort } from '~/composables/useShop'
+import { MAX_SEARCH_LENGTH } from '~/utils/inputLimits'
 
 defineProps<{
   /** The shelves this shop uses, with how many products each holds. */
@@ -40,6 +41,7 @@ function onSortChange(event: Event) {
     <div class="flex items-center gap-2">
       <UInput
         v-model="query"
+        :maxlength="MAX_SEARCH_LENGTH"
         type="search"
         icon="i-lucide-search"
         size="lg"

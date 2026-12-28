@@ -190,6 +190,10 @@ still reported the code as broken, so buyers on a phone pay through Mobile
 Wallet Adapter on the page instead. The route stays for a wallet that scans a
 `solana:` code made from it.
 
+The token is `<id>.<key>` from a payment link, whose invoice the API reads from
+`invoice_codes`, or an older code's whole invoice. Both go through the same
+`Invoice::verify`.
+
 A stablecoin is named before the token (`/api/solana-pay/usdc/{token}`,
 `/api/solana-pay/eurc/{token}`), and the API builds `settle_token_payment` in
 that mint, through the same `settle_instruction`

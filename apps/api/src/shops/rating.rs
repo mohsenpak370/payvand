@@ -37,10 +37,10 @@ pub async fn rate(
     // code filed under it. An unknown address and another shop's invoice answer
     // the same 404. The row also names the cluster and endpoint it was made
     // with, for the chain read below.
-    let (cluster, endpoint) = {
+    let (cluster, endpoint, product_ids) = {
         let mut rows = connection
             .query(
-                "SELECT m.cluster, m.endpoint FROM invoice_meta m \
+                "SELECT m.cluster, m.endpoint, m.product_ids FROM invoice_meta m \
                  WHERE m.id = ?1 AND (m.shop_id = ?2 OR (m.shop_id IS NULL AND m.reusable_id <> '' AND \
                      m.reusable_id IN (SELECT id FROM reusable_links WHERE shop_id = ?2)))",
                 libsql::params![invoice.clone(), shop_id.clone()],
@@ -52,9 +52,17 @@ pub async fn rate(
                 "We could not find that payment on this shop.".into(),
             ));
         };
+        let stored: String = row.get::<String>(2).unwrap_or_default();
+        let mut product_ids: Vec<String> = Vec::new();
+        for id in stored.split(',').map(str::trim).filter(|id| !id.is_empty()) {
+            if !product_ids.iter().any(|kept| kept == id) {
+                product_ids.push(id.to_string());
+            }
+        }
         (
             row.get::<String>(0).unwrap_or_default(),
             row.get::<String>(1).unwrap_or_default(),
+            product_ids,
         )
     };
 
@@ -115,6 +123,35 @@ pub async fn rate(
         )
         .await
         .map_err(auth::internal)?;
+
+    // The same stars go to every product the order contained, and the rows
+    // are replaced rather than added so a changed rating changes the product's
+    // average too. A product no longer in this shop is skipped.
+    connection
+        .execute(
+            "DELETE FROM product_ratings WHERE invoice = ?1",
+            [invoice.as_str()],
+        )
+        .await
+        .map_err(auth::internal)?;
+    for product_id in &product_ids {
+        connection
+            .execute(
+                "INSERT INTO product_ratings \
+                    (invoice, product_id, shop_id, rating, created_at, updated_at) \
+                 SELECT ?1, p.id, ?2, ?3, ?4, ?4 FROM products p \
+                 WHERE p.id = ?5 AND p.shop_id = ?2",
+                libsql::params![
+                    invoice.clone(),
+                    shop_id.clone(),
+                    i64::from(request.rating),
+                    now,
+                    product_id.clone(),
+                ],
+            )
+            .await
+            .map_err(auth::internal)?;
+    }
 
     let (average, count) = rating_summary(&connection, &shop_id).await?;
     Ok(Json(ShopRatingResponse {

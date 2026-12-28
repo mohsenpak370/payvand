@@ -42,6 +42,7 @@
       "shops": "Comercios",
       "settings": "Ajustes",
       "admin": "Admin",
+      "notifications": "Notificaciones",
       "signOut": "Cerrar sesión"
     },
     "auth": {
@@ -228,11 +229,33 @@
       "previous": "Anterior",
       "next": "Siguiente"
     },
+    "notifications": {
+      "title": "Enviar una notificación",
+      "description": "Solo una notificación interna en la app. No se envía ninguna notificación push.",
+      "allUsers": "Enviar a todas las cuentas",
+      "selectShown": "Seleccionar mostradas",
+      "clearSelected": "Quitar selección",
+      "selectedCount": "{count} seleccionadas",
+      "loadFailure": "No se pudieron cargar las cuentas.",
+      "titleLabel": "Título",
+      "titlePlaceholder": "¿De qué trata?",
+      "bodyLabel": "Mensaje",
+      "bodyPlaceholder": "Escribe el mensaje…",
+      "urlLabel": "Enlace (opcional)",
+      "urlHelp": "Una ruta interna, por ejemplo /profile o /budget.",
+      "send": "Enviar notificación",
+      "sent": "Enviada a {count} cuenta. | Enviada a {count} cuentas.",
+      "required": "Escribe un título y un mensaje.",
+      "chooseAccount": "Elige al menos una cuenta.",
+      "allConfirm": "¿Enviar esta notificación a todas las cuentas?",
+      "sendFailure": "No se pudo enviar la notificación."
+    },
     "tabs": {
       "overview": "Resumen",
       "accounts": "Cuentas",
       "records": "Registros",
       "reports": "Denuncias",
+      "notifications": "Notificaciones",
       "payments": "Pagos",
       "chain": "Cadena",
       "airdrops": "Airdrops"
@@ -301,6 +324,15 @@
       "deleteFailure": "No se pudo borrar esa denuncia.",
       "deleteConfirm": "¿Borrar esta denuncia sobre {shop}?\n\nSe elimina para siempre.",
       "deleteAria": "Borrar denuncia",
+      "handled": "Atendida",
+      "hidden": "Oculto",
+      "markHandled": "Marcar como atendida",
+      "markOpen": "Marcar como abierta",
+      "handleFailure": "No se pudo actualizar esa denuncia.",
+      "hideShop": "Ocultar comercio",
+      "showShop": "Mostrar comercio",
+      "hideConfirm": "¿Ocultar {shop} a los compradores?\n\nSu página y su menú dejan de funcionar hasta que lo vuelvas a mostrar. El comercio y sus denuncias se conservan. Los pagos ya hechos no cambian.",
+      "hideFailure": "No se pudo ocultar ni mostrar ese comercio.",
       "empty": "Ninguna denuncia coincide.",
       "created": "Denunciado",
       "shop": "Comercio",
@@ -424,6 +456,7 @@
     "confirmPlaceholder": "Repite tu contraseña",
     "enterEmail": "Escribe tu correo.",
     "passwordMin": "La contraseña debe tener al menos {length} caracteres.",
+    "passwordMax": "La contraseña debe tener como máximo {length} caracteres.",
     "mismatch": "Las dos contraseñas no coinciden.",
     "createFailure": "No se pudo crear la cuenta.",
     "submit": "Crear cuenta",
@@ -461,6 +494,7 @@
     "failureTitle": "No se pudo restablecer la contraseña",
     "expired": "Este enlace no es válido o ha caducado. Pide uno nuevo.",
     "passwordMin": "La contraseña debe tener al menos {length} caracteres.",
+    "passwordMax": "La contraseña debe tener como máximo {length} caracteres.",
     "mismatch": "Las dos contraseñas no coinciden.",
     "submit": "Guardar contraseña nueva"
   },
@@ -850,7 +884,7 @@
     "visible": {
       "title": "Qué puede ver otra gente",
       "codeLead": "Un código de pago.",
-      "codeBody": "Viaja en una URL o en un código QR y contiene la dirección de la cartera del vendedor, el importe, una referencia, el nombre del artículo y el memo que escribió el vendedor. Si se creó con la sesión iniciada, también lleva el id de cuenta del vendedor como pista, para que el cobro sepa ofrecer los códigos de descuento de ese vendedor. Quien tenga el código ve todo eso.",
+      "codeBody": "Viaja en una URL o en un código QR y contiene la dirección de la factura, una clave aleatoria y el precio en cada moneda. La página que abre lee el resto de nuestro servidor: la dirección de la cartera del vendedor, una referencia, los nombres de los artículos, la descripción y el memo que escribió el vendedor, y el id de cuenta del vendedor si se creó con la sesión iniciada, para que el cobro sepa ofrecer los códigos de descuento de ese vendedor. Los códigos antiguos llevan todo eso dentro. Quien tenga el código ve todo eso.",
       "shopLead": "Un comercio.",
       "shopBody": "Los comercios tienen un enlace público: el nombre, la descripción, los productos y los precios se pueden leer por cualquiera que tenga el enlace.",
       "chainLead": "La cadena de bloques.",
@@ -944,6 +978,28 @@
     "doneTitle": "Aprobado",
     "doneBody": "Vuelve a la app de Payvand. Tu asignación está lista allí y los pagos dentro de ella no necesitan cartera.",
     "key": "Para la clave de la app {key}. Aprueba solo si tu app de Payvand muestra la misma clave."
+  },
+  "notices": {
+    "achievementTitle": "Logro desbloqueado",
+    "achievementBody": "¡Enhorabuena! Has ganado la insignia {badge}.",
+    "notificationTitle": "Nueva notificación",
+    "close": "Cerrar"
+  },
+  "notifications": {
+    "metaTitle": "Notificaciones — Payvand",
+    "title": "Notificaciones",
+    "description": "Pagos, recordatorios de presupuesto y mensajes del equipo de Payvand. Se quedan aquí si te pierdes una notificación push.",
+    "paymentReceived": "Pago recibido",
+    "allowanceResetTitle": "Tu presupuesto se reinició",
+    "allowanceResetBody": "Empieza un mes nuevo: el límite vuelve a estar completo, pero la reserva solo tiene lo que quedó. Rellénala para volver a pagar con ella.",
+    "backToProfile": "Volver al perfil",
+    "markAllRead": "Marcar todas como leídas",
+    "unread": "Sin leer",
+    "markRead": "Marcar como leída",
+    "empty": "Aún no hay notificaciones.",
+    "seeMore": "Ver más",
+    "retry": "Intentar de nuevo",
+    "actionFailure": "No se pudo actualizar la notificación. Inténtalo de nuevo."
   },
   "profile": {
     "metaTitle": "Perfil — Payvand",
@@ -1320,6 +1376,8 @@
     "detailsSubtitle": "Lo que muestra el menú y dónde lo coloca.",
     "nameLabel": "Nombre del producto",
     "categoryLabel": "Categoría",
+    "categoryPlaceholder": "Bebidas",
+    "categoryNew": "Categoría nueva — se añadirá a la lista del comercio al guardar.",
     "detailsLabel": "Detalles",
     "imageLabel": "Enlace de la imagen",
     "imageHelp": "Opcional — un enlace https directo a una imagen. Lo carga el navegador de cada comprador desde ese servidor, nunca nosotros.",
@@ -1423,7 +1481,7 @@
     "submit": "Enviar calificación",
     "thanks": "Gracias por calificar este comercio.",
     "failure": "No se pudo guardar tu calificación. Inténtalo de nuevo.",
-    "summary": "{average} de 5 ({count})"
+    "summary": "{average} estrellas · {count} voto | {average} estrellas · {count} votos"
   },
   "shopReport": {
     "open": "Denunciar este comercio",
@@ -1502,6 +1560,8 @@
     "categoryFailureTitle": "No se pudieron cambiar las categorías",
     "categoryRenameAria": "Cambiar el nombre de la categoría {name}",
     "categoryNewLabel": "Nuevo nombre de categoría",
+    "categoryAdd": "Añadir categoría",
+    "categoryAddFailure": "No se pudo añadir la categoría.",
     "categorySave": "Guardar",
     "categoryRenameFailure": "No se pudo cambiar el nombre de la categoría.",
     "categoryDeleteConfirm": "¿Quitar «{name}» de todos los productos? Esos productos se quedarán sin categoría.",

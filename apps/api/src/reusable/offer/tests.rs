@@ -12,6 +12,7 @@ fn stored() -> StoredLink {
         memo: "Album".to_string(),
         name: "Digital album".to_string(),
         description: "Five tracks".to_string(),
+        shop_hidden: false,
     }
 }
 

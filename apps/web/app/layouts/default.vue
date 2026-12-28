@@ -1,9 +1,32 @@
-<script setup>
+<script setup lang="ts">
+import type { AppNotification } from '~/composables/useNotifications'
+import { notificationCopy, useNotifications } from '~/composables/useNotifications'
+
 const { t } = useI18n()
 const { cluster } = useRuntimeConfig().public
 const { user } = useAuth()
 const { signOut } = useSignOut()
 const { isAdmin } = useAdminAccess()
+const { unread, items: notifications, refresh: refreshNotifications } = useNotifications()
+
+const notificationsOpen = ref(false)
+const topNotifications = computed(() => notifications.value.slice(0, 5))
+watch(notificationsOpen, (open) => {
+  if (open) void refreshNotifications()
+})
+
+function openNotifications() {
+  notificationsOpen.value = false
+  void navigateTo('/notifications')
+}
+
+function notificationTitle(item: AppNotification) {
+  return notificationCopy(item, t).title
+}
+
+function notificationBody(item: AppNotification) {
+  return notificationCopy(item, t).body
+}
 
 // The pages this layout wraps are prerendered in the default language, so a
 // Persian reader loads English markup. Vue repairs the text while hydrating but
@@ -51,6 +74,9 @@ const accountMenu = computed(() => [
 
 <template>
   <div>
+    <ClientOnly>
+      <AppNoticeStack />
+    </ClientOnly>
     <UHeader :key="hydrated ? 'client' : 'prerendered'">
       <template #left>
         <NuxtLink
@@ -117,6 +143,80 @@ const accountMenu = computed(() => [
           class="hidden items-center gap-1 lg:flex"
         >
           <template v-if="account">
+            <UPopover
+              v-model:open="notificationsOpen"
+              :ui="{ content: 'p-0 w-80 max-w-[calc(100vw-2rem)]' }"
+            >
+              <UButton
+                color="neutral"
+                variant="ghost"
+                icon="i-lucide-bell"
+                :aria-label="$t('app.account.notifications')"
+                :badge="unread > 0 ? (unread > 99 ? '99+' : unread) : undefined"
+              />
+              <template #content>
+                <div class="w-full">
+                  <div class="border-default flex items-center justify-between border-b px-3 py-2">
+                    <span class="text-sm font-semibold">
+                      {{ $t('app.account.notifications') }}
+                    </span>
+                    <UBadge
+                      v-if="unread > 0"
+                      color="primary"
+                      variant="subtle"
+                      size="sm"
+                    >
+                      {{ unread > 99 ? '99+' : unread }}
+                    </UBadge>
+                  </div>
+                  <p
+                    v-if="topNotifications.length === 0"
+                    class="text-muted px-3 py-5 text-center text-sm"
+                  >
+                    {{ $t('notifications.empty') }}
+                  </p>
+                  <ul
+                    v-else
+                    class="divide-default divide-y"
+                  >
+                    <li
+                      v-for="item in topNotifications"
+                      :key="item.id"
+                    >
+                      <button
+                        type="button"
+                        class="hover:bg-elevated/60 flex w-full items-start gap-2 px-3 py-2.5 text-start"
+                        @click="openNotifications"
+                      >
+                        <span
+                          class="mt-1.5 size-2 shrink-0 rounded-full"
+                          :class="item.read_at ? 'bg-transparent' : 'bg-primary'"
+                        />
+                        <span class="min-w-0 flex-1">
+                          <span class="block truncate text-sm font-medium">
+                            {{ notificationTitle(item) }}
+                          </span>
+                          <span class="text-muted line-clamp-2 block text-xs">
+                            {{ notificationBody(item) }}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  </ul>
+                  <div class="border-default border-t p-1">
+                    <UButton
+                      to="/notifications"
+                      :label="$t('notifications.seeMore')"
+                      color="neutral"
+                      variant="ghost"
+                      size="sm"
+                      block
+                      @click="notificationsOpen = false"
+                    />
+                  </div>
+                </div>
+              </template>
+            </UPopover>
             <UDropdownMenu
               :items="accountMenu"
               :ui="{
@@ -208,6 +308,16 @@ const accountMenu = computed(() => [
               />
               <span class="truncate">{{ account.username || account.email }}</span>
             </span>
+            <UButton
+              to="/notifications"
+              :label="$t('app.account.notifications')"
+              color="neutral"
+              variant="soft"
+              icon="i-lucide-bell"
+              :badge="unread > 0 ? (unread > 99 ? '99+' : unread) : undefined"
+              block
+              class="justify-start"
+            />
             <UButton
               to="/profile"
               :label="$t('app.account.profile')"

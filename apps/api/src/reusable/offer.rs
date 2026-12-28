@@ -16,6 +16,8 @@ pub(super) struct StoredLink {
     pub(super) memo: String,
     pub(super) name: String,
     pub(super) description: String,
+    /// True while an admin has hidden the code's shop from buyers.
+    pub(super) shop_hidden: bool,
 }
 
 impl StoredLink {

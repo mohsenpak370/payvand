@@ -60,7 +60,10 @@ function mountProduct(item: Product) {
       basketFull: false
     },
     global: {
-      mocks: { $t: (key: string) => key },
+      mocks: {
+        $t: (key: string, params?: Record<string, unknown>) =>
+          params?.count !== undefined ? `${key}:${params.average}:${params.count}` : key
+      },
       stubs: { RemoteImage: RemoteImageStub, UButton: UButtonStub }
     }
   })
@@ -94,5 +97,17 @@ describe('ShopMenuProduct and options', () => {
     expect(wrapper.text()).toContain('Puffer')
     expect(wrapper.text()).toContain('Small')
     expect(wrapper.text()).toContain('Large')
+  })
+
+  it('shows a product rating with its vote count only when rated', () => {
+    const unrated = mountProduct(product('Puffer', [variant('v1', 'Default', true)]))
+    expect(unrated.text()).not.toContain('shopRating.summary')
+
+    const rated = mountProduct({
+      ...product('Puffer', [variant('v1', 'Default', true)]),
+      rating_average: 4.5,
+      rating_count: 2
+    })
+    expect(rated.text()).toContain('shopRating.summary:4.5:2')
   })
 })

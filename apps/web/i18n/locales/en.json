@@ -42,6 +42,7 @@
       "shops": "Shops",
       "settings": "Settings",
       "admin": "Admin",
+      "notifications": "Notifications",
       "signOut": "Sign out"
     },
     "auth": {
@@ -228,11 +229,33 @@
       "previous": "Previous",
       "next": "Next"
     },
+    "notifications": {
+      "title": "Send a notification",
+      "description": "An internal notification in the app only. No push notification is sent.",
+      "allUsers": "Send to all users",
+      "selectShown": "Select shown",
+      "clearSelected": "Clear",
+      "selectedCount": "{count} selected",
+      "loadFailure": "Could not load the accounts.",
+      "titleLabel": "Title",
+      "titlePlaceholder": "What is this about?",
+      "bodyLabel": "Message",
+      "bodyPlaceholder": "Write the message…",
+      "urlLabel": "Link (optional)",
+      "urlHelp": "An internal page path, for example /profile or /budget.",
+      "send": "Send notification",
+      "sent": "Sent to {count} account. | Sent to {count} accounts.",
+      "required": "Write a title and a message.",
+      "chooseAccount": "Choose at least one account.",
+      "allConfirm": "Send this notification to every account?",
+      "sendFailure": "Could not send the notification."
+    },
     "tabs": {
       "overview": "Overview",
       "accounts": "Accounts",
       "records": "Records",
       "reports": "Reports",
+      "notifications": "Notifications",
       "payments": "Payments",
       "chain": "Chain",
       "airdrops": "Airdrops"
@@ -301,6 +324,15 @@
       "deleteFailure": "Could not delete that report.",
       "deleteConfirm": "Delete this report about {shop}?\n\nIt is removed for good.",
       "deleteAria": "Delete report",
+      "handled": "Handled",
+      "hidden": "Hidden",
+      "markHandled": "Mark as handled",
+      "markOpen": "Mark as open",
+      "handleFailure": "Could not update that report.",
+      "hideShop": "Hide shop",
+      "showShop": "Show shop",
+      "hideConfirm": "Hide {shop} from buyers?\n\nIts page and menu stop working until you show it again. The shop and its reports stay. Payments already made are not changed.",
+      "hideFailure": "Could not hide or show that shop.",
       "empty": "No reports match.",
       "created": "Reported",
       "shop": "Shop",
@@ -424,6 +456,7 @@
     "confirmPlaceholder": "Re-enter your password",
     "enterEmail": "Enter your email address.",
     "passwordMin": "The password must be at least {length} characters.",
+    "passwordMax": "The password must be at most {length} characters.",
     "mismatch": "The two passwords do not match.",
     "createFailure": "Could not create the account.",
     "submit": "Create account",
@@ -461,6 +494,7 @@
     "failureTitle": "Could not reset the password",
     "expired": "This reset link is invalid or has expired. Request a new one.",
     "passwordMin": "The password must be at least {length} characters.",
+    "passwordMax": "The password must be at most {length} characters.",
     "mismatch": "The two passwords do not match.",
     "submit": "Save new password"
   },
@@ -850,7 +884,7 @@
     "visible": {
       "title": "What other people can see",
       "codeLead": "A payment code.",
-      "codeBody": "It travels in a URL or a QR code and contains the seller's wallet address, the amount, a reference, the item name and the memo the seller typed. When the code was made while signed in, it also carries the seller's account id as a hint, so the checkout knows to offer that seller's discount codes. Anyone holding the code sees all of that.",
+      "codeBody": "It travels in a URL or a QR code and contains the invoice's address, a random key and the price in each currency. The page it opens reads the rest from our server: the seller's wallet address, a reference, the item names, the description and the memo the seller typed, and the seller's account id when the code was made while signed in, so the checkout knows to offer that seller's discount codes. Older codes carry all of that themselves. Anyone holding the code sees all of it.",
       "shopLead": "A shop.",
       "shopBody": "Shops have a public link: the name, description, products and prices on it are readable by anyone with the link.",
       "chainLead": "The blockchain.",
@@ -944,6 +978,28 @@
     "doneTitle": "Approved",
     "doneBody": "Go back to the Payvand app. Your allowance is ready there, and payments inside it need no wallet.",
     "key": "For the app key {key}. Approve only if your Payvand app shows the same key."
+  },
+  "notices": {
+    "achievementTitle": "Achievement unlocked",
+    "achievementBody": "Congratulations! You earned the {badge} badge.",
+    "notificationTitle": "New notification",
+    "close": "Dismiss"
+  },
+  "notifications": {
+    "metaTitle": "Notifications — Payvand",
+    "title": "Notifications",
+    "description": "Payments, allowance reminders and messages from the Payvand team. They stay here if you miss a push notification.",
+    "paymentReceived": "Payment received",
+    "allowanceResetTitle": "Your allowance reset",
+    "allowanceResetBody": "A new month started: the limit is whole again, but the pot kept only what was left. Top up to spend from it again.",
+    "backToProfile": "Back to profile",
+    "markAllRead": "Mark all as read",
+    "unread": "Unread",
+    "markRead": "Mark read",
+    "empty": "No notifications yet.",
+    "seeMore": "See more",
+    "retry": "Try again",
+    "actionFailure": "Could not update the notification. Try again."
   },
   "profile": {
     "metaTitle": "Profile — Payvand",
@@ -1320,6 +1376,8 @@
     "detailsSubtitle": "What the menu shows, and where it files it.",
     "nameLabel": "Product name",
     "categoryLabel": "Category",
+    "categoryPlaceholder": "Drinks",
+    "categoryNew": "New category — it will be added to this shop's list when you save.",
     "detailsLabel": "Details",
     "imageLabel": "Image link",
     "imageHelp": "Optional — a direct https link to a picture. Each buyer's browser loads it from that host, never us.",
@@ -1423,7 +1481,7 @@
     "submit": "Send rating",
     "thanks": "Thanks for rating this shop.",
     "failure": "Your rating could not be saved. Try again.",
-    "summary": "{average} of 5 ({count})"
+    "summary": "{average} stars · {count} vote | {average} stars · {count} votes"
   },
   "shopReport": {
     "open": "Report this shop",
@@ -1502,6 +1560,8 @@
     "categoryFailureTitle": "Could not change the categories",
     "categoryRenameAria": "Rename category {name}",
     "categoryNewLabel": "New category name",
+    "categoryAdd": "Add category",
+    "categoryAddFailure": "Could not add the category.",
     "categorySave": "Save",
     "categoryRenameFailure": "Could not rename the category.",
     "categoryDeleteConfirm": "Remove “{name}” from all products? Those products will have no category.",

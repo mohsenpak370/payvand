@@ -244,6 +244,7 @@ function submitDiscount() {
         >
           <UInput
             v-model="codeInput"
+            :maxlength="32"
             :placeholder="$t('shopMenu.discountPlaceholder')"
             :aria-label="$t('shopMenu.discountPlaceholder')"
             :disabled="discountBusy"

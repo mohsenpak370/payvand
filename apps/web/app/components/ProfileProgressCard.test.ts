@@ -251,6 +251,27 @@ describe('ProfileProgressCard', () => {
     expect(wrapper.find('[data-modal]').exists()).toBe(false)
   })
 
+  it('disables sharing a badge the account has not earned', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
+    const progress: ProgressResponse = {
+      xp: 60,
+      level: { number: 2, key: 'starter', min_xp: 50, next: null },
+      badges: [badge('first_sale', 1, false, 0)]
+    }
+    const wrapper = mountCard({ progress, loading: false, failure: '' })
+
+    await wrapper.findAll('button')[0]!.trigger('click')
+    const modal = wrapper.find('[data-modal]')
+    const share = modal.findAll('button').find(button => button.text().includes('profile.progress.share'))!
+
+    expect(share.attributes('disabled')).toBeDefined()
+    await share.trigger('click')
+    await flushPromises()
+    expect(writeText).not.toHaveBeenCalled()
+  })
+
   it('shows the top level state at legend', () => {
     const progress: ProgressResponse = {
       xp: 1300,

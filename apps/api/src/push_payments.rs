@@ -67,9 +67,6 @@ pub async fn payment_notice_facts(
     endpoint: &str,
     settled_at: i64,
 ) -> Option<NoticeFacts> {
-    if !notices_enabled() || !vapid_configured() {
-        return None;
-    }
     notice_facts(db, invoice, endpoint, settled_at).await
 }
 
@@ -117,16 +114,6 @@ async fn notice_facts(
     let invoice_name: String = row.get(3).unwrap_or_default();
     let currency: String = row.get(4).unwrap_or_default();
     let amount: i64 = row.get(5).unwrap_or(0);
-
-    // Recipient must have at least one subscription.
-    let mut rows = connection
-        .query(
-            "SELECT 1 FROM push_subscriptions WHERE user_id = ?1 LIMIT 1",
-            [user_id.clone()],
-        )
-        .await
-        .ok()?;
-    rows.next().await.ok()??;
 
     let label = if shop_name.trim().is_empty() {
         invoice_name.trim().to_string()
@@ -215,7 +202,12 @@ impl Notifier for RealNotifier {
         user_id: &'a str,
         payload: &'a str,
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = NoticeOutcome> + Send + 'a>> {
-        Box::pin(async move { push::notify_account(db, user_id, payload).await })
+        Box::pin(async move {
+            if !notices_enabled() || !vapid_configured() {
+                return NoticeOutcome::default();
+            }
+            push::notify_account(db, user_id, payload).await
+        })
     }
 }
 
@@ -266,14 +258,33 @@ async fn send_notice(db: &libsql::Database, facts: NoticeFacts, notifier: &dyn N
     let locale = locale_for_user(db, &facts.user_id).await;
     let (title, body) = payment_copy(&locale, &facts.label, &amount_str);
     let payload = payment_payload(&title, &body, &facts.shop_id, &facts.invoice);
+    let url = if facts.shop_id.is_empty() {
+        "/profile".to_string()
+    } else {
+        format!("/shops/{}", facts.shop_id)
+    };
+    // Mirror the notice inside the app even when the seller has no device
+    // subscribed or push is turned off.
+    let _ = crate::notifications::record(
+        db,
+        &facts.user_id,
+        crate::notifications::KIND_PAYMENT,
+        &title,
+        &body,
+        &url,
+    )
+    .await;
 
-    // Send with timeout.
-    let send_result =
-        tokio::time::timeout(SEND_TIMEOUT, notifier.notify(db, &facts.user_id, &payload)).await;
-
-    let (sent, expired, failed, error) = match send_result {
-        Ok(outcome) => (outcome.sent, outcome.expired, outcome.failed, None),
-        Err(_) => (0, 0, 0, Some("timeout".to_string())),
+    // Only call the push sender when the account has a subscribed device.
+    let (sent, expired, failed, error) = if has_subscription(db, &facts.user_id).await {
+        let send_result =
+            tokio::time::timeout(SEND_TIMEOUT, notifier.notify(db, &facts.user_id, &payload)).await;
+        match send_result {
+            Ok(outcome) => (outcome.sent, outcome.expired, outcome.failed, None),
+            Err(_) => (0, 0, 0, Some("timeout".to_string())),
+        }
+    } else {
+        (0, 0, 0, None)
     };
 
     // Update the row.
@@ -292,6 +303,22 @@ async fn send_notice(db: &libsql::Database, facts: NoticeFacts, notifier: &dyn N
         .await;
 
     let _ = (sent, expired, failed);
+}
+
+async fn has_subscription(db: &libsql::Database, user_id: &str) -> bool {
+    let Ok(connection) = db.connect() else {
+        return false;
+    };
+    let Ok(mut rows) = connection
+        .query(
+            "SELECT 1 FROM push_subscriptions WHERE user_id = ?1 LIMIT 1",
+            [user_id.to_string()],
+        )
+        .await
+    else {
+        return false;
+    };
+    matches!(rows.next().await, Ok(Some(_)))
 }
 
 async fn locale_for_user(db: &libsql::Database, user_id: &str) -> String {

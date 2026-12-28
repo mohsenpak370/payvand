@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { MAX_PAYMENT_CODE_LENGTH } from '~/utils/inputLimits'
+
 const { t } = useI18n()
 
 useSeoMeta({ title: t('scan.metaTitle') })
@@ -63,8 +65,9 @@ async function load(raw: string) {
 
     // Checked here as well as inside the checkout: a code that fails should
     // leave the buyer at the camera, not move them to a payment screen first.
-    await verifyPaymentCode(parseQrPayload(text))
-    scanned.value = text
+    const code = await resolvePaymentCode(text, api.paymentCode)
+    await verifyPaymentCode(parseQrPayload(code))
+    scanned.value = code
     manualPayload.value = ''
   } catch (error) {
     // The scanner is still running, so the message says what to do next rather
@@ -148,6 +151,7 @@ onMounted(async () => {
               <div class="flex w-full flex-col gap-2">
                 <UTextarea
                   v-model="manualPayload"
+                  :maxlength="MAX_PAYMENT_CODE_LENGTH"
                   :rows="3"
                   class="w-full font-mono text-xs"
                   placeholder="{&quot;v&quot;:1,&quot;id&quot;:&quot;…&quot;}"

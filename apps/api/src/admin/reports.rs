@@ -3,7 +3,7 @@
 
 use axum::extract::{Json, Path, Query, State};
 use axum::http::HeaderMap;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::auth;
 use crate::payments::{ApiError, ApiResult};
@@ -25,6 +25,10 @@ pub struct AdminReport {
     pub message: String,
     /// The reporter's email when they were signed in, empty otherwise.
     pub reporter: String,
+    /// True once the admin has marked this report as handled.
+    pub handled: bool,
+    /// True while the reported shop is hidden from buyers.
+    pub shop_hidden: bool,
     pub created_at: i64,
 }
 
@@ -72,7 +76,9 @@ pub async fn list_reports(
 
     let select = format!(
         "SELECT r.id, r.shop_id, COALESCE(s.name, ''), COALESCE(owner.email, ''), \
-         r.reason, r.message, COALESCE(reporter.email, ''), r.created_at {FROM}"
+         r.reason, r.message, COALESCE(reporter.email, ''), \
+         CASE WHEN r.handled_at IS NULL THEN 0 ELSE 1 END, \
+         COALESCE(s.hidden, 0), r.created_at {FROM}"
     );
     let mut rows = match &pattern {
         Some(pattern) => {
@@ -103,7 +109,9 @@ pub async fn list_reports(
             reason: row.get(4).map_err(auth::internal)?,
             message: row.get(5).map_err(auth::internal)?,
             reporter: row.get(6).map_err(auth::internal)?,
-            created_at: row.get(7).map_err(auth::internal)?,
+            handled: row.get::<i64>(7).map_err(auth::internal)? != 0,
+            shop_hidden: row.get::<i64>(8).map_err(auth::internal)? != 0,
+            created_at: row.get(9).map_err(auth::internal)?,
         });
     }
 
@@ -113,6 +121,34 @@ pub async fn list_reports(
         limit,
         offset,
     }))
+}
+
+/// Marks a report as handled, or as open again.
+#[derive(Debug, Deserialize)]
+pub struct ReportHandled {
+    pub handled: bool,
+}
+
+pub async fn set_report_handled(
+    State(state): State<crate::AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Json(request): Json<ReportHandled>,
+) -> ApiResult<Json<serde_json::Value>> {
+    require_admin(&state.db, &headers).await?;
+    let connection = state.db.connect().map_err(auth::internal)?;
+    let handled_at = request.handled.then(auth::unix_now);
+    let updated = connection
+        .execute(
+            "UPDATE shop_reports SET handled_at = ?1 WHERE id = ?2",
+            libsql::params![handled_at, id.as_str()],
+        )
+        .await
+        .map_err(auth::internal)?;
+    if updated == 0 {
+        return Err(ApiError::NotFound("No report with that id.".into()));
+    }
+    Ok(Json(serde_json::json!({ "ok": true })))
 }
 
 /// Removes one report, after the admin has acted on it or found it bad.

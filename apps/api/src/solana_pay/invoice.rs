@@ -77,8 +77,13 @@ pub fn decode_invoice(token: &str) -> ApiResult<Invoice> {
         .decode(token.trim_end_matches('='))
         .map_err(|_| bad("This is not a Payvand payment code."))?;
     let text = String::from_utf8(bytes).map_err(|_| bad("This is not a Payvand payment code."))?;
+    parse_invoice(&text)
+}
+
+/// Reads an invoice's JSON and proves its details belong together.
+pub(super) fn parse_invoice(text: &str) -> ApiResult<Invoice> {
     let invoice: Invoice =
-        serde_json::from_str(&text).map_err(|_| bad("This is not a Payvand payment code."))?;
+        serde_json::from_str(text).map_err(|_| bad("This is not a Payvand payment code."))?;
 
     if invoice.v != QR_PAYLOAD_VERSION {
         return Err(bad("This payment code version is not supported."));

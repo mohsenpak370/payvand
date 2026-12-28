@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use super::credentials::{
     hash_off_thread, normalize_email, normalize_username, validate_password, verify_off_thread,
+    MAX_SIGNIN_PASSWORD_BYTES,
 };
 use super::session::{bearer_token, issue_session, require_user, token_hash};
 use super::support::{frontend_base_url, internal, is_unique_violation, random_id, unix_now};
@@ -122,7 +123,9 @@ pub async fn signin(
     )
     .await?;
 
-    if !verify_off_thread(request.password, hash).await {
+    if request.password.len() > MAX_SIGNIN_PASSWORD_BYTES
+        || !verify_off_thread(request.password, hash).await
+    {
         return Err(invalid_credentials());
     }
 

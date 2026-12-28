@@ -1,6 +1,13 @@
 import { address } from '@vue-solana/nuxt/kit'
-import { paymentOptions, type PaymentQrPayload, type PaymentOption } from './usePaymentApi'
-import { derivePaymentPda, deriveTokenPaymentPda } from './usePaymentProgram'
+import {
+  parseQrPayload,
+  paymentOptions,
+  shortPaymentLink,
+  type PaymentQrPayload,
+  type PaymentOption
+} from './usePaymentApi'
+import { derivePaymentPda, deriveTokenPaymentPda, mintForCurrency } from './usePaymentProgram'
+import { apiErrorMessage } from '~/utils/apiError'
 
 /**
  * Paying from the allowance needs no wallet approval, so the buyer's consent is
@@ -68,4 +75,51 @@ export async function verifyPaymentCode(parsed: PaymentQrPayload): Promise<Payme
   }
 
   return offered
+}
+
+/**
+ * Turns any payment code into one that carries its invoice. A short link is
+ * looked up, and the answer is held to what the link says before anyone sees
+ * it, so neither an edited link nor a wrong row can change what is paid:
+ *
+ * - every address must derive from the seller, the reference and the price;
+ * - one of them must be the address the link names, which ties the seller and
+ *   the reference to the code the buyer scanned;
+ * - the currencies and prices must be the link's own, all of them;
+ * - a token must be that currency's real mint.
+ *
+ * Any other code comes back unchanged: it is checked by `verifyPaymentCode`.
+ */
+export async function resolvePaymentCode(
+  raw: string,
+  fetchCode: (id: string, key: string) => Promise<{ qrPayload: string }>
+): Promise<string> {
+  const link = shortPaymentLink(raw)
+  if (!link) return raw
+
+  let answer: { qrPayload: string }
+  try {
+    answer = await fetchCode(link.id, link.key)
+  } catch (cause) {
+    throw new Error(apiErrorMessage(cause, appT('errors.unreadableLink')), { cause })
+  }
+
+  const invoice = parseQrPayload(answer.qrPayload)
+  const offered = await verifyPaymentCode(invoice)
+  const matches = invoice.id === link.id
+    && offered.some(option => option.payment_pda === link.id)
+    && offered.length === Object.keys(link.prices).length
+    && offered.every(option =>
+      link.prices[option.currency] === option.amount
+      && (option.currency === 'sol'
+        || mintForCurrency(option.currency, invoice.cluster) === option.mint)
+    )
+  if (!matches) throw new Error(appT('errors.detailsMismatch'))
+
+  return JSON.stringify({
+    ...invoice,
+    key: link.key,
+    currency: link.fiat,
+    design: link.design
+  })
 }

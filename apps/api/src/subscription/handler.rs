@@ -112,7 +112,7 @@ pub async fn create_invoice(
         .map_err(auth::internal)?;
 
     // Built before `id` moves out of the record.
-    let payload = record.qr_payload();
+    let payload = payments::issue_code(&state.db, &record).await?;
     Ok(Json(InvoiceResponse {
         payment_id: record.id,
         payload,

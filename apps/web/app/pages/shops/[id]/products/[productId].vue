@@ -28,6 +28,28 @@ const loadFailure = ref('')
 const name = ref('')
 const details = ref('')
 const category = ref('')
+const categoryOptions = ref<string[]>([])
+const categoryOpen = ref(false)
+const categorySuggestions = computed(() => {
+  const typed = category.value.trim().toLowerCase()
+  return categoryOptions.value
+    .filter(name => !typed || name.toLowerCase().includes(typed))
+    .slice(0, 6)
+})
+
+async function loadCategories(): Promise<void> {
+  try {
+    categoryOptions.value = await api.categories(shopId.value)
+  } catch {
+    // A list that cannot be read leaves the input a plain field, not a broken page.
+    categoryOptions.value = []
+  }
+}
+
+function pickCategory(name: string): void {
+  category.value = name
+  categoryOpen.value = false
+}
 /** A direct https link to a picture, drawn by each buyer's browser. */
 const image = ref('')
 const savingProduct = ref(false)
@@ -279,6 +301,7 @@ async function addVariant() {
 
 onMounted(() => {
   void load()
+  void loadCategories()
 })
 </script>
 
@@ -289,7 +312,7 @@ onMounted(() => {
   >
     <div class="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-4">
       <NuxtLink
-        :to="`/shops/${shopId}`"
+        :to="`/shops/${shopId}?tab=shop`"
         class="flex items-center gap-1.5 text-sm font-medium text-muted underline-offset-4 hover:text-default hover:underline"
       >
         <UIcon
@@ -321,12 +344,24 @@ onMounted(() => {
         <!-- What the product is, and how the menu files it. -->
         <UCard class="min-w-0">
           <template #header>
-            <div>
-              <h2 class="text-base font-semibold">
-                {{ $t('productPage.detailsTitle') }}
-              </h2>
-              <p class="text-sm text-muted">
-                {{ $t('productPage.detailsSubtitle') }}
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 class="text-base font-semibold">
+                  {{ $t('productPage.detailsTitle') }}
+                </h2>
+                <p class="text-sm text-muted">
+                  {{ $t('productPage.detailsSubtitle') }}
+                </p>
+              </div>
+              <p
+                v-if="(product.rating_count ?? 0) > 0"
+                class="flex shrink-0 items-center gap-1 text-xs text-muted tabular-nums"
+              >
+                <UIcon
+                  name="i-lucide-star"
+                  class="size-3 shrink-0 fill-current text-warning"
+                />
+                {{ $t('shopRating.summary', { average: (product.rating_average ?? 0).toFixed(1), count: product.rating_count ?? 0 }, product.rating_count ?? 0) }}
               </p>
             </div>
           </template>
@@ -340,11 +375,44 @@ onMounted(() => {
               />
             </UFormField>
             <UFormField :label="$t('productPage.categoryLabel')">
-              <UInput
-                v-model="category"
-                class="w-full"
-                :maxlength="32"
-              />
+              <div class="relative">
+                <UInput
+                  v-model="category"
+                  class="w-full"
+                  :maxlength="32"
+                  :placeholder="$t('productPage.categoryPlaceholder')"
+                  :aria-expanded="categoryOpen"
+                  aria-autocomplete="list"
+                  @focus="categoryOpen = true"
+                  @input="categoryOpen = true"
+                  @keydown.esc="categoryOpen = false"
+                />
+                <!-- The shop's own headings, filtered as the seller types, like
+                     search results they can pick from. -->
+                <ul
+                  v-if="categoryOpen && categorySuggestions.length"
+                  class="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-default bg-default shadow-lg"
+                >
+                  <li
+                    v-for="suggestion in categorySuggestions"
+                    :key="suggestion"
+                  >
+                    <button
+                      type="button"
+                      class="w-full truncate px-3 py-2 text-left text-sm hover:bg-elevated"
+                      @click="pickCategory(suggestion)"
+                    >
+                      {{ suggestion }}
+                    </button>
+                  </li>
+                </ul>
+                <p
+                  v-else-if="categoryOpen"
+                  class="mt-1 text-xs text-muted"
+                >
+                  {{ $t('productPage.categoryNew') }}
+                </p>
+              </div>
             </UFormField>
             <UFormField :label="$t('productPage.detailsLabel')">
               <UInput

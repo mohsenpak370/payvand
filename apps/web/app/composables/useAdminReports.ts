@@ -45,6 +45,37 @@ export function useAdminReports() {
     void loadReports()
   }
 
+  /** Marks one report handled, or open again. */
+  async function handleReport(report: AdminReport) {
+    reportsBusy.value = true
+    try {
+      await api.setReportHandled(report.id, !report.handled)
+      await loadReports()
+    } catch (error) {
+      reportsFailure.value = apiErrorMessage(error, t('admin.reports.handleFailure'))
+    } finally {
+      reportsBusy.value = false
+    }
+  }
+
+  /** Hides the reported shop from buyers, or shows it again after confirming. */
+  async function hideReportedShop(report: AdminReport) {
+    const shop = report.shop || report.shop_id
+    if (!report.shop_hidden) {
+      const confirmed = window.confirm(t('admin.reports.hideConfirm', { shop }))
+      if (!confirmed) return
+    }
+    reportsBusy.value = true
+    try {
+      await api.setShopHidden(report.shop_id, !report.shop_hidden)
+      await loadReports()
+    } catch (error) {
+      reportsFailure.value = apiErrorMessage(error, t('admin.reports.hideFailure'))
+    } finally {
+      reportsBusy.value = false
+    }
+  }
+
   /** Deletes one report after the admin confirms, stepping back off an emptied page. */
   async function removeReport(report: AdminReport) {
     const shop = report.shop || report.shop_id
@@ -75,6 +106,8 @@ export function useAdminReports() {
     searchReports,
     reportsPrevious,
     reportsNext,
+    handleReport,
+    hideReportedShop,
     removeReport
   }
 }

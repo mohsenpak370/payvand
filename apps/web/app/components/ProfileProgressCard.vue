@@ -112,7 +112,7 @@ function isAbortError(error: unknown) {
 
 async function shareBadge() {
   const badge = selectedBadge.value
-  if (!badge) return
+  if (!badge || !badge.earned) return
   const text = shareMessage(badge)
   const url = typeof window === 'undefined' ? '' : window.location.origin
   shareState.value = ''
@@ -354,6 +354,7 @@ onBeforeUnmount(() => clearTimeout(shareReset))
           <UButton
             :label="$t('profile.progress.share')"
             icon="i-lucide-share-2"
+            :disabled="!selectedBadge?.earned"
             @click="shareBadge"
           />
           <UButton

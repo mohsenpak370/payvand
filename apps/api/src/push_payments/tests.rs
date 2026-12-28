@@ -213,5 +213,21 @@ async fn an_old_settlement_or_an_unsubscribed_seller_sends_nothing() {
     settle(&db, "inv-anon", auth::unix_now(), &recorder).await;
 
     assert!(recorder.sent().is_empty());
+    let connection = db.connect().expect("connect");
+    let mut rows = connection
+        .query(
+            "SELECT title, body, url FROM notifications WHERE user_id = 'user-2'",
+            (),
+        )
+        .await
+        .expect("query");
+    let row = rows.next().await.expect("next").expect("internal notice");
+    assert_eq!(row.get::<String>(0).expect("title"), "Payment received");
+    assert_eq!(row.get::<String>(1).expect("body"), "Quiet · 1.99 USDC");
+    assert_eq!(row.get::<String>(2).expect("url"), "/profile");
+    assert!(
+        rows.next().await.expect("next").is_none(),
+        "one notice per invoice"
+    );
     let _ = std::fs::remove_file(path);
 }

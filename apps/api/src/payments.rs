@@ -5,6 +5,7 @@
 
 mod allowances;
 mod cache;
+mod code;
 mod config;
 mod create;
 mod db;
@@ -56,6 +57,7 @@ pub use settlement::{HistoryBudget, MAX_HISTORY_READS};
 pub use status::{fetch_payment, PaymentQuery};
 pub use watch::{fetch_many, WatchRequest};
 
+pub(crate) use code::{issue_code, read_code};
 pub(crate) use config::{
     default_cluster, payment_rpc, redact_endpoint, resolve_endpoint, rpc_url_for,
 };

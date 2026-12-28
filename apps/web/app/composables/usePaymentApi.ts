@@ -214,6 +214,8 @@ export interface CreatePaymentInput {
    * that shop's page; it is not part of the code the buyer scans.
    */
   shop_id?: string
+  /** The products the cart contained, so a rating also reaches them. */
+  product_ids?: string[]
   cluster: string
   endpoint?: string
 }
@@ -260,6 +262,8 @@ export interface CreateReusableLinkInput {
 export interface PaymentQrPayload {
   v: number
   id: string
+  /** Opens the API's stored copy of this invoice; absent on older codes. */
+  key?: string
   seller: string
   reference: string
   amount_lamports: number
@@ -321,12 +325,93 @@ export interface DiscountPreview {
   saved_lamports: number
 }
 
+/** What a short payment link says: which invoice, and what it costs. */
+export interface ShortPaymentLink {
+  id: string
+  key: string
+  /** The price in each accepted currency, in its base units. */
+  prices: Partial<Record<SupportedCurrency, number>>
+  /** How the page looks; neither changes what is owed. */
+  fiat?: FiatCurrency
+  design?: string
+}
+
+const LINK_CURRENCIES: readonly SupportedCurrency[] = ['sol', 'usdc', 'eurc']
+
+export function shortLinkPath(link: ShortPaymentLink): string {
+  const query = new URLSearchParams({ k: link.key })
+  for (const currency of LINK_CURRENCIES) {
+    const amount = link.prices[currency]
+    if (amount !== undefined) query.set(currency, String(amount))
+  }
+  if (link.fiat) query.set('fiat', link.fiat)
+  if (link.design && link.design !== 'classic') query.set('design', link.design)
+  return `/p/${link.id}?${query}`
+}
+
+/**
+ * Reads a short link, with its origin or without, and null for anything else.
+ * A link missing its key or its prices is not one: the prices are what the
+ * invoice is checked against, so they may not be left out.
+ */
+export function shortPaymentLink(raw: string): ShortPaymentLink | null {
+  const text = raw.trim()
+  if (!/^(https?:\/\/|\/p\/)/i.test(text)) return null
+  let url: URL
+  try {
+    url = new URL(text, 'https://link.invalid')
+  } catch {
+    return null
+  }
+  const id = /^\/p\/([1-9A-HJ-NP-Za-km-z]{32,44})\/?$/.exec(url.pathname)?.[1]
+  const key = url.searchParams.get('k')
+  if (!id || !key) return null
+
+  const prices: ShortPaymentLink['prices'] = {}
+  for (const currency of LINK_CURRENCIES) {
+    const values = url.searchParams.getAll(currency)
+    if (!values.length) continue
+    const amount = Number(values[0])
+    if (values.length > 1 || !/^[1-9]\d*$/.test(values[0]!) || !Number.isSafeInteger(amount)) {
+      return null
+    }
+    prices[currency] = amount
+  }
+  if (!Object.keys(prices).length) return null
+
+  const fiat = url.searchParams.get('fiat')
+  return {
+    id,
+    key,
+    prices,
+    fiat: fiat === 'usd' || fiat === 'eur' ? fiat : undefined,
+    design: url.searchParams.get('design') ?? undefined
+  }
+}
+
 /**
  * The shared link opens the checkout, so any phone camera (or chat app) lands
- * on a page that can take the payment. The invoice rides in the path as a
- * token, which keeps the link short enough for a printed code.
+ * on a page that can take the payment. It names the invoice and its prices; the
+ * page reads the rest from the API. An invoice from before the API kept a copy
+ * has no key, and still rides whole in the path as a token.
  */
 export function paymentLinkPath(payload: string): string {
+  try {
+    const invoice = JSON.parse(payload) as PaymentQrPayload
+    if (invoice.id && invoice.key) {
+      return shortLinkPath({
+        id: invoice.id,
+        key: invoice.key,
+        prices: Object.fromEntries(
+          paymentOptions(invoice).map(option => [option.currency, option.amount])
+        ),
+        fiat: invoice.currency ?? undefined,
+        design: invoice.design
+      })
+    }
+  } catch {
+    // Not an invoice's JSON: the token below says so when it is opened.
+  }
   return `/p/${encodePaymentToken(payload)}`
 }
 
@@ -510,6 +595,15 @@ export function formatTokenAmountExact(amount: number, decimals: number): string
   return fraction ? `${whole}.${fraction}` : String(whole)
 }
 
+/**
+ * What a buyer is asked to pay: every digit that is charged, never rounded,
+ * with at least two decimals on a fraction (`4.50`, `0.048`).
+ */
+export function formatPriceAmount(amount: number, decimals: number): string {
+  const [whole, fraction] = formatTokenAmountExact(amount, decimals).split('.')
+  return fraction ? `${whole}.${fraction.padEnd(2, '0')}` : whole!
+}
+
 /** Nine for SOL, six for the stablecoins — the decimals each one counts in. */
 export function currencyDecimals(currency: SupportedCurrency): number {
   return currency === 'sol' ? 9 : 6
@@ -615,6 +709,11 @@ export function usePaymentApi() {
     params: { cluster: string, endpoint?: string }
   ): Promise<PaymentRecord> {
     return await $fetch(`${base}/api/payments/${id}`, { params })
+  }
+
+  /** The invoice behind a short link. Check it with `resolvePaymentCode`. */
+  async function paymentCode(id: string, key: string): Promise<{ qrPayload: string }> {
+    return await $fetch(`${base}/api/payments/${encodeURIComponent(id)}/code`, { params: { key } })
   }
 
   /** Many payment addresses in one round trip — used by the seller screen. */
@@ -797,6 +896,7 @@ export function usePaymentApi() {
     deleteReusableLink,
     reusableInvoice,
     getPayment,
+    paymentCode,
     getSponsor,
     sponsorPrepare,
     sponsorSettle,

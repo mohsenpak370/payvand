@@ -188,6 +188,7 @@ async function mountPage(item: Product) {
   const api = {
     product: vi.fn(async () => item),
     get: vi.fn(async () => shop),
+    categories: vi.fn(async () => ['Bakery', 'Drinks']),
     updateProduct,
     updateVariant: vi.fn(async () => item),
     setDefaultVariant: vi.fn(async () => item),
@@ -245,6 +246,41 @@ afterEach(() => {
   } else {
     Reflect.deleteProperty(window, 'confirm')
   }
+})
+
+describe('product page rating', () => {
+  it('shows the product rating when buyers have rated it', async () => {
+    const { wrapper } = await mountPage({
+      ...product([SMALL], false),
+      rating_average: 4.5,
+      rating_count: 2
+    })
+
+    expect(wrapper.text()).toContain('shopRating.summary:4.5,2')
+  })
+
+  it('hides the rating when the product has no votes', async () => {
+    const { wrapper } = await mountPage(product([SMALL], false))
+
+    expect(wrapper.text()).not.toContain('shopRating.summary')
+  })
+})
+
+describe('product page category suggestions', () => {
+  it('suggests existing categories as the seller types and picks one', async () => {
+    const { wrapper } = await mountPage(product([SMALL], false))
+    const input = wrapper.get('[data-label="productPage.categoryLabel"] input')
+
+    await input.trigger('focus')
+    await input.setValue('Dri')
+
+    const suggestion = wrapper.findAll('button').find(button => button.text() === 'Drinks')
+    if (!suggestion) throw new Error('no category suggestion')
+    await suggestion.trigger('click')
+
+    expect((input.element as HTMLInputElement).value).toBe('Drinks')
+    expect(wrapper.text()).not.toContain('Bakery')
+  })
 })
 
 describe('product page options switch', () => {

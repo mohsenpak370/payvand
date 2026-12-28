@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useWaitForVisible } from '~/composables/useWaitForVisible'
 import { linkWalletFor, useLinkWallet, relayedWalletSigningOn } from '~/composables/useLinkWallet'
+import { MAX_EMAIL_LENGTH } from '~/utils/inputLimits'
 
 const { t } = useI18n()
 
@@ -195,6 +196,7 @@ async function submitWallet() {
       <UFormField :label="$t('signin.emailLabel')">
         <UInput
           v-model="email"
+          :maxlength="MAX_EMAIL_LENGTH"
           type="text"
           name="username"
           autocomplete="username"

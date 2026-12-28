@@ -6,13 +6,12 @@ use solana_pubkey::Pubkey;
 /// Mirrors `PAYMENT_MAX_MEMO` in `apps/contracts/programs/payvand`.
 pub const MAX_MEMO_LEN: usize = 96;
 
-/// Title shown above the amount on the customer's screen.
+/// Title shown above the amount on the customer's screen, in characters.
 pub const MAX_NAME_LEN: usize = 64;
 
-/// Longer explanation shown under the title. Bounded because both fields ride
-/// in the QR payload: every extra character makes the code denser and harder
-/// for a phone camera to read.
-pub const MAX_DESCRIPTION_LEN: usize = 160;
+/// Longer explanation shown under the title, in characters. Not part of the QR:
+/// the page reads it from the API.
+pub const MAX_DESCRIPTION_LEN: usize = 300;
 
 /// Lines a receipt may carry. Every line rides in the QR code, so this is the
 /// number that keeps a full cart scannable on a phone camera.

@@ -42,6 +42,7 @@
       "shops": "Boutiques",
       "settings": "Paramètres",
       "admin": "Admin",
+      "notifications": "Notifications",
       "signOut": "Se déconnecter"
     },
     "auth": {
@@ -228,11 +229,33 @@
       "previous": "Précédent",
       "next": "Suivant"
     },
+    "notifications": {
+      "title": "Envoyer une notification",
+      "description": "Une notification interne dans l'application uniquement. Aucune notification push n'est envoyée.",
+      "allUsers": "Envoyer à tous les comptes",
+      "selectShown": "Sélectionner affichés",
+      "clearSelected": "Effacer",
+      "selectedCount": "{count} sélectionnés",
+      "loadFailure": "Impossible de charger les comptes.",
+      "titleLabel": "Titre",
+      "titlePlaceholder": "De quoi s'agit-il ?",
+      "bodyLabel": "Message",
+      "bodyPlaceholder": "Écrivez le message…",
+      "urlLabel": "Lien (facultatif)",
+      "urlHelp": "Un chemin interne, par exemple /profile ou /budget.",
+      "send": "Envoyer la notification",
+      "sent": "Envoyée à {count} compte. | Envoyée à {count} comptes.",
+      "required": "Écrivez un titre et un message.",
+      "chooseAccount": "Choisissez au moins un compte.",
+      "allConfirm": "Envoyer cette notification à tous les comptes ?",
+      "sendFailure": "Impossible d'envoyer la notification."
+    },
     "tabs": {
       "overview": "Vue d'ensemble",
       "accounts": "Comptes",
       "records": "Enregistrements",
       "reports": "Signalements",
+      "notifications": "Notifications",
       "payments": "Paiements",
       "chain": "Chaîne",
       "airdrops": "Airdrops"
@@ -301,6 +324,15 @@
       "deleteFailure": "Impossible de supprimer ce signalement.",
       "deleteConfirm": "Supprimer ce signalement sur {shop} ?\n\nIl est supprimé définitivement.",
       "deleteAria": "Supprimer le signalement",
+      "handled": "Traité",
+      "hidden": "Masquée",
+      "markHandled": "Marquer comme traité",
+      "markOpen": "Marquer comme ouvert",
+      "handleFailure": "Impossible de mettre à jour ce signalement.",
+      "hideShop": "Masquer la boutique",
+      "showShop": "Afficher la boutique",
+      "hideConfirm": "Masquer {shop} aux acheteurs ?\n\nSa page et son menu cessent de fonctionner jusqu'à ce que vous l'affichiez de nouveau. La boutique et ses signalements sont conservés. Les paiements déjà faits ne changent pas.",
+      "hideFailure": "Impossible de masquer ou d'afficher cette boutique.",
       "empty": "Aucun signalement ne correspond.",
       "created": "Signalé",
       "shop": "Boutique",
@@ -424,6 +456,7 @@
     "confirmPlaceholder": "Saisissez à nouveau votre mot de passe",
     "enterEmail": "Saisissez votre adresse e-mail.",
     "passwordMin": "Le mot de passe doit contenir au moins {length} caractères.",
+    "passwordMax": "Le mot de passe doit contenir au maximum {length} caractères.",
     "mismatch": "Les deux mots de passe ne correspondent pas.",
     "createFailure": "Impossible de créer le compte.",
     "submit": "Créer un compte",
@@ -461,6 +494,7 @@
     "failureTitle": "Impossible de réinitialiser le mot de passe",
     "expired": "Ce lien de réinitialisation est invalide ou a expiré. Demandez-en un nouveau.",
     "passwordMin": "Le mot de passe doit contenir au moins {length} caractères.",
+    "passwordMax": "Le mot de passe doit contenir au maximum {length} caractères.",
     "mismatch": "Les deux mots de passe ne correspondent pas.",
     "submit": "Enregistrer le mot de passe"
   },
@@ -850,7 +884,7 @@
     "visible": {
       "title": "Ce que les autres peuvent voir",
       "codeLead": "Un code de paiement.",
-      "codeBody": "Il voyage dans une URL ou un QR code et contient l'adresse de portefeuille du vendeur, le montant, une référence, le nom de l'article et le mémo saisi par le vendeur. Quand le code a été créé en étant connecté, il porte aussi l'identifiant de compte du vendeur comme indice, pour que la page de paiement sache proposer les codes de remise de ce vendeur. Quiconque a le code voit tout cela.",
+      "codeBody": "Il voyage dans une URL ou un QR code et contient l'adresse de la facture, une clé aléatoire et le prix dans chaque devise. La page qu'il ouvre lit le reste sur notre serveur : l'adresse de portefeuille du vendeur, une référence, les noms des articles, la description et le mémo saisi par le vendeur, ainsi que l'identifiant de compte du vendeur quand le code a été créé en étant connecté, pour que la page de paiement sache proposer les codes de remise de ce vendeur. Les codes plus anciens contiennent tout cela eux-mêmes. Quiconque a le code voit tout cela.",
       "shopLead": "Une boutique.",
       "shopBody": "Les boutiques ont un lien public : le nom, la description, les produits et les prix y sont lisibles par quiconque a le lien.",
       "chainLead": "La blockchain.",
@@ -944,6 +978,28 @@
     "doneTitle": "Approuvé",
     "doneBody": "Retournez dans l’app Payvand. Votre budget y est prêt, et les paiements dans ce budget n’ont pas besoin du portefeuille.",
     "key": "Pour la clé de l’app {key}. N’approuvez que si votre app Payvand affiche la même clé."
+  },
+  "notices": {
+    "achievementTitle": "Succès débloqué",
+    "achievementBody": "Félicitations ! Vous avez obtenu le badge {badge}.",
+    "notificationTitle": "Nouvelle notification",
+    "close": "Fermer"
+  },
+  "notifications": {
+    "metaTitle": "Notifications — Payvand",
+    "title": "Notifications",
+    "description": "Paiements, rappels d'autorisation et messages de l'équipe Payvand. Ils restent ici si vous manquez une notification push.",
+    "paymentReceived": "Paiement reçu",
+    "allowanceResetTitle": "Votre autorisation est repartie à zéro",
+    "allowanceResetBody": "Un nouveau mois commence : la limite est de nouveau pleine, mais la cagnotte ne contient que ce qui restait. Rechargez-la pour payer à nouveau.",
+    "backToProfile": "Retour au profil",
+    "markAllRead": "Tout marquer comme lu",
+    "unread": "Non lue",
+    "markRead": "Marquer comme lue",
+    "empty": "Aucune notification pour l'instant.",
+    "seeMore": "Voir plus",
+    "retry": "Réessayer",
+    "actionFailure": "Impossible de mettre à jour la notification. Réessayez."
   },
   "profile": {
     "metaTitle": "Profil — Payvand",
@@ -1320,6 +1376,8 @@
     "detailsSubtitle": "Ce que montre le menu, et où il le range.",
     "nameLabel": "Nom du produit",
     "categoryLabel": "Catégorie",
+    "categoryPlaceholder": "Boissons",
+    "categoryNew": "Nouvelle catégorie — elle sera ajoutée à la liste du commerce à l’enregistrement.",
     "detailsLabel": "Détails",
     "imageLabel": "Lien de l’image",
     "imageHelp": "Facultatif — un lien https direct vers une image. Le navigateur de chaque acheteur le charge depuis cet hôte, jamais nous.",
@@ -1423,7 +1481,7 @@
     "submit": "Envoyer la note",
     "thanks": "Merci d’avoir noté cette boutique.",
     "failure": "Ta note n’a pas pu être enregistrée. Réessaie.",
-    "summary": "{average} sur 5 ({count})"
+    "summary": "{average} étoiles · {count} vote | {average} étoiles · {count} votes"
   },
   "shopReport": {
     "open": "Signaler cette boutique",
@@ -1502,6 +1560,8 @@
     "categoryFailureTitle": "Impossible de modifier les catégories",
     "categoryRenameAria": "Renommer la catégorie {name}",
     "categoryNewLabel": "Nouveau nom de catégorie",
+    "categoryAdd": "Ajouter une catégorie",
+    "categoryAddFailure": "Impossible d’ajouter la catégorie.",
     "categorySave": "Enregistrer",
     "categoryRenameFailure": "Impossible de renommer la catégorie.",
     "categoryDeleteConfirm": "Supprimer « {name} » de tous les produits ? Ces produits n’auront plus de catégorie.",

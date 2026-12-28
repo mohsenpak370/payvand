@@ -142,6 +142,42 @@ describe('a page that loads with the payment already on chain', () => {
     vi.useRealTimers()
   })
 
+  it('opens a short link through the API, and refuses one with an edited price', async () => {
+    const invoice = (await derivePaymentPda(seller, reference, amount)).toString()
+    chainHolds([])
+    await loadInvoice(invoice)
+    vi.stubGlobal('parseQrPayload', (text: string) => JSON.parse(text))
+    const paymentCode = vi.fn(async () => ({
+      qrPayload: JSON.stringify({
+        v: 1,
+        id: invoice,
+        key: 'Kq3vN8xTz2a',
+        seller,
+        reference,
+        amount_lamports: amount,
+        memo: '',
+        name: 'Cake',
+        cluster: 'devnet',
+        endpoint: 'https://api.devnet.solana.com'
+      })
+    }))
+    vi.stubGlobal('usePaymentApi', () => ({
+      getPayment: async (id: string) => pendingRecord(id),
+      validateDiscount: async () => null,
+      paymentCode
+    }))
+
+    const checkout = usePaymentCheckout()
+    await checkout.load(`/p/${invoice}?k=Kq3vN8xTz2a&sol=${amount}`)
+    expect(paymentCode).toHaveBeenCalledWith(invoice, 'Kq3vN8xTz2a')
+    expect(checkout.error.value).toBe('')
+    expect(checkout.payload.value?.name).toBe('Cake')
+
+    await checkout.load(`/p/${invoice}?k=Kq3vN8xTz2a&sol=1`)
+    expect(checkout.payload.value).toBeNull()
+    expect(checkout.error.value).toBe('errors.detailsMismatch')
+  })
+
   it('offers no button when the receipt exists and the record has not caught up', async () => {
     const invoice = await derivePaymentPda(seller, reference, amount)
     // Every `settle_*` closes its invoice in the same transaction, so a settled

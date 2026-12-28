@@ -166,6 +166,34 @@ pub async fn update_shop(
     Ok(Json(serde_json::json!({ "ok": true })))
 }
 
+/// Hides a shop from buyers, or shows it again. A hidden shop answers 404 on
+/// its public menu, quote and invoice routes, so no buyer can open or pay it.
+#[derive(Debug, Deserialize)]
+pub struct ShopVisibility {
+    pub hidden: bool,
+}
+
+pub async fn set_shop_hidden(
+    State(state): State<crate::AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Json(request): Json<ShopVisibility>,
+) -> ApiResult<Json<serde_json::Value>> {
+    require_admin(&state.db, &headers).await?;
+    let connection = state.db.connect().map_err(auth::internal)?;
+    let updated = connection
+        .execute(
+            "UPDATE shops SET hidden = ?1 WHERE id = ?2",
+            (request.hidden, id.as_str()),
+        )
+        .await
+        .map_err(auth::internal)?;
+    if updated == 0 {
+        return Err(ApiError::NotFound("No shop with that id.".into()));
+    }
+    Ok(Json(serde_json::json!({ "ok": true })))
+}
+
 /// Removes a shop and its catalogue. Invoices already made keep their receipt:
 /// it lives in the buyer's code, not in this table.
 pub async fn delete_shop(

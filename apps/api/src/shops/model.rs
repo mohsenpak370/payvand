@@ -7,7 +7,7 @@ pub const MAX_PRODUCTS: usize = 60;
 /// Several shops are useful; a hundred is a shop-keeping system.
 pub const MAX_SHOPS: usize = 20;
 pub const MAX_SHOP_NAME_LEN: usize = 48;
-pub const MAX_SHOP_DESCRIPTION_LEN: usize = 160;
+pub const MAX_SHOP_DESCRIPTION_LEN: usize = 300;
 /// Long enough for a CDN's own path and query string; short enough to stay a
 /// link rather than a page of one.
 pub const MAX_IMAGE_URL_LEN: usize = 512;
@@ -209,6 +209,13 @@ pub struct Product {
     /// one price, and its single variant's name never reaches the menu.
     #[serde(default)]
     pub options_enabled: bool,
+    /// The average star rating of the orders that contained this product,
+    /// rounded to two decimals; zero when none yet.
+    #[serde(default)]
+    pub rating_average: f64,
+    /// How many paid orders that contained this product were rated.
+    #[serde(default)]
+    pub rating_count: u64,
     pub created_at_unix: i64,
 }
 

@@ -2,9 +2,9 @@
  * What Vercel Web Analytics is told about a page: its address with the parts
  * that belong to someone taken out.
  *
- * A payment link (`/p/<token>`) carries the whole invoice — the seller's wallet,
- * the amount, the memo and their account id — `?p=` carries the same on `/pay`
- * and `/scan`, and a reset link carries a live token. So the query and fragment
+ * A payment link (`/p/<id>?k=…`) opens an invoice, and an older one
+ * (`/p/<token>`) carries it whole — the seller's wallet, the amount, the memo
+ * and their account id. `?p=` carries the same on `/pay` and `/scan`, and a reset link carries a live token. So the query and fragment
  * never leave, and every id in a path is replaced by the route's own name for
  * it. The dashboard still counts each page; it just cannot read one.
  */

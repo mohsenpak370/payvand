@@ -10,7 +10,9 @@ use super::model::{resolve_accepted_currencies, Product, ProductVariant};
 /// The product columns every read selects, in the order [`read_product`] reads
 /// them. `default_variant_id` sits beside the price it mirrors.
 pub(super) const PRODUCT_COLUMNS: &str = "id, shop_id, name, details, category, \
-     price_lamports, default_variant_id, created_at, sold_out, image_url, options_enabled";
+     price_lamports, default_variant_id, created_at, sold_out, image_url, options_enabled, \
+     (SELECT COALESCE(AVG(rating), 0.0) FROM product_ratings pr WHERE pr.product_id = products.id), \
+     (SELECT COUNT(*) FROM product_ratings pr WHERE pr.product_id = products.id)";
 
 /// One variant row, before its price is resolved against the default.
 #[derive(Clone)]
@@ -38,6 +40,11 @@ pub(super) fn read_product(row: &libsql::Row) -> ApiResult<Product> {
         sold_out: row.get::<i64>(8).map_err(auth::internal)? != 0,
         image_url: row.get(9).map_err(auth::internal)?,
         options_enabled: row.get::<i64>(10).map_err(auth::internal)? != 0,
+        rating_average: {
+            let average: f64 = row.get(11).unwrap_or(0.0);
+            (average * 100.0).round() / 100.0
+        },
+        rating_count: row.get::<i64>(12).unwrap_or(0).max(0) as u64,
     })
 }
 

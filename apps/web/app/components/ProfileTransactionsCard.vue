@@ -7,6 +7,7 @@ import { fiatSortValue, filterTransactions, sortTransactions } from '~/utils/pro
 import { sellerProceedsOf } from '~/utils/profileTotals'
 import { readStoredObject, writeStoredObject } from '~/utils/persistedJson'
 import StarRating from './StarRating.vue'
+import { MAX_SEARCH_LENGTH } from '~/utils/inputLimits'
 
 /**
  * The wallet's payment history. The fetch lives in useProfileTransactions;
@@ -525,6 +526,7 @@ function paymentCount(count: number, shown?: number) {
         >
           <UInput
             v-model="txQuery"
+            :maxlength="MAX_SEARCH_LENGTH"
             icon="i-lucide-search"
             :placeholder="$t('profile.referencePlaceholder')"
             class="w-full"

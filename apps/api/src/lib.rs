@@ -8,6 +8,7 @@ pub mod discounts;
 pub mod email;
 pub mod faucet;
 mod format;
+pub mod notifications;
 pub mod payments;
 pub mod progress;
 pub mod push;

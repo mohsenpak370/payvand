@@ -5,7 +5,7 @@
 /// row, `key = 'version'`) — not in `PRAGMA user_version`, which Turso refuses.
 /// Bump it in the same change as any statement here or in `upgrades.rs`: a
 /// database already at this version skips the whole pass.
-pub(super) const VERSION: i64 = 20;
+pub(super) const VERSION: i64 = 24;
 
 pub(super) const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS users (
@@ -57,6 +57,7 @@ pub(super) const SCHEMA: &[&str] = &[
         layout      TEXT NOT NULL DEFAULT 'list',
         pattern     TEXT NOT NULL DEFAULT 'none',
         color_mode  TEXT NOT NULL DEFAULT 'auto',
+        hidden      INTEGER NOT NULL DEFAULT 0,
         created_at  INTEGER NOT NULL
     )",
     "CREATE INDEX IF NOT EXISTS shops_user_id_idx ON shops(user_id)",
@@ -106,11 +107,16 @@ pub(super) const SCHEMA: &[&str] = &[
         updated_at INTEGER NOT NULL
     )",
     "CREATE INDEX IF NOT EXISTS shop_ratings_shop_id_idx ON shop_ratings(shop_id)",
+    // The same stars given to each product the rated order contained. One row
+    // per product per invoice, so changing the shop rating changes these too
+    // and a product's average counts each paid order once.
+    "CREATE TABLE IF NOT EXISTS product_ratings (\n        invoice    TEXT NOT NULL,\n        product_id TEXT NOT NULL,\n        shop_id    TEXT NOT NULL,\n        rating     INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),\n        created_at INTEGER NOT NULL,\n        updated_at INTEGER NOT NULL,\n        PRIMARY KEY (invoice, product_id)\n    )",
+    "CREATE INDEX IF NOT EXISTS product_ratings_product_id_idx ON product_ratings(product_id)",
     // A visitor's complaint about a shop, for the admin to read. No account is
     // needed, because a buyer who scanned a counter code has none: `user_id` is
     // set only when the caller was signed in, and `caller_hash` is the digest of
     // the address, never the address itself. A report outlives the shop it names.
-    "CREATE TABLE IF NOT EXISTS shop_reports (\n        id          TEXT PRIMARY KEY,\n        shop_id     TEXT NOT NULL,\n        reason      TEXT NOT NULL,\n        message     TEXT NOT NULL,\n        user_id     TEXT,\n        caller_hash TEXT NOT NULL,\n        created_at  INTEGER NOT NULL\n    )",
+    "CREATE TABLE IF NOT EXISTS shop_reports (\n        id          TEXT PRIMARY KEY,\n        shop_id     TEXT NOT NULL,\n        reason      TEXT NOT NULL,\n        message     TEXT NOT NULL,\n        user_id     TEXT,\n        caller_hash TEXT NOT NULL,\n        handled_at  INTEGER,\n        created_at  INTEGER NOT NULL\n    )",
     "CREATE INDEX IF NOT EXISTS shop_reports_created_at_idx ON shop_reports(created_at)",
     "CREATE TABLE IF NOT EXISTS password_resets (
         token_hash TEXT PRIMARY KEY,
@@ -239,7 +245,7 @@ pub(super) const SCHEMA: &[&str] = &[
     // chain keeps neither — and the feed lists from it now: `amount` and
     // `reference` are what a status read needs, so the history asks the cluster
     // whether an invoice settled rather than for every payment ever made.
-    "CREATE TABLE IF NOT EXISTS invoice_meta (\n        id          TEXT PRIMARY KEY,\n        seller      TEXT NOT NULL,\n        reference   TEXT NOT NULL DEFAULT '',\n        cluster     TEXT NOT NULL DEFAULT '',\n        endpoint    TEXT NOT NULL DEFAULT '',\n        currency    TEXT NOT NULL DEFAULT '',\n        mint        TEXT NOT NULL DEFAULT '',\n        amount      INTEGER NOT NULL DEFAULT 0,\n        memo        TEXT NOT NULL DEFAULT '',\n        seller_user TEXT,\n        reusable_id TEXT NOT NULL DEFAULT '',\n        paid_at     INTEGER NOT NULL DEFAULT 0,\n        name        TEXT NOT NULL,\n        description TEXT NOT NULL,\n        items       TEXT NOT NULL DEFAULT '',\n        shop_id     TEXT,\n        discount_code TEXT NOT NULL DEFAULT '',\n        created_at  INTEGER NOT NULL\n    )",
+    "CREATE TABLE IF NOT EXISTS invoice_meta (\n        id          TEXT PRIMARY KEY,\n        seller      TEXT NOT NULL,\n        reference   TEXT NOT NULL DEFAULT '',\n        cluster     TEXT NOT NULL DEFAULT '',\n        endpoint    TEXT NOT NULL DEFAULT '',\n        currency    TEXT NOT NULL DEFAULT '',\n        mint        TEXT NOT NULL DEFAULT '',\n        amount      INTEGER NOT NULL DEFAULT 0,\n        memo        TEXT NOT NULL DEFAULT '',\n        seller_user TEXT,\n        reusable_id TEXT NOT NULL DEFAULT '',\n        paid_at     INTEGER NOT NULL DEFAULT 0,\n        name        TEXT NOT NULL,\n        description TEXT NOT NULL,\n        items       TEXT NOT NULL DEFAULT '',\n        shop_id     TEXT,\n        discount_code TEXT NOT NULL DEFAULT '',\n        product_ids TEXT NOT NULL DEFAULT '',\n        created_at  INTEGER NOT NULL\n    )",
     // A reusable code: one offer — price, currency, title, words — that any
     // visitor pays by minting a fresh one-time invoice from it. The chain can
     // settle an invoice once, so the repeatable thing is the row, not an
@@ -284,6 +290,15 @@ pub(super) const SCHEMA: &[&str] = &[
     // event. A badge keeps the date it was first earned; one that no longer
     // qualifies is removed and can be earned again.
     "CREATE TABLE IF NOT EXISTS user_badges (\n        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n        badge_key  TEXT NOT NULL,\n        awarded_at INTEGER NOT NULL,\n        PRIMARY KEY (user_id, badge_key)\n    )",
+    // In-app notifications: payment and allowance notices mirrored from push,
+    // and custom notices an admin sends to chosen accounts. `read_at` is empty
+    // until the account reads the row; `url` is an optional internal path.
+    "CREATE TABLE IF NOT EXISTS notifications (\n        id         TEXT PRIMARY KEY,\n        user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n        kind       TEXT NOT NULL,\n        title      TEXT NOT NULL,\n        body       TEXT NOT NULL,\n        url        TEXT NOT NULL DEFAULT '',\n        created_at INTEGER NOT NULL,\n        read_at    INTEGER\n    )",
+    "CREATE INDEX IF NOT EXISTS notifications_user_idx ON notifications(user_id, created_at)",
+    // The invoice behind a short payment link, exactly as it was made: the link
+    // holds only the address, this key and the prices. One row per link, so the
+    // same invoice posted twice never rewrites a link already handed out.
+    "CREATE TABLE IF NOT EXISTS invoice_codes (\n        id         TEXT NOT NULL,\n        key        TEXT NOT NULL,\n        payload    TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        PRIMARY KEY (id, key)\n    )",
 ];
 
 #[cfg(test)]
@@ -293,7 +308,7 @@ mod tests {
     /// The `SCHEMA` this `VERSION` was stamped with. A database already at
     /// `VERSION` skips every statement, so a table added without a bump never
     /// reaches it: fresh test databases pass, and production answers 500.
-    const PINNED: (i64, u64) = (20, 8_290_502_790_880_858_137);
+    const PINNED: (i64, u64) = (24, 3_018_415_159_054_906_003);
 
     /// FNV-1a over every statement, so any edit to `SCHEMA` changes it.
     fn fingerprint() -> u64 {

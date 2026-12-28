@@ -10,3 +10,10 @@ export function safeNextPath(value: unknown): string {
   if (!value.startsWith('/') || value.startsWith('//')) return '/'
   return value
 }
+
+/**
+ * The longest new password the API accepts, in characters. Checked on submit
+ * and not with `maxlength`, which would cut a pasted password without a word
+ * and leave the account with one its owner never saw.
+ */
+export const MAX_PASSWORD_LENGTH = 128

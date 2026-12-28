@@ -57,7 +57,7 @@ pub async fn report(
             "INSERT INTO shop_reports \
                 (id, shop_id, reason, message, user_id, caller_hash, created_at) \
              SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 \
-             WHERE EXISTS (SELECT 1 FROM shops WHERE id = ?2)",
+             WHERE EXISTS (SELECT 1 FROM shops WHERE id = ?2 AND hidden = 0)",
             libsql::params![
                 id.clone(),
                 shop_id,

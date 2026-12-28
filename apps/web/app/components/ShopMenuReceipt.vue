@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { MAX_EMAIL_LENGTH } from '~/utils/inputLimits'
+
 // Offers to email the buyer a receipt for an invoice they just paid.
 //
 // The parent shows this only once the checkout has seen the invoice settle: the
@@ -66,6 +68,7 @@ async function send() {
       <UFormField :label="$t('shopMenu.receiptLabel')">
         <UInput
           v-model="email"
+          :maxlength="MAX_EMAIL_LENGTH"
           type="email"
           autocomplete="email"
           required

@@ -17,6 +17,7 @@ import {
   shopPatternClass,
   shopSurfaceStyle
 } from '~/utils/shopTheme'
+import { MAX_DESCRIPTION_LENGTH, MAX_SEARCH_LENGTH } from '~/utils/inputLimits'
 
 // One shop's page: its name, its description, the currency its menu is priced
 // in, and what it sells. Everything here is the seller's own menu — the shop's
@@ -32,7 +33,7 @@ const categoryOpen = ref(false)
 const categorySuggestions = computed(() => {
   const typed = productCategory.value.trim().toLowerCase()
   return categoryOptions.value
-    .filter(name => !typed || (name.toLowerCase().includes(typed) && name.toLowerCase() !== typed))
+    .filter(name => !typed || name.toLowerCase().includes(typed))
     .slice(0, 6)
 })
 
@@ -105,6 +106,15 @@ const productCategories = computed(() => {
   return [...counts.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([name, count]) => ({ name, count }))
+})
+
+/** Every heading the shop has: those in use, and those added with no product yet. */
+const managedCategories = computed(() => {
+  const counts = new Map(productCategories.value.map(({ name, count }) => [name, count]))
+  const names = new Set([...categoryOptions.value, ...counts.keys()])
+  return [...names]
+    .sort((a, b) => a.localeCompare(b))
+    .map(name => ({ name, count: counts.get(name) ?? 0 }))
 })
 
 const categoryFilterItems = computed(() => {
@@ -518,11 +528,19 @@ const canSubmitProduct = computed(() =>
 const categoriesOpen = ref(false)
 const editingCategory = ref<string | null>(null)
 const renameCategoryValue = ref('')
+const newCategoryName = ref('')
 const categoryBusy = ref(false)
 const categoryFailure = ref('')
 const canSaveRename = computed(() => {
   const next = renameCategoryValue.value.trim()
   return !categoryBusy.value && !currencyBusy.value && next.length > 0 && next !== editingCategory.value
+})
+const canAddCategory = computed(() => {
+  const next = newCategoryName.value.trim()
+  return !categoryBusy.value
+    && !currencyBusy.value
+    && next.length > 0
+    && !managedCategories.value.some(category => category.name.toLowerCase() === next.toLowerCase())
 })
 
 function openCategories() {
@@ -530,7 +548,22 @@ function openCategories() {
   categoryFailure.value = ''
   editingCategory.value = null
   renameCategoryValue.value = ''
+  newCategoryName.value = ''
   categoriesOpen.value = true
+}
+
+async function addCategory(): Promise<void> {
+  if (!canAddCategory.value) return
+  categoryBusy.value = true
+  categoryFailure.value = ''
+  try {
+    categoryOptions.value = await api.addCategory(props.shopId, newCategoryName.value.trim())
+    newCategoryName.value = ''
+  } catch (error) {
+    categoryFailure.value = apiErrorMessage(error, t('shopEditor.categoryAddFailure'))
+  } finally {
+    categoryBusy.value = false
+  }
 }
 
 function startRename(name: string) {
@@ -1161,7 +1194,7 @@ onMounted(() => {
                 v-model="shopDescription"
                 class="w-full"
                 :placeholder="$t('shopEditor.descriptionPlaceholder')"
-                :maxlength="160"
+                :maxlength="MAX_DESCRIPTION_LENGTH"
               />
             </UFormField>
 
@@ -1601,7 +1634,7 @@ onMounted(() => {
                 variant="soft"
                 size="sm"
                 square
-                :disabled="!productCategories.length || categoryBusy || currencyBusy"
+                :disabled="categoryBusy || currencyBusy"
                 :aria-label="$t('shopEditor.manageCategories')"
                 :title="$t('shopEditor.manageCategories')"
                 @click="openCategories"
@@ -1679,6 +1712,7 @@ onMounted(() => {
               >
                 <UInput
                   v-model="productQuery"
+                  :maxlength="MAX_SEARCH_LENGTH"
                   icon="i-lucide-search"
                   :placeholder="$t('shopEditor.searchPlaceholder')"
                   class="w-full"
@@ -2273,9 +2307,31 @@ onMounted(() => {
             :title="$t('shopEditor.categoryFailureTitle')"
             :description="categoryFailure"
           />
+          <div class="flex items-end gap-2">
+            <UFormField
+              :label="$t('shopEditor.categoryNewLabel')"
+              class="min-w-0 flex-1"
+            >
+              <UInput
+                v-model="newCategoryName"
+                class="w-full"
+                :maxlength="32"
+                :placeholder="$t('shopEditor.categoryPlaceholder')"
+                @keydown.enter="addCategory"
+              />
+            </UFormField>
+            <UButton
+              :label="$t('shopEditor.categoryAdd')"
+              icon="i-lucide-plus"
+              size="sm"
+              :loading="categoryBusy"
+              :disabled="!canAddCategory"
+              @click="addCategory"
+            />
+          </div>
           <ul class="flex max-h-80 flex-col divide-y divide-default overflow-y-auto">
             <li
-              v-for="category in productCategories"
+              v-for="category in managedCategories"
               :key="category.name"
               class="flex items-center gap-1.5 py-2"
             >

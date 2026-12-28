@@ -30,7 +30,7 @@ fn keeps_a_name_and_description_for_the_buyer() {
     assert_eq!(record.description, "Two flat whites at the corner shop");
 
     let payload: serde_json::Value =
-        serde_json::from_str(&record.qr_payload()).expect("payload is json");
+        serde_json::from_str(&record.qr_payload("key")).expect("payload is json");
     assert_eq!(payload["name"], "Coffee for two");
     assert_eq!(payload["description"], "Two flat whites at the corner shop");
 }
@@ -65,6 +65,26 @@ fn rejects_an_overlong_name_or_description() {
         ..sample_request()
     };
     assert!(create_payment(long_description).is_err());
+}
+
+/// Counted in characters, so a script of two-byte letters gets the same room.
+#[test]
+fn a_full_length_persian_name_and_description_are_accepted() {
+    let name = "گ".repeat(MAX_NAME_LEN);
+    let description = "گ".repeat(MAX_DESCRIPTION_LEN);
+    let record = create_payment(CreatePaymentRequest {
+        name: Some(name.clone()),
+        description: Some(description.clone()),
+        ..sample_request()
+    })
+    .expect("valid request");
+    assert_eq!(record.name, name);
+    assert_eq!(record.description, description);
+
+    let payload: serde_json::Value =
+        serde_json::from_str(&record.qr_payload("key")).expect("payload is json");
+    assert_eq!(payload["name"], name);
+    assert_eq!(payload["description"], description);
 }
 
 #[test]

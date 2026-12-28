@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { MIN_PASSWORD_LENGTH } from '~/utils/authForm'
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '~/utils/authForm'
+import { MAX_EMAIL_LENGTH } from '~/utils/inputLimits'
 
 const { t } = useI18n()
 
@@ -38,6 +39,10 @@ async function submit() {
   }
   if (password.value.length < MIN_PASSWORD_LENGTH) {
     failure.value = t('signup.passwordMin', { length: MIN_PASSWORD_LENGTH })
+    return
+  }
+  if ([...password.value].length > MAX_PASSWORD_LENGTH) {
+    failure.value = t('signup.passwordMax', { length: MAX_PASSWORD_LENGTH })
     return
   }
   if (password.value !== confirm.value) {
@@ -79,6 +84,7 @@ async function submit() {
       <UFormField :label="$t('signup.emailLabel')">
         <UInput
           v-model="email"
+          :maxlength="MAX_EMAIL_LENGTH"
           type="email"
           name="email"
           autocomplete="email"

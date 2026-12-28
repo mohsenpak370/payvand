@@ -92,6 +92,16 @@ async fn sign_in_with_solana_refuses_what_it_did_not_issue() {
         Err(ApiError::BadRequest(_))
     ));
 
+    // A signature far longer than 64 bytes can be, refused before the nonce is
+    // spent and before the slow base58 decode.
+    let input = issue_sign_in(&state, ChallengePurpose::Link).await;
+    let mut overlong = signed_in(&input, &address, &key);
+    overlong.signature = "1".repeat(10_000);
+    assert!(matches!(
+        attempt(overlong).await,
+        Err(ApiError::BadRequest(_))
+    ));
+
     // A nonce past its five minutes.
     let input = issue_sign_in(&state, ChallengePurpose::Link).await;
     let connection = state.db.connect().expect("db");

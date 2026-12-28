@@ -1,9 +1,9 @@
 //! Route table: grouped by area, with the shared middleware applied once.
 
-use axum::extract::Request;
+use axum::extract::{DefaultBodyLimit, Request};
 use axum::http::{header, HeaderName, HeaderValue, Method, StatusCode};
 use axum::middleware::Next;
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, patch, post};
 use axum::{Json, Router};
 use sentry_tower::{NewSentryLayer, SentryHttpLayer};
@@ -13,8 +13,8 @@ use tracing::Instrument;
 
 use crate::AppState;
 use crate::{
-    admin, auth, config, discounts, faucet, handlers, progress, push, reusable, shops, solana_pay,
-    sponsor, subscription, waitlist, wallet,
+    admin, auth, config, discounts, faucet, handlers, notifications, progress, push, reusable,
+    shops, solana_pay, sponsor, subscription, waitlist, wallet,
 };
 
 /// Every path in the router, in route order. A test compares this list to the
@@ -42,6 +42,9 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/auth/wallet/unlink",
     "/api/me/transactions",
     "/api/me/progress",
+    "/api/me/notifications",
+    "/api/me/notifications/{id}/read",
+    "/api/me/notifications/read-all",
     "/api/wallet/sessions",
     "/api/wallet/sessions/{id}",
     "/api/wallet/sessions/{id}/answer",
@@ -52,6 +55,7 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/payments",
     "/api/payments/watch",
     "/api/payments/{id}",
+    "/api/payments/{id}/code",
     "/api/reusable",
     "/api/reusable/{id}",
     "/api/reusable/{id}/invoice",
@@ -77,8 +81,10 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/admin/waitlist/{email}",
     "/api/admin/reports",
     "/api/admin/reports/{id}",
+    "/api/admin/notifications",
     "/api/admin/shops",
     "/api/admin/shops/{id}",
+    "/api/admin/shops/{id}/hidden",
     "/api/admin/products",
     "/api/admin/products/{id}",
     "/api/admin/discounts",
@@ -150,6 +156,11 @@ pub fn build_router(state: AppState) -> Router {
             state.clone(),
             crate::throttle::throttle,
         ))
+        // Before the throttle, so an oversized request costs no database write,
+        // and inside CORS, so the browser can read why it was refused. The
+        // body limit is the backstop for a body that names no length.
+        .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))
+        .layer(axum::middleware::from_fn(size_limits))
         .layer(cors_layer())
         .layer(TraceLayer::new_for_http())
         // Above the trace layer, so its span is the parent of the request's own
@@ -168,6 +179,42 @@ pub fn build_router(state: AppState) -> Router {
         // Outermost, so a refusal from any layer below still carries them.
         .layer(axum::middleware::from_fn(security_headers))
         .with_state(state)
+}
+
+/// The largest body any route reads. The biggest honest one is an admin notice
+/// to 1000 accounts, about 40 KB; every field has its own, much smaller limit.
+const MAX_BODY_BYTES: usize = 64 * 1024;
+
+/// The longest path and query any route reads. The longest honest one is a
+/// Solana Pay request from an older code, with a whole invoice in its path.
+const MAX_URI_BYTES: usize = 8 * 1024;
+
+/// Refuses a request that is too large before anything parses, stores or
+/// compares what it carries, with an error body the web app can show.
+async fn size_limits(request: Request, next: Next) -> Response {
+    let uri_bytes = request
+        .uri()
+        .path_and_query()
+        .map_or(0, |target| target.as_str().len());
+    if uri_bytes > MAX_URI_BYTES {
+        return too_large(StatusCode::URI_TOO_LONG, "That address is too long.");
+    }
+    let declared = request
+        .headers()
+        .get(header::CONTENT_LENGTH)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.parse::<usize>().ok());
+    if declared.is_some_and(|bytes| bytes > MAX_BODY_BYTES) {
+        return too_large(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "That request is too large. Shorten the text and try again.",
+        );
+    }
+    next.run(request).await
+}
+
+fn too_large(status: StatusCode, message: &str) -> Response {
+    (status, Json(serde_json::json!({ "error": message }))).into_response()
 }
 
 /// The router for an API that is up without its database: it has no state to
@@ -397,6 +444,15 @@ fn auth_routes() -> Router<AppState> {
         .route("/api/me/transactions", get(wallet::transactions))
         // Plan 0034: the signed-in account's private XP, level and badges.
         .route("/api/me/progress", get(progress::progress))
+        .route("/api/me/notifications", get(notifications::list))
+        .route(
+            "/api/me/notifications/read-all",
+            post(notifications::mark_all_read),
+        )
+        .route(
+            "/api/me/notifications/{id}/read",
+            post(notifications::mark_read),
+        )
         // Plan 0022: the answer a wallet gives in one browser, waiting for the
         // app in another. The app keeps the key; only digests and the sealed
         // answer live here.
@@ -431,6 +487,7 @@ fn quote_routes() -> Router<AppState> {
         .route("/api/payments", post(handlers::create_payment))
         .route("/api/payments/watch", post(handlers::watch_payments))
         .route("/api/payments/{id}", get(handlers::get_payment))
+        .route("/api/payments/{id}/code", get(handlers::payment_code))
 }
 
 fn reusable_routes() -> Router<AppState> {
@@ -500,13 +557,22 @@ fn admin_routes() -> Router<AppState> {
         // Reports: complaints about shops, read and cleared by an operator. The
         // route that takes them is `POST /api/shops/{id}/reports`.
         .route("/api/admin/reports", get(admin::list_reports))
-        .route("/api/admin/reports/{id}", delete(admin::delete_report))
+        .route(
+            "/api/admin/reports/{id}",
+            patch(admin::set_report_handled).delete(admin::delete_report),
+        )
+        // Internal-only notices an admin writes to selected accounts or all.
+        .route("/api/admin/notifications", post(notifications::admin_send))
         // Records: the seller-owned rows, read and corrected the way a
         // database console would.
         .route("/api/admin/shops", get(admin::list_shops))
         .route(
             "/api/admin/shops/{id}",
             patch(admin::update_shop).delete(admin::delete_shop),
+        )
+        .route(
+            "/api/admin/shops/{id}/hidden",
+            patch(admin::set_shop_hidden),
         )
         .route("/api/admin/products", get(admin::list_products))
         .route(
@@ -808,6 +874,56 @@ mod tests {
             "a value that is not an id reached the header: {replaced}"
         );
 
+        std::fs::remove_file(path).expect("cleanup");
+    }
+
+    fn waitlist_post(body: String, declare_length: bool) -> Request<Body> {
+        let mut request = Request::builder()
+            .method(Method::POST)
+            .uri("/api/waitlist")
+            .header(header::ORIGIN, DEV_ORIGINS[0])
+            .header(header::CONTENT_TYPE, "application/json");
+        if declare_length {
+            request = request.header(header::CONTENT_LENGTH, body.len());
+        }
+        request.body(Body::from(body)).expect("request")
+    }
+
+    /// A huge body is refused whether or not it says how long it is, and the
+    /// browser can still read the refusal.
+    #[tokio::test]
+    async fn an_oversized_body_is_refused() {
+        let (app, path) = test_app().await;
+        let huge = format!(r#"{{"email":"{}"}}"#, "a".repeat(MAX_BODY_BYTES));
+        for declare_length in [true, false] {
+            let response = app
+                .clone()
+                .oneshot(waitlist_post(huge.clone(), declare_length))
+                .await
+                .expect("response");
+            assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+            assert!(header_of(&response, header::ACCESS_CONTROL_ALLOW_ORIGIN).is_some());
+        }
+
+        // Exactly at the limit still reaches the handler.
+        let email = r#"{"email":"seller@example.com"}"#;
+        let padded = format!("{email}{}", " ".repeat(MAX_BODY_BYTES - email.len()));
+        let response = app
+            .clone()
+            .oneshot(waitlist_post(padded, true))
+            .await
+            .expect("response");
+        assert_eq!(response.status(), StatusCode::OK);
+        std::fs::remove_file(path).expect("cleanup");
+    }
+
+    #[tokio::test]
+    async fn an_overlong_address_is_refused() {
+        let (app, path) = test_app().await;
+        let fits = format!("/health?q={}", "a".repeat(MAX_URI_BYTES - 10));
+        assert_eq!(get(&app, &fits, None).await.status(), StatusCode::OK);
+        let response = get(&app, &format!("{fits}a"), None).await;
+        assert_eq!(response.status(), StatusCode::URI_TOO_LONG);
         std::fs::remove_file(path).expect("cleanup");
     }
 
