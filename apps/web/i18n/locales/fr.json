@@ -997,7 +997,8 @@
     "unread": "Non lue",
     "markRead": "Marquer comme lue",
     "empty": "Aucune notification pour l'instant.",
-    "seeMore": "Voir plus",
+    "noNew": "Aucune nouvelle notification.",
+    "seeAll": "Voir toutes les notifications",
     "retry": "Réessayer",
     "actionFailure": "Impossible de mettre à jour la notification. Réessayez."
   },

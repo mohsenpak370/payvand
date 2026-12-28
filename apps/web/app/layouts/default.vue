@@ -12,7 +12,8 @@ const { unread, items: notifications, refresh: refreshNotifications, markAllRead
 const unreadLabel = computed(() => unread.value > 99 ? '99+' : unread.value > 0 ? String(unread.value) : '')
 
 const notificationsOpen = ref(false)
-const topNotifications = computed(() => notifications.value.slice(0, 5))
+/** The dropdown is for news only; the page keeps everything. */
+const newNotifications = computed(() => notifications.value.filter(item => !item.read_at).slice(0, 5))
 const markingAll = ref(false)
 const markAllFailure = ref('')
 watch(notificationsOpen, (open) => {
@@ -228,35 +229,29 @@ const accountMenu = computed(() => [
                     {{ markAllFailure }}
                   </p>
                   <p
-                    v-if="topNotifications.length === 0"
+                    v-if="newNotifications.length === 0"
                     class="text-muted px-3 py-5 text-center text-sm"
                   >
-                    {{ $t('notifications.empty') }}
+                    {{ $t('notifications.noNew') }}
                   </p>
                   <ul
                     v-else
                     class="divide-default divide-y"
                   >
                     <li
-                      v-for="item in topNotifications"
+                      v-for="item in newNotifications"
                       :key="item.id"
                     >
                       <button
                         type="button"
-                        class="hover:bg-elevated/60 flex w-full items-start gap-2 px-3 py-2.5 text-start"
+                        class="hover:bg-elevated/60 block w-full px-3 py-2.5 text-start"
                         @click="openNotifications"
                       >
-                        <span
-                          class="mt-1.5 size-2 shrink-0 rounded-full"
-                          :class="item.read_at ? 'bg-transparent' : 'bg-primary'"
-                        />
-                        <span class="min-w-0 flex-1">
-                          <span class="block truncate text-sm font-medium">
-                            {{ notificationTitle(item) }}
-                          </span>
-                          <span class="text-muted line-clamp-2 block text-xs">
-                            {{ notificationBody(item) }}
-                          </span>
+                        <span class="block truncate text-sm font-medium">
+                          {{ notificationTitle(item) }}
+                        </span>
+                        <span class="text-muted line-clamp-2 block text-xs">
+                          {{ notificationBody(item) }}
                         </span>
                       </button>
                     </li>
@@ -264,7 +259,7 @@ const accountMenu = computed(() => [
                   <div class="border-default border-t p-1">
                     <UButton
                       to="/notifications"
-                      :label="$t('notifications.seeMore')"
+                      :label="$t('notifications.seeAll')"
                       color="neutral"
                       variant="ghost"
                       size="sm"

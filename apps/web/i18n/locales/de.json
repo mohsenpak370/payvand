@@ -997,7 +997,8 @@
     "unread": "Ungelesen",
     "markRead": "Als gelesen markieren",
     "empty": "Noch keine Benachrichtigungen.",
-    "seeMore": "Mehr anzeigen",
+    "noNew": "Keine neuen Benachrichtigungen.",
+    "seeAll": "Alle Benachrichtigungen anzeigen",
     "retry": "Erneut versuchen",
     "actionFailure": "Die Benachrichtigung konnte nicht aktualisiert werden."
   },

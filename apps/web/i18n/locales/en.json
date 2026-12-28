@@ -997,7 +997,8 @@
     "unread": "Unread",
     "markRead": "Mark read",
     "empty": "No notifications yet.",
-    "seeMore": "See more",
+    "noNew": "No new notifications.",
+    "seeAll": "See all notifications",
     "retry": "Try again",
     "actionFailure": "Could not update the notification. Try again."
   },
