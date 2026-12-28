@@ -323,6 +323,16 @@ pub async fn update_appearance(
     let connection = state.db.connect().map_err(auth::internal)?;
     let current = require_shop(&connection, &user.id, &id).await?;
 
+    let before = [
+        &current.theme,
+        &current.accent,
+        &current.font,
+        &current.layout,
+        &current.pattern,
+        &current.color_mode,
+    ]
+    .map(String::clone);
+
     let theme = match request.theme.as_deref() {
         Some(raw) => valid_shop_theme(raw)?,
         None => current.theme,
@@ -360,11 +370,16 @@ pub async fn update_appearance(
                 pattern.clone(),
                 color_mode.clone(),
                 id.clone(),
-                user.id,
+                user.id.clone(),
             ),
         )
         .await
         .map_err(auth::internal)?;
+
+    // Saving the same look again is not a change.
+    if before.each_ref() != [&theme, &accent, &font, &layout, &pattern, &color_mode] {
+        crate::progress::shop_designed(&state.db, &user.id).await;
+    }
 
     Ok(Json(Shop {
         id,

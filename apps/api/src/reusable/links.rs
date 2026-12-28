@@ -247,7 +247,7 @@ pub async fn mint_invoice(db: &libsql::Database, id: &str) -> ApiResult<(Payment
     crate::payments::remember_invoice(db, &payment, Some(&link.seller_user), Some(id), None).await;
     payment.seller_user = Some(link.seller_user.clone());
     payment.created_at_unix = crate::auth::unix_now();
-    let qr_payload = crate::payments::issue_code(db, &payment).await?;
+    let qr_payload = crate::payments::issue_code(db, &payment, link.shop_id.as_deref()).await?;
     Ok((payment, qr_payload))
 }
 
@@ -257,7 +257,8 @@ async fn load_link(db: &libsql::Database, id: &str) -> ApiResult<Option<StoredLi
         let mut rows = connection
             .query(
                 "SELECT l.seller, l.seller_user, l.cluster, l.endpoint, l.currency, l.amount, \
-                        l.memo, l.name, l.description, COALESCE(s.hidden, 0) \
+                        l.memo, l.name, l.description, COALESCE(s.hidden, 0), \
+                        s.id \
                  FROM reusable_links l LEFT JOIN shops s ON s.id = l.shop_id \
                  WHERE l.id = ?1",
                 libsql::params![id.to_string()],
@@ -274,6 +275,7 @@ async fn load_link(db: &libsql::Database, id: &str) -> ApiResult<Option<StoredLi
             name: row.get(7).unwrap_or_default(),
             description: row.get(8).unwrap_or_default(),
             shop_hidden: row.get::<i64>(9).unwrap_or(0) != 0,
+            shop_id: row.get::<Option<String>>(10).unwrap_or_default(),
         }))
     }
     .await;

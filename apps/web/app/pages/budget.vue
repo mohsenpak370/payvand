@@ -57,6 +57,8 @@ const {
   refresh
 } = useBudgetPage(handsOff ? { buyer: linkedWallet } : {})
 
+useAllowanceReport(() => openCurrencies.value.length > 0)
+
 const handoff = homeScreenApp
   ? useBudgetHandoff({
       buyer: linkedWallet,

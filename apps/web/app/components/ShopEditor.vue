@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { nextTick } from 'vue'
-import type { Product, Shop, ShopAppearance, ShopColorMode, ShopDiscount, ShopFont, ShopLayout, ShopPattern, ShopTheme } from '~/composables/useShop'
+import type { Product, Shop, ShopAppearance, ShopColorMode, ShopDiscount, ShopFont, ShopLayout, ShopPattern, ShopTheme, ShopWithProducts } from '~/composables/useShop'
 import { priceInCurrency } from '~/composables/useShop'
 import { resolveAcceptedCurrencies } from '#shared/shop'
 import { currencyDecimals } from '~/composables/usePaymentApi'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
 import { readStoredObject, writeStoredObject } from '~/utils/persistedJson'
+import { peekShopCache, shopCacheStamp } from '~/utils/shopCache'
 import type { ShopTemplate } from '~/utils/shopTheme'
 import {
   activeTemplateId,
@@ -36,15 +37,6 @@ const categorySuggestions = computed(() => {
     .filter(name => !typed || name.toLowerCase().includes(typed))
     .slice(0, 6)
 })
-
-async function loadCategories(): Promise<void> {
-  try {
-    categoryOptions.value = await api.categories(props.shopId)
-  } catch {
-    // A list that cannot be read leaves the input a plain field, not a broken form.
-    categoryOptions.value = []
-  }
-}
 
 function pickCategory(name: string): void {
   productCategory.value = name
@@ -653,24 +645,55 @@ function convertPrice(
   return Math.max(1, Math.round((usd / rate) * 1_000_000_000))
 }
 
+function applyShop(shop: ShopWithProducts): void {
+  applySavedShop(shop)
+  const look = resolveShopAppearance(shop)
+  applyLook(look)
+  savedLook.value = { ...look }
+  products.value = shop.products
+}
+
+/** Whether the seller has something open that a late read would disturb. */
+function midEdit(): boolean {
+  return editingDetails.value || designOpen.value || formOpen.value
+    || currencyModalOpen.value || discountModalOpen.value || categoriesOpen.value
+    || currencyBusy.value || acceptedBusy.value
+}
+
+/**
+ * Draws the shop from the last read, when there is one, so coming back from a
+ * product does not start from an empty page. `load` then brings it up to date.
+ */
+function showCached(): void {
+  const cached = peekShopCache(props.shopId)
+  if (!cached.shop || !cached.discounts) return
+  applyShop(cached.shop)
+  discountCodes.value = cached.discounts
+  categoryOptions.value = cached.categories ?? []
+  loading.value = false
+}
+
 async function load() {
-  loading.value = true
+  const refreshing = !loading.value
+  const stamp = shopCacheStamp(props.shopId)
   loadFailure.value = ''
   try {
-    const shop = await api.get(props.shopId)
-    await loadCategories()
-    try {
-      discountCodes.value = await api.shopDiscounts(props.shopId)
-    } catch {
-      // The card starts empty when its list cannot be read; the shop still opens.
-      discountCodes.value = []
-    }
-    applySavedShop(shop)
-    const look = resolveShopAppearance(shop)
-    applyLook(look)
-    savedLook.value = { ...look }
-    products.value = shop.products
+    const [shop, categories, discounts] = await Promise.all([
+      api.get(props.shopId),
+      // Neither list keeps the shop from opening: a failed one keeps what is
+      // shown, which is empty on a first visit.
+      api.categories(props.shopId).catch(() => categoryOptions.value),
+      api.shopDiscounts(props.shopId).catch(() => discountCodes.value)
+    ])
+    // The seller was quicker than the read: what they see is newer, or is
+    // being edited, so it stays.
+    if (refreshing && (midEdit() || shopCacheStamp(props.shopId) !== stamp)) return
+    applyShop(shop)
+    categoryOptions.value = categories
+    discountCodes.value = discounts
   } catch (error) {
+    // Offline, the kept copy still stands; a refusal has already dropped it.
+    if (refreshing && peekShopCache(props.shopId).shop) return
     loadFailure.value = apiErrorMessage(error, t('shopEditor.loadFailure'))
   } finally {
     loading.value = false
@@ -1075,6 +1098,8 @@ function productCount(count: number) {
 function variantCount(count: number) {
   return t('shopEditor.variants', { count }, count)
 }
+
+showCached()
 
 onMounted(() => {
   void load()
@@ -1820,11 +1845,29 @@ onMounted(() => {
                       >
                         {{ product.details }}
                       </p>
+                      <!-- Each option with its own price. A single option is the
+                           product itself, so it has no list; turning options off
+                           removes all but the default. -->
+                      <ul
+                        v-if="product.variants.length > 1"
+                        class="mt-1 flex flex-col gap-0.5"
+                        data-testid="product-options"
+                      >
+                        <li
+                          v-for="variant in product.variants"
+                          :key="variant.id"
+                          class="flex flex-wrap items-baseline gap-x-2 text-xs text-muted"
+                          :class="product.sold_out ? 'line-through' : ''"
+                        >
+                          <span class="min-w-0 break-words">{{ variant.name }}</span>
+                          <span class="tabular-nums">{{ priceInCurrency(variant.resolved_price_lamports, shopCurrency) }}</span>
+                        </li>
+                      </ul>
                     </div>
                     <div class="flex shrink-0 items-center gap-1.5">
                       <!-- The price of the default variant, and how many ways the
-                           product is sold. The variants themselves are on the
-                           product's own page. -->
+                           product is sold. They are edited on the product's own
+                           page. -->
                       <div class="flex flex-col items-end">
                         <span class="text-sm tabular-nums">{{ priceInCurrency(product.price_lamports, shopCurrency) }}</span>
                         <span

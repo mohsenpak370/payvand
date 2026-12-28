@@ -855,7 +855,7 @@
   "privacy": {
     "metaTitle": "Privacy policy — Payvand",
     "metaDescription": "What Payvand stores, why it stores it, and what stays in your browser: an email and a hashed password, the shops and codes you create, and no ads, no cross-site tracking and no wallet keys.",
-    "updated": "4 December 2026",
+    "updated": "28 December 2026",
     "title": "Privacy policy",
     "description": "What Payvand stores, why it stores it, and what never leaves your browser.",
     "short": {
@@ -888,7 +888,7 @@
       "shopLead": "A shop.",
       "shopBody": "Shops have a public link: the name, description, products and prices on it are readable by anyone with the link.",
       "chainLead": "The blockchain.",
-      "chainBody": "A payment writes the two wallet addresses, the amount and the time into a public ledger that anyone can read and nobody can edit.",
+      "chainBody": "A payment writes the two wallet addresses, the amount and the time into a public ledger that anyone can read and nobody can edit. Claiming the NFT of a badge writes the badge and your wallet address there too.",
       "email": "Your email address and password hash are not published anywhere and do not appear in a payment code."
     },
     "keys": {
@@ -1153,12 +1153,22 @@
       "shareEarned": "I earned the {badge} badge ({rarity}) on Payvand.",
       "shareUnearned": "I am working toward the {badge} badge ({rarity}) on Payvand.",
       "levels": {
-        "newcomer": "Newcomer",
-        "starter": "Starter",
-        "regular": "Regular",
-        "pro": "Pro",
-        "champion": "Champion",
-        "legend": "Legend"
+        "newcomer": "Recruit",
+        "starter": "Corporal",
+        "regular": "Sergeant",
+        "pro": "Captain",
+        "champion": "Colonel",
+        "legend": "General"
+      },
+      "nft": {
+        "title": "Collectible NFT",
+        "notForSale": "A free keepsake of this badge for your wallet. It has no money value, and it cannot be sold or sent to another wallet.",
+        "public": "Claiming puts this badge next to your wallet address on the public blockchain, where anyone can see it. This cannot be undone.",
+        "claim": "Claim NFT",
+        "claimed": "Claimed",
+        "view": "View NFT",
+        "testNetwork": "It is on the test network. To see it in your wallet, switch the wallet to devnet.",
+        "error": "The NFT could not be claimed. Try again."
       },
       "badges": {
         "wallet_ready": {
@@ -1172,6 +1182,10 @@
         "menu_ready": {
           "name": "Menu ready",
           "rule": "Add a product to a shop"
+        },
+        "shop_designer": {
+          "name": "Shop designer",
+          "rule": "Change the design of your shop"
         },
         "code_maker": {
           "name": "Code maker",
@@ -1205,11 +1219,59 @@
           "name": "Refund given",
           "rule": "Record a refund for a settled sale"
         },
+        "full_shelf": {
+          "name": "Full shelf",
+          "rule": "Create 10 products"
+        },
+        "hundred_sales": {
+          "name": "Hundred sales",
+          "rule": "Receive 100 settled sales as a seller"
+        },
+        "thousand_sales": {
+          "name": "Thousand sales",
+          "rule": "Receive 1000 settled sales as a seller"
+        },
+        "allowance_set": {
+          "name": "Allowance set",
+          "rule": "Set a monthly allowance"
+        },
+        "airdrop_received": {
+          "name": "Airdrop received",
+          "rule": "Claim the free test tokens"
+        },
+        "first_lesson": {
+          "name": "First lesson",
+          "rule": "Read one guide in the Learn section"
+        },
+        "keen_reader": {
+          "name": "Keen reader",
+          "rule": "Read 10 guides in the Learn section"
+        },
+        "learn_graduate": {
+          "name": "Learn graduate",
+          "rule": "Read every guide in the Learn section"
+        },
+        "fine_print": {
+          "name": "Fine print",
+          "rule": "Read the terms of use and the privacy policy"
+        },
         "early_adopter": {
           "name": "Early adopter",
           "rule": "Create your account before 1 April 2027"
         }
-      }
+      },
+      "actions": {
+        "linkWallet": "Link a wallet",
+        "shops": "Go to your shops",
+        "pay": "Scan and pay",
+        "sell": "Create a payment",
+        "allowance": "Set an allowance",
+        "airdrop": "Claim test tokens",
+        "learn": "Open the Learn section",
+        "terms": "Read the terms",
+        "privacy": "Read the privacy policy"
+      },
+      "rank": "Your rank: {rank}"
     }
   },
   "scan": {
@@ -1481,7 +1543,9 @@
     "submit": "Send rating",
     "thanks": "Thanks for rating this shop.",
     "failure": "Your rating could not be saved. Try again.",
-    "summary": "{average} stars · {count} vote | {average} stars · {count} votes"
+    "summary": "{average} stars · {count} vote | {average} stars · {count} votes",
+    "notRated": "Not rated",
+    "rated": "Rated {rating} of 5"
   },
   "shopReport": {
     "open": "Report this shop",
@@ -1733,9 +1797,9 @@
       "off": "No — I charge for one thing at a time"
     },
     "soundsTitle": "Sounds",
-    "soundsDescription": "A coin sound when a payment goes through, a low womp when it does not.",
-    "soundsLabel": "Payment sounds",
-    "soundsSwitch": "Play a sound when a payment finishes",
+    "soundsDescription": "A coin sound when a payment goes through and a low womp when it does not. A pop for a new notification and a marimba for a new badge.",
+    "soundsLabel": "App sounds",
+    "soundsSwitch": "Play sounds for payments, notifications and badges",
     "notificationsTitle": "Notifications",
     "notificationsDescription": "A notification when a buyer pays you, and a short reminder when your monthly allowance resets without being topped up. Nothing else is sent.",
     "notificationsLabel": "Push notifications",
@@ -1755,7 +1819,10 @@
     "notificationsFailed": "Could not change the notification setting. Try again.",
     "notificationsTest": "Send a test",
     "browserNote": "All of these follow this browser, not your account — a phone you sign in on keeps its own.",
-    "notificationsNeedsInstall": "Notifications only work when Payvand opens from your Home Screen. The steps are in the card above."
+    "notificationsNeedsInstall": "Notifications only work when Payvand opens from your Home Screen. The steps are in the card above.",
+    "notificationsTestSent": "Test sent to one device | Test sent to {count} devices",
+    "notificationsTestHidden": "Nothing on this one? The browser may not be allowed to show notifications: check your computer or phone’s notification settings, and Do Not Disturb.",
+    "notificationsTestFailed": "The test could not be delivered to any device. Turn notifications off and on again here, then try once more."
   },
   "terms": {
     "metaTitle": "Terms of use — Payvand",

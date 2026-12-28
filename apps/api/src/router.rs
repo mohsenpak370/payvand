@@ -13,8 +13,8 @@ use tracing::Instrument;
 
 use crate::AppState;
 use crate::{
-    admin, auth, config, discounts, faucet, handlers, notifications, progress, push, reusable,
-    shops, solana_pay, sponsor, subscription, waitlist, wallet,
+    admin, auth, badge_nft, config, discounts, faucet, handlers, notifications, progress, push,
+    reusable, shops, solana_pay, sponsor, subscription, waitlist, wallet,
 };
 
 /// Every path in the router, in route order. A test compares this list to the
@@ -42,6 +42,10 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/auth/wallet/unlink",
     "/api/me/transactions",
     "/api/me/progress",
+    "/api/me/progress/pages",
+    "/api/me/progress/allowance",
+    "/api/me/badge-nfts",
+    "/api/me/badge-nfts/{badge}",
     "/api/me/notifications",
     "/api/me/notifications/{id}/read",
     "/api/me/notifications/read-all",
@@ -444,6 +448,15 @@ fn auth_routes() -> Router<AppState> {
         .route("/api/me/transactions", get(wallet::transactions))
         // Plan 0034: the signed-in account's private XP, level and badges.
         .route("/api/me/progress", get(progress::progress))
+        // Reports toward a badge. Neither gives XP.
+        .route("/api/me/progress/pages", post(progress::report_page))
+        .route(
+            "/api/me/progress/allowance",
+            post(progress::report_allowance),
+        )
+        // The NFT of an earned badge, sent to the linked wallet once.
+        .route("/api/me/badge-nfts", get(badge_nft::status))
+        .route("/api/me/badge-nfts/{badge}", post(badge_nft::claim))
         .route("/api/me/notifications", get(notifications::list))
         .route(
             "/api/me/notifications/read-all",

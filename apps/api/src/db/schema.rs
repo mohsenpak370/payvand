@@ -5,7 +5,7 @@
 /// row, `key = 'version'`) — not in `PRAGMA user_version`, which Turso refuses.
 /// Bump it in the same change as any statement here or in `upgrades.rs`: a
 /// database already at this version skips the whole pass.
-pub(super) const VERSION: i64 = 24;
+pub(super) const VERSION: i64 = 25;
 
 pub(super) const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS users (
@@ -299,6 +299,19 @@ pub(super) const SCHEMA: &[&str] = &[
     // holds only the address, this key and the prices. One row per link, so the
     // same invoice posted twice never rewrites a link already handed out.
     "CREATE TABLE IF NOT EXISTS invoice_codes (\n        id         TEXT NOT NULL,\n        key        TEXT NOT NULL,\n        payload    TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        PRIMARY KEY (id, key)\n    )",
+    // The NFT of a badge, once per account and badge on a cluster. `claimed_at`
+    // is empty while a mint is on its way; `mint` is worked out before sending,
+    // so a claim whose answer was lost can be looked up on chain.
+    "CREATE TABLE IF NOT EXISTS badge_nfts (
+        user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        badge_key   TEXT NOT NULL,
+        cluster     TEXT NOT NULL,
+        wallet      TEXT NOT NULL,
+        mint        TEXT NOT NULL,
+        reserved_at INTEGER NOT NULL,
+        claimed_at  INTEGER,
+        PRIMARY KEY (user_id, badge_key, cluster)
+    )",
 ];
 
 #[cfg(test)]
@@ -308,7 +321,7 @@ mod tests {
     /// The `SCHEMA` this `VERSION` was stamped with. A database already at
     /// `VERSION` skips every statement, so a table added without a bump never
     /// reaches it: fresh test databases pass, and production answers 500.
-    const PINNED: (i64, u64) = (24, 3_018_415_159_054_906_003);
+    const PINNED: (i64, u64) = (25, 9_042_685_657_416_298_202);
 
     /// FNV-1a over every statement, so any edit to `SCHEMA` changes it.
     fn fingerprint() -> u64 {

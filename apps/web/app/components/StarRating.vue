@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // Five stars from 1 to 5, as a choice on a form. The parent owns the value;
 // clicking a star sets it, and the whole group is disabled while a save runs.
+import StarIcon from './StarIcon.vue'
+
 const props = withDefaults(defineProps<{
   modelValue: number | null
   disabled?: boolean
@@ -31,12 +33,9 @@ const starClass = computed(() => props.size === 'sm' ? 'size-4' : 'size-6')
       class="rounded p-0.5 transition-colors disabled:cursor-default"
       @click="emit('update:modelValue', star)"
     >
-      <UIcon
-        name="i-lucide-star"
-        :class="[
-          starClass,
-          modelValue !== null && star <= modelValue ? 'fill-current text-warning' : 'text-muted'
-        ]"
+      <StarIcon
+        :filled="modelValue !== null && star <= modelValue"
+        :class="starClass"
       />
     </button>
   </div>

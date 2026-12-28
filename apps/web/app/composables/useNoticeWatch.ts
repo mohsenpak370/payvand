@@ -7,9 +7,18 @@ import {
   resetNotificationWatch,
   useNotifications
 } from './useNotifications'
+import { useTransactionSounds } from './useTransactionSounds'
 import { BADGE_ART } from '~/utils/badges'
 
-const POLL_MS = 15_000
+const POLL_MS = 60_000
+
+/** The running watcher's check; there is one, in the app's notice stack. */
+let checkNow: (() => void) | undefined
+
+/** Checks now, for something that may just have earned a badge. */
+export function askForNoticeCheck(): void {
+  checkNow?.()
+}
 
 /**
  * Watches while the app is open: polls for new internal notifications and
@@ -22,9 +31,12 @@ export function useNoticeWatch() {
   const route = useRoute()
   const { pollNewNotifications } = useNotifications()
   const { push, clear: clearNotices } = useAppNotices()
+  const { playNotice } = useTransactionSounds()
 
   let timer: ReturnType<typeof setInterval> | undefined
   let running = false
+  /** Asked for during a check, whose reads may have been too early to see it. */
+  let again = false
   let progressUser: string | null = null
   let earnedBadges: Map<string, number | null> | null = null
 
@@ -33,6 +45,7 @@ export function useNoticeWatch() {
       clearInterval(timer)
       timer = undefined
     }
+    checkNow = undefined
   }
 
   function reset() {
@@ -42,14 +55,16 @@ export function useNoticeWatch() {
     clearNotices()
   }
 
-  async function checkProgress() {
-    if (!user.value) return
+  /** Answers how many new badges it showed. */
+  async function checkProgress(): Promise<number> {
+    let shown = 0
+    if (!user.value) return shown
     const currentUser = user.value.id
     try {
       const answer = await $fetch<ProgressResponse>(`${base}/api/me/progress`, {
         headers: authHeaders()
       })
-      if (user.value?.id !== currentUser) return
+      if (user.value?.id !== currentUser) return shown
       if (progressUser !== currentUser || earnedBadges === null) {
         progressUser = currentUser
         earnedBadges = new Map(
@@ -57,7 +72,7 @@ export function useNoticeWatch() {
             .filter(badge => badge.earned)
             .map(badge => [badge.key, badge.awarded_at])
         )
-        return
+        return shown
       }
       const next = new Map<string, number | null>()
       for (const badge of answer.badges) {
@@ -66,12 +81,14 @@ export function useNoticeWatch() {
         const before = earnedBadges.get(badge.key)
         if (before === undefined || (badge.awarded_at !== null && before !== badge.awarded_at)) {
           showBadgeNotice(badge)
+          shown += 1
         }
       }
       earnedBadges = next
     } catch {
       // A failed poll is quiet; the next one tries again.
     }
+    return shown
   }
 
   function showBadgeNotice(badge: ProgressBadge) {
@@ -86,7 +103,8 @@ export function useNoticeWatch() {
     })
   }
 
-  async function checkNotifications() {
+  /** Answers how many new notifications it showed. */
+  async function checkNotifications(): Promise<number> {
     const fresh = await pollNewNotifications()
     for (const item of fresh) {
       const copy = notificationCopy(item, t)
@@ -98,23 +116,38 @@ export function useNoticeWatch() {
         to: '/notifications'
       })
     }
+    return fresh.length
   }
 
   async function poll() {
     if (typeof window === 'undefined' || !token.value || !user.value || running) return
     running = true
     try {
-      await Promise.all([checkNotifications(), checkProgress()])
+      const [notifications, badges] = await Promise.all([checkNotifications(), checkProgress()])
+      // One sound per check, however many cards it raised. A sale can bring a
+      // notification and a badge together, and the badge is the rarer news.
+      if (badges) void playNotice('badge')
+      else if (notifications) void playNotice('notification')
     } finally {
       running = false
+      if (again) {
+        again = false
+        void poll()
+      }
     }
   }
 
   function start() {
     stop()
     reset()
-    void poll()
     timer = setInterval(() => void poll(), POLL_MS)
+    checkNow = () => {
+      if (running) again = true
+      else void poll()
+    }
+    // A check still out for the last account is followed by one for this one,
+    // so the badges it already has are known before it earns another.
+    checkNow()
   }
 
   watch(

@@ -225,8 +225,9 @@ async fn daily_limits_count_only_the_same_utc_day() {
     )
     .await
     .expect("award");
+    // Kept for the badges, without points.
     assert_eq!(fourth, AwardOutcome::OverDailyLimit);
-    assert_eq!(event_count(&db, "user-1").await, 3);
+    assert_eq!(event_count(&db, "user-1").await, 4);
 
     let next_day = award(
         &db,
@@ -240,7 +241,7 @@ async fn daily_limits_count_only_the_same_utc_day() {
     .await
     .expect("award");
     assert_eq!(next_day, AwardOutcome::Awarded(10));
-    assert_eq!(event_count(&db, "user-1").await, 4);
+    assert_eq!(event_count(&db, "user-1").await, 5);
 
     for index in 1..=5 {
         let outcome = award(
@@ -268,7 +269,7 @@ async fn daily_limits_count_only_the_same_utc_day() {
     .await
     .expect("award");
     assert_eq!(sixth, AwardOutcome::OverDailyLimit);
-    assert_eq!(event_count(&db, "user-1").await, 9);
+    assert_eq!(event_count(&db, "user-1").await, 11);
 
     let progress = read(&db, "user-1").await.expect("read");
     assert_eq!(progress.xp, 4 * 10 + 5 * 15);
@@ -630,6 +631,179 @@ async fn an_earned_badge_and_xp_are_returned_without_private_data() {
     assert_eq!(regular["earned"], false);
     assert_eq!(regular["progress"], 1);
     assert_eq!(regular["target"], 10);
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// "Receive 100 sales" means sales, not the five a day that give points.
+#[tokio::test]
+async fn a_hundred_sales_in_one_day_earn_the_badge_and_five_sales_of_xp() {
+    let (db, path) = temp_db().await;
+    add_user(&db, "user-1", "one@example.com", None).await;
+    for index in 1..=100 {
+        award(
+            &db,
+            Award {
+                user_id: "user-1",
+                kind: EventKind::SellerSale,
+                source_key: &format!("sale-{index}"),
+                created_at: DAY + index,
+            },
+        )
+        .await
+        .expect("award");
+    }
+
+    let progress = read(&db, "user-1").await.expect("read");
+    assert_eq!(progress.xp, 5 * 15);
+    let badge = |key: &str| {
+        progress
+            .badges
+            .iter()
+            .find(|badge| badge.key == key)
+            .expect("badge")
+    };
+    assert_eq!(badge("hundred_sales").awarded_at, Some(DAY + 100));
+    assert!(!badge("thousand_sales").earned);
+    assert_eq!(badge("thousand_sales").progress, 100);
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
+async fn ten_products_in_one_shop_fill_the_shelf_and_give_points_once() {
+    let (db, path) = temp_db().await;
+    add_user(&db, "user-1", "one@example.com", None).await;
+    for index in 1..=10 {
+        super::product_added(&db, "user-1", "shop-1", &format!("product-{index}"), DAY).await;
+    }
+
+    let progress = read(&db, "user-1").await.expect("read");
+    assert_eq!(progress.xp, 10);
+    let shelf = progress
+        .badges
+        .iter()
+        .find(|badge| badge.key == "full_shelf")
+        .expect("badge");
+    assert!(shelf.earned);
+
+    let _ = std::fs::remove_file(path);
+}
+
+/// A guide added to the site must be added here, or it cannot be counted.
+#[test]
+fn the_guide_list_matches_the_learn_section() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../web/content/en/learn");
+    let mut published: Vec<String> = std::fs::read_dir(folder)
+        .expect("the web app's guides")
+        .filter_map(|entry| {
+            let name = entry.expect("entry").file_name().into_string().ok()?;
+            name.strip_suffix(".md").map(str::to_string)
+        })
+        .collect();
+    published.sort();
+    let mut known = super::rules::LEARN_GUIDES.to_vec();
+    known.sort_unstable();
+    assert_eq!(known, published);
+}
+
+async fn report(
+    state: &crate::AppState,
+    token: Option<&str>,
+    path: &str,
+    body: &str,
+) -> (StatusCode, serde_json::Value) {
+    let mut request = Request::builder()
+        .method("POST")
+        .uri(path)
+        .header(header::CONTENT_TYPE, "application/json");
+    if let Some(token) = token {
+        request = request.header(header::AUTHORIZATION, format!("Bearer {token}"));
+    }
+    let response = crate::build_router(state.clone())
+        .oneshot(request.body(Body::from(body.to_string())).expect("request"))
+        .await
+        .expect("response");
+    (response.status(), body_json(response).await)
+}
+
+#[tokio::test]
+async fn page_visits_count_once_give_no_xp_and_take_known_pages_only() {
+    let (db, path) = temp_db().await;
+    let state = crate::AppState { db: Arc::new(db) };
+    add_user(&state.db, "user-1", "one@example.com", None).await;
+    let connection = state.db.connect().expect("connect");
+    let token = crate::auth::issue_session(&connection, "user-1")
+        .await
+        .expect("session");
+    let pages = "/api/me/progress/pages";
+
+    let (status, _) = report(&state, None, pages, r#"{"page":"terms"}"#).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    for unknown in ["about", "learn/", "learn/not-a-guide", "learn/terms", ""] {
+        let body = serde_json::json!({ "page": unknown }).to_string();
+        let (status, _) = report(&state, Some(&token), pages, &body).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{unknown}");
+    }
+    assert_eq!(event_count(&state.db, "user-1").await, 0);
+
+    let guides = super::rules::LEARN_GUIDES.map(|slug| format!("learn/{slug}"));
+    let twice = [guides[0].clone(), "terms".into(), "privacy".into()];
+    for page in guides.iter().chain(twice.iter()) {
+        let body = serde_json::json!({ "page": page }).to_string();
+        let (status, answer) = report(&state, Some(&token), pages, &body).await;
+        assert_eq!(status, StatusCode::OK, "{page}");
+        assert_eq!(answer["recorded"], true);
+    }
+    assert_eq!(event_count(&state.db, "user-1").await, 25);
+
+    let progress = read(&state.db, "user-1").await.expect("read");
+    assert_eq!(progress.xp, 0);
+    for key in [
+        "first_lesson",
+        "keen_reader",
+        "learn_graduate",
+        "fine_print",
+    ] {
+        let badge = progress.badges.iter().find(|badge| badge.key == key);
+        assert!(badge.expect("badge").earned, "{key}");
+    }
+
+    let _ = std::fs::remove_file(path);
+}
+
+#[tokio::test]
+async fn an_allowance_report_needs_a_linked_wallet_and_never_takes_the_clients_word() {
+    let (db, path) = temp_db().await;
+    let state = crate::AppState { db: Arc::new(db) };
+    add_user(&state.db, "user-1", "one@example.com", None).await;
+    let connection = state.db.connect().expect("connect");
+    let token = crate::auth::issue_session(&connection, "user-1")
+        .await
+        .expect("session");
+    let allowance = "/api/me/progress/allowance";
+
+    let (status, _) = report(&state, None, allowance, "").await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let (status, answer) = report(&state, Some(&token), allowance, "").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(answer["recorded"], false);
+    assert_eq!(event_count(&state.db, "user-1").await, 0);
+
+    // Known already: answered from the ledger, without a cluster read.
+    award(
+        &state.db,
+        Award {
+            user_id: "user-1",
+            kind: EventKind::AllowanceSet,
+            source_key: "account",
+            created_at: DAY,
+        },
+    )
+    .await
+    .expect("award");
+    let (_, answer) = report(&state, Some(&token), allowance, "").await;
+    assert_eq!(answer["recorded"], true);
 
     let _ = std::fs::remove_file(path);
 }

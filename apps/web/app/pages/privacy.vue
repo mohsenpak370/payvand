@@ -7,6 +7,8 @@ useSeoMeta({
 })
 
 const updated = t('privacy.updated')
+
+usePageVisit(() => 'privacy')
 </script>
 
 <template>

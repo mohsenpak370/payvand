@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="General rank">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fcd34d"/><stop offset="1" stop-color="#d97706"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e40af"/><stop offset="1" stop-color="#172554"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+  </defs>
+
+  <!-- A shield patch: three stars in a wreath. -->
+  <path d="M32 2.5L57 9v24c0 14-10.5 23.5-25 28.5C17.5 56.5 7 47 7 33V9z" fill="url(#rim)"/>
+  <path d="M32 6.2L53.5 11.8V33c0 12-8.8 20-21.5 24.7C19.300 53 10.5 45 10.5 33V11.8z" fill="url(#face)"/>
+  <g fill="url(#gold)">
+    <ellipse cx="26.4" cy="46.5" rx="4.2" ry="1.9" transform="rotate(-8 26.4 46.5)"/>
+    <ellipse cx="20.3" cy="42.7" rx="4.2" ry="1.9" transform="rotate(17 20.3 42.7)"/>
+    <ellipse cx="16.5" cy="36.6" rx="4.2" ry="1.9" transform="rotate(42 16.5 36.6)"/>
+    <ellipse cx="15.6" cy="29.6" rx="4.2" ry="1.9" transform="rotate(67 15.6 29.6)"/>
+    <ellipse cx="17.7" cy="22.8" rx="4.2" ry="1.9" transform="rotate(92 17.7 22.8)"/>
+    <ellipse cx="37.6" cy="46.5" rx="4.2" ry="1.9" transform="rotate(8 37.6 46.5)"/>
+    <ellipse cx="43.7" cy="42.7" rx="4.2" ry="1.9" transform="rotate(-17 43.7 42.7)"/>
+    <ellipse cx="47.5" cy="36.6" rx="4.2" ry="1.9" transform="rotate(-42 47.5 36.6)"/>
+    <ellipse cx="48.4" cy="29.6" rx="4.2" ry="1.9" transform="rotate(-67 48.4 29.6)"/>
+    <ellipse cx="46.3" cy="22.8" rx="4.2" ry="1.9" transform="rotate(-92 46.3 22.8)"/>
+  </g>
+  <path d="M32.0 13.0L33.9 17.5L38.7 17.8L35.0 21.0L36.1 25.7L32.0 23.1L27.9 25.7L29.0 21.0L25.3 17.8L30.1 17.5z" fill="url(#gold)" stroke="#fef3c7" stroke-width=".7" stroke-linejoin="round"/>
+  <path d="M24.5 25.5L26.1 29.3L30.2 29.6L27.1 32.3L28.0 36.4L24.5 34.2L21.0 36.4L21.9 32.3L18.8 29.6L22.9 29.3z" fill="url(#gold)" stroke="#fef3c7" stroke-width=".7" stroke-linejoin="round"/>
+  <path d="M39.5 25.5L41.1 29.3L45.2 29.6L42.1 32.3L43.0 36.4L39.5 34.2L36.0 36.4L36.9 32.3L33.8 29.6L37.9 29.3z" fill="url(#gold)" stroke="#fef3c7" stroke-width=".7" stroke-linejoin="round"/>
+</svg>

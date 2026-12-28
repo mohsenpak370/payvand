@@ -22,6 +22,7 @@ export function useProfileTransactions({
   const history = usePagedHistory({
     enabled: computed(() => Boolean(linkedWallet.value)),
     failureText: () => t('profile.txFailure'),
+    cacheKey: () => linkedWallet.value && `profile:${linkedWallet.value}`,
     // The profile's reader takes `scan`; a shop's has none to take.
     fetchPage: page => myTransactions(page)
   })

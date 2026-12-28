@@ -1,3 +1,7 @@
+import { peekAccountCache, readThroughAccountCache } from '~/utils/accountCache'
+
+const PROGRESS_CACHE = 'progress'
+
 /** One level as the progress endpoint returns it. */
 interface ProgressLevel {
   number: number
@@ -29,7 +33,9 @@ export interface ProgressResponse {
 export function useProfileProgress() {
   const base = useRuntimeConfig().public.apiBase as string
   const { t } = useI18n()
-  const progress = ref<ProgressResponse | null>(null)
+  const progress = ref<ProgressResponse | null>(
+    peekAccountCache<ProgressResponse>(PROGRESS_CACHE) ?? null
+  )
   const progressLoading = ref(false)
   const progressError = ref('')
 
@@ -38,12 +44,14 @@ export function useProfileProgress() {
 
   async function refreshProgress() {
     const run = ++generation
-    progressLoading.value = true
+    // The card shows its loading line in place of the levels, so a refresh
+    // behind the last answer stays quiet.
+    progressLoading.value = !progress.value
     progressError.value = ''
     try {
-      const answer = await $fetch<ProgressResponse>(`${base}/api/me/progress`, {
-        headers: authHeaders()
-      })
+      const answer = await readThroughAccountCache(PROGRESS_CACHE, () =>
+        $fetch<ProgressResponse>(`${base}/api/me/progress`, { headers: authHeaders() })
+      )
       if (run !== generation) return
       progress.value = answer
     } catch {

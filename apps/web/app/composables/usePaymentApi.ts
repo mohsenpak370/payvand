@@ -1,3 +1,4 @@
+import { dropAccountCache, patchAccountCache, readThroughAccountCache } from '~/utils/accountCache'
 import { formatRoundedAmount } from '~/utils/amountFormat'
 import type { FiatCurrency } from './useFiat'
 
@@ -282,6 +283,8 @@ export interface PaymentQrPayload {
   endpoint: string
   /** The seller's account id, so the buyer's screen can price their codes. */
   seller_user?: string | null
+  /** The shop this invoice was made on, so its buyer can rate it. */
+  shop_id?: string
   /**
    * The currency the seller reads prices in, stamped in when the invoice is
    * created, so a buyer anywhere sees the fiat figure in that currency.
@@ -654,6 +657,13 @@ export function discountedLamports(priceLamports: number, percentOff: number): n
   return Math.floor((priceLamports * (100 - percent)) / 100)
 }
 
+const REUSABLE_LINKS_CACHE = 'codes:'
+
+/** Where one shop's permanent codes keep their last answer. */
+export function reusableLinksKey(shopId = ''): string {
+  return `${REUSABLE_LINKS_CACHE}${shopId}`
+}
+
 /** Thin wrapper around the Axum API. */
 export function usePaymentApi() {
   const config = useRuntimeConfig()
@@ -672,11 +682,13 @@ export function usePaymentApi() {
    * all that is made here; the invoices come one per visitor.
    */
   async function createReusableLink(body: CreateReusableLinkInput): Promise<ReusableLink> {
-    return await $fetch(`${base}/api/reusable`, {
+    const created: ReusableLink = await $fetch(`${base}/api/reusable`, {
       method: 'POST',
       body,
       headers: authHeaders()
     })
+    dropAccountCache(REUSABLE_LINKS_CACHE)
+    return created
   }
 
   /**
@@ -686,15 +698,19 @@ export function usePaymentApi() {
    */
   async function listReusableLinks(shopId?: string): Promise<ReusableLink[]> {
     const query = shopId ? `?shop_id=${encodeURIComponent(shopId)}` : ''
-    return await $fetch(`${base}/api/reusable${query}`, { headers: authHeaders() })
+    return await readThroughAccountCache(reusableLinksKey(shopId), () =>
+      $fetch(`${base}/api/reusable${query}`, { headers: authHeaders() })
+    )
   }
 
   /** Deletes one of the account's reusable codes, so its link stops working. */
   async function deleteReusableLink(id: string): Promise<{ ok: boolean }> {
-    return await $fetch(`${base}/api/reusable/${encodeURIComponent(id)}`, {
+    const deleted: { ok: boolean } = await $fetch(`${base}/api/reusable/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       headers: authHeaders()
     })
+    patchAccountCache<ReusableLink[]>(REUSABLE_LINKS_CACHE, links => links.filter(link => link.id !== id))
+    return deleted
   }
 
   /** This visit's own invoice for a reusable code. The buyer needs no account. */

@@ -13,9 +13,10 @@ const props = defineProps<{
 const { t } = useI18n()
 const api = useShopApi()
 
-const rating = ref<number | null>(null)
+// Models, so a parent that shows the card in two places keeps one answer.
+const rating = defineModel<number | null>('rating', { default: null })
+const saved = defineModel<boolean>('saved', { default: false })
 const sending = ref(false)
-const saved = ref(false)
 const failure = ref('')
 
 async function submit() {
@@ -37,7 +38,7 @@ async function submit() {
 </script>
 
 <template>
-  <div class="mt-4 rounded-xl border border-default p-4">
+  <div class="rounded-xl border border-default p-4">
     <h2 class="text-sm font-semibold">
       {{ $t('shopRating.title') }}
     </h2>

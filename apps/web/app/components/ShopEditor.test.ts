@@ -2,8 +2,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, onMounted, ref, watch, type PropType } from 'vue'
-import type { Product, ShopDiscount } from '~/composables/useShop'
+import type { Product, ShopDiscount, ShopWithProducts } from '~/composables/useShop'
 import { lamportsToSol } from '~/composables/usePaymentApi'
+import { clearShopCache, readThroughShopCache } from '~/utils/shopCache'
 import ShopEditor from './ShopEditor.vue'
 
 /**
@@ -304,6 +305,7 @@ function setViewport(width: number) {
 }
 
 beforeEach(() => {
+  clearShopCache()
   localStorage.clear()
   vi.stubGlobal('ref', ref)
   vi.stubGlobal('computed', computed)
@@ -413,6 +415,34 @@ describe('ShopEditor product filters', () => {
     expect(api.deleteProduct).toHaveBeenCalledWith('shop-1', 'p1')
     expect((wrapper.get('[data-label="shopEditor.filterCategory"] select').element as HTMLSelectElement).value).toBe('all')
     expect(wrapper.text()).toContain('Muffin')
+  })
+})
+
+describe('ShopEditor product options', () => {
+  it('lists each option with its price only when there is more than one', async () => {
+    const espresso = product('p1', 'Espresso', 'Drinks')
+    espresso.options_enabled = true
+    espresso.variants = [
+      { ...espresso.variants[0]!, name: 'Small' },
+      {
+        id: 'p1-v2',
+        name: 'Large',
+        price_lamports: 3_000_000,
+        resolved_price_lamports: 3_000_000,
+        is_default: false,
+        created_at_unix: 0
+      }
+    ]
+    const { wrapper } = await mountEditor([espresso, product('p2', 'Muffin', 'Bakery')])
+
+    const lists = wrapper.findAll('[data-testid="product-options"]')
+    expect(lists).toHaveLength(1)
+    const rows = lists[0]!.findAll('li').map(row => row.text())
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toContain('Small')
+    expect(rows[0]).toContain('0.002')
+    expect(rows[1]).toContain('Large')
+    expect(rows[1]).toContain('0.003')
   })
 })
 
@@ -831,5 +861,59 @@ describe.each([
       'shopEditor.filters',
       'shopEditor.addProduct'
     ])
+  })
+})
+
+describe('ShopEditor coming back to a shop', () => {
+  function shopWith(products: Product[]): ShopWithProducts {
+    return { id: 'shop-1', name: 'Cafe', description: '', currency: 'sol', image_url: '', products } as unknown as ShopWithProducts
+  }
+
+  function mountPending() {
+    let answer!: (shop: ShopWithProducts) => void
+    let refuse!: (error: unknown) => void
+    vi.stubGlobal('useShopApi', () => ({
+      get: () => new Promise<ShopWithProducts>((resolve, reject) => {
+        answer = resolve
+        refuse = reject
+      }),
+      categories: async () => ['Drinks'],
+      shopDiscounts: async () => []
+    }))
+    const wrapper = mount(ShopEditor, {
+      props: { shopId: 'shop-1' },
+      global: { stubs, mocks: { $t: translate } }
+    })
+    return { wrapper, answer: (shop: ShopWithProducts) => answer(shop), refuse: (error: unknown) => refuse(error) }
+  }
+
+  beforeEach(async () => {
+    await readThroughShopCache('shop-1', 'shop', async () => shopWith([product('p1', 'Espresso', 'Drinks')]))
+    await readThroughShopCache('shop-1', 'discounts', async () => [])
+  })
+
+  it('draws the last read on the first render, then the fresh one', async () => {
+    const { wrapper, answer } = mountPending()
+    expect(wrapper.text()).toContain('Espresso')
+    expect(wrapper.text()).not.toContain('shopEditor.loading')
+
+    answer(shopWith([product('p1', 'Ristretto', 'Drinks')]))
+    await flushPromises()
+    expect(wrapper.text()).toContain('Ristretto')
+  })
+
+  it('leaves the details form alone when the fresh read lands mid-edit', async () => {
+    const { wrapper, answer } = mountPending()
+    await openDetailsEdit(wrapper)
+    answer(shopWith([product('p1', 'Ristretto', 'Drinks')]))
+    await flushPromises()
+    expect(wrapper.text()).toContain('Espresso')
+  })
+
+  it('keeps the shop on screen when the fresh read cannot reach the API', async () => {
+    const { wrapper, refuse } = mountPending()
+    refuse(new Error('offline'))
+    await flushPromises()
+    expect(wrapper.text()).toContain('Espresso')
   })
 })

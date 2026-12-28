@@ -206,6 +206,7 @@ export function usePaymentCheckout(preferredCurrency?: () => SupportedCurrency |
 
   return {
     payload,
+    activePda,
     code,
     options,
     selected,

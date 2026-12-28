@@ -381,16 +381,11 @@ function backToMenu() {
           :source="payload"
           :footer="false"
           :initial-currency="selectedCurrency"
+          :shop-id="shopId"
           @settled="receiptReady = true"
         />
         <ShopMenuReceipt
           v-if="receiptReady"
-          :shop-id="shopId"
-          :invoice-id="invoiceId"
-        />
-        <ShopMenuRating
-          v-if="receiptReady"
-          :key="invoiceId"
           :shop-id="shopId"
           :invoice-id="invoiceId"
         />

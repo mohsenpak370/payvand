@@ -113,6 +113,13 @@ async function saveUsername() {
   }
 }
 
+/** The rank beside the title, once the account's level is known. */
+const rank = computed(() => {
+  const key = progress.value?.level.key
+  const art = rankArt(key)
+  return art ? { art, label: t('profile.progress.rank', { rank: t(`profile.progress.levels.${key}`) }) } : null
+})
+
 /** The budget page owns the signature, so the profile's nudge hands over to it. */
 function openBudget() {
   return navigateTo('/budget')
@@ -125,6 +132,30 @@ function openBudget() {
     :description="$t('profile.signedInAs', { email: user?.email ?? '' })"
     :ui="{ description: 'break-words' }"
   >
+    <template #title>
+      <span class="inline-flex items-center gap-3">
+        {{ $t('profile.title') }}
+        <UTooltip
+          v-if="rank"
+          :text="rank.label"
+        >
+          <NuxtLink
+            :to="{ query: { ...route.query, tab: 'progress' } }"
+            :aria-label="rank.label"
+            class="shrink-0 rounded-lg"
+          >
+            <img
+              :src="rank.art"
+              alt=""
+              width="48"
+              height="48"
+              class="size-10 sm:size-12"
+            >
+          </NuxtLink>
+        </UTooltip>
+      </span>
+    </template>
+
     <div class="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-6">
       <!-- The tab bar scrolls sideways on a phone rather than wrapping. -->
       <div class="overflow-x-auto">

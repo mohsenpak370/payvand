@@ -6,6 +6,9 @@
  * `useWalletAuth` reach the setters; a page reads the session through them.
  */
 
+import { clearAccountCache } from '~/utils/accountCache'
+import { clearShopCache } from '~/utils/shopCache'
+
 export interface AuthUser {
   id: string
   email: string
@@ -23,12 +26,30 @@ export interface AuthResponse {
 const TOKEN_KEY = 'payvand.token'
 const USER_KEY = 'payvand.user'
 
+const accountListeners = new Set<() => void>()
+
+/**
+ * Runs `listener` whenever the signed-in account changes or signs out. For
+ * state kept in a module, which outlives the pages that filled it and would
+ * otherwise be shown to the next account.
+ */
+export function onAccountChange(listener: () => void): void {
+  accountListeners.add(listener)
+}
+
+function accountChanged(): void {
+  clearAccountCache()
+  clearShopCache()
+  for (const listener of accountListeners) listener()
+}
+
 export function useAuthState() {
   const user = useState<AuthUser | null>('auth:user', () => null)
   const token = useState<string | null>('auth:token', () => null)
 
   /** A new session: the account and its token. */
   function persist(next: AuthResponse) {
+    if (user.value?.id !== next.user.id) accountChanged()
     token.value = next.token
     user.value = next.user
     if (import.meta.client) {
@@ -46,6 +67,7 @@ export function useAuthState() {
   }
 
   function clear() {
+    accountChanged()
     token.value = null
     user.value = null
     if (import.meta.client) {

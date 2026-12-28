@@ -29,3 +29,4 @@ mod send;
 pub use handler::{claim, status, ClaimResponse, FaucetStatus};
 
 pub(crate) use amounts::{hands_out, sol_lamports, token_base_units};
+pub(crate) use send::{submit, Submitted};

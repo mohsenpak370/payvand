@@ -26,6 +26,8 @@ export function usePushNotifications() {
   const subscribed = ref(false)
   const busy = ref(false)
   const failure = ref('')
+  /** How many devices the push services took the last test for; 0 before one. */
+  const testSent = ref(0)
   /**
    * iPhone and iPad only offer Web Push to an app opened from the Home Screen,
    * so in a tab there is nothing to switch on until Payvand is installed. Kept
@@ -158,12 +160,23 @@ export function usePushNotifications() {
     }
   }
 
-  /** Proves the whole path end to end with the notification the person is owed. */
+  /**
+   * Sends a test to every device of the account. The API answers 200 even when
+   * no push service took it, so the count decides. A taken one can still be
+   * hidden by the computer's own settings, which no page can read; the card
+   * says so beside the count.
+   */
   async function sendTest(): Promise<void> {
     failure.value = ''
+    testSent.value = 0
     busy.value = true
     try {
-      await $fetch(`${base}/api/push/test`, { method: 'POST', headers: headers() })
+      const { sent } = await $fetch<{ sent: number }>(`${base}/api/push/test`, {
+        method: 'POST',
+        headers: headers()
+      })
+      testSent.value = sent
+      if (!sent) failure.value = t('settings.notificationsTestFailed')
     } catch (error) {
       failure.value = error instanceof Error && error.message
         ? error.message
@@ -191,6 +204,7 @@ export function usePushNotifications() {
     subscribed: subscribed as Readonly<Ref<boolean>>,
     busy,
     failure,
+    testSent,
     enable,
     disable,
     sendTest

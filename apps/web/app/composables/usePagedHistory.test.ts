@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type HistoryTotals, type MyTransaction, type TransactionsPage, TRANSACTIONS_PAGE } from '~/utils/transactionsPage'
+import { clearAccountCache } from '~/utils/accountCache'
 import { usePagedHistory } from './usePagedHistory'
 
 /**
@@ -59,6 +60,7 @@ function historyWith(pages: TransactionsPage[]) {
 }
 
 beforeEach(() => {
+  clearAccountCache()
   localStorage.clear()
   vi.stubGlobal('ref', ref)
   vi.stubGlobal('computed', computed)
@@ -158,5 +160,44 @@ describe('usePagedHistory', () => {
     expect(fetchPage).toHaveBeenLastCalledWith({ limit: 25, offset: 0, scan: false })
     expect(history.pageSize.value).toBe(25)
     expect(history.history.value?.items.map(row => row.id)).toEqual(['b', 'c'])
+  })
+})
+
+describe('a history opened again', () => {
+  const open = (fetchPage: ReturnType<typeof vi.fn>, wallet = 'w1') => usePagedHistory({
+    enabled: ref(true),
+    failureText: () => 'failed',
+    fetchPage: fetchPage as never,
+    cacheKey: () => `profile:${wallet}`
+  })
+
+  it('starts from the last first page, for that wallet only', async () => {
+    const first = open(vi.fn()
+      .mockResolvedValueOnce(page({ items: [item('a')], total: 2 }))
+      .mockResolvedValueOnce(page({ items: [item('b')], total: null })))
+    await first.reload()
+    await first.loadMore()
+
+    expect(open(vi.fn()).history.value?.items.map(row => row.id)).toEqual(['a'])
+    expect(open(vi.fn(), 'w2').history.value).toBeNull()
+  })
+
+  it('loads more after the refresh, so the rows neither repeat nor vanish', async () => {
+    await open(vi.fn().mockResolvedValueOnce(page({ items: [item('a')], total: 3 }))).reload()
+
+    let answer!: (value: TransactionsPage) => void
+    const fetchPage = vi.fn()
+      .mockReturnValueOnce(new Promise<TransactionsPage>((resolve) => {
+        answer = resolve
+      }))
+      .mockResolvedValueOnce(page({ items: [item('c')], total: null }))
+    const again = open(fetchPage)
+    const refresh = again.reload()
+    const more = again.loadMore()
+    answer(page({ items: [item('new'), item('a')], total: 3 }))
+    await Promise.all([refresh, more])
+
+    expect(again.history.value?.items.map(row => row.id)).toEqual(['new', 'a', 'c'])
+    expect(fetchPage.mock.calls[1]![0].offset).toBe(2)
   })
 })

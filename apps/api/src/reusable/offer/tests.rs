@@ -13,6 +13,7 @@ fn stored() -> StoredLink {
         name: "Digital album".to_string(),
         description: "Five tracks".to_string(),
         shop_hidden: false,
+        shop_id: None,
     }
 }
 

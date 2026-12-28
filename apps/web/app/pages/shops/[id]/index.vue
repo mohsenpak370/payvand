@@ -8,6 +8,7 @@
 // Stacked, the catalogue pushed the payment card out of sight and the payment
 // card buried the catalogue; a tab each keeps whichever one is wanted in view.
 import type { ShopWithProducts } from '~/composables/useShop'
+import { peekShopCache } from '~/utils/shopCache'
 
 const { t } = useI18n()
 
@@ -25,10 +26,12 @@ const api = useShopApi()
 const shop = ref<ShopWithProducts | null>(null)
 watch(shopId, async (id) => {
   if (!id) return
+  // Drawn from the last read at once, then brought up to date.
+  shop.value = peekShopCache(id).shop ?? null
   try {
     shop.value = await api.get(id)
   } catch {
-    shop.value = null
+    shop.value = peekShopCache(id).shop ?? null
   }
 }, { immediate: true })
 
@@ -88,10 +91,7 @@ const tab = computed<ShopTab>({
           variant="subtle"
           size="sm"
         >
-          <UIcon
-            name="i-lucide-star"
-            class="size-3 fill-current text-warning"
-          />
+          <StarIcon class="size-3" />
           {{ $t('shopRating.summary', { average: (shop.rating_average ?? 0).toFixed(1), count: shop.rating_count ?? 0 }, shop.rating_count ?? 0) }}
         </UBadge>
       </div>

@@ -103,10 +103,7 @@ function quantityOf(variantId: string): number {
           v-if="(product.rating_count ?? 0) > 0"
           class="mt-0.5 flex items-center gap-1 text-xs text-muted tabular-nums"
         >
-          <UIcon
-            name="i-lucide-star"
-            class="size-3 shrink-0 fill-current text-warning"
-          />
+          <StarIcon class="size-3" />
           {{ $t('shopRating.summary', { average: (product.rating_average ?? 0).toFixed(1), count: product.rating_count ?? 0 }, product.rating_count ?? 0) }}
         </p>
       </div>

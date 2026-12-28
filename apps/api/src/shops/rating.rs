@@ -38,16 +38,36 @@ pub async fn rate(
     // the same 404. The row also names the cluster and endpoint it was made
     // with, for the chain read below.
     let (cluster, endpoint, product_ids) = {
-        let mut rows = connection
-            .query(
-                "SELECT m.cluster, m.endpoint, m.product_ids FROM invoice_meta m \
-                 WHERE m.id = ?1 AND (m.shop_id = ?2 OR (m.shop_id IS NULL AND m.reusable_id <> '' AND \
-                     m.reusable_id IN (SELECT id FROM reusable_links WHERE shop_id = ?2)))",
-                libsql::params![invoice.clone(), shop_id.clone()],
-            )
-            .await
-            .map_err(auth::internal)?;
-        let Some(row) = rows.next().await.map_err(auth::internal)? else {
+        const FILED_HERE: &str =
+            "(m.shop_id = ?2 OR (m.shop_id IS NULL AND m.reusable_id <> '' AND \
+             m.reusable_id IN (SELECT id FROM reusable_links WHERE shop_id = ?2)))";
+        let mut found = None;
+        for matched in [
+            "invoice_meta m WHERE m.id = ?1",
+            // A code applied at the checkout moves the payment to an address no
+            // invoice row was written for. Its settlement still names the seller
+            // and the invoice's own random reference, and the program bound both
+            // into the paid address, so they lead back to the row.
+            "settled_payments p JOIN invoice_meta m \
+             ON m.seller = p.seller AND m.reference = p.reference \
+             WHERE p.invoice = ?1 AND p.reference <> ''",
+        ] {
+            let mut rows = connection
+                .query(
+                    &format!(
+                        "SELECT m.cluster, m.endpoint, m.product_ids FROM {matched} \
+                         AND {FILED_HERE} LIMIT 1"
+                    ),
+                    libsql::params![invoice.clone(), shop_id.clone()],
+                )
+                .await
+                .map_err(auth::internal)?;
+            found = rows.next().await.map_err(auth::internal)?;
+            if found.is_some() {
+                break;
+            }
+        }
+        let Some(row) = found else {
             return Err(ApiError::NotFound(
                 "We could not find that payment on this shop.".into(),
             ));

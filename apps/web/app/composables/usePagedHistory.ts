@@ -1,5 +1,7 @@
 import type { Ref } from 'vue'
+import { peekAccountCache, readThroughAccountCache } from '~/utils/accountCache'
 import {
+  HISTORY_CACHE,
   type HistoryTotals,
   type TransactionsPage,
   type TransactionsResponse,
@@ -32,6 +34,11 @@ interface PagedHistoryOptions {
   }) => Promise<TransactionsPage>
   /** The sentence a failed read shows, in the words of the page it is on. */
   failureText: () => string
+  /**
+   * Names this history, so its first page is kept and drawn at once on the
+   * next visit. Null keeps nothing.
+   */
+  cacheKey?: () => string | null
 }
 
 /**
@@ -40,8 +47,7 @@ interface PagedHistoryOptions {
  * hold the rows read so far, the whole history's count and figures from the
  * first page, and one button that asks for the next page.
  */
-export function usePagedHistory({ enabled, fetchPage, failureText }: PagedHistoryOptions) {
-  const history = ref<TransactionsResponse | null>(null)
+export function usePagedHistory({ enabled, fetchPage, failureText, cacheKey }: PagedHistoryOptions) {
   const loading = ref(false)
   const loadingMore = ref(false)
   const failure = ref('')
@@ -53,6 +59,22 @@ export function usePagedHistory({ enabled, fetchPage, failureText }: PagedHistor
   const exhausted = ref(false)
   /** How many rows one read asks for; the reader may change it. */
   const pageSize = ref(storedPageSize())
+
+  /** Only the first page is kept, one per page size. */
+  function firstPageKey(): string | null {
+    const name = cacheKey?.()
+    return name ? `${HISTORY_CACHE}${name}:${pageSize.value}` : null
+  }
+
+  function keptHistory(): TransactionsResponse | null {
+    const key = enabled.value ? firstPageKey() : null
+    const kept = key ? peekAccountCache<TransactionsPage>(key) : undefined
+    return kept ? addTransactionsPage(null, kept) : null
+  }
+
+  const history = ref<TransactionsResponse | null>(keptHistory())
+  /** The first-page read on its way, which a "load more" waits for. */
+  let reloading: Promise<void> | null = null
 
   /** How many payments the whole history holds, as a plain number. */
   const total = computed(() => history.value?.total ?? 0)
@@ -77,7 +99,15 @@ export function usePagedHistory({ enabled, fetchPage, failureText }: PagedHistor
    * The newest page, from the start. `scan` asks for the program scan as well:
    * only a scan can find a payment the API never wrote an invoice for.
    */
-  async function reload(scan = false) {
+  function reload(scan = false): Promise<void> {
+    const run = readFirstPage(scan).finally(() => {
+      if (reloading === run) reloading = null
+    })
+    reloading = run
+    return run
+  }
+
+  async function readFirstPage(scan: boolean) {
     if (!enabled.value) {
       history.value = null
       return
@@ -87,9 +117,11 @@ export function usePagedHistory({ enabled, fetchPage, failureText }: PagedHistor
     exhausted.value = false
     loading.value = true
     try {
+      const read = () => fetchPage({ limit: pageSize.value, offset: 0, scan })
+      const key = firstPageKey()
       history.value = addTransactionsPage(
         null,
-        await fetchPage({ limit: pageSize.value, offset: 0, scan })
+        key ? await readThroughAccountCache(key, read) : await read()
       )
     } catch (error) {
       failure.value = apiErrorMessage(error, failureText())
@@ -103,11 +135,15 @@ export function usePagedHistory({ enabled, fetchPage, failureText }: PagedHistor
    * opening one of them still works after the list grows.
    */
   async function loadMore() {
-    const current = history.value
-    if (!current || loadingMore.value || exhausted.value) return
+    if (!history.value || loadingMore.value || exhausted.value) return
     loadingMore.value = true
     moreFailure.value = ''
     try {
+      // Rows drawn from the last visit are about to be replaced, and the next
+      // page has to follow the ones that replace them.
+      await reloading
+      const current = history.value
+      if (!current || failure.value) return
       const next = await fetchPage({
         limit: pageSize.value,
         offset: current.items.length,

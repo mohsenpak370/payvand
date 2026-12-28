@@ -18,12 +18,16 @@ const MAX_KEY_LEN: usize = 16;
 ///
 /// Not best effort, unlike the history rows: a short link whose row was never
 /// written opens nothing, so the caller must not hand one out.
-pub(crate) async fn issue_code(db: &libsql::Database, record: &PaymentRecord) -> ApiResult<String> {
+pub(crate) async fn issue_code(
+    db: &libsql::Database,
+    record: &PaymentRecord,
+    shop_id: Option<&str>,
+) -> ApiResult<String> {
     let mut bytes = [0u8; KEY_BYTES];
     getrandom::fill(&mut bytes)
         .map_err(|error| ApiError::Internal(format!("link key randomness: {error}")))?;
     let key = bs58::encode(bytes).into_string();
-    let payload = record.qr_payload(&key);
+    let payload = record.qr_payload(&key, shop_id);
 
     let written = async {
         let connection = db.connect()?;
@@ -81,7 +85,7 @@ mod tests {
     async fn a_code_is_read_back_only_with_its_key() {
         let (db, path) = temp_db().await;
         let record = create_payment(sample_request()).expect("valid request");
-        let payload = issue_code(&db, &record).await.expect("stored");
+        let payload = issue_code(&db, &record, None).await.expect("stored");
         let json: serde_json::Value = serde_json::from_str(&payload).expect("json");
         let key = json["key"].as_str().expect("key");
         assert_eq!(json["id"], record.id);
@@ -97,7 +101,7 @@ mod tests {
 
         // The same invoice posted again gets its own key and leaves the first
         // link as it was.
-        let again = issue_code(&db, &record).await.expect("stored again");
+        let again = issue_code(&db, &record, None).await.expect("stored again");
         assert_ne!(again, payload);
         assert_eq!(
             read_code(&db, &record.id, key).await.expect("still there"),
@@ -115,7 +119,7 @@ mod tests {
             .await
             .expect("drop");
         let record = create_payment(sample_request()).expect("valid request");
-        assert!(issue_code(&db, &record).await.is_err());
+        assert!(issue_code(&db, &record, None).await.is_err());
         let _ = std::fs::remove_file(path);
     }
 }

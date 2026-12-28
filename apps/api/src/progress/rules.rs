@@ -21,6 +21,18 @@ pub enum EventKind {
     BuyerPayment,
     SellerSale,
     RefundIssued,
+    /// One product, where `ProductAdded` is a shop's first one.
+    ProductCreated,
+    /// A monthly allowance was seen open on chain for the linked wallet.
+    AllowanceSet,
+    /// The starter tokens were sent to the account's wallet.
+    AirdropReceived,
+    /// One guide of the Learn section was opened, whatever its language.
+    LearnGuideRead,
+    /// The terms or the privacy page was opened.
+    LegalPageRead,
+    /// A shop's customer page was given another look.
+    ShopDesigned,
 }
 
 impl EventKind {
@@ -34,11 +46,19 @@ impl EventKind {
             Self::BuyerPayment => "buyer_payment",
             Self::SellerSale => "seller_sale",
             Self::RefundIssued => "refund_issued",
+            Self::ProductCreated => "product_created",
+            Self::AllowanceSet => "allowance_set",
+            Self::AirdropReceived => "airdrop_received",
+            Self::LearnGuideRead => "learn_guide_read",
+            Self::LegalPageRead => "legal_page_read",
+            Self::ShopDesigned => "shop_designed",
         }
     }
 
     /// The XP one event gives. A refund records the badge only: no points and
-    /// no reversal of the payment's points.
+    /// no reversal of the payment's points. The kinds that only count toward a
+    /// badge give none either; a page visit is the browser's word, so it must
+    /// never be worth points.
     pub const fn points(self) -> i64 {
         match self {
             Self::WalletLinked => 20,
@@ -47,7 +67,13 @@ impl EventKind {
             Self::ReusableCreated => 10,
             Self::BuyerPayment => 10,
             Self::SellerSale => 15,
-            Self::RefundIssued => 0,
+            Self::RefundIssued
+            | Self::ProductCreated
+            | Self::AllowanceSet
+            | Self::AirdropReceived
+            | Self::LearnGuideRead
+            | Self::LegalPageRead
+            | Self::ShopDesigned => 0,
         }
     }
 
@@ -59,6 +85,53 @@ impl EventKind {
             _ => None,
         }
     }
+}
+
+/// The guides of the Learn section, by the slug every language shares. A visit
+/// to anything else is refused, and "read them all" means this many. A test
+/// compares the list with the web app's content folder.
+pub const LEARN_GUIDES: [&str; 23] = [
+    "alpenglow-internals",
+    "checking-before-you-sign",
+    "how-a-transaction-works",
+    "how-the-ledger-works",
+    "if-your-phone-is-lost",
+    "monthly-allowance-explained",
+    "paying-with-a-wallet",
+    "proof-of-stake-and-validators",
+    "protecting-your-seed-phrase",
+    "spotting-crypto-scams",
+    "stablecoins-explained",
+    "switch-to-devnet",
+    "test-money-on-devnet",
+    "the-account-model",
+    "two-wallets",
+    "what-a-payment-costs",
+    "what-is-a-blockchain",
+    "what-is-a-crypto-wallet",
+    "what-is-a-fee",
+    "what-is-crypto",
+    "what-is-solana",
+    "what-payvand-adds-to-a-wallet",
+    "when-is-a-payment-final",
+];
+
+/// The pages the "read the fine print" badge asks for.
+pub const LEGAL_PAGES: [&str; 2] = ["terms", "privacy"];
+
+/// The event a visit to `page` records, with its source key: `terms`,
+/// `privacy` or `learn/<slug>`. `None` for a page no badge counts.
+pub fn page_event(page: &str) -> Option<(EventKind, &'static str)> {
+    if let Some(slug) = page.strip_prefix("learn/") {
+        return LEARN_GUIDES
+            .iter()
+            .find(|known| **known == slug)
+            .map(|known| (EventKind::LearnGuideRead, *known));
+    }
+    LEGAL_PAGES
+        .iter()
+        .find(|known| **known == page)
+        .map(|known| (EventKind::LegalPageRead, *known))
 }
 
 /// One level and the XP it starts at.
@@ -157,8 +230,8 @@ impl BadgeDef {
 /// 2027-04-01 00:00:00 UTC. Accounts created before this time are early adopters.
 pub const EARLY_ADOPTER_UNTIL: i64 = 1_806_537_600;
 
-/// The version 1 badges, in display order.
-pub const BADGES: [BadgeDef; 12] = [
+/// Every badge, in display order.
+pub const BADGES: [BadgeDef; 22] = [
     BadgeDef {
         key: "wallet_ready",
         rule: BadgeRule::Events {
@@ -177,6 +250,20 @@ pub const BADGES: [BadgeDef; 12] = [
         key: "menu_ready",
         rule: BadgeRule::Events {
             kind: EventKind::ProductAdded,
+            target: 1,
+        },
+    },
+    BadgeDef {
+        key: "full_shelf",
+        rule: BadgeRule::Events {
+            kind: EventKind::ProductCreated,
+            target: 10,
+        },
+    },
+    BadgeDef {
+        key: "shop_designer",
+        rule: BadgeRule::Events {
+            kind: EventKind::ShopDesigned,
             target: 1,
         },
     },
@@ -230,10 +317,66 @@ pub const BADGES: [BadgeDef; 12] = [
         },
     },
     BadgeDef {
+        key: "hundred_sales",
+        rule: BadgeRule::Events {
+            kind: EventKind::SellerSale,
+            target: 100,
+        },
+    },
+    BadgeDef {
+        key: "thousand_sales",
+        rule: BadgeRule::Events {
+            kind: EventKind::SellerSale,
+            target: 1000,
+        },
+    },
+    BadgeDef {
         key: "refund_given",
         rule: BadgeRule::Events {
             kind: EventKind::RefundIssued,
             target: 1,
+        },
+    },
+    BadgeDef {
+        key: "allowance_set",
+        rule: BadgeRule::Events {
+            kind: EventKind::AllowanceSet,
+            target: 1,
+        },
+    },
+    BadgeDef {
+        key: "airdrop_received",
+        rule: BadgeRule::Events {
+            kind: EventKind::AirdropReceived,
+            target: 1,
+        },
+    },
+    BadgeDef {
+        key: "first_lesson",
+        rule: BadgeRule::Events {
+            kind: EventKind::LearnGuideRead,
+            target: 1,
+        },
+    },
+    BadgeDef {
+        key: "keen_reader",
+        rule: BadgeRule::Events {
+            kind: EventKind::LearnGuideRead,
+            target: 10,
+        },
+    },
+    BadgeDef {
+        key: "learn_graduate",
+        rule: BadgeRule::Events {
+            kind: EventKind::LearnGuideRead,
+            target: LEARN_GUIDES.len() as i64,
+        },
+    },
+    BadgeDef {
+        key: "fine_print",
+        rule: BadgeRule::Events {
+            kind: EventKind::LegalPageRead,
+            target: LEGAL_PAGES.len() as i64,
         },
     },
     BadgeDef {

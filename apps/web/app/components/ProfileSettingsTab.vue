@@ -346,6 +346,15 @@ const notificationsChoice = computed({
           :description="notifications.failure.value"
         />
 
+        <UAlert
+          v-if="notifications.testSent.value"
+          color="neutral"
+          variant="subtle"
+          icon="i-lucide-send"
+          :title="$t('settings.notificationsTestSent', { count: notifications.testSent.value }, notifications.testSent.value)"
+          :description="$t('settings.notificationsTestHidden')"
+        />
+
         <div
           v-if="notifications.subscribed.value"
           class="border-default flex justify-end border-t pt-4"

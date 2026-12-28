@@ -131,7 +131,7 @@ pub async fn create_product(
         .await
         .map_err(auth::internal)?;
 
-    crate::progress::product_added(&state.db, &user.id, &shop_id, created_at).await;
+    crate::progress::product_added(&state.db, &user.id, &shop_id, &id, created_at).await;
 
     Ok(Json(
         product_in_shop(&connection, &user.id, &shop_id, &id).await?,

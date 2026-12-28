@@ -30,7 +30,7 @@ fn keeps_a_name_and_description_for_the_buyer() {
     assert_eq!(record.description, "Two flat whites at the corner shop");
 
     let payload: serde_json::Value =
-        serde_json::from_str(&record.qr_payload("key")).expect("payload is json");
+        serde_json::from_str(&record.qr_payload("key", None)).expect("payload is json");
     assert_eq!(payload["name"], "Coffee for two");
     assert_eq!(payload["description"], "Two flat whites at the corner shop");
 }
@@ -82,7 +82,7 @@ fn a_full_length_persian_name_and_description_are_accepted() {
     assert_eq!(record.description, description);
 
     let payload: serde_json::Value =
-        serde_json::from_str(&record.qr_payload("key")).expect("payload is json");
+        serde_json::from_str(&record.qr_payload("key", None)).expect("payload is json");
     assert_eq!(payload["name"], name);
     assert_eq!(payload["description"], description);
 }

@@ -2,6 +2,7 @@
 
 pub mod admin;
 pub mod auth;
+pub mod badge_nft;
 pub mod config;
 pub mod db;
 pub mod discounts;

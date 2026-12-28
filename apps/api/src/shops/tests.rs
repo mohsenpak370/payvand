@@ -1412,6 +1412,32 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
     assert_eq!(shop.layout, "list");
     assert_eq!(shop.pattern, "none");
 
+    let designer = || async {
+        crate::progress::read(&state.db, &id)
+            .await
+            .expect("progress")
+            .badges
+            .into_iter()
+            .any(|badge| badge.key == "shop_designer" && badge.earned)
+    };
+    // Saving the look the shop already has is not a new design.
+    let _ = update_appearance(
+        StateExtractor(state.clone()),
+        mine.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(SaveShopAppearanceRequest {
+            theme: Some("classic".into()),
+            accent: None,
+            font: None,
+            layout: None,
+            pattern: None,
+            color_mode: None,
+        }),
+    )
+    .await
+    .expect("same look saved");
+    assert!(!designer().await);
+
     // Omitting a field keeps it; naming one changes it.
     let saved = update_appearance(
         StateExtractor(state.clone()),
@@ -1435,6 +1461,7 @@ async fn keeps_the_customer_pages_look_and_changes_it_independently() {
     assert_eq!(saved.layout, "grid");
     assert_eq!(saved.pattern, "fashion");
     assert_eq!(saved.name, "Corner Shop");
+    assert!(designer().await);
 
     let accent_only = update_appearance(
         StateExtractor(state.clone()),
@@ -2382,6 +2409,49 @@ async fn a_settled_payment_rates_its_shop_once() {
         .0;
     assert_eq!(opened.rating_average, 3.0);
     assert_eq!(opened.rating_count, 1);
+
+    // A code applied at the checkout is paid at an address with no invoice row:
+    // the seller and reference it settled with lead back to the shop, and to no
+    // other one.
+    let discounted = "SysvarC1ock11111111111111111111111111111111";
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "UPDATE invoice_meta SET reference = 'ref' WHERE id = ?1",
+                [invoice.to_string()],
+            )
+            .await
+            .expect("reference");
+        connection
+            .execute(
+                "INSERT INTO settled_payments \
+                    (invoice, endpoint, seller, reference, mint, amount, memo, payer, \
+                     created_at, settled_at) \
+                 VALUES (?1, 'https://api.devnet.solana.com', ?2, 'ref', '', 4000000, '', \
+                         'buyer-wallet', 1, 2)",
+                (discounted.to_string(), wallet.clone()),
+            )
+            .await
+            .expect("discounted settlement");
+    }
+    let rate_discounted = |shop_id: String| {
+        rate(
+            StateExtractor(state.clone()),
+            HeaderMap::new(),
+            Path(shop_id),
+            JsonExtractor(RateShopRequest {
+                invoice: discounted.to_string(),
+                rating: 5,
+            }),
+        )
+    };
+    assert!(matches!(
+        rate_discounted(other.id.clone()).await,
+        Err(crate::payments::ApiError::NotFound(_))
+    ));
+    let rated = rate_discounted(shop.id.clone()).await.expect("rated").0;
+    assert_eq!(rated.count, 2);
 
     let _ = std::fs::remove_file(path);
 }

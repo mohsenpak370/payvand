@@ -7,6 +7,8 @@ useSeoMeta({
 })
 
 const updated = t('terms.updated')
+
+usePageVisit(() => 'terms')
 </script>
 
 <template>

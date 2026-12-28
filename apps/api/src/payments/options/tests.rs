@@ -40,7 +40,7 @@ fn prices_every_currency_the_seller_accepts() {
     assert_eq!(addresses.len(), 3);
 
     let payload: serde_json::Value =
-        serde_json::from_str(&record.qr_payload("key")).expect("payload is json");
+        serde_json::from_str(&record.qr_payload("key", None)).expect("payload is json");
     assert_eq!(payload["options"].as_array().unwrap().len(), 3);
     assert_eq!(payload["options"][1]["currency"], "usdc");
     assert_eq!(payload["options"][1]["decimals"], 6);

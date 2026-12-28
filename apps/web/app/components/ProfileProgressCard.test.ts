@@ -87,6 +87,12 @@ const UModalStub = defineComponent({
   }
 })
 
+const BadgeNftClaimStub = defineComponent({
+  name: 'BadgeNftClaim',
+  props: { badge: { type: String, default: '' } },
+  setup: props => () => h('div', { 'data-nft': props.badge })
+})
+
 function badge(key: string, target = 1, earned = false, progress = 0, awardedAt: number | null = null): ProgressBadge {
   return { key, earned, awarded_at: awardedAt, progress, target }
 }
@@ -129,7 +135,8 @@ function mountCard(props: {
         UIcon: UIconStub,
         UBadge: UBadgeStub,
         UButton: UButtonStub,
-        UModal: UModalStub
+        UModal: UModalStub,
+        BadgeNftClaim: BadgeNftClaimStub
       },
       mocks: { $t: translate }
     }
@@ -197,7 +204,8 @@ describe('ProfileProgressCard', () => {
     expect(text).toContain('profile.progress.toNext:70/100/profile.progress.levels.regular')
     expect(text).toContain('profile.progress.earnedOn:date')
     expect(text).toContain('profile.progress.count:3/10')
-    const images = wrapper.findAll('img')
+    expect(wrapper.find('img').attributes('src')).toBe('/ranks/starter.svg')
+    const images = wrapper.findAll('li img')
     expect(images).toHaveLength(3)
     expect(images[0]!.attributes('src')).toBe('/badges/wallet-ready.svg')
     expect(images[0]!.classes()).not.toContain('grayscale')
@@ -270,6 +278,33 @@ describe('ProfileProgressCard', () => {
     await share.trigger('click')
     await flushPromises()
     expect(writeText).not.toHaveBeenCalled()
+  })
+
+  it('links an unearned badge to where it is earned, and an earned one nowhere', async () => {
+    const progress: ProgressResponse = {
+      ...NEW_ACCOUNT,
+      badges: [
+        badge('fine_print', 2, false, 1),
+        badge('allowance_set', 1, true, 1, 1_767_225_600),
+        badge('early_adopter')
+      ]
+    }
+    const wrapper = mountCard({ progress, loading: false, failure: '' })
+    const cards = wrapper.findAll('button')
+    const links = () => wrapper.find('[data-modal]').findAll('button[to]')
+
+    await cards[0]!.trigger('click')
+    expect(links().map(link => link.attributes('to'))).toEqual(['/terms', '/privacy'])
+    // Only an earned badge has an NFT to claim.
+    expect(wrapper.find('[data-nft]').exists()).toBe(false)
+    await links()[0]!.trigger('click')
+    expect(wrapper.find('[data-modal]').exists()).toBe(false)
+
+    await cards[1]!.trigger('click')
+    expect(links()).toHaveLength(0)
+    expect(wrapper.find('[data-nft]').attributes('data-nft')).toBe('allowance_set')
+    await cards[2]!.trigger('click')
+    expect(links()).toHaveLength(0)
   })
 
   it('shows the top level state at legend', () => {

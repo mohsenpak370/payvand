@@ -91,7 +91,7 @@ pub(crate) async fn create_payment(
         payment.discount =
             Some(crate::discounts::resolve_for_seller(&state.db, &user.id, &code).await?);
     }
-    let qr_payload = crate::payments::issue_code(&state.db, &payment).await?;
+    let qr_payload = crate::payments::issue_code(&state.db, &payment, shop_id.as_deref()).await?;
     Ok(Json(
         serde_json::json!({ "payment": payment, "qrPayload": qr_payload }),
     ))

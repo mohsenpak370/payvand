@@ -6,6 +6,7 @@ import type { TxCoin, TxSort } from '~/utils/profileTxFilter'
 import { fiatSortValue, filterTransactions, sortTransactions } from '~/utils/profileTxFilter'
 import { sellerProceedsOf } from '~/utils/profileTotals'
 import { readStoredObject, writeStoredObject } from '~/utils/persistedJson'
+import StarIcon from './StarIcon.vue'
 import StarRating from './StarRating.vue'
 import { MAX_SEARCH_LENGTH } from '~/utils/inputLimits'
 
@@ -179,16 +180,31 @@ const ratingFailure = ref('')
 const ratedOverrides = ref<Record<string, number>>({})
 
 /** Only the buyer of a settled shop payment may rate the shop. */
-const canRate = computed(() => {
-  const item = selected.value
+function isRateable(item: MyTransaction): boolean {
   return Boolean(
-    item
-    && item.from_shop
+    item.from_shop
     && item.shop_id
     && item.direction === 'sent'
     && (item.status === 'settled' || item.status === 'refunded')
   )
-})
+}
+
+const canRate = computed(() => selected.value !== null && isRateable(selected.value))
+
+/** The stars this payment has: the ones just given, or the ones it came with. */
+function ratingOf(item: MyTransaction): number | null {
+  return ratedOverrides.value[item.id] ?? item.rating ?? null
+}
+
+/** A row's button names itself, so its stars have to be in that name too. */
+function rowLabel(item: MyTransaction): string {
+  const parts = [t('profile.detailTitle'), referenceCode(item.id)]
+  if (isRateable(item)) {
+    const stars = ratingOf(item)
+    parts.push(stars === null ? t('shopRating.notRated') : t('shopRating.rated', { rating: stars }))
+  }
+  return parts.join(' · ')
+}
 
 async function submitRating() {
   const item = selected.value
@@ -255,7 +271,7 @@ async function openDetail(item: MyTransaction) {
   selected.value = item
   detailFee.value = null
   refundFailure.value = ''
-  selectedRating.value = ratedOverrides.value[item.id] ?? item.rating ?? null
+  selectedRating.value = ratingOf(item)
   ratingSaved.value = false
   ratingFailure.value = ''
   const unit = currencySymbol(item.currency)
@@ -683,7 +699,7 @@ function paymentCount(count: number, shown?: number) {
           <button
             type="button"
             class="-mx-2 flex w-[calc(100%+1rem)] min-w-0 items-center gap-3 rounded-xl px-2 py-2 text-start transition-colors hover:bg-elevated/60"
-            :aria-label="`${t('profile.detailTitle')} · ${referenceCode(item.id)}`"
+            :aria-label="rowLabel(item)"
             @click="openDetail(item)"
           >
             <UIcon
@@ -708,13 +724,34 @@ function paymentCount(count: number, shown?: number) {
               <span class="text-sm font-medium">
                 {{ item.direction === 'received' ? '+' : '−' }}{{ formatTokenAmount(item.amount, item.decimals) }} {{ currencySymbol(item.currency) }}
               </span>
-              <UBadge
-                :color="statusColor(item.status)"
-                variant="subtle"
-                size="xs"
-              >
-                {{ statusLabel(item.status) }}
-              </UBadge>
+              <div class="flex flex-wrap items-center justify-end gap-1">
+                <!-- Only a payment this buyer may rate says anything here. -->
+                <template v-if="isRateable(item)">
+                  <span
+                    v-if="ratingOf(item) !== null"
+                    class="inline-flex items-center gap-0.5 text-xs font-medium tabular-nums"
+                    :title="$t('shopRating.rated', { rating: ratingOf(item) })"
+                  >
+                    <StarIcon class="size-3.5" />
+                    {{ ratingOf(item) }}
+                  </span>
+                  <UBadge
+                    v-else
+                    color="neutral"
+                    variant="outline"
+                    size="xs"
+                  >
+                    {{ $t('shopRating.notRated') }}
+                  </UBadge>
+                </template>
+                <UBadge
+                  :color="statusColor(item.status)"
+                  variant="subtle"
+                  size="xs"
+                >
+                  {{ statusLabel(item.status) }}
+                </UBadge>
+              </div>
             </div>
           </button>
         </li>

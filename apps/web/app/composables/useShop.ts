@@ -8,9 +8,19 @@
  */
 
 import type { Product, ProductVariant, Shop, ShopAppearance, ShopWithProducts } from '#shared/shop'
-import type { TransactionsPage } from '~/utils/transactionsPage'
+import { HISTORY_CACHE, type TransactionsPage } from '~/utils/transactionsPage'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
 import { currencyDecimals, currencySymbol, formatPriceAmount } from '~/composables/usePaymentApi'
+import { dropAccountCache, readThroughAccountCache } from '~/utils/accountCache'
+import {
+  readShopList,
+  readThroughShopCache,
+  withDiscounts,
+  withProduct,
+  withProducts,
+  withShop,
+  writeThroughShopCache
+} from '~/utils/shopCache'
 
 // The shapes the catalogue is read in are shared with the server's own reads,
 // so they are defined in `shared/shop.ts` and named from here.
@@ -258,7 +268,6 @@ export interface ShopReportResponse {
   id: string
 }
 
-/** Thin wrapper around the API, in the same shape as `usePaymentApi`. */
 /** What `POST /api/shops/{id}/refunds` records and answers. */
 export interface RefundResponse {
   id: string
@@ -271,17 +280,25 @@ export interface RefundResponse {
   refunded_at_unix: number
 }
 
+/** Where the shops list keeps its last answer (`accountCache.ts`). */
+export const SHOP_LIST_CACHE = 'shops'
+
+/** Thin wrapper around the API, in the same shape as `usePaymentApi`. */
 export function useShopApi() {
   const config = useRuntimeConfig()
   const base = config.public.apiBase
 
   /** Every shop the account keeps, each with its catalogue. */
   async function list(): Promise<ShopWithProducts[]> {
-    return await $fetch(`${base}/api/shops`, { headers: authHeaders() })
+    return await readThroughAccountCache(SHOP_LIST_CACHE, () =>
+      readShopList(() => $fetch(`${base}/api/shops`, { headers: authHeaders() }))
+    )
   }
 
   async function get(id: string): Promise<ShopWithProducts> {
-    return await $fetch(`${base}/api/shops/${id}`, { headers: authHeaders() })
+    return await readThroughShopCache(id, 'shop', () =>
+      $fetch(`${base}/api/shops/${id}`, { headers: authHeaders() })
+    )
   }
 
   async function createShop(
@@ -293,11 +310,13 @@ export function useShopApi() {
       image_url?: string
     }
   ): Promise<Shop> {
-    return await $fetch(`${base}/api/shops`, {
+    const created: Shop = await $fetch(`${base}/api/shops`, {
       method: 'POST',
       body,
       headers: authHeaders()
     })
+    dropAccountCache(SHOP_LIST_CACHE)
+    return created
   }
 
   async function updateShop(
@@ -310,11 +329,12 @@ export function useShopApi() {
       image_url?: string
     }
   ): Promise<Shop> {
-    return await $fetch(`${base}/api/shops/${id}`, {
-      method: 'PATCH',
-      body,
-      headers: authHeaders()
-    })
+    return await writeThroughShopCache(id, () =>
+      $fetch(`${base}/api/shops/${id}`, {
+        method: 'PATCH',
+        body,
+        headers: authHeaders()
+      }), withShop)
   }
 
   /**
@@ -326,19 +346,22 @@ export function useShopApi() {
     id: string,
     body: Partial<ShopAppearance>
   ): Promise<Shop> {
-    return await $fetch(`${base}/api/shops/${id}/appearance`, {
-      method: 'PATCH',
-      body,
-      headers: authHeaders()
-    })
+    return await writeThroughShopCache(id, () =>
+      $fetch(`${base}/api/shops/${id}/appearance`, {
+        method: 'PATCH',
+        body,
+        headers: authHeaders()
+      }), withShop)
   }
 
   async function createProduct(shopId: string, body: ProductInput): Promise<Product> {
-    return await $fetch(`${base}/api/shops/${shopId}/products`, {
-      method: 'POST',
-      body,
-      headers: authHeaders()
-    })
+    return await writeThroughShopCache(shopId, () =>
+      $fetch(`${base}/api/shops/${shopId}/products`, {
+        method: 'POST',
+        body,
+        headers: authHeaders()
+      }), (cached, created: Product) =>
+      withProducts(cached, products => [...products, created]))
   }
 
   async function updateProduct(
@@ -346,18 +369,21 @@ export function useShopApi() {
     productId: string,
     body: ProductInput
   ): Promise<Product> {
-    return await $fetch(`${base}/api/shops/${shopId}/products/${productId}`, {
-      method: 'PATCH',
-      body,
-      headers: authHeaders()
-    })
+    return await writeThroughShopCache(shopId, () =>
+      $fetch(`${base}/api/shops/${shopId}/products/${productId}`, {
+        method: 'PATCH',
+        body,
+        headers: authHeaders()
+      }), withProduct)
   }
 
   async function deleteProduct(shopId: string, productId: string): Promise<{ ok: boolean }> {
-    return await $fetch(`${base}/api/shops/${shopId}/products/${productId}`, {
-      method: 'DELETE',
-      headers: authHeaders()
-    })
+    return await writeThroughShopCache(shopId, () =>
+      $fetch(`${base}/api/shops/${shopId}/products/${productId}`, {
+        method: 'DELETE',
+        headers: authHeaders()
+      }), cached =>
+      withProducts(cached, products => products.filter(item => item.id !== productId)))
   }
 
   /** One product with its variants — what the product page opens. */
@@ -374,10 +400,11 @@ export function useShopApi() {
     productId: string,
     body: VariantInput
   ): Promise<Product> {
-    return await $fetch(
-      `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}/variants`,
-      { method: 'POST', body, headers: authHeaders() }
-    )
+    return await writeThroughShopCache(shopId, () =>
+      $fetch(
+        `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}/variants`,
+        { method: 'POST', body, headers: authHeaders() }
+      ), withProduct)
   }
 
   async function updateVariant(
@@ -386,10 +413,11 @@ export function useShopApi() {
     variantId: string,
     body: VariantInput
   ): Promise<Product> {
-    return await $fetch(
-      `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`,
-      { method: 'PATCH', body, headers: authHeaders() }
-    )
+    return await writeThroughShopCache(shopId, () =>
+      $fetch(
+        `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`,
+        { method: 'PATCH', body, headers: authHeaders() }
+      ), withProduct)
   }
 
   async function deleteVariant(
@@ -397,10 +425,11 @@ export function useShopApi() {
     productId: string,
     variantId: string
   ): Promise<Product> {
-    return await $fetch(
-      `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`,
-      { method: 'DELETE', headers: authHeaders() }
-    )
+    return await writeThroughShopCache(shopId, () =>
+      $fetch(
+        `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`,
+        { method: 'DELETE', headers: authHeaders() }
+      ), withProduct)
   }
 
   /** Makes one variant the default: the price the others follow. */
@@ -409,18 +438,21 @@ export function useShopApi() {
     productId: string,
     variantId: string
   ): Promise<Product> {
-    return await $fetch(
-      `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}/default`,
-      { method: 'POST', headers: authHeaders() }
-    )
+    return await writeThroughShopCache(shopId, () =>
+      $fetch(
+        `${base}/api/shops/${shopId}/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}/default`,
+        { method: 'POST', headers: authHeaders() }
+      ), withProduct)
   }
 
   /** The headings this shop has used, for the editor's suggestions. */
   async function categories(shopId: string): Promise<string[]> {
-    const answer: { categories: string[] } = await $fetch(`${base}/api/shops/${shopId}/categories`, {
-      headers: authHeaders()
+    return await readThroughShopCache(shopId, 'categories', async () => {
+      const answer: { categories: string[] } = await $fetch(`${base}/api/shops/${shopId}/categories`, {
+        headers: authHeaders()
+      })
+      return answer.categories
     })
-    return answer.categories
   }
 
   /**
@@ -479,20 +511,24 @@ export function useShopApi() {
 
   /** The signed-in owner's discount codes for one shop. */
   async function shopDiscounts(shopId: string): Promise<ShopDiscount[]> {
-    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/discounts`, {
-      headers: authHeaders()
-    })
+    return await readThroughShopCache(shopId, 'discounts', () =>
+      $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/discounts`, {
+        headers: authHeaders()
+      })
+    )
   }
 
   async function createShopDiscount(
     shopId: string,
     body: ShopDiscountInput
   ): Promise<ShopDiscount> {
-    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/discounts`, {
-      method: 'POST',
-      body,
-      headers: authHeaders()
-    })
+    return await writeThroughShopCache(shopId, () =>
+      $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/discounts`, {
+        method: 'POST',
+        body,
+        headers: authHeaders()
+      }), (cached, created: ShopDiscount) =>
+      withDiscounts(cached, discounts => [created, ...discounts]))
   }
 
   async function updateShopDiscount(
@@ -500,20 +536,25 @@ export function useShopApi() {
     discountId: string,
     body: UpdateShopDiscountInput
   ): Promise<ShopDiscount> {
-    return await $fetch(
-      `${base}/api/shops/${encodeURIComponent(shopId)}/discounts/${encodeURIComponent(discountId)}`,
-      { method: 'PATCH', body, headers: authHeaders() }
-    )
+    return await writeThroughShopCache(shopId, () =>
+      $fetch(
+        `${base}/api/shops/${encodeURIComponent(shopId)}/discounts/${encodeURIComponent(discountId)}`,
+        { method: 'PATCH', body, headers: authHeaders() }
+      ), (cached, updated: ShopDiscount) =>
+      withDiscounts(cached, discounts =>
+        discounts.map(item => (item.id === updated.id ? updated : item))))
   }
 
   async function deleteShopDiscount(
     shopId: string,
     discountId: string
   ): Promise<{ ok: boolean }> {
-    return await $fetch(
-      `${base}/api/shops/${encodeURIComponent(shopId)}/discounts/${encodeURIComponent(discountId)}`,
-      { method: 'DELETE', headers: authHeaders() }
-    )
+    return await writeThroughShopCache(shopId, () =>
+      $fetch(
+        `${base}/api/shops/${encodeURIComponent(shopId)}/discounts/${encodeURIComponent(discountId)}`,
+        { method: 'DELETE', headers: authHeaders() }
+      ), cached =>
+      withDiscounts(cached, discounts => discounts.filter(item => item.id !== discountId)))
   }
 
   /**
@@ -563,30 +604,46 @@ export function useShopApi() {
 
   /** Remembers a heading the seller typed, whether or not a product used it. */
   async function addCategory(shopId: string, name: string): Promise<string[]> {
-    const answer: { categories: string[] } = await $fetch(`${base}/api/shops/${shopId}/categories`, {
-      method: 'POST',
-      body: { name },
-      headers: authHeaders()
-    })
-    return answer.categories
+    return await writeThroughShopCache(shopId, async () => {
+      const answer: { categories: string[] } = await $fetch(`${base}/api/shops/${shopId}/categories`, {
+        method: 'POST',
+        body: { name },
+        headers: authHeaders()
+      })
+      return answer.categories
+    }, (cached, categories) => ({ ...cached, categories }))
   }
 
   /** Renames a heading on every product of the shop that uses it. */
   async function renameCategory(shopId: string, name: string, newName: string): Promise<string[]> {
-    const answer: { categories: string[] } = await $fetch(
-      `${base}/api/shops/${shopId}/categories/${encodeURIComponent(name)}`,
-      { method: 'PATCH', body: { name: newName }, headers: authHeaders() }
-    )
-    return answer.categories
+    return await writeThroughShopCache(shopId, async () => {
+      const answer: { categories: string[] } = await $fetch(
+        `${base}/api/shops/${shopId}/categories/${encodeURIComponent(name)}`,
+        { method: 'PATCH', body: { name: newName }, headers: authHeaders() }
+      )
+      return answer.categories
+    }, (cached, categories) => ({
+      ...withProducts(cached, products => products.map(product =>
+        product.category === name ? { ...product, category: newName } : product
+      )),
+      categories
+    }))
   }
 
   /** Removes a heading from every product of the shop and from its suggestions. */
   async function deleteCategory(shopId: string, name: string): Promise<string[]> {
-    const answer: { categories: string[] } = await $fetch(
-      `${base}/api/shops/${shopId}/categories/${encodeURIComponent(name)}`,
-      { method: 'DELETE', headers: authHeaders() }
-    )
-    return answer.categories
+    return await writeThroughShopCache(shopId, async () => {
+      const answer: { categories: string[] } = await $fetch(
+        `${base}/api/shops/${shopId}/categories/${encodeURIComponent(name)}`,
+        { method: 'DELETE', headers: authHeaders() }
+      )
+      return answer.categories
+    }, (cached, categories) => ({
+      ...withProducts(cached, products => products.map(product =>
+        product.category === name ? { ...product, category: '' } : product
+      )),
+      categories
+    }))
   }
 
   /**
@@ -616,11 +673,16 @@ export function useShopApi() {
     shopId: string,
     body: { invoice: string, amount: number, signature: string, note?: string }
   ): Promise<RefundResponse> {
-    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/refunds`, {
-      method: 'POST',
-      body,
-      headers: authHeaders()
-    })
+    try {
+      return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/refunds`, {
+        method: 'POST',
+        body,
+        headers: authHeaders()
+      })
+    } finally {
+      // A kept row would still offer the refund that was just made.
+      dropAccountCache(HISTORY_CACHE)
+    }
   }
 
   /**
@@ -631,11 +693,13 @@ export function useShopApi() {
     shopId: string,
     body: { invoice: string, rating: number }
   ): Promise<ShopRatingResponse> {
-    return await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/ratings`, {
+    const rated: ShopRatingResponse = await $fetch(`${base}/api/shops/${encodeURIComponent(shopId)}/ratings`, {
       method: 'POST',
       body,
       headers: authHeaders()
     })
+    dropAccountCache(HISTORY_CACHE)
+    return rated
   }
 
   /**

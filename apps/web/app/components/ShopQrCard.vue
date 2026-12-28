@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Shop } from '~/composables/useShop'
 import { CODE_SIZE } from '~/composables/useSellPaymentResult'
+import { peekShopCache } from '~/utils/shopCache'
 import { printQrSheet, qrFileName, qrSheetHtml, savePng } from '~/utils/qrSheet'
 
 // The shop's own doorway: one code, printed once, that opens the customer's
@@ -14,7 +15,7 @@ const props = defineProps<{ shopId: string }>()
 const { t } = useI18n()
 const api = useShopApi()
 
-const shop = ref<Shop | null>(null)
+const shop = ref<Shop | null>(peekShopCache(props.shopId).shop ?? null)
 const svg = ref<string | null>(null)
 
 const path = computed(() => `/s/${props.shopId}`)

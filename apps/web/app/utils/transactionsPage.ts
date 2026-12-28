@@ -93,6 +93,9 @@ export interface TransactionsResponse {
   cluster: string
 }
 
+/** The start of every kept first page's key (`accountCache.ts`). */
+export const HISTORY_CACHE = 'history:'
+
 /**
  * The page size both histories ask for, so two reads are one screen apart.
  * Ten rows fill one screen without burying the rest of the page; "load more"

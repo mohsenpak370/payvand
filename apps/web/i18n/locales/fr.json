@@ -855,7 +855,7 @@
   "privacy": {
     "metaTitle": "Politique de confidentialité — Payvand",
     "metaDescription": "Ce que Payvand stocke, pourquoi, et ce qui reste dans votre navigateur : un e-mail et un mot de passe haché, les boutiques et les codes que vous créez, sans publicité, sans suivi intersite et sans clés de portefeuille.",
-    "updated": "4 décembre 2026",
+    "updated": "28 décembre 2026",
     "title": "Politique de confidentialité",
     "description": "Ce que Payvand stocke, pourquoi, et ce qui ne quitte jamais votre navigateur.",
     "short": {
@@ -888,7 +888,7 @@
       "shopLead": "Une boutique.",
       "shopBody": "Les boutiques ont un lien public : le nom, la description, les produits et les prix y sont lisibles par quiconque a le lien.",
       "chainLead": "La blockchain.",
-      "chainBody": "Un paiement inscrit les deux adresses de portefeuille, le montant et la date dans un registre public que tout le monde peut lire et que personne ne peut modifier.",
+      "chainBody": "Un paiement inscrit les deux adresses de portefeuille, le montant et la date dans un registre public que tout le monde peut lire et que personne ne peut modifier. Réclamer le NFT d’un badge y inscrit aussi le badge et l’adresse de votre portefeuille.",
       "email": "Votre adresse e-mail et le hachage de votre mot de passe ne sont publiés nulle part et n'apparaissent pas dans un code de paiement."
     },
     "keys": {
@@ -1153,12 +1153,22 @@
       "shareEarned": "J’ai obtenu le badge {badge} ({rarity}) sur Payvand.",
       "shareUnearned": "Je progresse vers le badge {badge} ({rarity}) sur Payvand.",
       "levels": {
-        "newcomer": "Nouveau",
-        "starter": "Débutant",
-        "regular": "Habitué",
-        "pro": "Pro",
-        "champion": "Champion",
-        "legend": "Légende"
+        "newcomer": "Recrue",
+        "starter": "Caporal",
+        "regular": "Sergent",
+        "pro": "Capitaine",
+        "champion": "Colonel",
+        "legend": "Général"
+      },
+      "nft": {
+        "title": "NFT de collection",
+        "notForSale": "Un souvenir gratuit de ce badge pour votre portefeuille. Il n’a aucune valeur monétaire et ne peut être ni vendu ni envoyé vers un autre portefeuille.",
+        "public": "En le réclamant, vous inscrivez ce badge à côté de l’adresse de votre portefeuille sur la blockchain publique, visible par tous. C’est irréversible.",
+        "claim": "Réclamer le NFT",
+        "claimed": "Réclamé",
+        "view": "Voir le NFT",
+        "testNetwork": "Il se trouve sur le réseau de test. Pour le voir, passez votre portefeuille sur devnet.",
+        "error": "Impossible de réclamer le NFT. Réessayez."
       },
       "badges": {
         "wallet_ready": {
@@ -1172,6 +1182,10 @@
         "menu_ready": {
           "name": "Menu prêt",
           "rule": "Ajouter un produit à une boutique"
+        },
+        "shop_designer": {
+          "name": "Décorateur de boutique",
+          "rule": "Changer l’apparence de votre boutique"
         },
         "code_maker": {
           "name": "Créateur de codes",
@@ -1205,11 +1219,59 @@
           "name": "Remboursement accordé",
           "rule": "Enregistrer un remboursement pour une vente réglée"
         },
+        "full_shelf": {
+          "name": "Étagère pleine",
+          "rule": "Créer 10 produits"
+        },
+        "hundred_sales": {
+          "name": "Cent ventes",
+          "rule": "Recevoir 100 ventes réglées en tant que vendeur"
+        },
+        "thousand_sales": {
+          "name": "Mille ventes",
+          "rule": "Recevoir 1000 ventes réglées en tant que vendeur"
+        },
+        "allowance_set": {
+          "name": "Autorisation définie",
+          "rule": "Définir une autorisation mensuelle"
+        },
+        "airdrop_received": {
+          "name": "Airdrop reçu",
+          "rule": "Obtenir les jetons de test gratuits"
+        },
+        "first_lesson": {
+          "name": "Première leçon",
+          "rule": "Lire un guide de la section Apprendre"
+        },
+        "keen_reader": {
+          "name": "Grand lecteur",
+          "rule": "Lire 10 guides de la section Apprendre"
+        },
+        "learn_graduate": {
+          "name": "Diplômé",
+          "rule": "Lire tous les guides de la section Apprendre"
+        },
+        "fine_print": {
+          "name": "Petits caractères",
+          "rule": "Lire les conditions d’utilisation et la politique de confidentialité"
+        },
         "early_adopter": {
           "name": "Pionnier",
           "rule": "Créer votre compte avant le 1er avril 2027"
         }
-      }
+      },
+      "actions": {
+        "linkWallet": "Lier un portefeuille",
+        "shops": "Voir vos boutiques",
+        "pay": "Scanner et payer",
+        "sell": "Créer un paiement",
+        "allowance": "Définir une autorisation",
+        "airdrop": "Obtenir des jetons de test",
+        "learn": "Ouvrir la section Apprendre",
+        "terms": "Lire les conditions",
+        "privacy": "Lire la politique de confidentialité"
+      },
+      "rank": "Votre grade : {rank}"
     }
   },
   "scan": {
@@ -1481,7 +1543,9 @@
     "submit": "Envoyer la note",
     "thanks": "Merci d’avoir noté cette boutique.",
     "failure": "Ta note n’a pas pu être enregistrée. Réessaie.",
-    "summary": "{average} étoiles · {count} vote | {average} étoiles · {count} votes"
+    "summary": "{average} étoiles · {count} vote | {average} étoiles · {count} votes",
+    "notRated": "Non noté",
+    "rated": "Noté {rating} sur 5"
   },
   "shopReport": {
     "open": "Signaler cette boutique",
@@ -1733,9 +1797,9 @@
       "off": "Non — je facture un article à la fois"
     },
     "soundsTitle": "Sons",
-    "soundsDescription": "Un tintement de pièce quand un paiement passe, un « womp » grave quand il échoue.",
-    "soundsLabel": "Sons de paiement",
-    "soundsSwitch": "Jouer un son à la fin d'un paiement",
+    "soundsDescription": "Un tintement de pièce quand un paiement passe, un « womp » grave quand il échoue. Un « pop » pour une nouvelle notification et un marimba pour un nouveau badge.",
+    "soundsLabel": "Sons de l'application",
+    "soundsSwitch": "Jouer un son pour les paiements, les notifications et les badges",
     "notificationsTitle": "Notifications",
     "notificationsDescription": "Une notification lorsqu’un acheteur vous paie, et un bref rappel lorsque votre autorisation mensuelle repart à zéro sans être rechargée. Rien d’autre n’est envoyé.",
     "notificationsLabel": "Notifications push",
@@ -1755,7 +1819,10 @@
     "notificationsFailed": "Le réglage des notifications n’a pas pu être modifié. Réessayez.",
     "notificationsTest": "Envoyer un test",
     "browserNote": "Tout cela suit ce navigateur, pas votre compte — un téléphone sur lequel vous vous connectez garde ses propres réglages.",
-    "notificationsNeedsInstall": "Les notifications ne fonctionnent que lorsque Payvand s’ouvre depuis l’écran d’accueil. Les étapes sont dans la carte ci-dessus."
+    "notificationsNeedsInstall": "Les notifications ne fonctionnent que lorsque Payvand s’ouvre depuis l’écran d’accueil. Les étapes sont dans la carte ci-dessus.",
+    "notificationsTestSent": "Test envoyé à un appareil | Test envoyé à {count} appareils",
+    "notificationsTestHidden": "Rien sur celui-ci ? Le navigateur n’a peut-être pas le droit d’afficher des notifications : vérifiez les réglages de notifications de votre ordinateur ou téléphone, et le mode Ne pas déranger.",
+    "notificationsTestFailed": "Le test n’a pu être remis à aucun appareil. Désactivez puis réactivez les notifications ici, et réessayez."
   },
   "terms": {
     "metaTitle": "Conditions d'utilisation — Payvand",

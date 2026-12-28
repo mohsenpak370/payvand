@@ -235,3 +235,37 @@ describe.each([
     expect(wrapper.findAll('button').map(button => button.text()?.trim())).not.toContain('profile.loadMore')
   })
 })
+
+describe('ratings in the transaction list', () => {
+  const bought = { ...TX, direction: 'sent' as const, from_shop: true, shop_id: 'shop-1' }
+  const rows = (...items: Record<string, unknown>[]) =>
+    mountCard({ transactions: { ...TRANSACTIONS, items } }).findAll('ul > li')
+
+  it('labels what the buyer can still rate and shows the stars already given', () => {
+    const [open, rated] = rows(
+      { ...bought, id: 'a' },
+      { ...bought, id: 'b', rating: 4, status: 'refunded' }
+    )
+
+    expect(open!.text()).toContain('shopRating.notRated')
+    expect(open!.find('svg').exists()).toBe(false)
+    expect(rated!.text()).not.toContain('shopRating.notRated')
+    expect(rated!.find('svg').exists()).toBe(true)
+    expect(rated!.find('[title]').text()).toBe('4')
+    expect(rated!.find('button').attributes('aria-label')).toContain('shopRating.rated')
+  })
+
+  it('says nothing on a payment this wallet cannot rate', () => {
+    const others = rows(
+      { ...bought, id: 'a', direction: 'received' },
+      { ...bought, id: 'b', from_shop: false, shop_id: null },
+      { ...bought, id: 'c', status: 'awaiting_payment' }
+    )
+
+    expect(others).toHaveLength(3)
+    for (const row of others) {
+      expect(row.text()).not.toContain('shopRating')
+      expect(row.find('svg').exists()).toBe(false)
+    }
+  })
+})

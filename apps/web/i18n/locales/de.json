@@ -855,7 +855,7 @@
   "privacy": {
     "metaTitle": "Datenschutz — Payvand",
     "metaDescription": "Was Payvand speichert, warum es das speichert und was in deinem Browser bleibt: eine E-Mail und ein gehashtes Passwort, die Shops und Codes, die du erstellst, und keine Werbung, kein seitenübergreifendes Tracking und keine Wallet-Schlüssel.",
-    "updated": "4. Dezember 2026",
+    "updated": "28. Dezember 2026",
     "title": "Datenschutz",
     "description": "Was Payvand speichert, warum es das speichert und was deinen Browser nie verlässt.",
     "short": {
@@ -888,7 +888,7 @@
       "shopLead": "Ein Shop.",
       "shopBody": "Shops haben einen öffentlichen Link: Name, Beschreibung, Produkte und Preise darauf kann jeder lesen, der den Link hat.",
       "chainLead": "Die Blockchain.",
-      "chainBody": "Eine Zahlung schreibt die beiden Wallet-Adressen, den Betrag und die Zeit in ein öffentliches Register, das jeder lesen und niemand ändern kann.",
+      "chainBody": "Eine Zahlung schreibt die beiden Wallet-Adressen, den Betrag und die Zeit in ein öffentliches Register, das jeder lesen und niemand ändern kann. Wenn du das NFT eines Abzeichens abholst, stehen dort auch das Abzeichen und deine Wallet-Adresse.",
       "email": "Deine E-Mail-Adresse und dein Passwort-Hash werden nirgends veröffentlicht und stehen in keinem Zahlungscode."
     },
     "keys": {
@@ -1153,12 +1153,22 @@
       "shareEarned": "Ich habe das Abzeichen {badge} ({rarity}) auf Payvand verdient.",
       "shareUnearned": "Ich arbeite auf das Abzeichen {badge} ({rarity}) auf Payvand hin.",
       "levels": {
-        "newcomer": "Neuling",
-        "starter": "Einsteiger",
-        "regular": "Stammgast",
-        "pro": "Profi",
-        "champion": "Meister",
-        "legend": "Legende"
+        "newcomer": "Rekrut",
+        "starter": "Korporal",
+        "regular": "Feldwebel",
+        "pro": "Hauptmann",
+        "champion": "Oberst",
+        "legend": "General"
+      },
+      "nft": {
+        "title": "NFT zum Sammeln",
+        "notForSale": "Ein kostenloses Andenken an dieses Abzeichen für dein Wallet. Es hat keinen Geldwert und kann weder verkauft noch an ein anderes Wallet gesendet werden.",
+        "public": "Wenn du es abholst, steht dieses Abzeichen neben deiner Wallet-Adresse auf der öffentlichen Blockchain, für alle sichtbar. Das lässt sich nicht rückgängig machen.",
+        "claim": "NFT abholen",
+        "claimed": "Abgeholt",
+        "view": "NFT ansehen",
+        "testNetwork": "Es liegt im Testnetz. Stelle dein Wallet auf Devnet um, um es dort zu sehen.",
+        "error": "Das NFT konnte nicht abgeholt werden. Versuche es erneut."
       },
       "badges": {
         "wallet_ready": {
@@ -1172,6 +1182,10 @@
         "menu_ready": {
           "name": "Speisekarte bereit",
           "rule": "Ein Produkt zu einem Shop hinzufügen"
+        },
+        "shop_designer": {
+          "name": "Shop-Designer",
+          "rule": "Das Design deines Shops ändern"
         },
         "code_maker": {
           "name": "Code-Ersteller",
@@ -1205,11 +1219,59 @@
           "name": "Rückerstattung gegeben",
           "rule": "Eine Rückerstattung für einen bezahlten Verkauf erfassen"
         },
+        "full_shelf": {
+          "name": "Volles Regal",
+          "rule": "10 Produkte erstellen"
+        },
+        "hundred_sales": {
+          "name": "Hundert Verkäufe",
+          "rule": "Als Verkäufer 100 bezahlte Verkäufe erhalten"
+        },
+        "thousand_sales": {
+          "name": "Tausend Verkäufe",
+          "rule": "Als Verkäufer 1000 bezahlte Verkäufe erhalten"
+        },
+        "allowance_set": {
+          "name": "Budget festgelegt",
+          "rule": "Ein monatliches Budget festlegen"
+        },
+        "airdrop_received": {
+          "name": "Airdrop erhalten",
+          "rule": "Die kostenlosen Test-Token holen"
+        },
+        "first_lesson": {
+          "name": "Erste Lektion",
+          "rule": "Einen Artikel im Lernbereich lesen"
+        },
+        "keen_reader": {
+          "name": "Leseratte",
+          "rule": "10 Artikel im Lernbereich lesen"
+        },
+        "learn_graduate": {
+          "name": "Lernbereich gemeistert",
+          "rule": "Alle Artikel im Lernbereich lesen"
+        },
+        "fine_print": {
+          "name": "Kleingedrucktes",
+          "rule": "Die Nutzungsbedingungen und die Datenschutzseite lesen"
+        },
         "early_adopter": {
           "name": "Frühstarter",
           "rule": "Dein Konto vor dem 1. April 2027 erstellen"
         }
-      }
+      },
+      "actions": {
+        "linkWallet": "Wallet verbinden",
+        "shops": "Zu deinen Shops",
+        "pay": "Scannen und zahlen",
+        "sell": "Zahlung erstellen",
+        "allowance": "Budget festlegen",
+        "airdrop": "Test-Token holen",
+        "learn": "Lernbereich öffnen",
+        "terms": "Nutzungsbedingungen lesen",
+        "privacy": "Datenschutzseite lesen"
+      },
+      "rank": "Dein Rang: {rank}"
     }
   },
   "scan": {
@@ -1481,7 +1543,9 @@
     "submit": "Bewertung senden",
     "thanks": "Danke für deine Bewertung dieses Shops.",
     "failure": "Deine Bewertung konnte nicht gespeichert werden. Versuche es erneut.",
-    "summary": "{average} Sterne · {count} Stimme | {average} Sterne · {count} Stimmen"
+    "summary": "{average} Sterne · {count} Stimme | {average} Sterne · {count} Stimmen",
+    "notRated": "Nicht bewertet",
+    "rated": "Mit {rating} von 5 bewertet"
   },
   "shopReport": {
     "open": "Diesen Shop melden",
@@ -1733,9 +1797,9 @@
       "off": "Nein — ich berechne jeweils eine Sache"
     },
     "soundsTitle": "Töne",
-    "soundsDescription": "Ein Münzklang, wenn eine Zahlung durchgeht, ein tiefes Womp, wenn nicht.",
-    "soundsLabel": "Zahlungstöne",
-    "soundsSwitch": "Einen Ton spielen, wenn eine Zahlung endet",
+    "soundsDescription": "Ein Münzklang, wenn eine Zahlung durchgeht, ein tiefes Womp, wenn nicht. Ein Plopp bei einer neuen Benachrichtigung und eine Marimba bei einem neuen Abzeichen.",
+    "soundsLabel": "App-Töne",
+    "soundsSwitch": "Töne für Zahlungen, Benachrichtigungen und Abzeichen spielen",
     "notificationsTitle": "Benachrichtigungen",
     "notificationsDescription": "Eine Benachrichtigung, wenn ein Käufer dich bezahlt, und eine kurze Erinnerung, wenn dein Monatsbudget ohne Auffüllen zurückgesetzt wird. Mehr wird nicht gesendet.",
     "notificationsLabel": "Push-Benachrichtigungen",
@@ -1755,7 +1819,10 @@
     "notificationsFailed": "Die Benachrichtigungseinstellung konnte nicht geändert werden. Versuche es erneut.",
     "notificationsTest": "Test senden",
     "browserNote": "All das folgt diesem Browser, nicht deinem Konto — ein Handy, auf dem du dich anmeldest, behält seine eigenen Einstellungen.",
-    "notificationsNeedsInstall": "Benachrichtigungen funktionieren nur, wenn Payvand vom Home-Bildschirm geöffnet wird. Die Schritte stehen in der Karte oben."
+    "notificationsNeedsInstall": "Benachrichtigungen funktionieren nur, wenn Payvand vom Home-Bildschirm geöffnet wird. Die Schritte stehen in der Karte oben.",
+    "notificationsTestSent": "Test an ein Gerät gesendet | Test an {count} Geräte gesendet",
+    "notificationsTestHidden": "Hier ist nichts erschienen? Vielleicht darf der Browser keine Mitteilungen anzeigen: Prüfe die Mitteilungseinstellungen deines Computers oder Handys und „Nicht stören“.",
+    "notificationsTestFailed": "Der Test konnte an kein Gerät zugestellt werden. Schalte Benachrichtigungen hier aus und wieder ein und versuche es noch einmal."
   },
   "terms": {
     "metaTitle": "Nutzungsbedingungen — Payvand",

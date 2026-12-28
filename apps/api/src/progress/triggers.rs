@@ -56,8 +56,16 @@ pub async fn shop_created(db: &libsql::Database, user_id: &str, shop_id: &str, c
     .await;
 }
 
-/// A product was added to a shop. The shop id makes it count once per shop.
-pub async fn product_added(db: &libsql::Database, user_id: &str, shop_id: &str, created_at: i64) {
+/// A product was added to a shop. The points count once per shop, so their key
+/// is the shop id; the product itself is a second event, without points, for
+/// the badge that counts products.
+pub async fn product_added(
+    db: &libsql::Database,
+    user_id: &str,
+    shop_id: &str,
+    product_id: &str,
+    created_at: i64,
+) {
     best_effort(
         db,
         Award {
@@ -65,6 +73,44 @@ pub async fn product_added(db: &libsql::Database, user_id: &str, shop_id: &str, 
             kind: EventKind::ProductAdded,
             source_key: shop_id,
             created_at,
+        },
+    )
+    .await;
+    best_effort(
+        db,
+        Award {
+            user_id,
+            kind: EventKind::ProductCreated,
+            source_key: product_id,
+            created_at,
+        },
+    )
+    .await;
+}
+
+/// A shop's design was changed. One event per account.
+pub async fn shop_designed(db: &libsql::Database, user_id: &str) {
+    best_effort(
+        db,
+        Award {
+            user_id,
+            kind: EventKind::ShopDesigned,
+            source_key: ACCOUNT_KEY,
+            created_at: auth::unix_now(),
+        },
+    )
+    .await;
+}
+
+/// The starter tokens were sent. One claim, so one event, per account.
+pub async fn airdrop_received(db: &libsql::Database, user_id: &str) {
+    best_effort(
+        db,
+        Award {
+            user_id,
+            kind: EventKind::AirdropReceived,
+            source_key: ACCOUNT_KEY,
+            created_at: auth::unix_now(),
         },
     )
     .await;

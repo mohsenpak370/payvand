@@ -855,7 +855,7 @@
   "privacy": {
     "metaTitle": "Privacidad — Payvand",
     "metaDescription": "Qué guarda Payvand, por qué lo guarda y qué se queda en tu navegador: un correo y una contraseña con hash, los comercios y códigos que creas, y ni anuncios, ni rastreo entre sitios, ni claves de cartera.",
-    "updated": "4 de diciembre de 2026",
+    "updated": "28 de diciembre de 2026",
     "title": "Privacidad",
     "description": "Qué guarda Payvand, por qué lo guarda y qué no sale nunca de tu navegador.",
     "short": {
@@ -888,7 +888,7 @@
       "shopLead": "Un comercio.",
       "shopBody": "Los comercios tienen un enlace público: el nombre, la descripción, los productos y los precios se pueden leer por cualquiera que tenga el enlace.",
       "chainLead": "La cadena de bloques.",
-      "chainBody": "Un pago escribe las dos direcciones de cartera, el importe y la hora en un registro público que cualquiera puede leer y nadie puede editar.",
+      "chainBody": "Un pago escribe las dos direcciones de cartera, el importe y la hora en un registro público que cualquiera puede leer y nadie puede editar. Si reclamas el NFT de una insignia, también se escriben ahí la insignia y la dirección de tu cartera.",
       "email": "Tu correo y el hash de tu contraseña no se publican en ningún sitio y no aparecen en ningún código de pago."
     },
     "keys": {
@@ -1153,12 +1153,22 @@
       "shareEarned": "Gané la insignia {badge} ({rarity}) en Payvand.",
       "shareUnearned": "Estoy avanzando hacia la insignia {badge} ({rarity}) en Payvand.",
       "levels": {
-        "newcomer": "Novato",
-        "starter": "Principiante",
-        "regular": "Habitual",
-        "pro": "Profesional",
-        "champion": "Campeón",
-        "legend": "Leyenda"
+        "newcomer": "Recluta",
+        "starter": "Cabo",
+        "regular": "Sargento",
+        "pro": "Capitán",
+        "champion": "Coronel",
+        "legend": "General"
+      },
+      "nft": {
+        "title": "NFT de colección",
+        "notForSale": "Un recuerdo gratuito de esta insignia para tu billetera. No tiene valor monetario y no se puede vender ni enviar a otra billetera.",
+        "public": "Al reclamarlo, esta insignia queda junto a la dirección de tu billetera en la blockchain pública, a la vista de cualquiera. No se puede deshacer.",
+        "claim": "Reclamar NFT",
+        "claimed": "Reclamado",
+        "view": "Ver NFT",
+        "testNetwork": "Está en la red de prueba. Para verlo en tu billetera, cámbiala a devnet.",
+        "error": "No se pudo reclamar el NFT. Inténtalo de nuevo."
       },
       "badges": {
         "wallet_ready": {
@@ -1172,6 +1182,10 @@
         "menu_ready": {
           "name": "Menú listo",
           "rule": "Añade un producto a una tienda"
+        },
+        "shop_designer": {
+          "name": "Diseñador de tiendas",
+          "rule": "Cambia el diseño de tu tienda"
         },
         "code_maker": {
           "name": "Creador de códigos",
@@ -1205,11 +1219,59 @@
           "name": "Reembolso dado",
           "rule": "Registra un reembolso de una venta liquidada"
         },
+        "full_shelf": {
+          "name": "Estante lleno",
+          "rule": "Crea 10 productos"
+        },
+        "hundred_sales": {
+          "name": "Cien ventas",
+          "rule": "Recibe 100 ventas liquidadas como vendedor"
+        },
+        "thousand_sales": {
+          "name": "Mil ventas",
+          "rule": "Recibe 1000 ventas liquidadas como vendedor"
+        },
+        "allowance_set": {
+          "name": "Presupuesto listo",
+          "rule": "Define un presupuesto mensual"
+        },
+        "airdrop_received": {
+          "name": "Airdrop recibido",
+          "rule": "Consigue los tokens de prueba gratis"
+        },
+        "first_lesson": {
+          "name": "Primera lección",
+          "rule": "Lee una guía de la sección Aprender"
+        },
+        "keen_reader": {
+          "name": "Gran lector",
+          "rule": "Lee 10 guías de la sección Aprender"
+        },
+        "learn_graduate": {
+          "name": "Graduado",
+          "rule": "Lee todas las guías de la sección Aprender"
+        },
+        "fine_print": {
+          "name": "Letra pequeña",
+          "rule": "Lee los términos de uso y la política de privacidad"
+        },
         "early_adopter": {
           "name": "Pionero",
           "rule": "Crea tu cuenta antes del 1 de abril de 2027"
         }
-      }
+      },
+      "actions": {
+        "linkWallet": "Vincular una billetera",
+        "shops": "Ir a tus tiendas",
+        "pay": "Escanear y pagar",
+        "sell": "Crear un pago",
+        "allowance": "Definir un presupuesto",
+        "airdrop": "Conseguir tokens de prueba",
+        "learn": "Abrir la sección Aprender",
+        "terms": "Leer los términos",
+        "privacy": "Leer la política de privacidad"
+      },
+      "rank": "Tu rango: {rank}"
     }
   },
   "scan": {
@@ -1481,7 +1543,9 @@
     "submit": "Enviar calificación",
     "thanks": "Gracias por calificar este comercio.",
     "failure": "No se pudo guardar tu calificación. Inténtalo de nuevo.",
-    "summary": "{average} estrellas · {count} voto | {average} estrellas · {count} votos"
+    "summary": "{average} estrellas · {count} voto | {average} estrellas · {count} votos",
+    "notRated": "Sin calificar",
+    "rated": "Calificado con {rating} de 5"
   },
   "shopReport": {
     "open": "Denunciar este comercio",
@@ -1733,9 +1797,9 @@
       "off": "No — cobro una cosa cada vez"
     },
     "soundsTitle": "Sonidos",
-    "soundsDescription": "Un tintineo de moneda cuando un pago pasa y un «womp» grave cuando no.",
-    "soundsLabel": "Sonidos de pago",
-    "soundsSwitch": "Reproducir un sonido al terminar un pago",
+    "soundsDescription": "Un tintineo de moneda cuando un pago pasa y un «womp» grave cuando no. Un «pop» con cada notificación nueva y una marimba con cada insignia nueva.",
+    "soundsLabel": "Sonidos de la app",
+    "soundsSwitch": "Reproducir sonidos de pagos, notificaciones e insignias",
     "notificationsTitle": "Notificaciones",
     "notificationsDescription": "Una notificación cuando un comprador te paga y un recordatorio breve cuando tu presupuesto mensual se reinicia sin rellenarse. No se envía nada más.",
     "notificationsLabel": "Notificaciones push",
@@ -1755,7 +1819,10 @@
     "notificationsFailed": "No se pudo cambiar el ajuste de notificaciones. Inténtalo de nuevo.",
     "notificationsTest": "Enviar una prueba",
     "browserNote": "Todo esto sigue a este navegador, no a tu cuenta — un móvil donde inicies sesión guarda lo suyo.",
-    "notificationsNeedsInstall": "Las notificaciones solo funcionan cuando Payvand se abre desde la pantalla de inicio. Los pasos están en la tarjeta de arriba."
+    "notificationsNeedsInstall": "Las notificaciones solo funcionan cuando Payvand se abre desde la pantalla de inicio. Los pasos están en la tarjeta de arriba.",
+    "notificationsTestSent": "Prueba enviada a un dispositivo | Prueba enviada a {count} dispositivos",
+    "notificationsTestHidden": "¿No aparece nada en este? Puede que el navegador no tenga permiso para mostrar notificaciones: revisa los ajustes de notificaciones de tu ordenador o teléfono y el modo No molestar.",
+    "notificationsTestFailed": "La prueba no se pudo entregar a ningún dispositivo. Desactiva y vuelve a activar las notificaciones aquí e inténtalo de nuevo."
   },
   "terms": {
     "metaTitle": "Términos de uso — Payvand",

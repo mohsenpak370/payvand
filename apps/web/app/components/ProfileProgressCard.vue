@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
 import type { ProgressBadge, ProgressResponse } from '~/composables/useProfileProgress'
-import { BADGE_ART, type BadgeRarity, badgeRarity } from '~/utils/badges'
+import { rankArt } from '~/utils/ranks'
+import { BADGE_ART, type BadgeRarity, badgeActions, badgeRarity } from '~/utils/badges'
 
 /**
  * The account's private level and badges. Rewards are cosmetic: they change no
@@ -181,14 +182,24 @@ onBeforeUnmount(() => clearTimeout(shareReset))
       class="flex flex-col gap-5"
     >
       <div class="flex flex-col gap-2">
-        <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <div class="flex flex-col text-start">
-            <span class="text-xs font-medium text-muted">
-              {{ $t('profile.progress.level', { number: progress.level.number }) }}
-            </span>
-            <span class="text-xl font-semibold">
-              {{ levelTitle }}
-            </span>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <img
+              v-if="rankArt(progress.level.key)"
+              :src="rankArt(progress.level.key)"
+              alt=""
+              width="44"
+              height="44"
+              class="size-11 shrink-0"
+            >
+            <div class="flex flex-col text-start">
+              <span class="text-xs font-medium text-muted">
+                {{ $t('profile.progress.level', { number: progress.level.number }) }}
+              </span>
+              <span class="text-xl font-semibold">
+                {{ levelTitle }}
+              </span>
+            </div>
           </div>
           <span class="text-sm font-medium tabular-nums">
             {{ $t('profile.progress.totalXp', { xp: progress.xp }) }}
@@ -332,6 +343,29 @@ onBeforeUnmount(() => clearTimeout(shareReset))
           >
             {{ $t('profile.progress.count', { progress: selectedBadge.progress, target: selectedBadge.target }) }}
           </span>
+
+          <BadgeNftClaim
+            v-if="selectedBadge.earned"
+            :key="selectedBadge.key"
+            :badge="selectedBadge.key"
+            @leave="badgeOpen = false"
+          />
+
+          <!-- Closed on the way out: the link may be another tab of this page. -->
+          <div
+            v-if="!selectedBadge.earned && badgeActions(selectedBadge.key).length"
+            class="flex flex-wrap items-center justify-center gap-2"
+          >
+            <UButton
+              v-for="action in badgeActions(selectedBadge.key)"
+              :key="action.to"
+              :to="action.to"
+              :label="$t(action.labelKey)"
+              trailing-icon="i-lucide-arrow-right"
+              :ui="{ trailingIcon: 'rtl:rotate-180' }"
+              @click="badgeOpen = false"
+            />
+          </div>
         </div>
       </template>
 
@@ -354,6 +388,7 @@ onBeforeUnmount(() => clearTimeout(shareReset))
           <UButton
             :label="$t('profile.progress.share')"
             icon="i-lucide-share-2"
+            :variant="selectedBadge?.earned ? 'solid' : 'subtle'"
             :disabled="!selectedBadge?.earned"
             @click="shareBadge"
           />

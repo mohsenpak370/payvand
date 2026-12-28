@@ -12,6 +12,7 @@ import {
 import { currenciesForCluster, mintForCurrency } from '~/composables/usePaymentProgram'
 import type { InvoiceCosts } from '~/utils/invoiceCost'
 import { MAX_DESCRIPTION_LENGTH, MAX_MEMO_BYTES } from '~/utils/inputLimits'
+import { peekShopCache } from '~/utils/shopCache'
 import type { CartLine, ShopWithProducts } from '~/composables/useShop'
 import { cartTotal as totalCart, priceInCurrency, receiptLineName } from '~/composables/useShop'
 
@@ -93,6 +94,12 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
   const shops = ref<ShopWithProducts[]>([])
   const hasProducts = computed(() => shops.value.some(shop => shop.products.length > 0))
   const cart = ref<CartLine[]>([])
+  /**
+   * Whether the menu on screen is this visit's own read. The price of a cart is
+   * worked out here, not by the API, so a menu drawn from the last visit can be
+   * picked from but never charged.
+   */
+  const menuFresh = ref(true)
   const cartTotal = computed(() => totalCart(cart.value))
   /** The currency this shop charges in: its prices are already in it. */
   const shopCurrency = computed<SupportedCurrency>(() => shops.value[0]?.currency ?? 'sol')
@@ -225,6 +232,7 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
   const canCreate = computed(() =>
     connected.value
     && !busy.value
+    && menuFresh.value
     && priceUnits.value > 0
     && invoiceOptions.value.every(option => option.amount > 0)
   )
@@ -251,17 +259,40 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
     }
   }
 
+  /** The same picks at the shop's current prices, without what it stopped selling. */
+  function repriced(lines: CartLine[], shop: ShopWithProducts): CartLine[] {
+    return lines.flatMap((line) => {
+      const product = shop.products.find(item => item.id === line.product.id)
+      const variant = product?.variants.find(item => item.id === line.variant.id)
+      return product && variant && !product.sold_out
+        ? [{ product, variant, quantity: line.quantity }]
+        : []
+    })
+  }
+
   /** The menus, if this account has any. Shops that fail to load must never stop
    *  a seller from typing an amount the way they always could. */
   async function loadShop() {
     if (!options.shopId) return
+    const kept = peekShopCache(options.shopId).shop
+    if (kept) {
+      menuFresh.value = false
+      shops.value = [kept]
+      priceCurrency.value = kept.currency ?? 'sol'
+    }
     try {
-      shops.value = [await shopApi.get(options.shopId)]
+      const fresh = await shopApi.get(options.shopId)
+      shops.value = [fresh]
+      cart.value = repriced(cart.value, fresh)
       // This page charges in the shop's currency, never in whatever the seller
-      // last typed on the plain payment page.
-      priceCurrency.value = shops.value[0]?.currency ?? 'sol'
+      // last typed on the plain payment page. A currency picked while the menu
+      // was being refreshed stays, unless the shop's own has changed.
+      if (!kept || kept.currency !== fresh.currency) priceCurrency.value = fresh.currency ?? 'sol'
     } catch {
       shops.value = []
+      cart.value = []
+    } finally {
+      menuFresh.value = true
     }
   }
 
@@ -400,6 +431,7 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
     netQuote,
     discountedPrice,
     amountHelp,
+    menuFresh,
     canCreate,
     applyAmount,
     loadShop,

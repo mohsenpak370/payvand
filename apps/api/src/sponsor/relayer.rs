@@ -27,7 +27,7 @@ pub(super) fn unavailable() -> ApiError {
     )
 }
 
-pub(super) fn cap_from_env(name: &str, fallback: u32) -> u32 {
+pub(crate) fn cap_from_env(name: &str, fallback: u32) -> u32 {
     std::env::var(name)
         .ok()
         .and_then(|value| value.trim().parse::<u32>().ok())

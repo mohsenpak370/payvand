@@ -462,7 +462,9 @@ export default defineNuxtConfig({
     buildSW: {
       // Resolved from the project root, not from `app/`.
       swSrc: 'app/service-worker/sw.js',
-      globPatterns: ['**/*.{js,css,png,svg,ico,woff2}']
+      globPatterns: ['**/*.{js,css,png,svg,ico,woff2}'],
+      // Only wallets and explorers load the NFT pictures; the app has the SVGs.
+      globIgnores: ['**/node_modules/**/*', 'badges/nft/**']
     }
   },
 

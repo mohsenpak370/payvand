@@ -156,3 +156,35 @@ describe('notification polling', () => {
     expect(fresh.map(item => item.id)).toEqual(['u2-new'])
   })
 })
+
+describe('marking all as read', () => {
+  it('zeros the count, and a list read already on its way does not bring it back', async () => {
+    const { refresh, markAllRead, items, unread } = useNotificationsModule.useNotifications()
+    fetchMock.mockResolvedValueOnce({ items: [notice('a'), notice('b')], unread: 2 })
+    await refresh()
+    expect(unread.value).toBe(2)
+
+    let release!: (value: unknown) => void
+    fetchMock.mockReturnValueOnce(new Promise((resolve) => {
+      release = resolve
+    }))
+    const pending = refresh()
+    fetchMock.mockResolvedValueOnce({ ok: true })
+    await markAllRead()
+    expect(unread.value).toBe(0)
+
+    release({ items: [notice('a'), notice('b')], unread: 2 })
+    await pending
+    expect(unread.value).toBe(0)
+    expect(items.value.every(item => item.read_at)).toBe(true)
+  })
+
+  it('keeps the count when the API refuses', async () => {
+    const { refresh, markAllRead, unread } = useNotificationsModule.useNotifications()
+    fetchMock.mockResolvedValueOnce({ items: [notice('a')], unread: 1 })
+    await refresh()
+    fetchMock.mockRejectedValueOnce(new Error('offline'))
+    await expect(markAllRead()).rejects.toThrow()
+    expect(unread.value).toBe(1)
+  })
+})

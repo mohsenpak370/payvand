@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import type { ShopWithProducts } from '~/composables/useShop'
+import { SHOP_LIST_CACHE } from '~/composables/useShop'
+import { peekAccountCache } from '~/utils/accountCache'
+import { peekShopCache } from '~/utils/shopCache'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
 import { MAX_DESCRIPTION_LENGTH } from '~/utils/inputLimits'
 
@@ -9,8 +12,12 @@ import { MAX_DESCRIPTION_LENGTH } from '~/utils/inputLimits'
 const { t } = useI18n()
 const api = useShopApi()
 
-const shops = ref<ShopWithProducts[]>([])
-const loading = ref(true)
+// The last list at once, each shop as it was last saved; `load` refreshes it.
+const kept = peekAccountCache<ShopWithProducts[]>(SHOP_LIST_CACHE)
+const shops = ref<ShopWithProducts[]>(
+  (kept ?? []).map(shop => peekShopCache(shop.id).shop ?? shop)
+)
+const loading = ref(!kept)
 const failure = ref('')
 
 const name = ref('')
@@ -117,7 +124,6 @@ watch(
 )
 
 async function load() {
-  loading.value = true
   failure.value = ''
   try {
     shops.value = await api.list()
@@ -251,10 +257,7 @@ onMounted(async () => {
                   variant="subtle"
                   size="xs"
                 >
-                  <UIcon
-                    name="i-lucide-star"
-                    class="size-3 fill-current text-warning"
-                  />
+                  <StarIcon class="size-3" />
                   {{ $t('shopRating.summary', { average: (shop.rating_average ?? 0).toFixed(1), count: shop.rating_count ?? 0 }, shop.rating_count ?? 0) }}
                 </UBadge>
               </p>

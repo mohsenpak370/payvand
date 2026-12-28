@@ -35,6 +35,8 @@ const props = withDefaults(
     walletBrowse?: boolean
     /** The currency chosen in the cart, when the invoice offers several. */
     initialCurrency?: SupportedCurrency
+    /** The shop being paid, when the page knows it; otherwise the code says. */
+    shopId?: string
   }>(),
   { embedded: false, announceResult: true, footer: true, walletBrowse: true }
 )
@@ -79,6 +81,7 @@ const offerWalletBrowser = computed(() => Boolean(homeScreenApp && linkTried.val
 
 const {
   payload,
+  activePda,
   code,
   record,
   error,
@@ -180,6 +183,23 @@ const resultKind = ref<'success' | 'error'>('success')
 const refCode = computed(() => {
   const paid = record.value?.payment_pda || payload.value?.id
   return paid ? referenceCode(paid) : ''
+})
+/** The address this payment went to: it follows the currency and any code. */
+const paidAddress = computed(() => activePda.value ?? payload.value?.id ?? '')
+/** The shop a buyer may rate for this payment; a seller cannot rate their own. */
+const ratedShop = computed(() => {
+  const invoice = payload.value
+  if (!settled.value || !invoice || !paidAddress.value) return ''
+  if (user.value && user.value.id === invoice.seller_user) return ''
+  return props.shopId || invoice.shop_id || ''
+})
+// Held here because the card moves from the result dialog to the sheet when the
+// dialog closes, and must not ask again for stars already sent.
+const shopRating = ref<number | null>(null)
+const shopRated = ref(false)
+watch(paidAddress, () => {
+  shopRating.value = null
+  shopRated.value = false
 })
 const sellerShort = computed(() => {
   const seller = payload.value?.seller ?? ''
@@ -848,6 +868,15 @@ if (!props.embedded) {
                   :copy-label="$t('checkout.settled.copyWallet')"
                   :copied-label="$t('common.copied')"
                 />
+                <ShopMenuRating
+                  v-if="ratedShop && !resultOpen"
+                  :key="paidAddress"
+                  v-model:rating="shopRating"
+                  v-model:saved="shopRated"
+                  :shop-id="ratedShop"
+                  :invoice-id="paidAddress"
+                  class="text-start"
+                />
               </div>
 
               <!--
@@ -1319,6 +1348,16 @@ if (!props.embedded) {
             v-if="signature"
             v-bind="signatureProof"
             class="w-full animate-pay-rise-3 motion-reduce:animate-none"
+          />
+
+          <ShopMenuRating
+            v-if="ratedShop"
+            :key="paidAddress"
+            v-model:rating="shopRating"
+            v-model:saved="shopRated"
+            :shop-id="ratedShop"
+            :invoice-id="paidAddress"
+            class="w-full text-start animate-pay-rise-3 motion-reduce:animate-none"
           />
 
           <div

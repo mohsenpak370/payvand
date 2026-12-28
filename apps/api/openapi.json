@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Payvand API",
-    "version": "5.0.0",
+    "version": "5.1.0",
     "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`.\n\nA request body over 64 KB is refused with 413, and a path with its query over 8 KB with 414. Any `cluster` is at most 32 bytes and any `endpoint` at most 512.\n\nThe `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against."
   },
   "servers": [
@@ -806,7 +806,7 @@
       "get": {
         "tags": ["progress"],
         "summary": "The signed-in account's XP, level and badges",
-        "description": "Private progress for the signed-in account. XP and badges are cosmetic and never change a fee, limit, price or priority. The response holds aggregate values only: no wallet address, email or payment amount. There is no write route.",
+        "description": "Private progress for the signed-in account. XP and badges are cosmetic and never change a fee, limit, price or priority. The response holds aggregate values only: no wallet address, email or payment amount.",
         "security": [{ "session": [] }],
         "responses": {
           "200": {
@@ -815,6 +815,85 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Progress" } } }
           },
           "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/me/progress/pages": {
+      "post": {
+        "tags": ["progress"],
+        "summary": "Count a visit to a page a badge asks for",
+        "description": "Each page counts once per account, in any language. It counts toward a badge only and never gives XP.",
+        "security": [{ "session": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["page"],
+                "properties": {
+                  "page": { "type": "string", "description": "terms, privacy or learn/<slug>" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Whether the account has the visit now", "content": { "application/json": { "schema": { "type": "object", "properties": { "recorded": { "type": "boolean" } } } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/me/progress/allowance": {
+      "post": {
+        "tags": ["progress"],
+        "summary": "Look for the linked wallet's monthly allowance",
+        "description": "Reads the linked wallet's budget accounts on chain and records the allowance badge when one is open. It never gives XP.",
+        "security": [{ "session": [] }],
+        "responses": {
+          "200": { "description": "Whether the account has the allowance event now", "content": { "application/json": { "schema": { "type": "object", "properties": { "recorded": { "type": "boolean" } } } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "429": { "description": "Asked too often", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/api/me/badge-nfts": {
+      "get": {
+        "tags": ["progress"],
+        "summary": "The badge NFTs this account has claimed",
+        "description": "Also says whether this deployment hands them out and whether a wallet is linked.",
+        "security": [{ "session": [] }],
+        "responses": {
+          "200": { "description": "Claimed NFTs", "content": { "application/json": { "schema": {
+            "type": "object",
+            "required": ["available", "wallet_linked", "cluster", "claimed"],
+            "properties": {
+              "available": { "type": "boolean" },
+              "wallet_linked": { "type": "boolean" },
+              "cluster": { "type": "string" },
+              "claimed": { "type": "array", "items": { "type": "object", "properties": { "badge": { "type": "string" }, "mint": { "type": "string" } } } }
+            }
+          } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/me/badge-nfts/{badge}": {
+      "post": {
+        "tags": ["progress"],
+        "summary": "Claim the NFT of an earned badge",
+        "description": "Mints one non-transferable token to the linked wallet, paid by the platform. It cannot be sold or sent to another wallet. Once per account and badge.",
+        "security": [{ "session": [] }],
+        "parameters": [{ "name": "badge", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "The minted NFT", "content": { "application/json": { "schema": { "type": "object", "properties": { "badge": { "type": "string" }, "mint": { "type": "string" } } } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "description": "Already being claimed", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "429": { "description": "Asked too often" }
         }
       }
     },

@@ -112,10 +112,7 @@ const headerStyle = computed(() => props.theme === 'bold'
             size="sm"
             :class="theme === 'bold' ? 'bg-white/15 text-white' : ''"
           >
-            <UIcon
-              name="i-lucide-star"
-              class="size-3 fill-current text-warning"
-            />
+            <StarIcon class="size-3" />
             {{ $t('shopRating.summary', { average: (shop.rating_average ?? 0).toFixed(1), count: shop.rating_count ?? 0 }, shop.rating_count ?? 0) }}
           </UBadge>
         </div>

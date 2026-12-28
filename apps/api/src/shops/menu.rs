@@ -245,7 +245,7 @@ pub async fn invoice(
     )
     .await;
     payment.seller_user = Some(shop.owner.clone());
-    let qr_payload = crate::payments::issue_code(&state.db, &payment).await?;
+    let qr_payload = crate::payments::issue_code(&state.db, &payment, Some(&id)).await?;
     Ok(Json(
         serde_json::json!({ "payment": payment, "qrPayload": qr_payload }),
     ))

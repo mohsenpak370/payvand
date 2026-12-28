@@ -33,6 +33,7 @@ const {
 } = usePagedHistory({
   enabled: computed(() => Boolean(linkedWallet.value)),
   failureText: () => t('shopTransactions.loadError'),
+  cacheKey: () => linkedWallet.value && `shop:${props.shopId}:${linkedWallet.value}`,
   fetchPage: ({ limit, offset }) =>
     shopApi.transactions(props.shopId, { limit, offset })
 })

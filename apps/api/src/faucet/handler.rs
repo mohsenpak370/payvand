@@ -139,6 +139,7 @@ pub async fn claim(
     };
 
     record(&state, &user.id, &signature).await?;
+    crate::progress::airdrop_received(&state.db, &user.id).await;
     Ok(Json(ClaimResponse {
         signature,
         sol_lamports: sol,

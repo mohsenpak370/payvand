@@ -1,5 +1,6 @@
 import type { SupportedCurrency } from './usePaymentApi'
 import type { SubscriptionQuote, SubscriptionStatus } from './useSubscription'
+import { onAccountChange } from './auth/session'
 import { peekSessionSigner } from './useSessionKey'
 import { coveredCurrency, orderedQuotes } from '~/utils/subscriptionQuotes'
 
@@ -39,6 +40,19 @@ const silent = ref<Partial<Record<SupportedCurrency, boolean>>>({})
  */
 const checkout = shallowRef<{ source: string, currency: SupportedCurrency } | null>(null)
 let inflight: Promise<void> | null = null
+/** Bumped when the account changes, so an answer for the last one is dropped. */
+let account = 0
+
+onAccountChange(() => {
+  account += 1
+  inflight = null
+  status.value = null
+  loading.value = false
+  failure.value = ''
+  paying.value = ''
+  silent.value = {}
+  checkout.value = null
+})
 
 export function useSubscriptionPurchase() {
   const api = useSubscription()
@@ -82,6 +96,7 @@ export function useSubscriptionPurchase() {
    * button. Anything short of all three is no badge and no reordering.
    */
   async function readAllowance(): Promise<void> {
+    const reader = account
     silent.value = {}
     const buyer = wallet.publicKey.value
     if (!buyer || !status.value?.rates_available) return
@@ -111,7 +126,7 @@ export function useSubscriptionPurchase() {
         // page: its price is still offered, and the wallet can still pay it.
       }
     }
-    silent.value = found
+    if (reader === account) silent.value = found
   }
 
   /**
@@ -124,18 +139,24 @@ export function useSubscriptionPurchase() {
    * kept until the API has actually recorded the period.
    */
   async function read(): Promise<void> {
+    const reader = account
+    const keep = (next: SubscriptionStatus) => {
+      if (reader === account) status.value = next
+    }
     loading.value = true
     failure.value = ''
     try {
       const pending = api.peekPending()
       if (!pending) {
-        status.value = await api.status()
+        keep(await api.status())
         return
       }
 
       for (let attempt = 0; attempt < 8; attempt += 1) {
+        // The next account must not confirm this one's payment.
+        if (reader !== account) return
         try {
-          status.value = await api.confirm(pending)
+          keep(await api.confirm(pending))
           api.clearPending()
           return
         } catch (error) {
@@ -145,7 +166,7 @@ export function useSubscriptionPurchase() {
           // asking about it on every page from now on.
           if (/was not created here/i.test(message)) {
             api.clearPending()
-            status.value = await api.status()
+            keep(await api.status())
             return
           }
           // A refusal that is not about settlement is final: no retry can fix
@@ -153,35 +174,39 @@ export function useSubscriptionPurchase() {
           // refused is the one failure worth reading. The id stays pending so
           // the server can still record the period once it agrees.
           if (!subscriptionRetryable(error)) {
-            failure.value = message
-            status.value = await api.status()
+            if (reader === account) failure.value = message
+            keep(await api.status())
             return
           }
           if (attempt === 7) {
             // Still not settled after the last wait: the cluster is the source
             // of truth, so the card shows where the account stands and the
             // server credits the payment when it can read the settlement.
-            status.value = await api.status()
+            keep(await api.status())
             return
           }
           await new Promise(resolve => setTimeout(resolve, 1_500))
         }
       }
     } catch (error) {
-      failure.value = apiErrorMessage(error, t('subscription.loadFailure'))
+      if (reader === account) failure.value = apiErrorMessage(error, t('subscription.loadFailure'))
     } finally {
-      loading.value = false
+      if (reader === account) loading.value = false
     }
   }
 
   /** Reads once per page, however many places ask on the same tick. */
   async function load(): Promise<void> {
-    inflight ??= (async () => {
-      await read()
-      await readAllowance()
-    })().finally(() => {
-      inflight = null
-    })
+    if (!inflight) {
+      const reader = account
+      const request = (async () => {
+        await read()
+        if (reader === account) await readAllowance()
+      })().finally(() => {
+        if (inflight === request) inflight = null
+      })
+      inflight = request
+    }
     await inflight
   }
 
@@ -194,16 +219,18 @@ export function useSubscriptionPurchase() {
    */
   async function pay(currency: SupportedCurrency): Promise<void> {
     if (paying.value || checkout.value) return
+    const payer = account
     paying.value = currency
     failure.value = ''
     try {
       const invoice = await api.startPayment(currency)
+      if (payer !== account) return
       api.rememberPending(invoice.payment_id)
       checkout.value = { source: invoice.payload, currency }
     } catch (error) {
-      failure.value = apiErrorMessage(error, t('subscription.payFailure'))
+      if (payer === account) failure.value = apiErrorMessage(error, t('subscription.payFailure'))
     } finally {
-      paying.value = ''
+      if (payer === account) paying.value = ''
     }
   }
 

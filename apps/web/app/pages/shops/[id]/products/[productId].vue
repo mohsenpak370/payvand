@@ -8,6 +8,8 @@
 // each variant as its own choice, at the price it resolves to.
 import type { Product, ProductVariant, ShopWithProducts } from '~/composables/useShop'
 import { priceInCurrency } from '~/composables/useShop'
+import { httpStatus } from '~/utils/httpStatus'
+import { peekShopCache, shopCacheStamp } from '~/utils/shopCache'
 import { formatTokenAmountExact, lamportsToSolExact, type SupportedCurrency } from '~/composables/usePaymentApi'
 
 const { t } = useI18n()
@@ -124,21 +126,47 @@ function applyProduct(next: Product) {
   syncDrafts(next)
 }
 
+function openProduct(opened: Product, openedShop: ShopWithProducts) {
+  shop.value = openedShop
+  name.value = opened.name
+  details.value = opened.details
+  category.value = opened.category
+  image.value = opened.image_url
+  applyProduct(opened)
+}
+
+/** Draws the product the shop was last read with; `load` brings it up to date. */
+function showCached() {
+  const cached = peekShopCache(shopId.value).shop
+  const opened = cached?.products.find(item => item.id === productId.value)
+  if (!cached || !opened) return
+  openProduct(opened, cached)
+  loading.value = false
+}
+
+/** Whether a late read would replace something the seller typed or is saving. */
+function midEdit(): boolean {
+  return detailsChanged.value || addOpen.value
+    || savingProduct.value || togglingSoldOut.value || togglingOptions.value
+    || savingVariant.value !== null || adding.value
+    || (product.value?.variants.some(changed) ?? false)
+}
+
 async function load() {
-  loading.value = true
+  const refreshing = !loading.value
+  const stamp = shopCacheStamp(shopId.value)
   loadFailure.value = ''
   try {
     const [opened, shops] = await Promise.all([
       api.product(shopId.value, productId.value),
       api.get(shopId.value)
     ])
-    shop.value = shops
-    name.value = opened.name
-    details.value = opened.details
-    category.value = opened.category
-    image.value = opened.image_url
-    applyProduct(opened)
+    if (refreshing && (midEdit() || shopCacheStamp(shopId.value) !== stamp)) return
+    openProduct(opened, shops)
   } catch (error) {
+    // Offline, or with the API down, the kept product still stands; a refusal,
+    // such as a product deleted elsewhere, is shown.
+    if (refreshing && (httpStatus(error) ?? 500) >= 500) return
     loadFailure.value = apiErrorMessage(error, t('productPage.loadFailure'))
   } finally {
     loading.value = false
@@ -154,6 +182,19 @@ function textFields() {
     image_url: image.value.trim()
   }
 }
+
+/** Whether a detail field differs from what is stored, spaces around it aside. */
+const detailsChanged = computed(() => {
+  const stored = product.value
+  if (!stored) return false
+  const typed = textFields()
+  return typed.name !== stored.name.trim()
+    || typed.details !== stored.details.trim()
+    || typed.category !== stored.category.trim()
+    || typed.image_url !== (stored.image_url ?? '').trim()
+})
+
+const canSaveProduct = computed(() => !!name.value.trim() && detailsChanged.value)
 
 async function toggleOptions(value: boolean) {
   if (!product.value || togglingOptions.value) return
@@ -179,7 +220,7 @@ async function toggleOptions(value: boolean) {
 }
 
 async function saveProduct() {
-  if (!product.value || savingProduct.value || !name.value.trim()) return
+  if (!canSaveProduct.value || savingProduct.value) return
   savingProduct.value = true
   productFailure.value = ''
   try {
@@ -299,6 +340,8 @@ async function addVariant() {
   }
 }
 
+showCached()
+
 onMounted(() => {
   void load()
   void loadCategories()
@@ -357,10 +400,7 @@ onMounted(() => {
                 v-if="(product.rating_count ?? 0) > 0"
                 class="flex shrink-0 items-center gap-1 text-xs text-muted tabular-nums"
               >
-                <UIcon
-                  name="i-lucide-star"
-                  class="size-3 shrink-0 fill-current text-warning"
-                />
+                <StarIcon class="size-3" />
                 {{ $t('shopRating.summary', { average: (product.rating_average ?? 0).toFixed(1), count: product.rating_count ?? 0 }, product.rating_count ?? 0) }}
               </p>
             </div>
@@ -475,7 +515,7 @@ onMounted(() => {
               :label="$t('productPage.saveProduct')"
               icon="i-lucide-check"
               :loading="savingProduct"
-              :disabled="!name.trim() || savingProduct"
+              :disabled="!canSaveProduct || savingProduct"
               class="self-start"
               @click="saveProduct"
             />

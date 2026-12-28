@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { computed, defineComponent, h, nextTick, onMounted, reactive, ref } from 'vue'
 import type { Product, ProductVariant, ShopWithProducts } from '~/composables/useShop'
+import { clearShopCache, readThroughShopCache } from '~/utils/shopCache'
 import ProductPage from './[productId].vue'
 
 /**
@@ -184,9 +185,9 @@ function priceInputs(wrapper: ReturnType<typeof mount>) {
   return wrapper.findAll('input[type="number"]')
 }
 
-async function mountPage(item: Product) {
+async function mountPage(item: Product, read: Promise<Product> = Promise.resolve(item)) {
   const api = {
-    product: vi.fn(async () => item),
+    product: vi.fn(() => read),
     get: vi.fn(async () => shop),
     categories: vi.fn(async () => ['Bakery', 'Drinks']),
     updateProduct,
@@ -222,6 +223,7 @@ async function mountPage(item: Product) {
 }
 
 beforeEach(() => {
+  clearShopCache()
   originalConfirm = Object.getOwnPropertyDescriptor(window, 'confirm')
   updateProduct = vi.fn()
   vi.stubGlobal('ref', ref)
@@ -280,6 +282,66 @@ describe('product page category suggestions', () => {
 
     expect((input.element as HTMLInputElement).value).toBe('Drinks')
     expect(wrapper.text()).not.toContain('Bakery')
+  })
+})
+
+describe('product page opened from a shop already read', () => {
+  const nameInput = (wrapper: ReturnType<typeof mount>) =>
+    wrapper.get('[data-label="productPage.nameLabel"] input')
+
+  async function mountStale() {
+    const stale = { ...product([SMALL], false), name: 'Old name' }
+    await readThroughShopCache('shop-1', 'shop', async () => ({ ...shop, products: [stale] }))
+    let answer!: (value: Product) => void
+    const mounted = await mountPage(product([SMALL], false), new Promise<Product>((resolve) => {
+      answer = resolve
+    }))
+    return { ...mounted, answer }
+  }
+
+  it('shows the kept product, then the fresh one', async () => {
+    const { wrapper, answer } = await mountStale()
+    expect((nameInput(wrapper).element as HTMLInputElement).value).toBe('Old name')
+    answer(product([SMALL], false))
+    await flushPromises()
+    expect((nameInput(wrapper).element as HTMLInputElement).value).toBe('Puffer')
+  })
+
+  it('keeps what the seller typed before the fresh one arrived', async () => {
+    const { wrapper, answer } = await mountStale()
+    await nameInput(wrapper).setValue('My edit')
+    answer(product([SMALL], false))
+    await flushPromises()
+    expect((nameInput(wrapper).element as HTMLInputElement).value).toBe('My edit')
+  })
+})
+
+describe('product page save button', () => {
+  function saveButton(wrapper: ReturnType<typeof mount>) {
+    return buttons(wrapper).find(button => button.text() === 'productPage.saveProduct')!
+  }
+
+  it('is off until a detail changes, and off again once it is put back', async () => {
+    const { wrapper } = await mountPage(product([SMALL], false))
+    const category = wrapper.get('[data-label="productPage.categoryLabel"] input')
+
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
+    await category.setValue('Coats')
+    expect(saveButton(wrapper).attributes('disabled')).toBeUndefined()
+    await category.setValue('  ')
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
+  })
+
+  it('is off again after the change is saved', async () => {
+    const { wrapper } = await mountPage(product([SMALL], false))
+    updateProduct.mockResolvedValue({ ...product([SMALL], false), category: 'Coats' })
+
+    await wrapper.get('[data-label="productPage.categoryLabel"] input').setValue('Coats')
+    await saveButton(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(updateProduct).toHaveBeenCalledTimes(1)
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined()
   })
 })
 

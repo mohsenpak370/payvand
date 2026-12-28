@@ -41,6 +41,11 @@ const unreadCount = ref(0)
 const notificationItems = ref<AppNotification[]>([])
 let seenIds: Set<string> | null = null
 let seenForUser: string | null = null
+/**
+ * Changes on both sides of every "mark as read". A list read that overlaps one
+ * may still say unread, so its answer is dropped and the next poll asks again.
+ */
+let writes = 0
 
 /** Clears the seen baseline when the account changes or signs out. */
 export function resetNotificationWatch() {
@@ -72,11 +77,12 @@ export function useNotifications() {
       return
     }
     const session = token.value
+    const startedAt = writes
     loading.value = true
     failure.value = ''
     try {
       const page = await fetchPage()
-      if (token.value !== session) return
+      if (token.value !== session || writes !== startedAt) return
       items.value = page.items
       unreadCount.value = page.unread
     } catch (error) {
@@ -98,9 +104,10 @@ export function useNotifications() {
     }
     const session = token.value
     const currentUser = user.value.id
+    const startedAt = writes
     try {
       const page = await fetchPage()
-      if (token.value !== session || user.value?.id !== currentUser) return []
+      if (token.value !== session || user.value?.id !== currentUser || writes !== startedAt) return []
       unreadCount.value = page.unread
       items.value = page.items
       if (seenForUser !== currentUser || seenIds === null) {
@@ -116,23 +123,26 @@ export function useNotifications() {
     }
   }
 
+  async function write(url: string) {
+    writes += 1
+    try {
+      await $fetch(url, { method: 'POST', headers: authHeaders() })
+    } finally {
+      writes += 1
+    }
+  }
+
   async function markRead(id: string) {
     const target = items.value.find(item => item.id === id)
     if (!target || target.read_at) return
-    await $fetch(`${base}/api/me/notifications/${encodeURIComponent(id)}/read`, {
-      method: 'POST',
-      headers: authHeaders()
-    })
+    await write(`${base}/api/me/notifications/${encodeURIComponent(id)}/read`)
     target.read_at = Math.floor(Date.now() / 1000)
     unreadCount.value = Math.max(0, unreadCount.value - 1)
   }
 
   async function markAllRead() {
     if (unreadCount.value === 0 && !items.value.some(item => !item.read_at)) return
-    await $fetch(`${base}/api/me/notifications/read-all`, {
-      method: 'POST',
-      headers: authHeaders()
-    })
+    await write(`${base}/api/me/notifications/read-all`)
     const now = Math.floor(Date.now() / 1000)
     for (const item of items.value) {
       if (!item.read_at) item.read_at = now

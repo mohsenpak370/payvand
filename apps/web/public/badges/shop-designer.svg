@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Shop designer badge">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dbeafe"/>
+    </linearGradient>
+    <linearGradient id="bag" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#60a5fa"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fcd34d"/>
+      <stop offset="1" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Badge rim with a ring of small studs. -->
+  <circle cx="32" cy="32" r="28" fill="url(#rim)"/>
+  <g fill="#ffffff" opacity=".55">
+    <circle cx="57.6" cy="32" r="1.5"/>
+    <circle cx="54.2" cy="44.8" r="1.5"/>
+    <circle cx="44.8" cy="54.2" r="1.5"/>
+    <circle cx="32" cy="57.6" r="1.5"/>
+    <circle cx="19.2" cy="54.2" r="1.5"/>
+    <circle cx="9.8" cy="44.8" r="1.5"/>
+    <circle cx="6.4" cy="32" r="1.5"/>
+    <circle cx="9.8" cy="19.2" r="1.5"/>
+    <circle cx="19.2" cy="9.8" r="1.5"/>
+    <circle cx="32" cy="6.4" r="1.5"/>
+    <circle cx="44.8" cy="9.8" r="1.5"/>
+    <circle cx="54.2" cy="19.2" r="1.5"/>
+  </g>
+  <circle cx="32" cy="32" r="23.5" fill="url(#face)"/>
+
+  <!-- A painter's palette and a brush: the shop got its own look. -->
+  <path d="M30.5 16C21 16 14 22.6 14 31s6.6 15 15 15c2.7 0 3.9-1.7 3.3-3.9-.7-2.6.8-4.6 3.6-4.6h4.6c4.2 0 6.5-2.7 6.5-6.7C47 22.3 39.8 16 30.5 16z" fill="url(#bag)" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="21.5" cy="32.5" r="2.9" fill="#ffffff"/>
+  <circle cx="24" cy="24.5" r="2.9" fill="#fcd34d"/>
+  <circle cx="32.3" cy="21.7" r="2.9" fill="#4ade80"/>
+  <circle cx="39.8" cy="26" r="2.9" fill="#fb7185"/>
+  <path d="M50 24.5L38.5 39.5l3 2.3L52 27z" fill="url(#coin)" stroke="#ffffff" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M38 39c-3 .4-3.7 2.6-4 4.6-.2 1.5-.9 2.5-2.2 3.2 4.3 1.2 9.2.1 9.9-4.8z" fill="#1e40af" stroke="#ffffff" stroke-width="1" stroke-linejoin="round"/>
+</svg>

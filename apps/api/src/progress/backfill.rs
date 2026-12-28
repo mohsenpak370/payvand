@@ -17,6 +17,7 @@ use super::store::{award, ensure_joined_badges_in, Award, AwardOutcome};
 use super::triggers::{self, ACCOUNT_KEY, WALLET_KEY};
 
 /// What one backfill run did, with the new events split by kind.
+/// `over_daily_limit` is the part of `added` that gave no points.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct BackfillReport {
     pub added: i64,
@@ -29,12 +30,19 @@ pub struct BackfillReport {
     pub buyer_payment: i64,
     pub seller_sale: i64,
     pub refund_issued: i64,
+    pub product_created: i64,
+    pub allowance_set: i64,
+    pub airdrop_received: i64,
+    pub shop_designed: i64,
 }
 
 impl BackfillReport {
     fn record(&mut self, kind: EventKind, outcome: AwardOutcome) {
         match outcome {
-            AwardOutcome::Awarded(_) => {
+            AwardOutcome::Awarded(_) | AwardOutcome::OverDailyLimit => {
+                if outcome == AwardOutcome::OverDailyLimit {
+                    self.over_daily_limit += 1;
+                }
                 self.added += 1;
                 let count = match kind {
                     EventKind::WalletLinked => &mut self.wallet_linked,
@@ -44,11 +52,16 @@ impl BackfillReport {
                     EventKind::BuyerPayment => &mut self.buyer_payment,
                     EventKind::SellerSale => &mut self.seller_sale,
                     EventKind::RefundIssued => &mut self.refund_issued,
+                    EventKind::ProductCreated => &mut self.product_created,
+                    EventKind::AllowanceSet => &mut self.allowance_set,
+                    EventKind::AirdropReceived => &mut self.airdrop_received,
+                    EventKind::ShopDesigned => &mut self.shop_designed,
+                    // Nothing recorded a page visit before its event did.
+                    EventKind::LearnGuideRead | EventKind::LegalPageRead => return,
                 };
                 *count += 1;
             }
             AwardOutcome::Duplicate => self.duplicates += 1,
-            AwardOutcome::OverDailyLimit => self.over_daily_limit += 1,
         }
     }
 }
@@ -80,9 +93,10 @@ impl Candidate {
     }
 }
 
-/// Scans existing wallet links, shops, first products, reusable codes, settled
-/// payments and refunds, and writes every missing event. Existing events are
-/// left untouched, including their timestamps and earned badge dates.
+/// Scans existing wallet links, shops, products, reusable codes, starter-token
+/// claims, known allowances, settled payments and refunds, and writes every
+/// missing event. Existing events are left untouched, including their timestamps
+/// and earned badge dates.
 pub async fn backfill(db: &libsql::Database) -> ApiResult<BackfillReport> {
     let mut candidates = Vec::new();
     let connection = db.connect().map_err(auth::internal)?;
@@ -151,6 +165,46 @@ pub async fn backfill(db: &libsql::Database) -> ApiResult<BackfillReport> {
                 EventKind::ProductAdded,
                 shop_id,
                 created_at,
+            );
+        }
+    }
+
+    // One event per account and source, straight from a row that names both:
+    // every product, the starter tokens once they were sent, an allowance this
+    // API has seen on chain for the wallet the account has linked, and a shop
+    // that no longer has the look every shop starts with. When that look was
+    // changed is not recorded, so the shop's own date stands in for it.
+    for (kind, query) in [
+        (
+            EventKind::ProductCreated,
+            "SELECT user_id, id, created_at FROM products",
+        ),
+        (
+            EventKind::AirdropReceived,
+            "SELECT user_id, 'account', claimed_at FROM faucet_claims \
+             WHERE TRIM(signature) != ''",
+        ),
+        (
+            EventKind::AllowanceSet,
+            "SELECT u.id, 'account', MIN(k.first_seen) FROM session_keys k \
+             JOIN users u ON u.wallet = k.wallet GROUP BY u.id",
+        ),
+        (
+            EventKind::ShopDesigned,
+            "SELECT user_id, 'account', MIN(created_at) FROM shops \
+             WHERE theme != 'classic' OR accent != '#3f65e8' OR font != 'sans' \
+                OR layout != 'list' OR pattern != 'none' OR color_mode != 'auto' \
+             GROUP BY user_id",
+        ),
+    ] {
+        let mut rows = connection.query(query, ()).await.map_err(auth::internal)?;
+        while let Some(row) = rows.next().await.map_err(auth::internal)? {
+            Candidate::push(
+                &mut candidates,
+                row.get(0).map_err(auth::internal)?,
+                kind,
+                row.get(1).map_err(auth::internal)?,
+                row.get(2).map_err(auth::internal)?,
             );
         }
     }
@@ -553,7 +607,8 @@ mod tests {
         add_refund(&db, "refund-2", "inv-1", "seller-1", "sig-2", 850).await;
 
         let first = backfill(&db).await.expect("first run");
-        assert_eq!(first.added, 8);
+        assert_eq!(first.added, 10);
+        assert_eq!(first.product_created, 2);
         assert_eq!(first.duplicates, 0);
         assert_eq!(first.over_daily_limit, 0);
         assert_eq!(first.wallet_linked, 2);
@@ -570,6 +625,8 @@ mod tests {
                 ("wallet_linked".into(), "wallet".into(), 100),
                 ("shop_created".into(), "shop-1".into(), 300),
                 ("product_added".into(), "shop-1".into(), 400),
+                ("product_created".into(), "product-1".into(), 400),
+                ("product_created".into(), "product-2".into(), 450),
                 ("reusable_created".into(), "account".into(), 500),
                 ("seller_sale".into(), "inv-1".into(), 600),
                 ("refund_issued".into(), "inv-1".into(), 800),
@@ -612,12 +669,36 @@ mod tests {
 
         let second = backfill(&db).await.expect("second run");
         assert_eq!(second.added, 0);
-        assert_eq!(second.duplicates, 8);
+        assert_eq!(second.duplicates, 10);
         assert_eq!(second.over_daily_limit, 0);
-        assert_eq!(event_rows(&db, "seller-1").await.len(), 6);
+        assert_eq!(event_rows(&db, "seller-1").await.len(), 8);
         assert_eq!(event_rows(&db, "buyer-1").await.len(), 2);
         let seller_again = read(&db, "seller-1").await.expect("seller progress again");
         assert_eq!(seller_again, seller);
+
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[tokio::test]
+    async fn only_a_shop_with_its_own_look_counts_as_designed() {
+        let (db, path) = temp_db().await;
+        for (user, shop) in [("user-1", "shop-1"), ("user-2", "shop-2")] {
+            add_user(&db, user, &format!("{user}@example.com"), None, 100).await;
+            add_shop(&db, shop, user, 200).await;
+        }
+        db.connect()
+            .expect("connect")
+            .execute("UPDATE shops SET font = 'serif' WHERE id = 'shop-1'", ())
+            .await
+            .expect("design");
+
+        let report = backfill(&db).await.expect("backfill");
+        assert_eq!(report.shop_designed, 1);
+        assert!(event_rows(&db, "user-1").await.contains(&(
+            "shop_designed".into(),
+            "account".into(),
+            200
+        )));
 
         let _ = std::fs::remove_file(path);
     }
@@ -713,7 +794,7 @@ mod tests {
         }
 
         let report = backfill(&db).await.expect("backfill");
-        assert_eq!(report.buyer_payment, 3);
+        assert_eq!(report.buyer_payment, 4);
         assert_eq!(report.over_daily_limit, 1);
         assert_eq!(report.seller_sale, 4);
         let buyer_events: Vec<_> = event_rows(&db, "buyer-1")
@@ -722,18 +803,66 @@ mod tests {
             .filter(|(kind, _, _)| kind == "buyer_payment")
             .map(|(_, source, at)| (source, at))
             .collect();
+        // The fourth payment of the day is kept for the badges, without points.
+        assert_eq!(read(&db, "buyer-1").await.expect("read").xp, 20 + 3 * 10);
         assert_eq!(
             buyer_events,
             vec![
                 ("inv-b".to_string(), DAY + 100),
                 ("inv-d".to_string(), DAY + 200),
                 ("inv-a".to_string(), DAY + 300),
+                ("inv-c".to_string(), DAY + 400),
             ]
         );
 
         let second = backfill(&db).await.expect("second backfill");
         assert_eq!(second.added, 0);
-        assert_eq!(second.over_daily_limit, 1);
+        assert_eq!(second.over_daily_limit, 0);
+
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[tokio::test]
+    async fn claims_and_known_allowances_are_filled_for_their_account() {
+        let (db, path) = temp_db().await;
+        add_user(&db, "user-1", "one@example.com", Some("wallet-1"), 100).await;
+        add_user(&db, "user-2", "two@example.com", Some("wallet-2"), 100).await;
+        let connection = db.connect().expect("connect");
+        for (user, signature) in [("user-1", "sig"), ("user-2", "")] {
+            connection
+                .execute(
+                    "INSERT INTO faucet_claims \
+                     (user_id, wallet, cluster, sol_lamports, token_base_units, signature, claimed_at) \
+                     VALUES (?1, 'w', 'devnet', 1, 1, ?2, 300)",
+                    libsql::params![user, signature],
+                )
+                .await
+                .expect("claim");
+        }
+        for (key, wallet) in [("key-1", "wallet-1"), ("key-2", "nobody")] {
+            connection
+                .execute(
+                    "INSERT INTO session_keys (session_key, wallet, endpoint, cluster, first_seen) \
+                     VALUES (?1, ?2, 'e', 'devnet', 400)",
+                    libsql::params![key, wallet],
+                )
+                .await
+                .expect("session key");
+        }
+
+        let report = backfill(&db).await.expect("backfill");
+        // A claim that was reserved and never sent is not an airdrop.
+        assert_eq!(report.airdrop_received, 1);
+        assert_eq!(report.allowance_set, 1);
+        assert_eq!(
+            event_rows(&db, "user-1").await,
+            vec![
+                ("wallet_linked".into(), "wallet".into(), 100),
+                ("airdrop_received".into(), "account".into(), 300),
+                ("allowance_set".into(), "account".into(), 400),
+            ]
+        );
+        assert_eq!(event_rows(&db, "user-2").await.len(), 1);
 
         let _ = std::fs::remove_file(path);
     }

@@ -217,12 +217,18 @@ pub async fn test(
 
     let mut sent = 0;
     let mut failure = None;
+    // A tag of its own: a device still showing the last test would otherwise
+    // replace it without a sound or a banner, which looks like nothing came.
+    let tag = format!("payvand-test-{}", auth::random_id());
     for device in &devices {
         let (title, body) = test_copy(&device.locale);
-        match deliver(device, &payload(title, body, "/settings")).await {
+        match deliver(device, &test_payload(title, body, &tag)).await {
             Ok(Delivery::Sent) => sent += 1,
             Ok(Delivery::Expired) => remove_subscription(&state, &device.endpoint).await?,
-            Err(error) => failure = Some(error),
+            Err(error) => {
+                tracing::warn!(%error, "a test notification was not accepted");
+                failure = Some(error);
+            }
         }
     }
     Ok(Json(
@@ -672,6 +678,10 @@ async fn deliver(device: &StoredSubscription, body: &str) -> Result<Delivery, St
 
 fn payload(title: &str, body: &str, url: &str) -> String {
     json!({ "title": title, "body": body, "url": url }).to_string()
+}
+
+fn test_payload(title: &str, body: &str, tag: &str) -> String {
+    json!({ "title": title, "body": body, "url": "/profile?tab=settings", "tag": tag }).to_string()
 }
 
 fn nudge_copy(locale: &str) -> (&'static str, &'static str) {

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { ReusableLink } from '~/composables/usePaymentApi'
+import { reusableLinksKey } from '~/composables/usePaymentApi'
+import { accountCacheStamp, peekAccountCache } from '~/utils/accountCache'
 import { CODE_SIZE } from '~/composables/useSellPaymentResult'
 import { printQrSheet, qrFileName, qrSheetHtml, savePng } from '~/utils/qrSheet'
 
@@ -12,8 +14,11 @@ const props = defineProps<{ shopId: string }>()
 const { t } = useI18n()
 const api = usePaymentApi()
 
-const links = ref<ReusableLink[]>([])
-const loading = ref(true)
+// The last list at once; `load` brings it up to date.
+const cacheKey = reusableLinksKey(props.shopId)
+const kept = peekAccountCache<ReusableLink[]>(cacheKey)
+const links = ref<ReusableLink[]>(kept ?? [])
+const loading = ref(!kept)
 const failure = ref('')
 const open = ref(false)
 const deletingId = ref('')
@@ -81,11 +86,17 @@ async function removeLink(link: ReusableLink) {
 }
 
 async function load() {
-  loading.value = true
+  const refreshing = !loading.value
+  const stamp = accountCacheStamp(cacheKey)
   failure.value = ''
   try {
-    links.value = await api.listReusableLinks(props.shopId)
+    const fresh = await api.listReusableLinks(props.shopId)
+    // A code deleted while this read was out must not come back.
+    if (refreshing && accountCacheStamp(cacheKey) !== stamp) return
+    links.value = fresh
   } catch (error) {
+    // Offline, the kept codes still print.
+    if (refreshing && peekAccountCache(cacheKey)) return
     failure.value = apiErrorMessage(error, t('shopPermanentCodes.loadError'))
   } finally {
     loading.value = false

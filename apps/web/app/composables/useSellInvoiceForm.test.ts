@@ -9,6 +9,8 @@ import {
   type SupportedCurrency
 } from './usePaymentApi'
 import { createReference } from './usePaymentProgram'
+import { clearShopCache, readThroughShopCache } from '~/utils/shopCache'
+import type { ShopWithProducts } from './useShop'
 import { useSellInvoiceForm } from './useSellInvoiceForm'
 
 /**
@@ -294,5 +296,60 @@ describe('the sell form\'s net quote', () => {
       mint: undefined,
       cluster: 'devnet'
     })
+  })
+})
+
+/** The price of a cart is worked out on this page, so an old menu must not be charged. */
+describe('a menu drawn from the last visit', () => {
+  const shopAt = (price: number, soldOut = false) => ({
+    id: 'shop-1',
+    currency: 'usdc',
+    products: [{
+      id: 'p1',
+      sold_out: soldOut,
+      variants: [{ id: 'v1', resolved_price_lamports: price }]
+    }]
+  }) as unknown as ShopWithProducts
+
+  async function openWith(fresh: Promise<ShopWithProducts>) {
+    clearShopCache()
+    await readThroughShopCache('shop-1', 'shop', async () => shopAt(1_000_000))
+    vi.stubGlobal('useShopApi', () => ({ get: () => fresh }))
+    vi.stubGlobal('useSolanaWallet', () => ({ publicKey: ref('seller'), connected: ref(true) }))
+    const form = useSellInvoiceForm({
+      cluster: 'devnet',
+      shopId: 'shop-1',
+      selectedDiscount: ref(null),
+      allowDiscounts: ref(false),
+      priceCurrency: ref<SupportedCurrency>('sol'),
+      applyCreated: () => {}
+    })
+    const loaded = form.loadShop()
+    const picked = form.shops.value[0]!.products[0]!
+    form.cart.value = [{ product: picked, variant: picked.variants[0]!, quantity: 2 }]
+    return { form, loaded }
+  }
+
+  it('cannot be charged until the fresh prices are in, and then charges those', async () => {
+    let answer!: (shop: ShopWithProducts) => void
+    const { form, loaded } = await openWith(new Promise((resolve) => {
+      answer = resolve
+    }))
+    expect(form.canCreate.value).toBe(false)
+    answer(shopAt(3_000_000))
+    await loaded
+    expect(form.cart.value[0]?.variant.resolved_price_lamports).toBe(3_000_000)
+    expect(form.canCreate.value).toBe(true)
+  })
+
+  it('drops a pick that has sold out, and every pick when the read fails', async () => {
+    const soldOut = await openWith(Promise.resolve(shopAt(1_000_000, true)))
+    await soldOut.loaded
+    expect(soldOut.form.cart.value).toEqual([])
+
+    const failed = await openWith(Promise.reject(new Error('offline')))
+    await failed.loaded
+    expect(failed.form.cart.value).toEqual([])
+    expect(failed.form.shops.value).toEqual([])
   })
 })

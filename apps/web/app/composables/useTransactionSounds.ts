@@ -1,6 +1,7 @@
 /**
  * The two sounds a payment makes: a coin dropping when it goes through, and a
- * low womp when it does not.
+ * low womp when it does not. The message cards at the top of the screen have two
+ * more: a pop for a notification and a marimba run for a new badge.
  *
  * They are the WAV files in public/sounds, decoded into an AudioBuffer once and
  * played back through one shared AudioContext. That context is the gesture a
@@ -23,7 +24,9 @@ export const SOUND_STORAGE_KEY = 'payvand.sounds.v1'
 
 const SOURCES = {
   success: '/sounds/success-coin.wav',
-  failure: '/sounds/failure-womp.wav'
+  failure: '/sounds/failure-womp.wav',
+  notification: '/sounds/success-pop.wav',
+  badge: '/sounds/success-marimba.wav'
 } as const
 
 type SoundName = keyof typeof SOURCES
@@ -42,11 +45,14 @@ const LEVEL = 0.45
  */
 const PENDING_MS = 60_000
 
+/** How late a card's sound may start and still belong to the card. */
+const NOTICE_LATE_MS = 1_500
+
 /** One context for every sound: browsers cap how many a page may create. */
 let context: AudioContext | null = null
 
 function audio(): AudioContext | null {
-  if (!import.meta.client) return null
+  if (typeof window === 'undefined') return null
   if (!context) {
     const Ctor = window.AudioContext
       // Safari before 14 shipped it prefixed, and some webviews still do.
@@ -252,6 +258,25 @@ export function useTransactionSounds() {
     playBuffer(ctx, buffer)
   }
 
+  /**
+   * A card's sound plays with the card or not at all. It is never held for the
+   * next tap: that slot is the payment's, and a pop out of an unrelated tap
+   * would announce a card that has already closed.
+   */
+  async function playNotice(name: 'notification' | 'badge') {
+    if (!enabled.value || (!context && untouched())) return
+    const startedAt = Date.now()
+    const ctx = audio()
+    if (!ctx) return
+    const buffer = await load(ctx, name)
+    if (!buffer) return
+    if (ctx.state !== 'running') await ctx.resume().catch(() => {})
+    // Read after the resume, which may have waited for a much later gesture.
+    const state: AudioContextState = ctx.state
+    if (!enabled.value || state !== 'running' || Date.now() - startedAt > NOTICE_LATE_MS) return
+    playBuffer(ctx, buffer)
+  }
+
   /** A coin dropping — a payment settled. */
   function playSuccess() {
     void play('success')
@@ -262,5 +287,5 @@ export function useTransactionSounds() {
     void play('failure')
   }
 
-  return { enabled, setEnabled, playSuccess, playFailure, discardPending: discardPendingTransactionSound }
+  return { enabled, setEnabled, playSuccess, playFailure, playNotice, discardPending: discardPendingTransactionSound }
 }

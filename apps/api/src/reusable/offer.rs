@@ -18,6 +18,8 @@ pub(super) struct StoredLink {
     pub(super) description: String,
     /// True while an admin has hidden the code's shop from buyers.
     pub(super) shop_hidden: bool,
+    /// The shop this code is filed under, when it has one.
+    pub(super) shop_id: Option<String>,
 }
 
 impl StoredLink {

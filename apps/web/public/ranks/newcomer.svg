@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Recruit rank">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e40af"/><stop offset="1" stop-color="#172554"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+  </defs>
+
+  <!-- A shield patch: one chevron. -->
+  <path d="M32 2.5L57 9v24c0 14-10.5 23.5-25 28.5C17.5 56.5 7 47 7 33V9z" fill="url(#rim)"/>
+  <path d="M32 6.2L53.5 11.8V33c0 12-8.8 20-21.5 24.7C19.300 53 10.5 45 10.5 33V11.8z" fill="url(#face)"/>
+  <path d="M18 33L32 24l14 9v5L32 29l-14 9z" fill="url(#gold)"/>
+</svg>

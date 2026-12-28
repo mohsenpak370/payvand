@@ -231,6 +231,10 @@ POST /api/auth/signout       -> revokes the bearer session
 GET  /api/auth/me            -> the signed-in account
 PATCH /api/auth/me           -> sets or removes the optional username
 GET  /api/me/progress        -> the signed-in account's private XP, level and badges
+POST /api/me/progress/pages  -> counts a visit to a Learn, terms or privacy page (no XP)
+POST /api/me/progress/allowance -> looks for the linked wallet's allowance on chain (no XP)
+GET  /api/me/badge-nfts      -> the badge NFTs this account claimed, and whether it can claim
+POST /api/me/badge-nfts/{badge} -> mints an earned badge's NFT into the linked wallet
 POST /api/payments           -> validates a request, returns the QR payload
 GET  /api/payments/{pda}     -> live status read from the cluster
 GET  /api/payments/{pda}/code -> the invoice behind a payment link (needs its key)
@@ -314,16 +318,51 @@ settled sale (+15, at most 5 a UTC day). Self-payments and anonymous buyers earn
 nothing. Every write is idempotent and best effort: a failed progress write never
 fails a payment, refund, link or shop change. Levels are `newcomer` (0),
 `starter` (50), `regular` (150), `pro` (350), `champion` (700) and `legend`
-(1200); the app owns their translated titles. Refunds never reverse XP, and a
+(1200); the app shows them as ranks, Recruit, Corporal, Sergeant, Captain, Colonel
+and General, with translated names and an insignia in `public/ranks`, which also
+sits beside the profile page's title. Refunds never reverse XP, and a
 seller who records a refund earns the `refund_given` badge once per invoice,
 full or partial. While the app runs on devnet, devnet payments earn progress and
 the card says it is test-network progress. Progress is per account and visible
 only to that signed-in account. Badges cover linking a wallet, opening a shop,
-adding a product, creating a payment code, 1, 10, 100 and 1000 settled invoices
-paid, 1 and 10 settled sales, a refund, and an account created before 1 April
-2027. Schema version 18 holds `users.username`, `products.options_enabled`,
+adding a product, creating 10 products, changing a shop's design, creating a
+payment code, 1, 10, 100 and 1000 settled invoices paid, 1, 10, 100 and 1000 settled sales, a refund, setting
+a monthly allowance, claiming the free test tokens, reading 1, 10 and all guides
+in the Learn section, reading both the terms and the privacy policy, and an
+account created before 1 April 2027. The daily limits stop the points only: every
+settled payment and sale still counts toward its badge.
+
+The newer badges give no XP. A page counts after it has been open for three
+seconds while signed in, once per account whatever the language; the API takes
+only the guides in `LEARN_GUIDES` (`apps/api/src/progress/rules.rs`), and a test
+fails when that list and `content/en/learn` differ. An allowance is read from the
+chain, never from the browser's word. A badge that is not earned yet links to the
+page where it can be. `POST /api/admin/progress/backfill` fills in products,
+claims, known allowances, sales and payments from before; page visits have no
+record to fill from. Schema version 18 holds `users.username`, `products.options_enabled`,
 `progress_events` and `user_badges`; the full rules are in
 [`plans/archive/0034-gamification-experience-and-badges.md`](plans/archive/0034-gamification-experience-and-badges.md).
+
+#### Badge NFTs
+
+An earned badge can be claimed as an NFT from its details window. The API mints
+it (`apps/api/src/badge_nft`) into the wallet the account linked and pays for it
+with `BADGE_NFT_KEYPAIR`; on devnet and localnet the faucet's wallet stands in
+when that is unset, and on mainnet nothing is minted without it. The token is a
+Token-2022 mint with a supply of one and the `NonTransferable` extension, so the
+chain itself refuses to sell or move it; the window, the token's description and
+the claim's own text say so, and say that claiming makes the badge public. Each
+badge's mint address is derived from the key, the cluster, the account and the
+badge, so a second mint of the same badge fails on chain, and `badge_nfts`
+(schema version 25) records who claimed what. Changing the key loses the first
+of those guards, not the second. Accounts are free to make, so
+`BADGE_NFT_DAILY_TOTAL` limits what a day of minting can cost.
+
+The token points at `/nft/badge/<key>.json` on the web app, which must keep
+answering for as long as the tokens exist. Its pictures are the badge SVGs drawn
+at 512 pixels into `public/badges/nft`; redraw one when its SVG changes. To run
+the mint against the real token program, start `solana-test-validator -r` and run
+`cargo test a_real_validator_mints -- --ignored` in `apps/api`.
 
 ### The installed iPhone app and wallets
 
@@ -885,6 +924,8 @@ on startup.
 | `PLATFORM_SELLER`               | api          | —               | Wallet that sells the shops subscription; unset disables buying one |
 | `SUBSCRIPTION_RATES_URL`        | api          | Coinbase        | EUR/SOL and EUR/USD price feed the subscription quotes use; CoinGecko is the built-in fallback, and setting this URL replaces both |
 | `FAUCET_KEYPAIR`                | api          | —               | Treasury that sends the devnet starter tokens; a solana CLI `id.json` array or base58. Unset disables claiming |
+| `BADGE_NFT_KEYPAIR`             | api          | faucet key on devnet | Pays for and signs badge NFTs; same formats. Unset on mainnet disables them |
+| `BADGE_NFT_DAILY_TOTAL`         | api          | `200`           | Badge NFTs minted per rolling day for everyone together (about 0.006 SOL each); `0` stops them |
 | `SPONSOR_KEYPAIR`               | api          | —               | The relayer: fee payer and sponsor of every wallet payment (`docs/payment-costs.md`); a solana CLI `id.json` array or base58. Unset means every buyer pays its own way |
 | `SPONSOR_IN_FLIGHT_PER_WALLET`  | api          | `3`             | Relayer-signed settles one wallet may have waiting to land |
 | `SPONSOR_IN_FLIGHT_TOTAL`       | api          | `500`           | Relayer-signed settles the deployment may have waiting to land |

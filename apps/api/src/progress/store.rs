@@ -26,7 +26,8 @@ pub enum AwardOutcome {
     Awarded(i64),
     /// The same user, kind and source key already had an event; nothing changed.
     Duplicate,
-    /// The kind's daily limit was already used; nothing was written.
+    /// The kind's daily limit was already used: the event was written without
+    /// points, so it still counts toward a badge.
     OverDailyLimit,
 }
 
@@ -57,9 +58,10 @@ pub struct BadgeProgress {
     pub target: i64,
 }
 
-/// Records one event if it is new and inside the daily limit, then brings the
-/// account's badges up to date. The event and the badges change in one
-/// transaction, so either both commit or neither does.
+/// Records one event if it is new, then brings the account's badges up to date.
+/// Past the daily limit an event gives no points; it is kept all the same, so
+/// "receive 100 sales" counts sales and not rewarded sales. The event and the
+/// badges change in one transaction, so either both commit or neither does.
 pub async fn award(db: &libsql::Database, award: Award<'_>) -> ApiResult<AwardOutcome> {
     let source_key = award.source_key.trim();
     if source_key.is_empty() || award.user_id.trim().is_empty() {
@@ -80,11 +82,6 @@ pub async fn award(db: &libsql::Database, award: Award<'_>) -> ApiResult<AwardOu
             return Err(error);
         }
     };
-    if outcome == AwardOutcome::OverDailyLimit {
-        // The insert was undone, so an over-limit event leaves no row.
-        let _ = transaction.rollback().await;
-        return Ok(outcome);
-    }
     transaction.commit().await.map_err(internal)?;
     Ok(outcome)
 }
@@ -109,15 +106,45 @@ async fn award_in(connection: &libsql::Connection, award: Award<'_>) -> ApiResul
     if inserted == 0 {
         return Ok(AwardOutcome::Duplicate);
     }
+    let mut outcome = AwardOutcome::Awarded(award.kind.points());
     if let Some(limit) = award.kind.daily_limit() {
         let (start, end) = rules::utc_day_bounds(award.created_at);
         let count = daily_count_in(connection, award.user_id, award.kind, start, end).await?;
         if count > limit {
-            return Ok(AwardOutcome::OverDailyLimit);
+            connection
+                .execute(
+                    "UPDATE progress_events SET points = 0 \
+                     WHERE user_id = ?1 AND kind = ?2 AND source_key = ?3",
+                    libsql::params![
+                        award.user_id.to_string(),
+                        award.kind.as_str(),
+                        award.source_key.to_string()
+                    ],
+                )
+                .await
+                .map_err(internal)?;
+            outcome = AwardOutcome::OverDailyLimit;
         }
     }
     recalculate_badges_in(connection, award.user_id, award.created_at).await?;
-    Ok(AwardOutcome::Awarded(award.kind.points()))
+    Ok(outcome)
+}
+
+/// Whether the account already has an event of this kind.
+pub(super) async fn has_event(
+    db: &libsql::Database,
+    user_id: &str,
+    kind: EventKind,
+) -> ApiResult<bool> {
+    let connection = db.connect().map_err(internal)?;
+    let mut rows = connection
+        .query(
+            "SELECT 1 FROM progress_events WHERE user_id = ?1 AND kind = ?2 LIMIT 1",
+            libsql::params![user_id.to_string(), kind.as_str()],
+        )
+        .await
+        .map_err(internal)?;
+    Ok(rows.next().await.map_err(internal)?.is_some())
 }
 
 /// Rewarded events of one kind in the UTC day `[start, end)`.

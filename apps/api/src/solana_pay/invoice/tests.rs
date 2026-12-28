@@ -253,7 +253,7 @@ async fn reads_a_stored_invoice() {
     let mut request = crate::payments::test_support::sample_request();
     request.name = Some("Flat white".into());
     let record = crate::payments::create_payment(request).expect("valid request");
-    let payload = crate::payments::issue_code(&db, &record)
+    let payload = crate::payments::issue_code(&db, &record, None)
         .await
         .expect("stored");
     let invoice = parse_invoice(&payload).expect("verifies");
@@ -278,7 +278,7 @@ async fn a_wallet_reads_a_short_token() {
     let mut request = crate::payments::test_support::sample_request();
     request.name = Some("Flat white".into());
     let record = crate::payments::create_payment(request).expect("valid request");
-    let payload = crate::payments::issue_code(&state.db, &record)
+    let payload = crate::payments::issue_code(&state.db, &record, None)
         .await
         .expect("stored");
     let payload: serde_json::Value = serde_json::from_str(&payload).expect("json");

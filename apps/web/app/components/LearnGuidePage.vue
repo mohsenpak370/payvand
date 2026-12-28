@@ -34,6 +34,10 @@ const localizedSurround = computed(() => (surround.value ?? []).map(entry =>
     : entry
 ))
 
+// Toward the reading badges. The slug is the same in every language, so a
+// guide counts once however it is read.
+usePageVisit(() => `learn/${props.slug}`)
+
 const title = computed(() => t('learn.guideMetaTitle', { title: guide.value?.title ?? '' }))
 const description = computed(() => guide.value?.description ?? '')
 

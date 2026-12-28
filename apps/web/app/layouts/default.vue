@@ -7,13 +7,31 @@ const { cluster } = useRuntimeConfig().public
 const { user } = useAuth()
 const { signOut } = useSignOut()
 const { isAdmin } = useAdminAccess()
-const { unread, items: notifications, refresh: refreshNotifications } = useNotifications()
+const { unread, items: notifications, refresh: refreshNotifications, markAllRead } = useNotifications()
+/** The bell's counter; empty when everything is read. */
+const unreadLabel = computed(() => unread.value > 99 ? '99+' : unread.value > 0 ? String(unread.value) : '')
 
 const notificationsOpen = ref(false)
 const topNotifications = computed(() => notifications.value.slice(0, 5))
+const markingAll = ref(false)
+const markAllFailure = ref('')
 watch(notificationsOpen, (open) => {
+  markAllFailure.value = ''
   if (open) void refreshNotifications()
 })
+
+async function onMarkAllRead() {
+  if (markingAll.value) return
+  markingAll.value = true
+  markAllFailure.value = ''
+  try {
+    await markAllRead()
+  } catch (error) {
+    markAllFailure.value = apiErrorMessage(error, t('notifications.actionFailure'))
+  } finally {
+    markingAll.value = false
+  }
+}
 
 function openNotifications() {
   notificationsOpen.value = false
@@ -151,24 +169,64 @@ const accountMenu = computed(() => [
                 color="neutral"
                 variant="ghost"
                 icon="i-lucide-bell"
-                :aria-label="$t('app.account.notifications')"
-                :badge="unread > 0 ? (unread > 99 ? '99+' : unread) : undefined"
-              />
+                :aria-label="unreadLabel ? `${$t('app.account.notifications')} (${unreadLabel})` : $t('app.account.notifications')"
+              >
+                <template
+                  v-if="unreadLabel"
+                  #trailing
+                >
+                  <UBadge
+                    :label="unreadLabel"
+                    color="primary"
+                    variant="solid"
+                    size="sm"
+                    class="rounded-full tabular-nums"
+                  />
+                </template>
+              </UButton>
               <template #content>
                 <div class="w-full">
                   <div class="border-default flex items-center justify-between border-b px-3 py-2">
                     <span class="text-sm font-semibold">
                       {{ $t('app.account.notifications') }}
                     </span>
-                    <UBadge
-                      v-if="unread > 0"
-                      color="primary"
-                      variant="subtle"
-                      size="sm"
+                    <div
+                      v-if="unreadLabel"
+                      class="flex items-center gap-1"
                     >
-                      {{ unread > 99 ? '99+' : unread }}
-                    </UBadge>
+                      <UBadge
+                        :label="unreadLabel"
+                        color="primary"
+                        variant="subtle"
+                        size="sm"
+                        class="tabular-nums"
+                      />
+                      <!-- Opening the dropdown focuses this button; only a
+                           keyboard's focus should raise the tooltip with it. -->
+                      <UTooltip
+                        :text="$t('notifications.markAllRead')"
+                        ignore-non-keyboard-focus
+                      >
+                        <UButton
+                          icon="i-lucide-check-check"
+                          color="neutral"
+                          variant="ghost"
+                          size="xs"
+                          square
+                          :loading="markingAll"
+                          :aria-label="$t('notifications.markAllRead')"
+                          @click="onMarkAllRead"
+                        />
+                      </UTooltip>
+                    </div>
                   </div>
+                  <p
+                    v-if="markAllFailure"
+                    role="alert"
+                    class="text-error px-3 pt-2 text-xs"
+                  >
+                    {{ markAllFailure }}
+                  </p>
                   <p
                     v-if="topNotifications.length === 0"
                     class="text-muted px-3 py-5 text-center text-sm"
@@ -314,10 +372,22 @@ const accountMenu = computed(() => [
               color="neutral"
               variant="soft"
               icon="i-lucide-bell"
-              :badge="unread > 0 ? (unread > 99 ? '99+' : unread) : undefined"
               block
               class="justify-start"
-            />
+            >
+              <template
+                v-if="unreadLabel"
+                #trailing
+              >
+                <UBadge
+                  :label="unreadLabel"
+                  color="primary"
+                  variant="solid"
+                  size="sm"
+                  class="ms-auto rounded-full tabular-nums"
+                />
+              </template>
+            </UButton>
             <UButton
               to="/profile"
               :label="$t('app.account.profile')"

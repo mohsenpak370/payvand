@@ -11,7 +11,10 @@ pub const QR_PAYLOAD_VERSION: u8 = 1;
 impl PaymentRecord {
     /// Self-describing blob a payment link stands for. `key` opens the stored
     /// copy, and its presence tells the web app that a short link will work.
-    pub(super) fn qr_payload(&self, key: &str) -> String {
+    ///
+    /// `shop_id` is the shop this invoice was made on, so the buyer's screen can
+    /// offer to rate it once it is paid.
+    pub(super) fn qr_payload(&self, key: &str, shop_id: Option<&str>) -> String {
         // An invoice that takes SOL and nothing else keeps the old shape: the
         // code scans exactly as it did before a seller could offer currencies.
         let many = self.options.len() > 1 || self.options.iter().any(|option| !option.is_sol());
@@ -29,6 +32,7 @@ impl PaymentRecord {
             seller: &self.seller,
             // Lets the buyer's screen ask the API for this seller's codes.
             seller_user: self.seller_user.as_deref(),
+            shop_id,
             reference: &self.reference,
             amount_lamports: self.amount_lamports,
             memo: &self.memo,
@@ -56,6 +60,9 @@ struct QrPayload<'a> {
     key: &'a str,
     seller: &'a str,
     seller_user: Option<&'a str>,
+    /// Skipped on an invoice that belongs to no shop.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shop_id: Option<&'a str>,
     reference: &'a str,
     amount_lamports: u64,
     memo: &'a str,
