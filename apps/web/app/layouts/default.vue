@@ -8,12 +8,13 @@ const { user } = useAuth()
 const { signOut } = useSignOut()
 const { isAdmin } = useAdminAccess()
 const { unread, items: notifications, refresh: refreshNotifications, markAllRead } = useNotifications()
-/** The bell's counter; empty when everything is read. */
-const unreadLabel = computed(() => unread.value > 99 ? '99+' : unread.value > 0 ? String(unread.value) : '')
+/** The bell's counter; empty when everything is read. The marks around 99+ keep
+ *  its plus sign on the right in Persian. */
+const unreadLabel = computed(() => unread.value > 99 ? '\u206699+\u2069' : unread.value > 0 ? String(unread.value) : '')
 
 const notificationsOpen = ref(false)
 /** The dropdown is for news only; the page keeps everything. */
-const newNotifications = computed(() => notifications.value.filter(item => !item.read_at).slice(0, 5))
+const newNotifications = computed(() => notifications.value.filter(item => !item.read_at).slice(0, 4))
 const markingAll = ref(false)
 const markAllFailure = ref('')
 watch(notificationsOpen, (open) => {
@@ -166,25 +167,20 @@ const accountMenu = computed(() => [
               v-model:open="notificationsOpen"
               :ui="{ content: 'p-0 w-80 max-w-[calc(100vw-2rem)]' }"
             >
-              <UButton
-                color="neutral"
-                variant="ghost"
-                icon="i-lucide-bell"
-                :aria-label="unreadLabel ? `${$t('app.account.notifications')} (${unreadLabel})` : $t('app.account.notifications')"
+              <!-- The click goes through the chip to the bell under it. -->
+              <UChip
+                :text="unreadLabel"
+                :show="!!unreadLabel"
+                size="3xl"
+                :ui="{ base: 'top-1 right-1 pointer-events-none h-4 min-w-4 px-1 text-[10px] tabular-nums' }"
               >
-                <template
-                  v-if="unreadLabel"
-                  #trailing
-                >
-                  <UBadge
-                    :label="unreadLabel"
-                    color="primary"
-                    variant="solid"
-                    size="sm"
-                    class="rounded-full tabular-nums"
-                  />
-                </template>
-              </UButton>
+                <UButton
+                  color="neutral"
+                  variant="ghost"
+                  icon="i-lucide-bell"
+                  :aria-label="unreadLabel ? `${$t('app.account.notifications')} (${unreadLabel})` : $t('app.account.notifications')"
+                />
+              </UChip>
               <template #content>
                 <div class="w-full">
                   <div class="border-default flex items-center justify-between border-b px-3 py-2">

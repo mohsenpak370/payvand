@@ -11,6 +11,8 @@ export interface AppNotice {
 const notices = ref<AppNotice[]>([])
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
 const MAX_VISIBLE = 4
+/** How long a card stays; its countdown bar runs for the same time. */
+export const NOTICE_MS = 6_000
 
 /** Small top-right message cards that close on their own after a few seconds. */
 export function useAppNotices() {
@@ -29,7 +31,7 @@ export function useAppNotices() {
     while (notices.value.length > MAX_VISIBLE) {
       dismiss(notices.value[0]!.id)
     }
-    timers.set(id, setTimeout(() => dismiss(id), 6_000))
+    timers.set(id, setTimeout(() => dismiss(id), NOTICE_MS))
   }
 
   function clear() {

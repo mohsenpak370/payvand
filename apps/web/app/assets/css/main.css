@@ -261,6 +261,15 @@ html[lang='fa-IR'] {
   --color-blue-900: #192567;
   --color-blue-950: #060B19; /* logo background navy */
 
+  /* A message card's bar; the card sets how long, to match its own timer. */
+  --animate-notice-countdown: notice-countdown 6s linear both;
+
+  @keyframes notice-countdown {
+    to {
+      transform: scaleX(0);
+    }
+  }
+
   /*
    * The line that sweeps down the QR viewfinder on the scan page: one pass per
    * couple of seconds, fading in at the top and out at the bottom so it reads as

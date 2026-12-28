@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { NOTICE_MS, useAppNotices } from '~/composables/useAppNotices'
+
 useNoticeWatch()
 
 const { notices, dismiss } = useAppNotices()
@@ -10,8 +12,9 @@ function open(notice: { id: string, to: string }) {
 </script>
 
 <template>
+  <!-- Above the sticky header, which is at z-50 and comes later in the page. -->
   <div
-    class="pointer-events-none fixed top-4 end-4 z-50 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2"
+    class="pointer-events-none fixed top-4 end-4 z-[100] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2"
     aria-live="polite"
   >
     <TransitionGroup name="notice">
@@ -56,6 +59,12 @@ function open(notice: { id: string, to: string }) {
           size="xs"
           class="absolute top-1.5 end-1.5"
           @click="dismiss(notice.id)"
+        />
+        <!-- Runs out as the card closes. -->
+        <div
+          class="animate-notice-countdown bg-primary absolute inset-x-0 bottom-0 h-1 origin-left rtl:origin-right"
+          :style="{ animationDuration: `${NOTICE_MS}ms` }"
+          aria-hidden="true"
         />
       </div>
     </TransitionGroup>
