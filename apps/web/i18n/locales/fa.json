@@ -1560,6 +1560,7 @@
     "discountOffCap": "{percent}٪ تخفیف، حداکثر {amount}",
     "discountInvalid": "این کد تخفیف معتبر نیست.",
     "discountFailed": "این کد تخفیف اعمال نشد.",
+    "discountExceedsPrice": "این کد {amount} تخفیف می‌دهد؛ برای استفاده از آن، مبلغ سبد خرید باید بیشتر از این باشد.",
     "quoteFailure": "قیمت به‌روز نشد. دوباره امتحان کنید.",
     "subtotal": "جمع قبل از تخفیف",
     "payFailureTitle": "پرداخت شروع نشد",

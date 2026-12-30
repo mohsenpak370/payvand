@@ -66,7 +66,7 @@ export function feeNote(costs: InvoiceCosts): FeeNote {
     return { lineKey: 'invoiceSplit.costsLine', params: { fee: labels.record } }
   }
   if (costs.feeIsCapped) {
-    const ratePercent = (costs.feeBps / 100).toFixed(2)
+    const ratePercent = shortPercent(costs.feeBps / 100)
     return {
       lineKey: 'invoiceSplit.feeCapLine',
       params: { percent: ratePercent, fee: labels.fee, max: labels.max }
@@ -74,6 +74,11 @@ export function feeNote(costs: InvoiceCosts): FeeNote {
   }
   return {
     lineKey: 'invoiceSplit.feeLine',
-    params: { percent: costs.feePercent.toFixed(2), fee: labels.fee }
+    params: { percent: shortPercent(costs.feePercent), fee: labels.fee }
   }
+}
+
+/** Two decimals at most, and no trailing zeros: `1`, `0.5`, `0.89`. */
+function shortPercent(percent: number): string {
+  return String(Number(percent.toFixed(2)))
 }

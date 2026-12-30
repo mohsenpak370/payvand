@@ -3,8 +3,8 @@
 // edit them, an optional discount code, the currency they pay in when the shop
 // accepts more than one, and the final price. Paying is the one primary button.
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
-import { currencySymbol, discountedLamports } from '~/composables/usePaymentApi'
-import { cartDisplayTotals, cartTotal, priceInCurrency, variantLabel } from '~/composables/useShop'
+import { currencySymbol } from '~/composables/usePaymentApi'
+import { cartDisplayTotals, cartTotal, estimateCartTotal, priceInCurrency, variantLabel } from '~/composables/useShop'
 import type { AppliedDiscount, CartLine, ShopQuote } from '~/composables/useShop'
 import { MAX_BASKET_LINES } from '~/composables/useShopBasket'
 
@@ -61,18 +61,7 @@ const shownCurrency = computed<SupportedCurrency>(() =>
 )
 
 const subtotal = computed(() => option.value?.subtotal ?? rawTotal.value)
-const total = computed(() => {
-  if (option.value) return option.value.total
-  if (!props.discount) return rawTotal.value
-  if (props.discount.percent_off === 0) {
-    return Math.max(1, rawTotal.value - (props.discount.amount_off ?? 0))
-  }
-  const afterPercent = discountedLamports(rawTotal.value, props.discount.percent_off)
-  if (props.discount.max_discount) {
-    return Math.max(subtotal.value - props.discount.max_discount, afterPercent)
-  }
-  return afterPercent
-})
+const total = computed(() => option.value?.total ?? estimateCartTotal(rawTotal.value, props.discount))
 const shownTotals = computed(() =>
   cartDisplayTotals(subtotal.value, total.value, shownCurrency.value)
 )
@@ -286,7 +275,7 @@ function submitDiscount() {
           </dd>
         </div>
         <div
-          v-if="discount"
+          v-if="discount && total < subtotal"
           class="flex items-baseline justify-between gap-3"
         >
           <dt class="text-muted">

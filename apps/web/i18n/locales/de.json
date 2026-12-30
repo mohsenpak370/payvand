@@ -1560,6 +1560,7 @@
     "discountOffCap": "{percent}% Rabatt, bis {amount}",
     "discountInvalid": "Dieser Rabattcode ist ungültig.",
     "discountFailed": "Dieser Rabattcode konnte nicht angewendet werden.",
+    "discountExceedsPrice": "Dieser Code zieht {amount} ab. Der Warenkorb muss mehr kosten, damit er gilt.",
     "quoteFailure": "Der Preis konnte nicht aktualisiert werden. Versuchen Sie es erneut.",
     "subtotal": "Zwischensumme",
     "payFailureTitle": "Die Zahlung konnte nicht gestartet werden",

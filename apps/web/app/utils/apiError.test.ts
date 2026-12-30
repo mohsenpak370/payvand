@@ -1,3 +1,4 @@
+import { priceInCurrency } from '~/composables/useShop'
 import { describe, expect, it } from 'vitest'
 import { apiErrorMessage, isInvalidDiscountError, isRpcTransportError, priceErrorMessage } from './apiError'
 
@@ -49,6 +50,13 @@ describe('priceErrorMessage', () => {
     })
 
     expect(priceErrorMessage(error, t, 'fallback')).toBe('sell.discountTooLarge:0.000813401 SOL')
+  })
+
+  it('names the amount of a discount that is more than the price', () => {
+    expect(priceErrorMessage(fetchError(400, {
+      error: 'English.', code: 'discount_exceeds_price', currency: 'usdc', amount: 10_000_000
+    }), (key, params) => `${key} ${JSON.stringify(params)}`, 'fallback'))
+      .toBe(`shopMenu.discountExceedsPrice {"amount":"${priceInCurrency(10_000_000, 'usdc')}"}`)
   })
 
   it('reads any other failure as apiErrorMessage does', () => {

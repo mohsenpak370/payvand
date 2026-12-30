@@ -1560,6 +1560,7 @@
     "discountOffCap": "{percent}% de remise, jusqu’à {amount}",
     "discountInvalid": "Ce code de remise n’est pas valide.",
     "discountFailed": "Ce code de remise n’a pas pu être appliqué.",
+    "discountExceedsPrice": "Ce code retire {amount} : le panier doit coûter plus que ce montant pour l’utiliser.",
     "quoteFailure": "Le prix n’a pas pu être mis à jour. Réessayez.",
     "subtotal": "Sous-total",
     "payFailureTitle": "Impossible de démarrer le paiement",

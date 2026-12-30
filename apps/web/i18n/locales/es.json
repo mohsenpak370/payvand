@@ -1560,6 +1560,7 @@
     "discountOffCap": "{percent}% de descuento, hasta {amount}",
     "discountInvalid": "Ese código de descuento no es válido.",
     "discountFailed": "No se pudo aplicar ese código de descuento.",
+    "discountExceedsPrice": "Este código descuenta {amount}, así que el carrito debe costar más que eso para usarlo.",
     "quoteFailure": "No se pudo actualizar el precio. Inténtalo de nuevo.",
     "subtotal": "Subtotal",
     "payFailureTitle": "No se pudo iniciar el pago",

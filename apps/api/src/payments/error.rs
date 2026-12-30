@@ -19,6 +19,10 @@ pub enum ApiError {
         /// The price itself is fine and a discount code took it below.
         discounted: bool,
     },
+    /// A fixed discount that would leave nothing to pay: `amount` base units of
+    /// `currency` off a price that is no higher.
+    #[error("That discount code takes off as much as this costs, or more.")]
+    DiscountExceedsPrice { currency: String, amount: u64 },
     #[error("authentication required")]
     Unauthorized,
     #[error("{0}")]
@@ -53,6 +57,8 @@ pub enum ApiError {
 /// Clients match on them: they never change.
 const PRICE_TOO_SMALL_CODE: &str = "price_too_small";
 const DISCOUNT_TOO_LARGE_CODE: &str = "discount_too_large";
+/// The `code` of a `DiscountExceedsPrice` answer, as stable as the two above.
+const DISCOUNT_EXCEEDS_PRICE_CODE: &str = "discount_exceeds_price";
 
 impl axum::response::IntoResponse for ApiError {
     fn into_response(self) -> axum::response::Response {
@@ -69,7 +75,9 @@ impl axum::response::IntoResponse for ApiError {
             _ => {}
         }
         let status = match &self {
-            Self::BadRequest(_) | Self::PriceTooSmall { .. } => axum::http::StatusCode::BAD_REQUEST,
+            Self::BadRequest(_)
+            | Self::PriceTooSmall { .. }
+            | Self::DiscountExceedsPrice { .. } => axum::http::StatusCode::BAD_REQUEST,
             Self::Unauthorized => axum::http::StatusCode::UNAUTHORIZED,
             Self::Forbidden(_) => axum::http::StatusCode::FORBIDDEN,
             Self::NotFound(_) => axum::http::StatusCode::NOT_FOUND,
@@ -99,6 +107,12 @@ impl axum::response::IntoResponse for ApiError {
                 "code": if *discounted { DISCOUNT_TOO_LARGE_CODE } else { PRICE_TOO_SMALL_CODE },
                 "currency": currency,
                 "minimum": minimum,
+            })),
+            Self::DiscountExceedsPrice { currency, amount } => axum::Json(serde_json::json!({
+                "error": self.to_string(),
+                "code": DISCOUNT_EXCEEDS_PRICE_CODE,
+                "currency": currency,
+                "amount": amount,
             })),
             other => axum::Json(serde_json::json!({ "error": other.to_string() })),
         };

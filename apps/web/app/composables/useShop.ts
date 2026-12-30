@@ -10,7 +10,7 @@
 import type { Product, ProductVariant, Shop, ShopAppearance, ShopWithProducts } from '#shared/shop'
 import { HISTORY_CACHE, type TransactionsPage } from '~/utils/transactionsPage'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
-import { currencyDecimals, currencySymbol, formatPriceAmount } from '~/composables/usePaymentApi'
+import { currencyDecimals, currencySymbol, discountedLamports, formatPriceAmount } from '~/composables/usePaymentApi'
 import { dropAccountCache, readThroughAccountCache } from '~/utils/accountCache'
 import {
   readShopList,
@@ -134,6 +134,20 @@ export interface AppliedDiscount {
   percent_off: number
   amount_off?: number
   max_discount?: number
+}
+
+/**
+ * What a cart costs with a code, in the shop's own currency, while the API's
+ * quote is on its way. A fixed amount that would leave nothing to pay is not
+ * taken off: the API refuses it, and the buyer pays the full price.
+ */
+export function estimateCartTotal(raw: number, discount: AppliedDiscount | null): number {
+  if (!discount) return raw
+  const off = discount.percent_off > 0
+    ? raw - discountedLamports(raw, discount.percent_off)
+    : discount.amount_off ?? 0
+  const saved = Math.min(off, discount.max_discount ?? off)
+  return saved < raw ? raw - saved : raw
 }
 
 /** The cart priced by the API: every accepted currency and any applied code. */

@@ -15,12 +15,10 @@
 // Nuxt UI's primary variables, the font sets the family, and the theme paints
 // the surface. On desktop the menu gets the room and the cart sits in a sticky
 // column beside it; on a phone the cart opens from a bar at the bottom.
-import type { AppliedDiscount, Product, ShopQuote } from '~/composables/useShop'
-import { priceInCurrency } from '~/composables/useShop'
+import type { Product } from '~/composables/useShop'
+import { estimateCartTotal, priceInCurrency } from '~/composables/useShop'
 import { resolveAcceptedCurrencies } from '#shared/shop'
 import type { SupportedCurrency } from '~/composables/usePaymentApi'
-import { discountedLamports } from '~/composables/usePaymentApi'
-import { isInvalidDiscountError } from '~/utils/apiError'
 import {
   resolveShopAppearance,
   shopAccentStyle,
@@ -122,156 +120,19 @@ const invoiceId = ref('')
 /** Whether the checkout has seen that invoice settle. */
 const receiptReady = ref(false)
 
-/** The cart priced by the API, in every accepted currency. */
-const quote = ref<ShopQuote | null>(null)
-const quoteBusy = ref(false)
-const quoteError = ref('')
-const discountInput = ref('')
-const discountBusy = ref(false)
-const discountError = ref('')
-const appliedDiscount = ref<AppliedDiscount | null>(null)
+const {
+  quote, quoteBusy, quoteError,
+  discountInput, discountBusy, discountError, appliedDiscount, payableCode,
+  invoiceLines, applyDiscount, removeDiscount, reset: resetQuote
+} = useShopCartQuote(shopId, basket.lines, () => buyerWallet.value?.toString())
+
 /** The phone's cart sheet. The desktop cart is always in its column. */
 const cartOpen = ref(false)
 
-let quoteTimer: ReturnType<typeof setTimeout> | null = null
-let quoteSeq = 0
-
-function invoiceLines() {
-  return basket.lines.value.map(line => ({
-    variant_id: line.variant.id,
-    quantity: line.quantity
-  }))
-}
-
-async function loadQuote(code = appliedDiscount.value?.code) {
-  const items = invoiceLines()
-  const seq = ++quoteSeq
-  if (!items.length) {
-    quote.value = null
-    quoteBusy.value = false
-    quoteError.value = ''
-    return
-  }
-  quoteBusy.value = true
-  quoteError.value = ''
-  try {
-    const answer = await api.shopQuote(shopId.value, items, code, buyerWallet.value?.toString())
-    if (seq !== quoteSeq) return
-    quote.value = answer
-    if (answer.discount) appliedDiscount.value = answer.discount
-    else if (!code) appliedDiscount.value = null
-  } catch (error) {
-    if (seq !== quoteSeq) return
-    quote.value = null
-    quoteError.value = priceErrorMessage(error, t, t('shopMenu.quoteFailure'))
-  } finally {
-    if (seq === quoteSeq) quoteBusy.value = false
-  }
-}
-
-// A changed cart makes the old quote stale at once. The request waits a moment
-// so tapping a counter several times asks once for the final quantity.
-watch(
-  () => basket.lines.value.map(line => `${line.variant.id}:${line.quantity}`).join('|'),
-  (key) => {
-    if (quoteTimer) {
-      clearTimeout(quoteTimer)
-      quoteTimer = null
-    }
-    // Any request for the old cart, a quote or a code, is now stale.
-    quoteSeq++
-    quote.value = null
-    quoteError.value = ''
-    discountError.value = ''
-    discountBusy.value = false
-    if (!key) {
-      quoteBusy.value = false
-      appliedDiscount.value = null
-      discountInput.value = ''
-      return
-    }
-    quoteBusy.value = true
-    quoteTimer = setTimeout(() => {
-      quoteTimer = null
-      void loadQuote()
-    }, 250)
-  }
-)
-
-onUnmounted(() => {
-  if (quoteTimer) clearTimeout(quoteTimer)
-})
-
-async function applyDiscount(code: string) {
-  const trimmed = code.trim()
-  const items = invoiceLines()
-  if (!trimmed || !items.length || discountBusy.value) return
-  if (quoteTimer) {
-    clearTimeout(quoteTimer)
-    quoteTimer = null
-  }
-  discountBusy.value = true
-  discountError.value = ''
-  quoteError.value = ''
-  const seq = ++quoteSeq
-  try {
-    const answer = await api.shopQuote(shopId.value, items, trimmed, buyerWallet.value?.toString())
-    if (seq !== quoteSeq) return
-    if (!answer.discount) {
-      discountError.value = t('shopMenu.discountInvalid')
-      discountBusy.value = false
-      quoteBusy.value = false
-      if (!quote.value) void loadQuote()
-      return
-    }
-    quote.value = answer
-    appliedDiscount.value = answer.discount
-    discountInput.value = ''
-  } catch (error) {
-    if (seq !== quoteSeq) return
-    discountError.value = isInvalidDiscountError(error)
-      ? t('shopMenu.discountInvalid')
-      : priceErrorMessage(error, t, t('shopMenu.discountFailed'))
-    // A quick code entry can cancel the cart's own quote; restore it so the
-    // totals never stay blank after a rejected code.
-    discountBusy.value = false
-    quoteBusy.value = false
-    if (!quote.value) void loadQuote()
-  } finally {
-    if (seq === quoteSeq) {
-      discountBusy.value = false
-      quoteBusy.value = false
-    }
-  }
-}
-
-function removeDiscount() {
-  if (quoteTimer) {
-    clearTimeout(quoteTimer)
-    quoteTimer = null
-  }
-  appliedDiscount.value = null
-  discountError.value = ''
-  quote.value = null
-  quoteError.value = ''
-  void loadQuote()
-}
-
 function clearCart() {
-  if (quoteTimer) {
-    clearTimeout(quoteTimer)
-    quoteTimer = null
-  }
   basket.clear()
-  appliedDiscount.value = null
-  discountInput.value = ''
-  discountError.value = ''
-  discountBusy.value = false
-  quote.value = null
-  quoteError.value = ''
+  resetQuote()
   payFailure.value = ''
-  quoteSeq++
-  quoteBusy.value = false
 }
 
 const cartProps = computed(() => ({
@@ -295,20 +156,7 @@ const cartProps = computed(() => ({
 const previewTotal = computed(() => {
   const option = quote.value?.options.find(item => item.currency === selectedCurrency.value)
   if (option) return priceInCurrency(option.total, option.currency)
-  const raw = basket.total.value
-  let amount = raw
-  if (appliedDiscount.value) {
-    const discount = appliedDiscount.value
-    if (discount.percent_off === 0) {
-      amount = Math.max(1, raw - (discount.amount_off ?? 0))
-    } else {
-      amount = discountedLamports(raw, discount.percent_off)
-      if (discount.max_discount) {
-        amount = Math.min(raw, Math.max(amount, raw - discount.max_discount))
-      }
-    }
-  }
-  return priceInCurrency(amount, currency.value)
+  return priceInCurrency(estimateCartTotal(basket.total.value, appliedDiscount.value), currency.value)
 })
 
 async function pay() {
@@ -320,7 +168,7 @@ async function pay() {
     const created = await api.shopInvoice(
       shopId.value,
       invoiceLines(),
-      appliedDiscount.value?.code,
+      payableCode.value,
       buyerWallet.value?.toString()
     )
     funnel.capture('shop_invoice_created', {

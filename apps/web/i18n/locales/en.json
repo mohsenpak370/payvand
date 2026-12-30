@@ -1560,6 +1560,7 @@
     "discountOffCap": "{percent}% off, up to {amount}",
     "discountInvalid": "That discount code is not valid.",
     "discountFailed": "That discount code could not be applied.",
+    "discountExceedsPrice": "This code takes {amount} off, so the cart must cost more than that to use it.",
     "quoteFailure": "Could not update the price. Try again.",
     "subtotal": "Subtotal",
     "payFailureTitle": "Could not start the payment",

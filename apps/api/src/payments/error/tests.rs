@@ -71,3 +71,22 @@ async fn a_price_below_the_floor_answers_with_a_code_and_the_minimum() {
         );
     }
 }
+
+/// The cart words this one from `code`, `currency` and `amount`.
+#[tokio::test]
+async fn a_discount_above_the_price_answers_with_a_code_and_the_amount() {
+    use axum::response::IntoResponse;
+    let response = ApiError::DiscountExceedsPrice {
+        currency: "usdc".into(),
+        amount: 10_000_000,
+    }
+    .into_response();
+    assert_eq!(response.status(), axum::http::StatusCode::BAD_REQUEST);
+    let body = axum::body::to_bytes(response.into_body(), 4096)
+        .await
+        .expect("body");
+    let body: serde_json::Value = serde_json::from_slice(&body).expect("json");
+    assert_eq!(body["code"], "discount_exceeds_price");
+    assert_eq!(body["currency"], "usdc");
+    assert_eq!(body["amount"], 10_000_000);
+}

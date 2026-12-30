@@ -456,6 +456,15 @@ fn discounted_option_total(
     } else {
         saved
     };
+    if discount.percent_off == 0 && saved >= subtotal {
+        // Said in the shop's own currency, the one the code was made in.
+        return Err(ApiError::DiscountExceedsPrice {
+            currency: pricing.to_string(),
+            amount: discount
+                .max_discount
+                .map_or(discount.amount_off, |cap| cap.min(discount.amount_off)),
+        });
+    }
     if saved == 0 || saved >= subtotal {
         return Err(bad("That discount does not apply to this price."));
     }

@@ -76,7 +76,13 @@ fn quote_options_apply_fixed_amount_and_percent_cap() {
         amount_off: 20_000_000,
         ..Default::default()
     };
-    assert!(
-        build_quote_options(20_000_000, "usdc", &["usdc".into()], Some(&too_big), None,).is_err()
-    );
+    // The answer names the amount in the shop's currency, whatever is paid in.
+    for cart in [20_000_000, 5_000_000] {
+        let refused = build_quote_options(cart, "usdc", &["usdc".into()], Some(&too_big), None);
+        assert!(matches!(
+            refused,
+            Err(ApiError::DiscountExceedsPrice { ref currency, amount: 20_000_000 })
+                if currency == "usdc"
+        ));
+    }
 }

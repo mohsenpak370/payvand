@@ -6,6 +6,7 @@ interface ApiErrorBody {
   code?: unknown
   currency?: unknown
   minimum?: unknown
+  amount?: unknown
 }
 
 function apiErrorBody(error: unknown): ApiErrorBody | null {
@@ -42,16 +43,17 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
   return fallback
 }
 
-/** The API's stable codes for an amount below the minimum, and what each one says. */
-const BELOW_MINIMUM: Record<string, string> = {
-  price_too_small: 'sell.priceTooSmall',
-  discount_too_large: 'sell.discountTooLarge'
+/** The API's stable codes for a refused price, and what each one says. */
+const PRICE_REFUSALS: Record<string, { messageKey: string, field: 'minimum' | 'amount', param: string }> = {
+  price_too_small: { messageKey: 'sell.priceTooSmall', field: 'minimum', param: 'min' },
+  discount_too_large: { messageKey: 'sell.discountTooLarge', field: 'minimum', param: 'min' },
+  discount_exceeds_price: { messageKey: 'shopMenu.discountExceedsPrice', field: 'amount', param: 'amount' }
 }
 
 /**
  * `apiErrorMessage` for a request that sets, charges or discounts a price: a
- * refusal of an amount below the minimum is said in the reader's own language,
- * with the minimum it carries in the currency's base units.
+ * refusal the API names is said in the reader's own language, with the minimum
+ * or the discount it carries in the currency's base units.
  */
 export function priceErrorMessage(
   error: unknown,
@@ -59,13 +61,14 @@ export function priceErrorMessage(
   fallback: string
 ): string {
   const body = apiErrorBody(error)
-  const key = typeof body?.code === 'string' ? BELOW_MINIMUM[body.code] : undefined
+  const refusal = typeof body?.code === 'string' ? PRICE_REFUSALS[body.code] : undefined
+  const units = refusal && body?.[refusal.field]
   if (
-    body && key
-    && typeof body.minimum === 'number'
+    body && refusal
+    && typeof units === 'number'
     && (body.currency === 'sol' || body.currency === 'usdc' || body.currency === 'eurc')
   ) {
-    return t(key, { min: priceInCurrency(body.minimum, body.currency) })
+    return t(refusal.messageKey, { [refusal.param]: priceInCurrency(units, body.currency) })
   }
   return apiErrorMessage(error, fallback)
 }
