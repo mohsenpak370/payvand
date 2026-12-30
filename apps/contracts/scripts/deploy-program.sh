@@ -59,35 +59,66 @@ case "$(uname -m)" in
   *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;;
 esac
 
-cli_dir="${XDG_CACHE_HOME:-$HOME/.cache}/payvand/agave-$cluster_version"
-cli="$cli_dir/solana-release/bin/solana"
-# A cluster can report a version with no published release: devnet ran 4.5.0
-# while Anza published only v4.5.0-rc.1, so the exact tag 404s. A cached CLI of
-# the same minor version speaks the same protocol, so it sends the upgrade too.
+cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/payvand"
+asset="solana-release-$arch_part-$os_part.tar.bz2"
+cluster_minor="$(echo "$cluster_version" | cut -d. -f1-2)"
+
+# Unpacks one release into the cache. Returns non-zero, leaving nothing behind,
+# when the tag has no asset for this machine.
+fetch_cli() {
+  local tag="$1" dir="$cache_root/agave-${1#v}"
+  local url="https://github.com/anza-xyz/agave/releases/download/$tag/$asset"
+  mkdir -p "$dir"
+  if ! curl -sSfL "$url" -o "$dir/release.tar.bz2" 2>/dev/null; then
+    rm -rf "$dir"
+    return 1
+  fi
+  tar -xjf "$dir/release.tar.bz2" -C "$dir"
+  rm -f "$dir/release.tar.bz2"
+}
+
+# Which CLI sends the upgrade. The exact version is best, but any CLI of the
+# cluster's minor version speaks the same protocol and knows the same ELF, and
+# often the exact one cannot be had: devnet ran 4.5.0 while only v4.5.0-rc.1 was
+# published, and Anza's final 4.5.0–4.5.2 releases ship no macOS build at all.
+# So, in order: the exact version cached, the exact version downloaded, the
+# newest cached CLI of the same minor, the newest release of that minor that
+# has a build for this machine.
+cli="$cache_root/agave-$cluster_version/solana-release/bin/solana"
+if [ ! -x "$cli" ] && fetch_cli "v$cluster_version"; then
+  echo "downloaded the Agave $cluster_version CLI"
+fi
 if [ ! -x "$cli" ]; then
-  for candidate in "$(dirname "$cli_dir")"/agave-"$cluster_version"-*/solana-release/bin/solana; do
+  cli=""
+  for candidate in "$cache_root"/agave-"$cluster_minor".*/solana-release/bin/solana; do
     [ -x "$candidate" ] || continue
     got="$("$candidate" --version | awk '{print $2}')"
     case "$got" in
-      "$cluster_version" | "$cluster_version"-*)
-        echo "no release asset for Agave $cluster_version; using the cached $got CLI"
-        cli="$candidate"
-        break
-        ;;
+      "$cluster_minor".*) printf '%s %s\n' "$got" "$candidate" ;;
     esac
+  done | sort -V | tail -1 > "$cache_root/.candidate" || true
+  if [ -s "$cache_root/.candidate" ]; then
+    cli="$(cut -d' ' -f2- "$cache_root/.candidate")"
+    echo "no Agave $cluster_version CLI for this machine; using the cached $(cut -d' ' -f1 "$cache_root/.candidate")"
+  fi
+  rm -f "$cache_root/.candidate"
+fi
+if [ -z "$cli" ]; then
+  # Newest first, as GitHub lists them; only tags of the cluster's minor.
+  tags="$(curl -sSfL "https://api.github.com/repos/anza-xyz/agave/releases?per_page=100" \
+    | grep -o '"tag_name": *"v[^"]*"' | sed 's/.*"\(v[^"]*\)"$/\1/' \
+    | grep "^v$cluster_minor\." || true)"
+  for tag in $tags; do
+    if fetch_cli "$tag"; then
+      cli="$cache_root/agave-${tag#v}/solana-release/bin/solana"
+      echo "no Agave $cluster_version CLI for this machine; downloaded $tag instead"
+      break
+    fi
   done
 fi
-if [ ! -x "$cli" ]; then
-  echo "downloading the Agave $cluster_version CLI into $cli_dir"
-  mkdir -p "$cli_dir"
-  url="https://release.anza.xyz/v$cluster_version/solana-release-$arch_part-$os_part.tar.bz2"
-  if ! curl -sSfL "$url" -o "$cli_dir/release.tar.bz2"; then
-    rm -f "$cli_dir/release.tar.bz2"
-    echo "$url is not published, and no cached CLI matches Agave $cluster_version; cannot deploy" >&2
-    exit 1
-  fi
-  tar -xjf "$cli_dir/release.tar.bz2" -C "$cli_dir"
-  rm -f "$cli_dir/release.tar.bz2"
+if [ -z "$cli" ] || [ ! -x "$cli" ]; then
+  echo "no Agave $cluster_minor.x CLI with a $asset build is cached or published; cannot deploy" >&2
+  exit 1
 fi
 echo "deploying with $("$cli" --version)"
 

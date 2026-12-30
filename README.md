@@ -80,10 +80,13 @@ program change has to bring the copy with it.
 
 > **Upgrade with `task deploy:program`.** Devnet runs Agave 4.5, which takes an
 > SBPFv3 program, while the pinned CLI 3.1.10 builds SBPFv0 and cannot verify a
-> v3 ELF. The task builds v3 with platform-tools v1.57, downloads the cluster's
-> own CLI into `~/.cache/payvand` (it does not replace the installed one),
-> extends the program data when the new build is larger, and upgrades with that
-> CLI. It then rebuilds the v0 artifact, because the test suite runs that file.
+> v3 ELF. The task builds v3 with platform-tools v1.57, fetches a CLI of the
+> cluster's version into `~/.cache/payvand` (it does not replace the installed
+> one), extends the program data when the new build is larger, and upgrades with
+> that CLI. The exact version is not required: when it is neither cached nor
+> published for this machine (Anza's final 4.5.x releases ship no macOS build),
+> the task uses the newest cached CLI of the same minor version, or downloads
+> the newest release of that minor that has one, such as `v4.5.0-rc.1`. It then rebuilds the v0 artifact, because the test suite runs that file.
 > A plain `pnpm anchor:deploy` or `solana program deploy` from 3.1.10 fails with
 > `Detected sbpf_version required by the executable which are not enabled`.
 
