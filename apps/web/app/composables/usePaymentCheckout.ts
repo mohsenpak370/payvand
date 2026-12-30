@@ -168,7 +168,7 @@ export function usePaymentCheckout(preferredCurrency?: () => SupportedCurrency |
     })
   })
 
-  const { applyDiscount, clearDiscount } = useCheckoutDiscount({
+  const { applyDiscount, clearDiscount, recheckDiscount } = useCheckoutDiscount({
     state,
     api,
     priceAmount,
@@ -194,6 +194,7 @@ export function usePaymentCheckout(preferredCurrency?: () => SupportedCurrency |
     addressFor,
     stopHold,
     applyDiscount,
+    recheckDiscount,
     refreshCosts,
     refreshBudget,
     stopPolling,

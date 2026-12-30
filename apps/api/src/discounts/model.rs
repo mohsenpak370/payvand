@@ -36,6 +36,13 @@ pub struct ValidateDiscountRequest {
     /// older pages, which are priced but not counted as a use.
     #[serde(default)]
     pub buyer: Option<String>,
+    /// What `price_lamports` is in, and the invoice's cluster: together they
+    /// say the smallest price that can settle. Absent on older pages, whose
+    /// discount is not checked against it.
+    #[serde(default)]
+    pub currency: Option<String>,
+    #[serde(default)]
+    pub cluster: Option<String>,
 }
 
 /// The priced result the buyer's screen shows above the pay button.

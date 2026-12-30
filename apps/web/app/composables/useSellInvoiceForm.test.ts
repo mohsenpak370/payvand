@@ -261,6 +261,16 @@ describe('the invoice that invites the buyer\'s own code', () => {
     expect(body.allow_discounts).toBe(false)
   })
 
+  it('refuses an attached code that takes the cart below the minimum', async () => {
+    const ensureSellerTokenAccount = vi.fn(async () => {})
+    vi.stubGlobal('useSellerTokenAccount', () => ({ ensureSellerTokenAccount }))
+
+    await post({ fromProducts: true, discount: { ...code, percent_off: 99 } })
+
+    expect(created).toHaveLength(0)
+    expect(ensureSellerTokenAccount).not.toHaveBeenCalled()
+  })
+
   it('never invites one on a typed price, even on a shop\'s own page', async () => {
     const body = await post({ shopId: 'shop-1', typedAmount: true, allowDiscounts: true })
 

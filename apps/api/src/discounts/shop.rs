@@ -449,7 +449,7 @@ async fn redemption_count(
     Ok(count.max(0) as u64)
 }
 
-fn validate_optional_amount(value: Option<u64>, label: &str) -> ApiResult<Option<u64>> {
+pub(crate) fn validate_optional_amount(value: Option<u64>, label: &str) -> ApiResult<Option<u64>> {
     match value {
         None => Ok(None),
         Some(0) => Err(bad(format!("The {label} must be greater than 0."))),

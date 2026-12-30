@@ -129,11 +129,6 @@ export interface ShopDiscountInput {
   max_uses?: number | null
 }
 
-export interface UpdateShopDiscountInput {
-  amount_off?: number
-  max_discount?: number
-}
-
 export interface AppliedDiscount {
   code: string
   percent_off: number
@@ -338,6 +333,29 @@ export function useShopApi() {
   }
 
   /**
+   * Moves the shop to another pricing currency with every price and discount
+   * amount it holds, all or nothing. `from` is the currency they were converted
+   * from, so a repeated request cannot convert twice.
+   */
+  async function changeShopCurrency(
+    id: string,
+    body: {
+      from: SupportedCurrency
+      currency: SupportedCurrency
+      accepted_currencies: SupportedCurrency[]
+      prices: { variant_id: string, price_lamports: number }[]
+      discounts: { id: string, amount: number }[]
+    }
+  ): Promise<ShopWithProducts> {
+    return await writeThroughShopCache(id, () =>
+      $fetch(`${base}/api/shops/${id}/currency`, {
+        method: 'POST',
+        body,
+        headers: authHeaders()
+      }), (cached, shop) => ({ ...cached, shop, discounts: undefined }))
+  }
+
+  /**
    * Changes the customer page's look only. Kept apart from `updateShop` so
    * saving a template or a colour never touches the shop's name, prices or
    * currency conversion. Omitted fields keep their stored value.
@@ -531,20 +549,6 @@ export function useShopApi() {
       withDiscounts(cached, discounts => [created, ...discounts]))
   }
 
-  async function updateShopDiscount(
-    shopId: string,
-    discountId: string,
-    body: UpdateShopDiscountInput
-  ): Promise<ShopDiscount> {
-    return await writeThroughShopCache(shopId, () =>
-      $fetch(
-        `${base}/api/shops/${encodeURIComponent(shopId)}/discounts/${encodeURIComponent(discountId)}`,
-        { method: 'PATCH', body, headers: authHeaders() }
-      ), (cached, updated: ShopDiscount) =>
-      withDiscounts(cached, discounts =>
-        discounts.map(item => (item.id === updated.id ? updated : item))))
-  }
-
   async function deleteShopDiscount(
     shopId: string,
     discountId: string
@@ -723,6 +727,7 @@ export function useShopApi() {
     get,
     createShop,
     updateShop,
+    changeShopCurrency,
     updateShopAppearance,
     createProduct,
     updateProduct,
@@ -737,7 +742,6 @@ export function useShopApi() {
     shopInvoice,
     shopDiscounts,
     createShopDiscount,
-    updateShopDiscount,
     deleteShopDiscount,
     emailReceipt,
     exportTransactions,

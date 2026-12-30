@@ -222,7 +222,7 @@ async function openDesign(wrapper: ReturnType<typeof mount>): Promise<void> {
 }
 
 async function mountEditor(products: Product[], initialDiscounts: ShopDiscount[] = []) {
-  let discounts = initialDiscounts.map(discount => ({ ...discount }))
+  const discounts = initialDiscounts.map(discount => ({ ...discount }))
   const api = {
     get: vi.fn(async () => ({
       id: 'shop-1',
@@ -241,6 +241,22 @@ async function mountEditor(products: Product[], initialDiscounts: ShopDiscount[]
       const existing = products.find(item => item.id === productId)
       return { ...existing!, ...body, id: productId, shop_id: 'shop-1' }
     }),
+    changeShopCurrency: vi.fn(async (_id: string, body: {
+      currency: string
+      accepted_currencies: string[]
+      prices: { variant_id: string, price_lamports: number }[]
+    }) => ({
+      id: 'shop-1',
+      name: 'Cafe',
+      description: '',
+      currency: body.currency,
+      accepted_currencies: body.accepted_currencies,
+      image_url: '',
+      products: products.map(item => ({
+        ...item,
+        price_lamports: body.prices.find(price => price.variant_id === `${item.id}-v`)!.price_lamports
+      }))
+    })),
     updateVariant: vi.fn(async () => ({ ok: true })),
     updateShop: vi.fn(async (_id: string, body: Record<string, unknown>) => ({
       id: 'shop-1',
@@ -273,22 +289,6 @@ async function mountEditor(products: Product[], initialDiscounts: ShopDiscount[]
       max_uses: body.max_uses ?? null,
       used: 0
     })),
-    updateShopDiscount: vi.fn(async (_shopId: string, discountId: string, body: Record<string, unknown>) => {
-      const existing = discounts.find(item => item.id === discountId)
-      const updated: ShopDiscount = {
-        id: discountId,
-        code: existing?.code ?? 'SAVE10',
-        kind: existing?.kind ?? 'percent',
-        percent_off: existing?.percent_off ?? 10,
-        amount_off: body.amount_off !== undefined ? Number(body.amount_off) : existing?.amount_off ?? 0,
-        max_discount: body.max_discount !== undefined ? Number(body.max_discount) : existing?.max_discount ?? null,
-        per_customer_limit: existing?.per_customer_limit ?? null,
-        max_uses: existing?.max_uses ?? null,
-        used: existing?.used ?? 0
-      }
-      discounts = discounts.map(item => (item.id === discountId ? updated : item))
-      return updated
-    }),
     deleteShopDiscount: vi.fn(async () => ({ ok: true }))
   }
   vi.stubGlobal('useShopApi', () => api)
@@ -525,21 +525,20 @@ describe('ShopEditor pricing currency modal', () => {
     await keep.trigger('click')
     await flushPromises()
 
-    expect(api.updateVariant).toHaveBeenCalledWith('shop-1', 'p1', 'p1-v', expect.objectContaining({
-      price_lamports: 2000
-    }))
-    expect(api.updateProduct).toHaveBeenCalledWith('shop-1', 'p1', expect.objectContaining({
-      price_lamports: 2000
-    }))
-    expect(api.updateShop).toHaveBeenCalledWith('shop-1', expect.objectContaining({
+    expect(api.changeShopCurrency).toHaveBeenCalledExactlyOnceWith('shop-1', {
+      from: 'sol',
       currency: 'usdc',
-      accepted_currencies: ['usdc', 'sol']
-    }))
+      accepted_currencies: ['usdc', 'sol'],
+      prices: [{ variant_id: 'p1-v', price_lamports: 2000 }],
+      discounts: []
+    })
   })
 
-  it('restores variant prices when the product update fails', async () => {
+  it('names the new currency\'s minimum when a moved price is below it', async () => {
     const { api, wrapper } = await mountEditor([product('p1', 'Espresso', 'Drinks')])
-    api.updateProduct.mockRejectedValueOnce(new Error('product update failed'))
+    api.changeShopCurrency.mockRejectedValueOnce(Object.assign(new Error('400'), {
+      data: { error: 'Too small.', code: 'price_too_small', currency: 'usdc', minimum: 63_485 }
+    }))
 
     await wrapper.get('[data-label="shopEditor.pricesInLabel"] select').setValue('usdc')
     const keep = wrapper.findAll('button').find(button => button.text().includes('shopEditor.keepPriceNumbers'))
@@ -547,14 +546,8 @@ describe('ShopEditor pricing currency modal', () => {
     await keep.trigger('click')
     await flushPromises()
 
-    expect(api.updateVariant).toHaveBeenNthCalledWith(1, 'shop-1', 'p1', 'p1-v', expect.objectContaining({
-      price_lamports: 2000
-    }))
-    expect(api.updateVariant).toHaveBeenNthCalledWith(2, 'shop-1', 'p1', 'p1-v', expect.objectContaining({
-      price_lamports: 2_000_000
-    }))
+    expect(wrapper.text()).toContain('sell.priceTooSmall')
     expect(api.updateShop).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('shopEditor.currencyChangeFailure')
   })
 
   it('converts a fixed discount and a percentage cap with recalculated prices', async () => {
@@ -600,74 +593,13 @@ describe('ShopEditor pricing currency modal', () => {
     await recalculate.trigger('click')
     await flushPromises()
 
-    expect(api.updateShopDiscount).toHaveBeenCalledWith('shop-1', 'fixed-1', {
-      amount_off: 200_000_000
-    })
-    expect(api.updateShopDiscount).toHaveBeenCalledWith('shop-1', 'capped-1', {
-      max_discount: 100_000_000
-    })
-    expect(api.updateShop).toHaveBeenCalledWith('shop-1', expect.objectContaining({
-      currency: 'usdc'
+    expect(api.changeShopCurrency).toHaveBeenCalledWith('shop-1', expect.objectContaining({
+      currency: 'usdc',
+      discounts: [
+        { id: 'fixed-1', amount: 200_000_000 },
+        { id: 'capped-1', amount: 100_000_000 }
+      ]
     }))
-  })
-
-  it('restores a fixed discount and a percentage cap when the currency change fails', async () => {
-    const rates = { usd: 100, eur: 80, at: '' }
-    vi.stubGlobal('useSolRates', () => ref(rates))
-    vi.stubGlobal('fiatValueOf', (from: string, amount: number, current: typeof rates | null, target: string) => {
-      if (!current) return null
-      if (from === 'sol') {
-        const usd = (amount / 1_000_000_000) * current.usd
-        return target === 'usd' ? usd : usd * (current.eur / current.usd)
-      }
-      const units = amount / 1_000_000
-      if (from === 'usdc') return target === 'usd' ? units : units * (current.eur / current.usd)
-      return target === 'eur' ? units : units * (current.usd / current.eur)
-    })
-    const fixed: ShopDiscount = {
-      id: 'fixed-1',
-      code: 'FIVE',
-      kind: 'fixed',
-      percent_off: 0,
-      amount_off: 2_000_000_000,
-      max_discount: null,
-      per_customer_limit: null,
-      max_uses: null,
-      used: 0
-    }
-    const capped: ShopDiscount = {
-      id: 'capped-1',
-      code: 'CAP10',
-      kind: 'percent',
-      percent_off: 10,
-      amount_off: 0,
-      max_discount: 1_000_000_000,
-      per_customer_limit: null,
-      max_uses: null,
-      used: 0
-    }
-    const { api, wrapper } = await mountEditor([], [fixed, capped])
-    api.updateShop.mockRejectedValueOnce(new Error('currency change failed'))
-
-    await wrapper.get('[data-label="shopEditor.pricesInLabel"] select').setValue('usdc')
-    const recalculate = wrapper.findAll('button').find(button => button.text().includes('shopEditor.recalculatePrices'))
-    if (!recalculate) throw new Error('no recalculate option')
-    await recalculate.trigger('click')
-    await flushPromises()
-
-    expect(api.updateShopDiscount).toHaveBeenNthCalledWith(1, 'shop-1', 'fixed-1', {
-      amount_off: 200_000_000
-    })
-    expect(api.updateShopDiscount).toHaveBeenNthCalledWith(2, 'shop-1', 'capped-1', {
-      max_discount: 100_000_000
-    })
-    expect(api.updateShopDiscount).toHaveBeenNthCalledWith(3, 'shop-1', 'fixed-1', {
-      amount_off: 2_000_000_000
-    })
-    expect(api.updateShopDiscount).toHaveBeenNthCalledWith(4, 'shop-1', 'capped-1', {
-      max_discount: 1_000_000_000
-    })
-    expect(wrapper.text()).toContain('shopEditor.currencyChangeFailure')
   })
 
   it('recalculates every price in the new currency and saves it', async () => {
@@ -691,15 +623,10 @@ describe('ShopEditor pricing currency modal', () => {
     await recalculate.trigger('click')
     await flushPromises()
 
-    expect(api.updateVariant).toHaveBeenCalledWith('shop-1', 'p1', 'p1-v', expect.objectContaining({
-      price_lamports: 200000
-    }))
-    expect(api.updateProduct).toHaveBeenCalledWith('shop-1', 'p1', expect.objectContaining({
-      price_lamports: 200000
-    }))
-    expect(api.updateShop).toHaveBeenCalledWith('shop-1', expect.objectContaining({
+    expect(api.changeShopCurrency).toHaveBeenCalledWith('shop-1', expect.objectContaining({
       currency: 'usdc',
-      accepted_currencies: ['usdc', 'sol']
+      accepted_currencies: ['usdc', 'sol'],
+      prices: [{ variant_id: 'p1-v', price_lamports: 200_000 }]
     }))
   })
 })

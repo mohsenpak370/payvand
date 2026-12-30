@@ -9,13 +9,15 @@ pub enum ApiError {
     #[error("{0}")]
     BadRequest(String),
     /// A price below what the program will settle. The body carries
-    /// `PRICE_TOO_SMALL_CODE`, the currency and the minimum in its base units,
+    /// a stable `code` (below), the currency and the minimum in its base units,
     /// so a client words the refusal itself and never parses the sentence.
     #[error("{message}")]
     PriceTooSmall {
         message: String,
         currency: String,
         minimum: u64,
+        /// The price itself is fine and a discount code took it below.
+        discounted: bool,
     },
     #[error("authentication required")]
     Unauthorized,
@@ -47,8 +49,10 @@ pub enum ApiError {
     ServiceUnavailable(String),
 }
 
-/// The `code` of a `PriceTooSmall` answer. Clients match on it: it never changes.
+/// The `code`s of a `PriceTooSmall` answer: the price's own, and a discount's.
+/// Clients match on them: they never change.
 const PRICE_TOO_SMALL_CODE: &str = "price_too_small";
+const DISCOUNT_TOO_LARGE_CODE: &str = "discount_too_large";
 
 impl axum::response::IntoResponse for ApiError {
     fn into_response(self) -> axum::response::Response {
@@ -89,9 +93,10 @@ impl axum::response::IntoResponse for ApiError {
                 message,
                 currency,
                 minimum,
+                discounted,
             } => axum::Json(serde_json::json!({
                 "error": message,
-                "code": PRICE_TOO_SMALL_CODE,
+                "code": if *discounted { DISCOUNT_TOO_LARGE_CODE } else { PRICE_TOO_SMALL_CODE },
                 "currency": currency,
                 "minimum": minimum,
             })),

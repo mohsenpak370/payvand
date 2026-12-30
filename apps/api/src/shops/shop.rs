@@ -250,12 +250,18 @@ pub async fn update(
     let connection = state.db.connect().map_err(auth::internal)?;
     let current = require_shop(&connection, &user.id, &id).await?;
     crate::subscription::require_shop_access(&state, &user.id).await?;
-    // A rename leaves the currency alone; a client that sends one is changing
-    // what the menu charges, and its prices are converted before it gets here.
     let currency = match request.currency.as_deref() {
         Some(raw) => valid_shop_currency(Some(raw))?,
-        None => current.currency,
+        None => current.currency.clone(),
     };
+    // Amounts are stored in the shop's currency, so changing only its name
+    // would reprice the menu. A page left open across a currency change sends
+    // the old one here with a rename.
+    if currency != current.currency
+        && super::currency::holds_amounts(&connection, &user.id, &id).await?
+    {
+        return Err(super::currency::stale());
+    }
     // A rename leaves the accepted currencies alone, except that a changed
     // pricing currency is always accepted so the listed price can be paid.
     let accepted_currencies = match request.accepted_currencies.as_deref() {
@@ -275,10 +281,11 @@ pub async fn update(
         None => current.image_url,
     };
 
-    connection
+    let saved = connection
         .execute(
             "UPDATE shops SET name = ?1, description = ?2, currency = ?3, \
-             accepted_currencies = ?4, image_url = ?5 WHERE id = ?6 AND user_id = ?7",
+             accepted_currencies = ?4, image_url = ?5 WHERE id = ?6 AND user_id = ?7 \
+             AND currency = ?8",
             (
                 name.clone(),
                 description.clone(),
@@ -287,10 +294,15 @@ pub async fn update(
                 image_url.clone(),
                 id.clone(),
                 user.id,
+                current.currency,
             ),
         )
         .await
         .map_err(auth::internal)?;
+    // The currency moved after it was read above.
+    if saved == 0 {
+        return Err(super::currency::stale());
+    }
 
     Ok(Json(Shop {
         id,

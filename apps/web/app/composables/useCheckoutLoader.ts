@@ -21,6 +21,7 @@ export function useCheckoutLoader(deps: {
   addressFor: (option: PaymentOption, amount: number) => Promise<Address>
   stopHold: () => void
   applyDiscount: (code?: string) => Promise<void>
+  recheckDiscount: () => Promise<void>
   refreshCosts: () => Promise<InvoiceCosts | null>
   refreshBudget: () => Promise<void>
   stopPolling: () => void
@@ -31,7 +32,8 @@ export function useCheckoutLoader(deps: {
   /** The currency the buyer picked before opening the invoice, when there was one. */
   preferredCurrency?: () => SupportedCurrency | undefined
 }) {
-  const { state, api, wallet, selected, payableAmount, addressFor, stopHold, applyDiscount } = deps
+  const { state, api, wallet, selected, payableAmount, addressFor, stopHold } = deps
+  const { applyDiscount, recheckDiscount } = deps
   const { preferredCurrency } = deps
   const { refreshCosts, refreshBudget, stopPolling, startPolling } = deps
   const { watchAddresses, settleFromChain, restartChainReads } = deps
@@ -51,7 +53,7 @@ export function useCheckoutLoader(deps: {
     if (option) {
       activePda.value = (await addressFor(option, payableAmount.value)).toString()
     }
-    await Promise.all([refreshCosts(), refreshBudget()])
+    await Promise.all([refreshCosts(), refreshBudget(), recheckDiscount()])
     // The currency being switched to may be the one already paid.
     await settleFromChain([activePda.value])
     // A different address is a new question: its reads start over at the first

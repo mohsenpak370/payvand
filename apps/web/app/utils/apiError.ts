@@ -42,10 +42,16 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
   return fallback
 }
 
+/** The API's stable codes for an amount below the minimum, and what each one says. */
+const BELOW_MINIMUM: Record<string, string> = {
+  price_too_small: 'sell.priceTooSmall',
+  discount_too_large: 'sell.discountTooLarge'
+}
+
 /**
- * `apiErrorMessage` for a request that sets or charges a price: the API's
- * `price_too_small` refusal is said in the reader's own language, with the
- * minimum it carries in the currency's base units.
+ * `apiErrorMessage` for a request that sets, charges or discounts a price: a
+ * refusal of an amount below the minimum is said in the reader's own language,
+ * with the minimum it carries in the currency's base units.
  */
 export function priceErrorMessage(
   error: unknown,
@@ -53,12 +59,13 @@ export function priceErrorMessage(
   fallback: string
 ): string {
   const body = apiErrorBody(error)
+  const key = typeof body?.code === 'string' ? BELOW_MINIMUM[body.code] : undefined
   if (
-    body?.code === 'price_too_small'
+    body && key
     && typeof body.minimum === 'number'
     && (body.currency === 'sol' || body.currency === 'usdc' || body.currency === 'eurc')
   ) {
-    return t('sell.priceTooSmall', { min: priceInCurrency(body.minimum, body.currency) })
+    return t(key, { min: priceInCurrency(body.minimum, body.currency) })
   }
   return apiErrorMessage(error, fallback)
 }

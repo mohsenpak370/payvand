@@ -266,7 +266,15 @@ impl Invoice {
                 other => other,
             })?;
         // The same percentage on every currency, as the checkout applies it.
-        Ok(discounted_lamports(charge.amount, resolved.percent_off))
+        let discounted = discounted_lamports(charge.amount, resolved.percent_off);
+        let config = crate::config::config_for_cluster(&self.cluster).await?;
+        crate::payments::ensure_discount_above_floor(
+            &config,
+            &charge.currency,
+            charge.amount,
+            discounted,
+        )?;
+        Ok(discounted)
     }
 
     pub(super) fn label(&self) -> String {

@@ -823,15 +823,6 @@ async function removeDiscountCode(discount: ShopDiscount) {
   }
 }
 
-function productBody(product: Product, price: number) {
-  return {
-    name: product.name,
-    details: product.details,
-    category: product.category,
-    price_lamports: price
-  }
-}
-
 /**
  * Same number, new currency: the displayed amount stays as typed, while the
  * stored base units follow the new currency's decimals (SOL counts nine,
@@ -853,10 +844,9 @@ function keepNumberPrice(
 
 /**
  * Applies a pricing-currency change only after the seller picks what happens to
- * the current prices. Every product and variant is rewritten first when the
- * prices move; keeping the numbers only rescales their base units. A failure
- * puts back what was already rewritten, so a shop is never half in one
- * currency and half in the other.
+ * the current prices: moved through the rate, or the same numbers in the new
+ * unit. The API writes the currency, the prices and the discount amounts
+ * together, so a failure leaves the shop as it was.
  */
 async function confirmCurrencyChange(recalculate: boolean): Promise<void> {
   const next = pendingCurrency.value
@@ -866,108 +856,42 @@ async function confirmCurrencyChange(recalculate: boolean): Promise<void> {
   moneyFailure.value = ''
 
   const previous = savedShop.value.currency
-  const original = [...products.value]
-  const converted: Product[] = []
-  const convertedVariants: { product: Product, variant: Product['variants'][number] }[] = []
-  const originalDiscounts = [...discountCodes.value]
-  const updatedDiscounts: ShopDiscount[] = []
-  const nextAccepted = resolveAcceptedCurrencies(
-    [next, ...savedShop.value.accepted_currencies],
-    next
-  )
+  const move = (amount: number): number => {
+    const moved = recalculate
+      ? convertPrice(amount, previous, next)
+      : keepNumberPrice(amount, previous, next)
+    if (moved === null) throw new Error(t('shopEditor.ratesNeeded'))
+    return moved
+  }
 
   try {
-    if (next !== previous && recalculate && !rates.value
-      && (products.value.length || originalDiscounts.some(discount =>
-        discount.kind === 'fixed' || discount.max_discount))) {
-      throw new Error(t('shopEditor.ratesNeeded'))
-    }
-    if (next !== previous && products.value.length) {
-      for (const product of original) {
-        // Every price the menu holds moves together: the default, then each
-        // variant with a price of its own. A variant that follows the default
-        // needs nothing — it resolves to the moved price.
-        for (const variant of product.variants.filter(variant => variant.price_lamports !== null)) {
-          const variantPrice = recalculate
-            ? convertPrice(variant.price_lamports!, previous, next)
-            : keepNumberPrice(variant.price_lamports!, previous, next)
-          if (variantPrice === null) throw new Error(t('shopEditor.ratesNeeded'))
-          await api.updateVariant(props.shopId, product.id, variant.id, {
-            name: variant.name,
-            price_lamports: variantPrice
-          })
-          convertedVariants.push({ product, variant })
-        }
-        const price = recalculate
-          ? convertPrice(product.price_lamports, previous, next)
-          : keepNumberPrice(product.price_lamports, previous, next)
-        if (price === null) throw new Error(t('shopEditor.ratesNeeded'))
-        const updated = await api.updateProduct(props.shopId, product.id, productBody(product, price))
-        converted.push(product)
-        products.value = products.value.map(item => (item.id === updated.id ? updated : item))
-      }
-    }
-
-    // Fixed amounts and caps are stored in the shop's pricing currency too, so
-    // they move with the menu prices.
-    if (next !== previous && originalDiscounts.length) {
-      if (recalculate && !rates.value) throw new Error(t('shopEditor.ratesNeeded'))
-      for (const discount of originalDiscounts) {
-        if (discount.kind !== 'fixed' && !discount.max_discount) continue
-        const body: { amount_off?: number, max_discount?: number } = {}
-        if (discount.kind === 'fixed' && discount.amount_off > 0) {
-          const amount = recalculate
-            ? convertPrice(discount.amount_off, previous, next)
-            : keepNumberPrice(discount.amount_off, previous, next)
-          if (amount === null) throw new Error(t('shopEditor.ratesNeeded'))
-          body.amount_off = amount
-        }
-        if (discount.max_discount) {
-          const cap = recalculate
-            ? convertPrice(discount.max_discount, previous, next)
-            : keepNumberPrice(discount.max_discount, previous, next)
-          if (cap === null) throw new Error(t('shopEditor.ratesNeeded'))
-          body.max_discount = cap
-        }
-        const updated = await api.updateShopDiscount(props.shopId, discount.id, body)
-        updatedDiscounts.push(discount)
-        discountCodes.value = discountCodes.value.map(item => (item.id === updated.id ? updated : item))
-      }
-    }
-
-    const shop = await api.updateShop(props.shopId, {
-      name: savedShop.value.name,
-      description: savedShop.value.description,
-      image_url: savedShop.value.image_url,
+    // A variant that follows the default has no price of its own to move.
+    const prices = products.value.flatMap(product => product.variants.flatMap(variant =>
+      variant.price_lamports === null
+        ? []
+        : [{ variant_id: variant.id, price_lamports: move(variant.price_lamports) }]
+    ))
+    const movedDiscounts = discountCodes.value.map(discount => discount.kind === 'fixed'
+      ? { ...discount, amount_off: move(discount.amount_off) }
+      : { ...discount, max_discount: discount.max_discount && move(discount.max_discount) })
+    const shop = await api.changeShopCurrency(props.shopId, {
+      from: previous,
       currency: next,
-      accepted_currencies: nextAccepted
+      accepted_currencies: resolveAcceptedCurrencies(
+        [next, ...savedShop.value.accepted_currencies],
+        next
+      ),
+      prices,
+      discounts: movedDiscounts.flatMap((discount) => {
+        const amount = discount.kind === 'fixed' ? discount.amount_off : discount.max_discount
+        return amount ? [{ id: discount.id, amount }] : []
+      })
     })
     applySavedShop(shop)
+    products.value = shop.products
+    discountCodes.value = movedDiscounts
   } catch (error) {
-    for (const discount of updatedDiscounts) {
-      const body: { amount_off?: number, max_discount?: number } = {}
-      if (discount.kind === 'fixed') body.amount_off = discount.amount_off
-      if (discount.max_discount) body.max_discount = discount.max_discount
-      await api.updateShopDiscount(props.shopId, discount.id, body)
-        .catch(() => { /* the refresh below shows what the API actually kept */ })
-    }
-    discountCodes.value = originalDiscounts
-    // Undo every price this attempt already rewrote, including variants of a
-    // product whose own update then failed.
-    for (const { product, variant } of convertedVariants) {
-      await api.updateVariant(props.shopId, product.id, variant.id, {
-        name: variant.name,
-        price_lamports: variant.price_lamports!
-      }).catch(() => { /* the refresh below shows what the API actually kept */ })
-    }
-    for (const product of converted) {
-      await api.updateProduct(props.shopId, product.id, productBody(product, product.price_lamports))
-        .catch(() => { /* the refresh below shows what the API actually kept */ })
-    }
-    products.value = original
-    moneyFailure.value = converted.length || convertedVariants.length || updatedDiscounts.length
-      ? t('shopEditor.currencyChangeFailure')
-      : priceErrorMessage(error, t, t('shopEditor.saveFailure'))
+    moneyFailure.value = priceErrorMessage(error, t, t('shopEditor.currencyChangeFailure'))
   } finally {
     currencyBusy.value = false
     pendingCurrency.value = null

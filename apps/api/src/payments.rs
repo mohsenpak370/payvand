@@ -45,7 +45,8 @@ pub use db::invoices::{
 pub use db::settlements::{settlements_paid_by, settlements_paid_by_any, shop_settlements};
 pub use error::{ApiError, ApiResult};
 pub use floor::{
-    ensure_options_above_floor, ensure_price_above_floor, ensure_price_above_floor_for_cluster,
+    ensure_discount_above_floor, ensure_options_above_floor, ensure_price_above_floor,
+    ensure_price_above_floor_for_cluster,
 };
 pub use model::{
     BudgetAccount, PaymentDiscount, PaymentItem, PaymentOption, PaymentRecord, PaymentStatus,

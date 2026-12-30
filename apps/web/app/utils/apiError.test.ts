@@ -40,6 +40,17 @@ describe('priceErrorMessage', () => {
     expect(priceErrorMessage(error, t, 'fallback')).toBe('sell.priceTooSmall:0.063485 USDC')
   })
 
+  it('says a discount is too large rather than the price too small', () => {
+    const error = fetchError(400, {
+      error: 'Any wording at all.',
+      code: 'discount_too_large',
+      currency: 'sol',
+      minimum: 813_401
+    })
+
+    expect(priceErrorMessage(error, t, 'fallback')).toBe('sell.discountTooLarge:0.000813401 SOL')
+  })
+
   it('reads any other failure as apiErrorMessage does', () => {
     expect(priceErrorMessage(fetchError(400, { error: 'That price is too large.' }), t, 'fallback'))
       .toBe('That price is too large.')

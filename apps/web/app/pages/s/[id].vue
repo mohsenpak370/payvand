@@ -163,7 +163,7 @@ async function loadQuote(code = appliedDiscount.value?.code) {
   } catch (error) {
     if (seq !== quoteSeq) return
     quote.value = null
-    quoteError.value = apiErrorMessage(error, t('shopMenu.quoteFailure'))
+    quoteError.value = priceErrorMessage(error, t, t('shopMenu.quoteFailure'))
   } finally {
     if (seq === quoteSeq) quoteBusy.value = false
   }
@@ -231,7 +231,7 @@ async function applyDiscount(code: string) {
     if (seq !== quoteSeq) return
     discountError.value = isInvalidDiscountError(error)
       ? t('shopMenu.discountInvalid')
-      : apiErrorMessage(error, t('shopMenu.discountFailed'))
+      : priceErrorMessage(error, t, t('shopMenu.discountFailed'))
     // A quick code entry can cancel the cart's own quote; restore it so the
     // totals never stay blank after a rejected code.
     discountBusy.value = false

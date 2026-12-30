@@ -16,12 +16,14 @@
 //! - `shop`: listing, opening, creating and renaming shops
 //! - `menu`: the customer's public menu, and the invoice a buyer prices from it
 //! - `product`: adding, editing and removing a shop's products
+//! - `currency`: moving a shop, its prices and its discounts to another currency
 //! - `category`: the headings a shop's products are listed under
 //! - `store`: the ownership check and catalogue reads every route shares
 //! - `validate`: the text, price and currency checks on every write
 //! - `model`: the request and response shapes, and their limits
 
 mod category;
+mod currency;
 mod menu;
 mod model;
 mod pricing;
@@ -33,6 +35,7 @@ mod store;
 mod validate;
 
 pub use category::{add_category, categories, delete_category, rename_category};
+pub use currency::{change_currency, ChangeCurrencyRequest, DiscountAmount, VariantPrice};
 pub use menu::{
     invoice as shop_invoice, menu, quote as shop_quote, ShopInvoiceItem, ShopInvoiceRequest,
     ShopQuote, ShopQuoteOption, ShopQuoteRequest,

@@ -6,6 +6,7 @@ import type {
 } from '~/composables/usePaymentApi'
 import {
   currencySymbol,
+  discountedLamports,
   formatTokenAmountExact,
   lamportsToSolExact
 } from '~/composables/usePaymentApi'
@@ -193,8 +194,12 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
 
   /** Why the quoted price cannot settle, or `''` when it clears the program's minimum. */
   function tooSmallMessage(quote: InvoiceCosts): string {
-    return quote.amount < quote.minPayable
-      ? t('sell.priceTooSmall', { min: priceInCurrency(quote.minPayable, quote.currency) })
+    const min = priceInCurrency(quote.minPayable, quote.currency)
+    if (quote.amount < quote.minPayable) return t('sell.priceTooSmall', { min })
+    // The buyer pays the discounted price, so that is what has to settle.
+    const discount = discountAllowed.value ? options.selectedDiscount.value : null
+    return discount && discountedLamports(quote.amount, discount.percent_off) < quote.minPayable
+      ? t('sell.discountTooLarge', { min })
       : ''
   }
 

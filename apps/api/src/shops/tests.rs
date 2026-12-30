@@ -1862,6 +1862,29 @@ async fn shop_prices_and_invoices_below_the_fee_floor_are_refused() {
         matches!(refused, Err(crate::payments::ApiError::PriceTooSmall { ref currency, .. }) if currency == "usdc"),
         "{refused:?}"
     );
+    let refused = shop_quote(
+        StateExtractor(state.clone()),
+        Path(shop.id.clone()),
+        JsonExtractor(ShopQuoteRequest {
+            items: vec![ShopInvoiceItem {
+                variant_id: variant_id.clone(),
+                quantity: 1,
+            }],
+            discount_code: Some("HALF".into()),
+            buyer: None,
+        }),
+    )
+    .await;
+    assert!(
+        matches!(
+            refused,
+            Err(crate::payments::ApiError::PriceTooSmall {
+                discounted: true,
+                ..
+            })
+        ),
+        "the code is refused in the cart, before the pay button"
+    );
     let accepted = shop_invoice(
         StateExtractor(state.clone()),
         Path(shop.id.clone()),
@@ -2124,19 +2147,47 @@ async fn a_shop_accepts_chosen_currencies_and_quotes_a_cart_with_a_code() {
         assert_eq!(stored, "SAVE10");
     }
 
-    // Changing the pricing currency without naming a list keeps the accepted
-    // ones and adds the new pricing currency.
-    let moved = update(
+    // Its prices are USDC amounts, so a bare change of currency is refused.
+    let to_sol = || SaveShopRequest {
+        name: "Corner Shop".into(),
+        description: String::new(),
+        currency: Some("sol".into()),
+        accepted_currencies: None,
+        image_url: None,
+    };
+    let relabelled = update(
         StateExtractor(state.clone()),
-        seller,
+        seller.clone(),
         Path(shop.id.clone()),
+        JsonExtractor(to_sol()),
+    )
+    .await;
+    assert!(matches!(
+        relabelled,
+        Err(crate::payments::ApiError::Conflict(_))
+    ));
+
+    // In a shop with no amounts, changing the pricing currency without naming a list keeps the accepted
+    // ones and adds the new pricing currency.
+    let empty = create(
+        StateExtractor(state.clone()),
+        seller.clone(),
         JsonExtractor(SaveShopRequest {
-            name: "Corner Shop".into(),
+            name: "Empty Shop".into(),
             description: String::new(),
-            currency: Some("sol".into()),
+            currency: Some("usdc".into()),
             accepted_currencies: None,
             image_url: None,
         }),
+    )
+    .await
+    .expect("empty shop")
+    .0;
+    let moved = update(
+        StateExtractor(state.clone()),
+        seller,
+        Path(empty.id.clone()),
+        JsonExtractor(to_sol()),
     )
     .await
     .expect("currency moved")
@@ -3279,4 +3330,174 @@ async fn a_visitor_reports_a_shop_and_the_caller_is_hashed() {
     ));
 
     let _ = std::fs::remove_file(path);
+}
+
+/// Prices and discount amounts move with the currency or not at all, and the
+/// new currency's minimum judges them: 0.5 USDC is 500,000 base units, which
+/// is under the SOL minimum of 813,401 lamports and is still a fine price.
+#[tokio::test]
+async fn a_currency_change_moves_every_amount_at_once() {
+    let (state, path) = test_state().await;
+    let (token, user_id) = signup_with_id(&state, "currency@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &user_id).await;
+    let seller = bearer(&token);
+    let shop = create(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: Some("sol".into()),
+            accepted_currencies: Some(vec!["sol".into()]),
+            image_url: None,
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+    let coffee = create_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(product("Coffee", 5_000_000)),
+    )
+    .await
+    .expect("product")
+    .0;
+    let mut variants = vec![coffee.variants[0].id.clone()];
+    for (name, price) in [("Large", Some(8_000_000)), ("Oat", None)] {
+        let saved = create_variant(
+            StateExtractor(state.clone()),
+            seller.clone(),
+            Path((shop.id.clone(), coffee.id.clone())),
+            JsonExtractor(SaveVariantRequest {
+                name: name.into(),
+                price_lamports: price,
+            }),
+        )
+        .await
+        .expect("variant")
+        .0;
+        if price.is_some() {
+            variants.push(saved.variants.last().expect("variant").id.clone());
+        }
+    }
+    {
+        let connection = state.db.connect().expect("connection");
+        for (id, kind, percent, amount, cap) in [
+            ("fixed", "fixed", 0, 1_000_000, None),
+            ("capped", "percent", 10, 0, Some(2_000_000)),
+            ("plain", "percent", 10, 0, None),
+        ] {
+            connection
+                .execute(
+                    "INSERT INTO discount_codes \
+                        (id, user_id, shop_id, code, kind, percent_off, amount_off, max_discount, created_at) \
+                     VALUES (?1, ?2, ?3, ?1, ?4, ?5, ?6, ?7, 1)",
+                    (id, user_id.clone(), shop.id.clone(), kind, percent, amount, cap),
+                )
+                .await
+                .expect("code");
+        }
+    }
+
+    let change = |prices: Vec<(String, u64)>, discounts: Vec<(&str, u64)>| {
+        change_currency(
+            StateExtractor(state.clone()),
+            seller.clone(),
+            Path(shop.id.clone()),
+            JsonExtractor(ChangeCurrencyRequest {
+                from: "sol".into(),
+                currency: "usdc".into(),
+                accepted_currencies: vec!["usdc".into(), "sol".into()],
+                prices: prices
+                    .into_iter()
+                    .map(|(variant_id, price_lamports)| VariantPrice {
+                        variant_id,
+                        price_lamports,
+                    })
+                    .collect(),
+                discounts: discounts
+                    .into_iter()
+                    .map(|(id, amount)| DiscountAmount {
+                        id: id.into(),
+                        amount,
+                    })
+                    .collect(),
+            }),
+        )
+    };
+    let priced = |coffee: u64| {
+        vec![
+            (variants[0].clone(), coffee),
+            (variants[1].clone(), 800_000),
+        ]
+    };
+    let codes = || vec![("fixed", 100_000), ("capped", 200_000)];
+
+    // Below the USDC minimum: refused, naming USDC.
+    assert!(matches!(
+        change(priced(63_484), codes()).await,
+        Err(crate::payments::ApiError::PriceTooSmall { ref currency, .. }) if currency == "usdc"
+    ));
+    // A price or a discount left out would keep an amount in the old currency.
+    for incomplete in [
+        change(priced(500_000)[..1].to_vec(), codes()).await,
+        change(priced(500_000), vec![("fixed", 100_000)]).await,
+    ] {
+        assert!(matches!(
+            incomplete,
+            Err(crate::payments::ApiError::Conflict(_))
+        ));
+    }
+    let kept = get(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+    )
+    .await
+    .expect("shop")
+    .0;
+    assert_eq!(kept.currency, "sol");
+    assert_eq!(kept.products[0].price_lamports, 5_000_000);
+
+    let moved = change(priced(500_000), codes()).await.expect("moved").0;
+    assert_eq!(moved.currency, "usdc");
+    assert_eq!(moved.accepted_currencies, ["usdc", "sol"]);
+    assert_eq!(moved.products[0].price_lamports, 500_000);
+    let charged: Vec<_> = moved.products[0]
+        .variants
+        .iter()
+        .map(|variant| (variant.price_lamports, variant.resolved_price_lamports))
+        .collect();
+    assert_eq!(
+        charged,
+        [
+            (Some(500_000), 500_000),
+            (Some(800_000), 800_000),
+            (None, 500_000)
+        ]
+    );
+    {
+        let connection = state.db.connect().expect("connection");
+        let mut rows = connection
+            .query(
+                "SELECT amount_off, max_discount FROM discount_codes ORDER BY id",
+                (),
+            )
+            .await
+            .expect("codes");
+        let mut amounts: Vec<(i64, Option<i64>)> = Vec::new();
+        while let Some(row) = rows.next().await.expect("row") {
+            amounts.push((row.get(0).expect("amount"), row.get(1).expect("cap")));
+        }
+        assert_eq!(amounts, [(0, Some(200_000)), (100_000, None), (0, None)]);
+    }
+
+    // The same request again must not convert twice.
+    assert!(matches!(
+        change(priced(500_000), codes()).await,
+        Err(crate::payments::ApiError::Conflict(_))
+    ));
+    std::fs::remove_file(path).ok();
 }

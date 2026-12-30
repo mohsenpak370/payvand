@@ -1215,6 +1215,17 @@ if (!props.embedded) {
               />
             </div>
 
+            <!-- The invoice's own code was refused: there is no field to say it
+                 under, and the price above is the full one. -->
+            <UAlert
+              v-else-if="discountError && !discount && !settled"
+              color="warning"
+              variant="subtle"
+              icon="i-lucide-circle-alert"
+              :description="discountError"
+              class="mt-3 text-start print:hidden"
+            />
+
             <!-- The badge is the text and Remove is the action: on a phone the
                  action drops below it rather than squeezing onto the same row. -->
             <div

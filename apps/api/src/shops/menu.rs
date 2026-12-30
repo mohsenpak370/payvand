@@ -141,6 +141,15 @@ pub async fn quote(
         discount.as_ref(),
     )
     .await?;
+    // A code is refused while the buyer can still take it off, not at the pay
+    // button. Without a code, a cart too small to pay is still priced.
+    if discount.is_some() {
+        let cluster = crate::payments::default_cluster();
+        ensure_discount_payable(
+            &crate::config::config_for_cluster(&cluster).await?,
+            &options,
+        )?;
+    }
     Ok(Json(ShopQuote {
         currency: shop.currency,
         accepted_currencies: shop.accepted_currencies,
@@ -230,6 +239,7 @@ pub async fn invoice(
         Some(receipt_total),
     )?;
     let config = crate::config::config_for_cluster(&payment.cluster).await?;
+    ensure_discount_payable(&config, &options)?;
     crate::payments::ensure_options_above_floor(&config, &payment.options)?;
 
     // Recorded under the shop and its owner: this is the row the shop's page
@@ -251,6 +261,26 @@ pub async fn invoice(
     Ok(Json(
         serde_json::json!({ "payment": payment, "qrPayload": qr_payload }),
     ))
+}
+
+/// Refuses a discount that takes any accepted currency's total below the
+/// smallest payment, when the cart's own price clears it.
+fn ensure_discount_payable(
+    config: &crate::config::ConfigResponse,
+    options: &[ShopQuoteOption],
+) -> ApiResult<()> {
+    for option in options
+        .iter()
+        .filter(|option| option.total < option.subtotal)
+    {
+        crate::payments::ensure_discount_above_floor(
+            config,
+            &option.currency,
+            option.subtotal,
+            option.total,
+        )?;
+    }
+    Ok(())
 }
 
 fn check_cart(items: &[ShopInvoiceItem]) -> ApiResult<()> {

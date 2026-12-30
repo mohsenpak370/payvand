@@ -47,24 +47,27 @@ async fn a_limited_answer_names_its_wait_in_the_header() {
 #[tokio::test]
 async fn a_price_below_the_floor_answers_with_a_code_and_the_minimum() {
     use axum::response::IntoResponse;
-    let response = ApiError::PriceTooSmall {
-        message: "Too small.".into(),
-        currency: "usdc".into(),
-        minimum: 63_485,
+    for (discounted, code) in [(false, "price_too_small"), (true, "discount_too_large")] {
+        let response = ApiError::PriceTooSmall {
+            message: "Too small.".into(),
+            currency: "usdc".into(),
+            minimum: 63_485,
+            discounted,
+        }
+        .into_response();
+        assert_eq!(response.status(), axum::http::StatusCode::BAD_REQUEST);
+        let body = axum::body::to_bytes(response.into_body(), 4096)
+            .await
+            .expect("body");
+        let body: serde_json::Value = serde_json::from_slice(&body).expect("json");
+        assert_eq!(
+            body,
+            serde_json::json!({
+                "error": "Too small.",
+                "code": code,
+                "currency": "usdc",
+                "minimum": 63_485
+            })
+        );
     }
-    .into_response();
-    assert_eq!(response.status(), axum::http::StatusCode::BAD_REQUEST);
-    let body = axum::body::to_bytes(response.into_body(), 4096)
-        .await
-        .expect("body");
-    let body: serde_json::Value = serde_json::from_slice(&body).expect("json");
-    assert_eq!(
-        body,
-        serde_json::json!({
-            "error": "Too small.",
-            "code": "price_too_small",
-            "currency": "usdc",
-            "minimum": 63_485
-        })
-    );
 }

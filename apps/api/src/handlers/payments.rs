@@ -71,6 +71,21 @@ pub(crate) async fn create_payment(
     let mut payment = crate::payments::create_payment(request)?;
     let config = crate::config::config_for_cluster(&payment.cluster).await?;
     crate::payments::ensure_options_above_floor(&config, &payment.options)?;
+    // A code attached to the invoice is resolved before anything is recorded:
+    // one that takes the price below the minimum would leave a code nobody can
+    // pay. Its percentage goes in the payload, so the buyer types nothing.
+    if let Some(code) = &discount_code {
+        let discount = crate::discounts::resolve_for_seller(&state.db, &user.id, code).await?;
+        for option in &payment.options {
+            crate::payments::ensure_discount_above_floor(
+                &config,
+                &option.currency,
+                option.amount,
+                crate::discounts::discounted_lamports(option.amount, discount.percent_off),
+            )?;
+        }
+        payment.discount = Some(discount);
+    }
     // The invoice is recorded here, with its name, its facts, the account that
     // made it and the shop it was made on: the feeds list these rows and ask the
     // cluster only whether each one settled.
@@ -87,12 +102,6 @@ pub(crate) async fn create_payment(
 
     // The buyer's scan-to-pay screen asks the API for this seller's codes.
     payment.seller_user = Some(user.id.clone());
-    // A code attached to the invoice is priced here, before the payload is
-    // built, so the buyer's screen can apply it without anyone typing it.
-    if let Some(code) = discount_code {
-        payment.discount =
-            Some(crate::discounts::resolve_for_seller(&state.db, &user.id, &code).await?);
-    }
     let qr_payload = crate::payments::issue_code(&state.db, &payment, shop_id.as_deref()).await?;
     Ok(Json(
         serde_json::json!({ "payment": payment, "qrPayload": qr_payload }),
@@ -274,6 +283,47 @@ mod tests {
             1,
             "the valid invoice was recorded"
         );
+
+        // A price above the minimum, with a code that takes it below.
+        let connection = state.db.connect().expect("connect");
+        connection
+            .execute(
+                "INSERT INTO discount_codes (id, user_id, code, percent_off, created_at) \
+                 SELECT 'half', id, 'HALF', 50, 1 FROM users",
+                (),
+            )
+            .await
+            .expect("code");
+        for (amount, accepted) in [(1_626_801, false), (1_626_802, true)] {
+            let before = invoice_rows(&state).await;
+            let mut request = request(Vec::new(), amount);
+            request.discount_code = Some("HALF".into());
+            let answer = create_payment(
+                State(state.clone()),
+                bearer(&token),
+                Json(CreatePaymentBody {
+                    request,
+                    product_ids: Vec::new(),
+                }),
+            )
+            .await;
+            if accepted {
+                assert!(answer.is_ok(), "{answer:?}");
+            } else {
+                assert!(
+                    matches!(
+                        answer,
+                        Err(ApiError::PriceTooSmall {
+                            discounted: true,
+                            minimum: 813_401,
+                            ..
+                        })
+                    ),
+                    "{answer:?}"
+                );
+            }
+            assert_eq!(invoice_rows(&state).await, before + i64::from(accepted));
+        }
 
         let _ = std::fs::remove_file(path);
     }

@@ -108,6 +108,7 @@ pub(crate) const ROUTES: &[&str] = &[
     "/api/subscription/confirm",
     "/api/shops/{id}",
     "/api/shops/{id}/appearance",
+    "/api/shops/{id}/currency",
     "/api/shops/{id}/menu",
     "/api/shops/{id}/quote",
     "/api/shops/{id}/invoice",
@@ -639,6 +640,7 @@ fn shop_routes() -> Router<AppState> {
             "/api/shops/{id}/appearance",
             patch(shops::update_appearance),
         )
+        .route("/api/shops/{id}/currency", post(shops::change_currency))
         // The customer's side: the menu anyone with the shop's code can read,
         // and the invoice a buyer prices from it for themselves. Neither asks
         // for an account — a buyer scanning a counter code has none — and

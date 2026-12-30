@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Payvand API",
-    "version": "6.0.0",
+    "version": "7.0.0",
     "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`.\n\nA request body over 64 KB is refused with 413, and a path with its query over 8 KB with 414. Any `cluster` is at most 32 bytes and any `endpoint` at most 512.\n\nThe `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against."
   },
   "servers": [
@@ -30,12 +30,12 @@
     "schemas": {
       "Error": {
         "type": "object",
-        "description": "A price below the program's minimum also carries `code`, `currency` and `minimum`. Match on `code`: the `error` sentence may change.",
+        "description": "A price below the program's minimum, or a discount that takes one below it, also carries `code`, `currency` and `minimum`. Match on `code`: the `error` sentence may change.",
         "properties": {
           "error": { "type": "string" },
-          "code": { "type": "string", "enum": ["price_too_small"], "description": "Stable name of the refusal, when it has one" },
-          "currency": { "type": "string", "enum": ["sol", "usdc", "eurc"], "description": "With `price_too_small`: the currency whose minimum was missed" },
-          "minimum": { "type": "integer", "description": "With `price_too_small`: the smallest accepted price, in the currency's base units" }
+          "code": { "type": "string", "enum": ["price_too_small", "discount_too_large"], "description": "Stable name of the refusal, when it has one" },
+          "currency": { "type": "string", "enum": ["sol", "usdc", "eurc"], "description": "With either `code`: the currency whose minimum was missed" },
+          "minimum": { "type": "integer", "description": "With either `code`: the smallest accepted price, in the currency's base units" }
         },
         "required": ["error"]
       },
@@ -1298,11 +1298,11 @@
       "patch": {
         "tags": ["shops"],
         "summary": "Edit a shop",
-        "description": "Changing the currency re-prices the catalogue; the change is rolled back if any product cannot be converted.",
+        "description": "A different currency is refused with 409 while the shop holds prices or discount amounts; `POST /api/shops/{id}/currency` moves them with it.",
         "security": [{ "session": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "description"], "properties": { "name": { "type": "string" }, "description": { "type": "string" }, "currency": { "type": "string", "enum": ["sol", "usdc", "eurc"] }, "accepted_currencies": { "type": "array", "items": { "type": "string", "enum": ["sol", "usdc", "eurc"] } } } } } } },
-        "responses": { "200": { "description": "The shop as saved" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" } }
+        "responses": { "200": { "description": "The shop as saved" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "409": { "description": "The currency differs from the one the shop's amounts are stored in" } }
       }
     },
     "/api/shops/{id}/transactions": {
@@ -1313,6 +1313,17 @@
         "security": [{ "session": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "responses": { "200": { "description": "The shop's payments" }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+      }
+    },
+    "/api/shops/{id}/currency": {
+      "post": {
+        "tags": ["shops"],
+        "summary": "Move a shop to another pricing currency",
+        "description": "Changes the currency, every price and every discount amount in one transaction. `prices` names every variant with its own price and `discounts` every fixed or capped code, all in the new currency's base units. Answers 409 when `from` is no longer the shop's currency or the lists do not match what the shop holds.",
+        "security": [{ "session": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["from", "currency", "accepted_currencies", "prices"], "properties": { "from": { "type": "string", "enum": ["sol", "usdc", "eurc"] }, "currency": { "type": "string", "enum": ["sol", "usdc", "eurc"] }, "accepted_currencies": { "type": "array", "items": { "type": "string", "enum": ["sol", "usdc", "eurc"] } }, "prices": { "type": "array", "items": { "type": "object", "required": ["variant_id", "price_lamports"], "properties": { "variant_id": { "type": "string" }, "price_lamports": { "type": "integer", "format": "int64" } } } }, "discounts": { "type": "array", "items": { "type": "object", "required": ["id", "amount"], "properties": { "id": { "type": "string" }, "amount": { "type": "integer", "format": "int64", "description": "The fixed discount, or the cap of a percentage one" } } } } } } } } },
+        "responses": { "200": { "description": "The shop and its products in the new currency" }, "400": { "$ref": "#/components/responses/BadRequest" }, "403": { "$ref": "#/components/responses/Forbidden" }, "409": { "description": "The shop changed since it was read" } }
       }
     },
     "/api/shops/{id}/appearance": {
@@ -1854,7 +1865,7 @@
         "tags": ["discounts"],
         "summary": "Price a code against a seller's invoice",
         "description": "The seller is named by wallet address, never by account id, so a buyer cannot point the lookup at their own codes. Rate limited to 12 a minute per caller.",
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["code", "price_lamports"], "properties": { "code": { "type": "string" }, "seller": { "type": "string" }, "price_lamports": { "type": "integer", "format": "int64" }, "buyer": { "type": "string" } } } } } },
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["code", "price_lamports"], "properties": { "code": { "type": "string" }, "seller": { "type": "string" }, "price_lamports": { "type": "integer", "format": "int64" }, "buyer": { "type": "string" }, "currency": { "type": "string", "enum": ["sol", "usdc", "eurc"], "description": "What `price_lamports` is in. With `cluster`, a code that takes the price below the minimum is refused with `discount_too_large`" }, "cluster": { "type": "string" } } } } } },
         "responses": { "200": { "description": "The discounted price" }, "400": { "$ref": "#/components/responses/BadRequest" } }
       }
     },

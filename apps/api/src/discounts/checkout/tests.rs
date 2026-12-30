@@ -55,6 +55,8 @@ async fn prices_only_with_the_invoices_sellers_codes() {
             seller: Some("SellerWalletA".into()),
             price_lamports: 1_000_000,
             buyer: None,
+            currency: None,
+            cluster: None,
         }),
     )
     .await
@@ -70,6 +72,8 @@ async fn prices_only_with_the_invoices_sellers_codes() {
             seller: Some("SellerWalletA".into()),
             price_lamports: 1_000_000,
             buyer: None,
+            currency: None,
+            cluster: None,
         }),
     )
     .await;
@@ -95,6 +99,8 @@ async fn refuses_a_seller_without_an_account() {
             seller: Some("NobodyWallet".into()),
             price_lamports: 1_000_000,
             buyer: None,
+            currency: None,
+            cluster: None,
         }),
     )
     .await;
@@ -192,6 +198,8 @@ async fn refuses_a_sellers_fixed_and_capped_shop_codes() {
                 seller: Some("SellerWalletA".into()),
                 price_lamports: 20_000_000,
                 buyer: None,
+                currency: None,
+                cluster: None,
             }),
         )
         .await;
@@ -209,6 +217,8 @@ async fn refuses_a_sellers_fixed_and_capped_shop_codes() {
             seller: Some("SellerWalletA".into()),
             price_lamports: 20_000_000,
             buyer: None,
+            currency: None,
+            cluster: None,
         }),
     )
     .await
@@ -263,6 +273,8 @@ async fn refuses_a_shop_code_when_the_shop_belongs_to_another_seller() {
                     seller: Some(seller.into()),
                     price_lamports: 20_000_000,
                     buyer: None,
+                    currency: None,
+                    cluster: None,
                 }),
             )
             .await;
@@ -322,6 +334,8 @@ async fn records_a_code_once_per_buyer_wallet() {
         seller: Some("SellerWalletA".into()),
         price_lamports: 1_000_000,
         buyer: Some(buyer.into()),
+        currency: None,
+        cluster: None,
     };
     let use_request = |invoice: &'static str| UseDiscountRequest {
         code: "SAVE10".into(),
@@ -447,8 +461,55 @@ async fn a_stranger_cannot_burn_a_buyers_code() {
             seller: Some("SellerWalletA".into()),
             price_lamports: 1_000_000,
             buyer: Some("BuyerWallet".into()),
+            currency: None,
+            cluster: None,
         })
     )
     .await
     .is_ok());
+}
+
+/// A code that would leave less than the smallest payment is refused before
+/// the buyer pays, in the currency the invoice charges.
+#[tokio::test]
+async fn refuses_a_code_that_takes_the_price_below_the_minimum() {
+    let db = seeded_db().await;
+    crate::config::seed_test_config();
+    add_account(&db, "seller-a", "a@example.com", "SellerWalletA").await;
+    add_code(&db, "seller-a", "HALF", 50).await;
+    let state = crate::AppState {
+        db: std::sync::Arc::new(db),
+    };
+    let price_on = |cluster: &'static str, price_lamports: u64| {
+        validate(
+            State(state.clone()),
+            Json(ValidateDiscountRequest {
+                code: "HALF".into(),
+                seller: Some("SellerWalletA".into()),
+                price_lamports,
+                buyer: None,
+                currency: Some("usdc".into()),
+                cluster: Some(cluster.into()),
+            }),
+        )
+    };
+    let price = |price_lamports| price_on("devnet", price_lamports);
+    // A minimum that cannot be read does not take a valid code away.
+    assert!(price_on("no-such-cluster", 126_969).await.is_ok());
+    assert!(matches!(
+        price(126_969).await,
+        Err(ApiError::PriceTooSmall {
+            discounted: true,
+            minimum: 63_485,
+            ..
+        })
+    ));
+    assert_eq!(
+        price(126_970)
+            .await
+            .expect("exactly the minimum")
+            .0
+            .discounted_lamports,
+        63_485
+    );
 }

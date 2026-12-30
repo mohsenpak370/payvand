@@ -152,6 +152,29 @@ pub fn ensure_price_above_floor(
         ),
         currency: name.to_ascii_lowercase(),
         minimum,
+        discounted: false,
+    })
+}
+
+/// Refuses a discount that takes a payable price below the program's minimum.
+/// The buyer would hold a code that can never settle.
+pub fn ensure_discount_above_floor(
+    config: &ConfigResponse,
+    currency: &str,
+    price: u64,
+    discounted: u64,
+) -> ApiResult<()> {
+    ensure_price_above_floor(config, currency, price)?;
+    ensure_price_above_floor(config, currency, discounted).map_err(|error| match error {
+        ApiError::PriceTooSmall {
+            currency, minimum, ..
+        } => ApiError::PriceTooSmall {
+            message: "That discount code cannot be used here: it brings the price below the smallest payment that can settle.".into(),
+            currency,
+            minimum,
+            discounted: true,
+        },
+        other => other,
     })
 }
 

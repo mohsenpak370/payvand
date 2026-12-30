@@ -295,6 +295,9 @@ export interface ValidateDiscountInput {
   price_lamports: number
   /** The wallet asking, so a code already spent by it is refused. */
   buyer?: string
+  /** What the price is in and where it settles, so a code that takes it below the minimum is refused. */
+  currency?: SupportedCurrency
+  cluster?: string
 }
 
 export interface DiscountPreview {

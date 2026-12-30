@@ -75,6 +75,7 @@ async fn add_code(db: &libsql::Database, user_id: &str, code: &str, percent_off:
 #[tokio::test]
 async fn prices_the_discount_from_the_invoices_seller() {
     let db = seeded_db().await;
+    crate::config::seed_test_config();
     let (mut invoice, _) = sample_invoice();
     let seller_wallet = invoice.seller.clone();
     add_account(&db, "seller-a", "a@example.com", &seller_wallet).await;

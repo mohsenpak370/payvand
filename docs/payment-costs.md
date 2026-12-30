@@ -69,7 +69,14 @@ rents at `MAX_SETTLE_SIGNATURES` (2): `POST /api/payments`, reusable link
 creation and minting, shop invoice creation, shop product/variant writes, and
 admin product edits answer 400 before any record is written, with the stable code
 `price_too_small`, the currency and its minimum in base units, which the web app
-translates. A policy
+translates. A discount is held to the same minimum: a code that takes a payable
+price below it is refused with `discount_too_large` when a seller attaches it,
+when a buyer applies it (checkout and shop cart), and when a wallet reads the
+invoice over Solana Pay. `POST /api/shops/{id}/currency` moves a shop's currency,
+prices and discount amounts together, judged by the new currency's minimum;
+`PATCH /api/shops/{id}` refuses a changed currency while the shop holds any. The
+checkout applies a code's percentage to the currency on screen and asks about the
+code again when the buyer switches currency. A policy
 with an unpriced token flat or a floor above the token ceiling refuses token
 prices as well, and the fee policy's read error fails the write rather than
 guessing.

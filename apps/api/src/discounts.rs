@@ -32,6 +32,7 @@ pub use model::{
     ValidateDiscountRequest,
 };
 pub use rules::{discounted_lamports, normalize_code};
+pub(crate) use shop::validate_optional_amount;
 pub use shop::{
     create_shop_discount, delete_shop_discount, list_shop_discounts, record_settled_invoice,
     resolve_shop_discount, update_shop_discount, CreateShopDiscountRequest, ResolvedShopDiscount,

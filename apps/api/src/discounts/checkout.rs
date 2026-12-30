@@ -147,6 +147,19 @@ pub async fn validate(
     if discounted == 0 || discounted >= request.price_lamports {
         return Err(bad("That discount does not apply to this price."));
     }
+    if let (Some(currency), Some(cluster)) = (&request.currency, &request.cluster) {
+        // A policy that cannot be read right now is no reason to refuse a valid
+        // code and show the full price: the checkout holds the payment until it
+        // has read the minimum itself.
+        if let Ok(config) = crate::config::config_for_cluster(cluster).await {
+            crate::payments::ensure_discount_above_floor(
+                &config,
+                currency,
+                request.price_lamports,
+                discounted,
+            )?;
+        }
+    }
 
     Ok(Json(DiscountPreview {
         code,
