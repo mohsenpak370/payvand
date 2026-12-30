@@ -173,6 +173,7 @@ checkboxes are in each plan and in
 | 0036 | [Delivery by city, region, country or world](deferred/0036-delivery-by-area.md) | Deferred | We have actual users asking for shipped goods |
 | 0037 | [Marketplace directory](deferred/0037-marketplace.md) | Deferred | We have actual users and enough listed shops to need discovery |
 | 0038 | [Blockchain delivery proof, escrow and credibility](deferred/0038-blockchain-delivery-and-escrow.md) | Deferred | We have actual users, real delivery volume and a decided dispute process |
+| 0039 | [Sign in with a passkey (Face ID, Touch ID, fingerprint)](deferred/0039-passkey-sign-in.md) | Deferred | Users ask for a faster sign-in on their phone, or password sign-in becomes a support burden |
 
 `0003` moved here on 2026-11-26 after the decision not to implement Token-2022
 support for now. Its Task C is shipped and stays in place; Tasks B/D/E/F are
