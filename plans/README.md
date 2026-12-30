@@ -170,6 +170,9 @@ checkboxes are in each plan and in
 | 0026 | [Deposit now, balance later](deferred/0026-deposit-and-balance.md) | Deferred | A seller asks for a deposit or pre-order payment |
 | 0027 | [Deliver a digital item after payment](deferred/0027-digital-delivery.md) | Deferred | A shop sells a file, licence key or link |
 | 0028 | [On-chain escrow](deferred/0028-escrow.md) | Deferred | Sellers ask for buyer protection beyond the "received" mark |
+| 0036 | [Delivery by city, region, country or world](deferred/0036-delivery-by-area.md) | Deferred | We have actual users asking for shipped goods |
+| 0037 | [Marketplace directory](deferred/0037-marketplace.md) | Deferred | We have actual users and enough listed shops to need discovery |
+| 0038 | [Blockchain delivery proof, escrow and credibility](deferred/0038-blockchain-delivery-and-escrow.md) | Deferred | We have actual users, real delivery volume and a decided dispute process |
 
 `0003` moved here on 2026-11-26 after the decision not to implement Token-2022
 support for now. Its Task C is shipped and stays in place; Tasks B/D/E/F are
@@ -191,6 +194,11 @@ nothing is built for them. Each plan starts with its product decisions, and any 
 to a settle path must read and update `docs/payment-costs.md` in the same
 change. Escrow (`0028`) is the largest: the money would sit in a program
 account, never in a Payvand wallet.
+
+`0036`–`0038` were added on 2026-12-30 as delivery, marketplace and
+blockchain delivery/escrow plans, and deferred the same day: they wait until
+we have actual users. `0038` extends `0028` with delivery proof and
+credibility counters; both stay deferred.
 
 `0029` is the marketing plan: the devnet tester push, the first shop pilots and
 the later mainnet/public launch. It is not a code plan, and it promises none of
