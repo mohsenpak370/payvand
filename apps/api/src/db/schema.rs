@@ -5,7 +5,7 @@
 /// row, `key = 'version'`) — not in `PRAGMA user_version`, which Turso refuses.
 /// Bump it in the same change as any statement here or in `upgrades.rs`: a
 /// database already at this version skips the whole pass.
-pub(super) const VERSION: i64 = 26;
+pub(super) const VERSION: i64 = 27;
 
 pub(super) const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS users (
@@ -204,12 +204,6 @@ pub(super) const SCHEMA: &[&str] = &[
     // daily open caps count these rows, with one row per rolling day per wallet.
     "CREATE TABLE IF NOT EXISTS sponsored_opens (\n        id          TEXT PRIMARY KEY,\n        wallet      TEXT NOT NULL,\n        user_id     TEXT,\n        cluster     TEXT NOT NULL,\n        created_at  INTEGER NOT NULL\n    )",
     "CREATE INDEX IF NOT EXISTS sponsored_opens_wallet_created_idx ON sponsored_opens(wallet, created_at)",
-    // The allowance closes the relayer paid the fee of, the same way and for
-    // the same reason as `sponsored_opens`: a close returns the buyer's own
-    // deposit and costs the relayer one signature's fee that nothing refunds.
-    // Its own table, so a wallet's free closes are not its free opens.
-    "CREATE TABLE IF NOT EXISTS sponsored_closes (\n        id          TEXT PRIMARY KEY,\n        wallet      TEXT NOT NULL,\n        user_id     TEXT,\n        cluster     TEXT NOT NULL,\n        created_at  INTEGER NOT NULL\n    )",
-    "CREATE INDEX IF NOT EXISTS sponsored_closes_wallet_created_idx ON sponsored_closes(wallet, created_at)",
     // Who is paused from relayer-paid payments, and until when. `key` is
     // `user:<id>` for an account or `ip:<hash>` for a caller who is not signed
     // in (the address is hashed, never stored). `strikes` counts an account's
@@ -321,7 +315,7 @@ mod tests {
     /// The `SCHEMA` this `VERSION` was stamped with. A database already at
     /// `VERSION` skips every statement, so a table added without a bump never
     /// reaches it: fresh test databases pass, and production answers 500.
-    const PINNED: (i64, u64) = (26, 9_042_685_657_416_298_202);
+    const PINNED: (i64, u64) = (27, 11_185_399_883_406_919_778);
 
     /// FNV-1a over every statement, so any edit to `SCHEMA` changes it.
     fn fingerprint() -> u64 {

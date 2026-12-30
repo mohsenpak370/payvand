@@ -157,18 +157,18 @@ pot pays exactly the price. Opening an allowance is the buyer's own deposit (the
 budget account's rent, the token vault's rent and the session key's float), and
 it is returned when the allowance closes. It is not a payment cost.
 
-Setting the allowance up and closing it again are one wallet signature each,
-and Payvand pays the fee of both: the deposit, the float and the refunded pot
-still move between the buyer's own accounts, but the network fee of either
-signature is the platform's (`POST /api/sponsor/budget/prepare` and
-`POST /api/sponsor/budget/close/prepare` build it with the relayer as fee payer,
-the wallet signs, `.../budget/settle` and `.../budget/close/settle` send it).
-Closing every open allowance of a wallet puts all its close instructions in one
-transaction, so the wallet still signs once. Nothing refunds those fees — they
-are customer-acquisition costs, not payment costs, which is why each has its own
-small daily caps rather than sharing the settle limits. A close returns the
-buyer's own funds, so the sponsored fee is the only thing they would otherwise
-pay for getting their deposit back.
+Setting an allowance up is one wallet signature, and Payvand sponsors its
+network fee for SOL, USDC and EURC allowances: the deposit, the float and the pot
+still move between the buyer's own accounts, but the network fee is the
+platform's (`POST /api/sponsor/budget/prepare` builds it with the relayer as fee
+payer, the wallet signs, `POST /api/sponsor/budget/settle` sends it). Nothing
+refunds that fee — it is a customer-acquisition cost, not a payment cost, which
+is why it has its own small daily caps rather than sharing the settle limits.
+
+Closing an allowance is the buyer's own transaction: the wallet pays its network
+fee, on SOL, USDC and EURC alike. Closing every open allowance of a wallet puts
+all its close instructions in one transaction, so the wallet still signs and
+pays for one signature.
 
 In the installed iPhone app (plan 0030) no wallet is connected, and the
 account's linked wallet stands in as the buyer. It can pay from an allowance
@@ -407,27 +407,24 @@ distinct issue still alerts. If it has to be recreated: Alerts → Create Alert,
 filter `kind` equals `emergency_stop`, notify by email. Without it the stop is a
 log line and an unread issue.
 
-**Sponsored allowance opens and closes** are counted on their own, in separate
-tables, because each fee is a real spend and a wallet must not spend one cap on
-the other: `SPONSOR_OPEN_DAILY_PER_WALLET` (default 9) and
-`SPONSOR_OPEN_DAILY_TOTAL` (default 200) count `sponsored_opens` rows, and
-`SPONSOR_CLOSE_DAILY_PER_WALLET` (default 3) and `SPONSOR_CLOSE_DAILY_TOTAL`
-(default 200) count `sponsored_closes` rows, in the last rolling day, one row per
-signed transaction, whether or not the buyer sent it; a batch close that closes
-several allowances in one transaction is one signed transaction and one row. A wallet over a cap pays
+**Sponsored allowance opens** are counted on their own, apart from settles,
+because each fee is a real spend and a wallet must not borrow a settle's caps:
+`SPONSOR_OPEN_DAILY_PER_WALLET` (default 9) and `SPONSOR_OPEN_DAILY_TOTAL`
+(default 200) count `sponsored_opens` rows in the last rolling day, one row per
+signed transaction, whether or not the buyer sent it. A wallet over a cap pays
 its own fee — the page falls back to the wallet-paid path, so the allowance is
-never blocked by a cap. `GET /api/sponsor` answers `open_available` and
-`close_available` for the named wallet, asked from the same counts, so the quote
-marks the fee as the wallet's before anything is signed; `budget/prepare` and
-`budget/close/prepare` still enforce their cap. Every one is dry-run before the
-relayer signs it, so an allowance the buyer cannot fund, or a close with no
-allowance to close, is refused with the program's reason and nothing is signed.
-The open cap per wallet leaves room for every currency's allowance three times
-over: SOL, USDC and EURC are three opens on their own, and an unsent prepare still
-counts, so a cap of three pushed the third currency onto the wallet-paid path.
+never blocked by a cap. `GET /api/sponsor` answers `open_available` for the named
+wallet, asked from the same counts, so the quote marks the fee as the wallet's
+before anything is signed; `budget/prepare` still enforces the cap. Every open is
+dry-run before the relayer signs it, so an allowance the buyer cannot fund is
+refused with the program's reason and nothing is signed. The open cap per wallet
+leaves room for every currency's allowance three times over: SOL, USDC and EURC
+are three opens on their own, and an unsent prepare still counts, so a cap of
+three pushed the third currency onto the wallet-paid path.
 
-On that wallet-paid path the wallet only signs; the page sends the bytes itself
-(`signAndSendOurselves`, `budgetTransactions.ts`). A wallet allowed to send
+On the wallet-paid path (an open over its cap, and every close) the wallet only
+signs; the page sends the bytes itself (`signAndSendOurselves`,
+`budgetTransactions.ts`). A wallet allowed to send
 changes the transaction first: Solflare appends a priority fee (25,000 lamports
 where the base fee of one signature is 5,000, charged to the buyer), and Phantom
 on Android failed its own simulation of what it was about to send, so the
@@ -436,7 +433,7 @@ returns. Whether every wallet leaves a transaction it is only asked to sign
 unchanged has not been verified; a wallet that did add a priority fee would
 charge it to the buyer on this path, as before.
 
-A relayer-signed send (a settle, an allowance open or close) that comes back
+A relayer-signed send (a settle or an allowance open) that comes back
 refused is checked against the cluster before it is reported: a provider can
 time out after forwarding the bytes, and the fallback's preflight then fails
 against the state the transaction already changed. When the signature is on the
@@ -445,8 +442,9 @@ answers with it (`send_with_fallback`, `payments/provider.rs`). The page does
 the same with the signature it holds when `budget/settle` itself fails.
 
 `POST /api/sponsor/prepare` and `/settle` are also throttled per caller address
-(`throttle.rs`), `settle` per wallet (6 a minute), and the allowance endpoints
-per caller (10 a minute, plus 6 a minute for `budget/settle` per wallet).
+(`throttle.rs`), `settle` per wallet (6 a minute), and the allowance open
+endpoints per caller (10 a minute, plus 6 a minute for `budget/settle` per
+wallet).
 `POST /api/solana-pay/{token}` and `/api/solana-pay/{currency}/{token}` are
 limited on the same rule as `prepare`, 30 a minute per caller address in one
 shared bucket: they ask the relayer to sign the same settle, for a wallet that

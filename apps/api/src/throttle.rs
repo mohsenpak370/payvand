@@ -100,19 +100,6 @@ const THROTTLED: &[(&str, &str, u32, u64)] = &[
         10,
         MINUTE,
     ),
-    // A close is asked for once in a while too, and its fee is a real spend.
-    (
-        "/api/sponsor/budget/close/prepare",
-        "sponsor-close-prepare",
-        10,
-        MINUTE,
-    ),
-    (
-        "/api/sponsor/budget/close/settle",
-        "sponsor-close-settle",
-        10,
-        MINUTE,
-    ),
     // One claim per account is the handler's rule; this is the floor under
     // a script that retries, and it keeps the treasury from being probed.
     ("/api/faucet", "faucet", 6, HOUR),

@@ -92,46 +92,6 @@ pub struct BudgetSettleRequest {
 
 pub type BudgetSettleResponse = SettleResponse;
 
-/// The allowances a close request reclaims, as the buyer's page knows them. The
-/// relayer builds the closes from these fields and nothing else.
-#[derive(Debug, Deserialize)]
-pub struct CloseFields {
-    pub buyer: String,
-    /// One allowance's mint. Empty means a SOL allowance. Used when `mints` is
-    /// absent, so an older page can still close one allowance.
-    #[serde(default)]
-    pub mint: String,
-    /// Every allowance to close in one transaction. An empty string means a SOL
-    /// allowance.
-    #[serde(default)]
-    pub mints: Vec<String>,
-    #[serde(default)]
-    pub memo: String,
-    pub cluster: String,
-    pub endpoint: Option<String>,
-}
-
-/// `POST /api/sponsor/budget/close/prepare` — the allowance to close.
-pub type ClosePrepareRequest = CloseFields;
-
-/// The close the relayer built and signed as fee payer. The buyer's slot is
-/// empty; the wallet signs it and the page sends it back to
-/// `POST /api/sponsor/budget/close/settle` unchanged.
-pub type ClosePrepareResponse = PrepareResponse;
-
-/// `POST /api/sponsor/budget/close/settle` — the prepared close with the buyer's
-/// signature added, and the allowance it was prepared for.
-#[derive(Debug, Deserialize)]
-pub struct CloseSettleRequest {
-    /// The fully signed wire transaction, base64. Its message must be the one
-    /// `prepare` built for these fields, byte for byte.
-    pub transaction: String,
-    #[serde(flatten)]
-    pub fields: CloseFields,
-}
-
-pub type CloseSettleResponse = SettleResponse;
-
 #[derive(Debug, Serialize)]
 pub struct InfoResponse {
     pub available: bool,
@@ -139,10 +99,6 @@ pub struct InfoResponse {
     /// wallet in the last rolling day. The open caps are separate from the
     /// settle limits, so the page reads this before it quotes a covered fee.
     pub open_available: bool,
-    /// Whether the relayer can still pay an allowance close for the named
-    /// wallet in the last rolling day. A close has its own caps too, so a page
-    /// that quotes a covered close reads this one.
-    pub close_available: bool,
     pub address: Option<String>,
     /// Lamports the relayer fronts for one settle — both record rents and the
     /// two signatures — all of which the same transaction refunds to it.

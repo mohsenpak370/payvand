@@ -172,6 +172,36 @@ pub(super) async fn retire_invoice_backfill(
     Ok(())
 }
 
+/// Sponsored allowance closes are retired: the wallet pays its own close, so the
+/// table that counted the relayer's closes against their daily caps is read by
+/// nothing. Its rows were only a rolling day's counts. Guarded, so it is a no-op
+/// on a fresh database and on every start after the first.
+pub(super) async fn retire_sponsored_closes(
+    connection: &libsql::Connection,
+) -> Result<(), DbError> {
+    // The cursor is finished and dropped before any DDL runs: an open read on
+    // sqlite_master keeps the schema locked on this connection.
+    let exists: Option<String> = {
+        let mut rows = connection
+            .query(
+                "SELECT name FROM sqlite_master \
+                 WHERE type = 'table' AND name = 'sponsored_closes'",
+                (),
+            )
+            .await?;
+        match rows.next().await? {
+            Some(row) => row.get(0).ok(),
+            None => None,
+        }
+    };
+    if exists.is_some() {
+        connection
+            .execute("DROP TABLE IF EXISTS sponsored_closes", ())
+            .await?;
+    }
+    Ok(())
+}
+
 /// A sponsored settlement used to belong to an account: the row carried a
 /// `NOT NULL REFERENCES users` column, so anything paid by a buyer without one
 /// could not be recorded at all. The cap is keyed by the wallet now, and the

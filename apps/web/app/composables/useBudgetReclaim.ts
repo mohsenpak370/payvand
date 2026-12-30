@@ -1,18 +1,15 @@
 import type { SolanaClient } from '@vue-solana/nuxt'
-import { address, type Address } from '@vue-solana/nuxt/kit'
+import type { Address } from '@vue-solana/nuxt/kit'
 import type { ComputedRef, Ref } from 'vue'
 import { deriveBudgetPda, deriveTokenBudgetPda } from './budgetMath'
 import {
-  base64WireTransaction,
   buildInstruction,
   buildMemoInstruction,
   compileWireTransaction,
   deriveAssociatedTokenAddress,
-  mintForCurrency,
-  preparedInstructionsMatch,
-  wireFromBase64
+  mintForCurrency
 } from './usePaymentProgram'
-import { signAndSendOurselves, settlePrepared } from './budgetTransactions'
+import { signAndSendOurselves } from './budgetTransactions'
 import { forgetSessionSigner } from './useSessionKey'
 import { currencySymbol, type SupportedCurrency } from './usePaymentApi'
 import type { BudgetAllowanceView } from './useBudgetAllowances'
@@ -51,67 +48,6 @@ export function useBudgetReclaim(deps: {
   const { recordFailure, describeFailure, resetMessages } = messages
   const { t } = useI18n()
   const { execute: signTransactions } = useWalletSignTransactions()
-
-  /**
-   * The relayer's address when it will pay this close's network fee, or null
-   * when it will not — no relayer, a paused one, or this wallet's daily closes
-   * used up. A wallet that gets no sponsorship pays its own fee, as every close
-   * did before sponsorship existed.
-   */
-  async function closeRelayer(buyer: Address): Promise<Address | null> {
-    try {
-      const info = await usePaymentApi().getSponsor(buyer)
-      const free = info.available && info.close_available !== false
-      return free && info.address ? address(info.address) : null
-    } catch {
-      return null
-    }
-  }
-
-  /**
-   * Asks the relayer for this close, signed as fee payer, and checks that what
-   * came back is exactly the close this page meant. Returns null when the
-   * relayer declines, so the caller can pay the fee itself.
-   */
-  async function preparedClose(input: {
-    buyer: Address
-    relayer: Address
-    mints: (Address | null)[]
-    instructions: ReturnType<typeof buildInstruction>[]
-    memo: string
-  }): Promise<{
-    wire: ReturnType<typeof wireFromBase64>
-    /** The relayer's signature, which is also the transaction's id. */
-    signature: string
-    settle: (transaction: string) => Promise<string>
-  } | null> {
-    const api = usePaymentApi()
-    const fields = {
-      buyer: input.buyer,
-      mints: input.mints.map(mint => mint ?? ''),
-      memo: input.memo,
-      cluster: useRuntimeConfig().public.cluster as string
-    }
-    let prepared
-    try {
-      prepared = await api.sponsorPrepareBudgetClose(fields)
-    } catch {
-      // Declined, capped or unreachable: the wallet pays the fee instead.
-      return null
-    }
-    const wire = wireFromBase64(prepared.transaction)
-    if (!preparedInstructionsMatch(wire, input.relayer, input.instructions)) {
-      throw new Error(t('budget.errors.preparedMismatch'))
-    }
-    return {
-      wire,
-      signature: prepared.signature,
-      settle: async (transaction: string) => {
-        const response = await api.sponsorSettleBudgetClose({ ...fields, transaction })
-        return response.signature
-      }
-    }
-  }
 
   /**
    * Sweeps this device's float home and only then forgets the key — the one
@@ -217,17 +153,11 @@ export function useBudgetReclaim(deps: {
 
   /**
    * Closes the named allowances in one transaction, so the wallet asks for one
-   * signature. Payvand pays its network fee when its relayer is free to: the
-   * pots and the rents are coming back to the buyer, so the fee is the only cost
-   * of closing. When it will not, the wallet pays it itself.
+   * signature. The wallet pays its network fee: Payvand sponsors opening an
+   * allowance, not closing it. The pots and the rents are coming back to the
+   * buyer.
    */
   async function closeCurrencies(buyer: Address, currencies: SupportedCurrency[]) {
-    const mints = currencies.map(currency =>
-      currency === 'sol' ? null : mintForCurrency(currency, state.cluster)
-    )
-    if (currencies.some((currency, index) => currency !== 'sol' && !mints[index])) {
-      throw new Error(t('budget.errors.readFailure'))
-    }
     const closes = await Promise.all(
       currencies.map(currency => closeInstruction(buyer, currency))
     )
@@ -236,26 +166,13 @@ export function useBudgetReclaim(deps: {
     } and reclaim all funds`
     const memo = buildMemoInstruction(memoText, buyer)
     const instructions = [...closes, memo]
-    const relayer = await closeRelayer(buyer)
-    const prepared = relayer
-      ? await preparedClose({ buyer, relayer, mints, instructions, memo: memoText })
-      : null
-    if (prepared) {
-      const [signed] = await signTransactions([prepared.wire])
-      // Wait for the transaction to confirm before the page re-reads the
-      // allowances; otherwise the page can still show them open.
-      await settlePrepared(client, prepared.signature, () =>
-        prepared.settle(base64WireTransaction(signed!))
-      )
-    } else {
-      const wire = await compileWireTransaction({
-        instruction: instructions,
-        payer: buyer,
-        rpc: client.rpc
-      })
-      await budgetApi.preflight(wire)
-      await signAndSendOurselves(client, signTransactions, wire)
-    }
+    const wire = await compileWireTransaction({
+      instruction: instructions,
+      payer: buyer,
+      rpc: client.rpc
+    })
+    await budgetApi.preflight(wire)
+    await signAndSendOurselves(client, signTransactions, wire)
   }
 
   /**

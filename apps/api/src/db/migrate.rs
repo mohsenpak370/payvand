@@ -14,7 +14,7 @@ use super::schema::{self, SCHEMA};
 use super::upgrades::{
     has_column, migrate_discounts_to_shop_scope, migrate_invoice_columns,
     migrate_settlements_to_wallets, migrate_shop_currency, migrate_shops_to_a_list,
-    retire_invoice_backfill, retire_saved_payments,
+    retire_invoice_backfill, retire_saved_payments, retire_sponsored_closes,
 };
 
 /// Idempotent, so every serverless cold start is safe.
@@ -46,6 +46,8 @@ pub async fn migrate_connection(connection: &libsql::Connection) -> Result<(), D
     // The invoice-fill step is retired with the decoder it read: its table held
     // only the ids the chain never answered, and nothing reads it.
     retire_invoice_backfill(connection).await?;
+    // Allowance closes are no longer sponsored, so their cap table goes.
+    retire_sponsored_closes(connection).await?;
     migrate_settlements_to_wallets(connection).await?;
     migrate_invoice_columns(connection).await?;
     // The receipt lines an invoice was priced from. Additive: an invoice made

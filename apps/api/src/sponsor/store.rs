@@ -244,19 +244,13 @@ async fn count(
     Ok(count)
 }
 
-/// The allowance tables, named so one implementation serves both. Opens and
-/// closes are kept apart from settles on purpose: a settle nets to zero because
-/// the program refunds it in the same transaction, while an open or a close is a
-/// real, unrefundable signature fee. Mixing them would let one borrow a settle's
-/// caps and charge the wrong loss figure. They are kept apart from each other too,
-/// so a wallet cannot spend its open cap on closes or the other way round.
-pub(super) const OPENS: &str = "sponsored_opens";
-pub(super) const CLOSES: &str = "sponsored_closes";
-
-/// Records an allowance transaction the relayer has just signed as fee payer.
-pub(super) async fn record_signed_allowance(
+/// Records an allowance open the relayer has just signed as fee payer. Opens
+/// are kept apart from settles on purpose: a settle nets to zero because the
+/// program refunds it in the same transaction, while an open is a real,
+/// unrefundable signature fee. Mixing them would let one borrow a settle's caps
+/// and charge the wrong loss figure.
+pub(super) async fn record_signed_open(
     state: &AppState,
-    table: &'static str,
     signer: &SignedBy<'_>,
     wallet: &str,
     cluster: &str,
@@ -269,11 +263,9 @@ pub(super) async fn record_signed_allowance(
     };
     connection
         .execute(
-            &format!(
-                "INSERT OR IGNORE INTO {table} \
-                 (id, wallet, user_id, cluster, created_at) \
-                 VALUES (?1, ?2, ?3, ?4, ?5)"
-            ),
+            "INSERT OR IGNORE INTO sponsored_opens \
+             (id, wallet, user_id, cluster, created_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5)",
             (
                 signature.to_string(),
                 wallet.to_string(),
@@ -287,31 +279,23 @@ pub(super) async fn record_signed_allowance(
     Ok(())
 }
 
-/// Whether the relayer signed this allowance transaction here — the only ones
-/// `budget/settle` and `budget/close/settle` will submit.
-pub(super) async fn allowance_was_signed(
-    state: &AppState,
-    table: &'static str,
-    signature: &str,
-) -> ApiResult<bool> {
+/// Whether the relayer signed this allowance open here — the only ones
+/// `budget/settle` will submit.
+pub(super) async fn open_was_signed(state: &AppState, signature: &str) -> ApiResult<bool> {
     let connection = state.db.connect().map_err(auth::internal)?;
     let mut rows = connection
-        .query(&format!("SELECT 1 FROM {table} WHERE id = ?1"), [signature])
+        .query("SELECT 1 FROM sponsored_opens WHERE id = ?1", [signature])
         .await
         .map_err(auth::internal)?;
     Ok(rows.next().await.map_err(auth::internal)?.is_some())
 }
 
-/// Allowance transactions of one kind the relayer signed in the last rolling
-/// day, for one wallet or the deployment (`None`). Every one of them costs the
-/// relayer a signature's fee and nothing refunds it, so this is the count the
-/// open and close caps are made of — including ones the buyer never sent,
-/// because a fee payer is exposed for as long as its signature can still land.
-pub(super) async fn allowance_count(
-    state: &AppState,
-    table: &'static str,
-    wallet: Option<&str>,
-) -> ApiResult<i64> {
+/// Allowance opens the relayer signed in the last rolling day, for one wallet or
+/// the deployment (`None`). Every one of them costs the relayer a signature's
+/// fee and nothing refunds it, so this is the count the open caps are made of —
+/// including ones the buyer never sent, because a fee payer is exposed for as
+/// long as its signature can still land.
+pub(super) async fn open_count(state: &AppState, wallet: Option<&str>) -> ApiResult<i64> {
     let since = auth::unix_now() - DAY_SECS;
     let connection = state.db.connect().map_err(auth::internal)?;
     let mut values = vec![libsql::Value::Integer(since)];
@@ -319,11 +303,11 @@ pub(super) async fn allowance_count(
         Some(wallet) => {
             values.push(libsql::Value::Text(wallet.to_owned()));
             format!(
-                "SELECT COUNT(*) FROM {table} WHERE created_at > ?1 AND wallet = ?{}",
+                "SELECT COUNT(*) FROM sponsored_opens WHERE created_at > ?1 AND wallet = ?{}",
                 values.len()
             )
         }
-        None => format!("SELECT COUNT(*) FROM {table} WHERE created_at > ?1"),
+        None => "SELECT COUNT(*) FROM sponsored_opens WHERE created_at > ?1".to_owned(),
     };
     let mut rows = connection
         .query(&sql, values)
@@ -336,15 +320,15 @@ pub(super) async fn allowance_count(
     Ok(count)
 }
 
-/// Forgets allowance rows older than a week: they can no longer land and no cap
+/// Forgets open rows older than a week: they can no longer land and no cap
 /// counts them. Best effort — a failed prune only costs a few rows.
-pub(super) async fn prune_allowances(state: &AppState, table: &'static str) {
+pub(super) async fn prune_opens(state: &AppState) {
     let Ok(connection) = state.db.connect() else {
         return;
     };
     let _ = connection
         .execute(
-            &format!("DELETE FROM {table} WHERE created_at < ?1"),
+            "DELETE FROM sponsored_opens WHERE created_at < ?1",
             [auth::unix_now() - 7 * DAY_SECS],
         )
         .await;

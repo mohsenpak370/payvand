@@ -2,18 +2,17 @@
 //! fields rather than taken from the caller's transaction.
 //!
 //! Setting an allowance up is one wallet signature that deposits the buyer's own
-//! money: the pot, the budget account's rent and the session key's float. Closing
-//! it is one signature that hands that money back. Payvand pays the network fee of
-//! both and nothing else — they are customer-acquisition costs, not parts of a
-//! payment, and no settle refunds them, so the daily open and close caps in
-//! `handler` bound them rather than the settle limits.
+//! money: the pot, the budget account's rent and the session key's float. Payvand
+//! pays the network fee of opening and nothing else — it is a
+//! customer-acquisition cost, not part of a payment, and no settle refunds it, so
+//! the daily open caps in `handler` bound it rather than the settle limits.
+//! Closing an allowance is paid by the buyer's own wallet.
 //!
 //! The open message is a compute-unit limit (so a wallet adds no priority price
 //! the relayer would pay), the retire pair when the request restarts the month,
 //! the `open_budget` / `open_token_budget` instruction, and the memo the wallet
-//! shows. The close message is the same limit, `close_budget` /
-//! `close_token_budget`, and its memo. `prepare` signs exactly one of them and
-//! `settle` refuses anything else byte for byte.
+//! shows. `prepare` signs exactly that message and `settle` refuses anything else
+//! byte for byte.
 
 use std::str::FromStr;
 
@@ -26,7 +25,7 @@ use crate::payments::{ApiError, ApiResult};
 use crate::spl::{ata_for, ata_program, system_program, token_program};
 
 use super::message::{compute_unit_limit_instruction, discriminator};
-use super::params::{BudgetParams, CloseParams};
+use super::params::BudgetParams;
 use super::relayer::program_id;
 
 fn pda(seeds: &[&[u8]], program: &Pubkey) -> Pubkey {
@@ -157,20 +156,6 @@ pub(super) fn budget_instructions(params: &BudgetParams) -> Vec<Instruction> {
     instructions
 }
 
-/// The instructions a close is made of, in order: the compute-unit limit, every
-/// close, then the memo the wallet shows.
-pub(super) fn close_instructions(params: &CloseParams) -> Vec<Instruction> {
-    let program = program_id();
-    let mut instructions = vec![compute_unit_limit_instruction()];
-    for mint in &params.mints {
-        instructions.push(close(&params.buyer, mint.as_ref(), &program));
-    }
-    if !params.memo.is_empty() {
-        instructions.push(memo(&params.buyer, &params.memo));
-    }
-    instructions
-}
-
 /// The one message the relayer signs for an allowance: version 0, the relayer as
 /// fee payer (it pays the signature and nothing else), and `budget_instructions`
 /// and nothing more.
@@ -182,19 +167,6 @@ pub(super) fn expected_budget_message(
     let instructions = budget_instructions(params);
     let message = v0::Message::try_compile(fee_payer, &instructions, &[], blockhash)
         .map_err(|_| ApiError::Internal("the allowance message could not be compiled".into()))?;
-    Ok(VersionedMessage::V0(message))
-}
-
-/// The one message the relayer signs for a close: version 0, the relayer as fee
-/// payer, and `close_instructions` and nothing more.
-pub(super) fn expected_close_message(
-    params: &CloseParams,
-    fee_payer: &Pubkey,
-    blockhash: Hash,
-) -> ApiResult<VersionedMessage> {
-    let instructions = close_instructions(params);
-    let message = v0::Message::try_compile(fee_payer, &instructions, &[], blockhash)
-        .map_err(|_| ApiError::Internal("the allowance close could not be compiled".into()))?;
     Ok(VersionedMessage::V0(message))
 }
 
