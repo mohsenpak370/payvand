@@ -72,6 +72,7 @@ sequential filename. Templates live in `plans/templates/`.
 | ---- | ---- | -------- |
 | 0022 | [Signing in the installed iPhone web app](0022-signing-in-the-installed-app.md) | In Progress |
 | 0029 | [Marketing and early users](0029-marketing-and-early-users.md) | Draft |
+| 0035 | [Test-only practice mode for kids](0035-practice-mode-for-kids.md) | Draft |
 
 `0034` was archived on 2026-12-25 after its code shipped in `0656be8`: the
 progress schema, rules, endpoint, triggers, admin backfill, profile card,
