@@ -428,7 +428,7 @@ async fn record_refund(
         .await;
     if let Err(error) = inserted {
         let _ = transaction.rollback().await;
-        if error.to_string().to_lowercase().contains("unique") {
+        if auth::is_unique_violation(&error) {
             return Err(ApiError::Conflict(
                 "That refund transaction was already recorded.".into(),
             ));
@@ -561,15 +561,14 @@ pub(crate) fn transfer_refund_matches(
     };
     let seller_text = seller.to_string();
     let buyer_text = buyer.to_string();
-    let mut total: u64 = 0;
 
     if currency.eq_ignore_ascii_case("sol") {
-        for instruction in instructions {
+        return instructions.iter().any(|instruction| {
             let Some(parsed) = instruction.get("parsed") else {
-                continue;
+                return false;
             };
             if parsed.get("type").and_then(serde_json::Value::as_str) != Some("transfer") {
-                continue;
+                return false;
             }
             let program = instruction
                 .get("program")
@@ -579,22 +578,19 @@ pub(crate) fn transfer_refund_matches(
                 .and_then(serde_json::Value::as_str);
             let is_system = program == Some("system") || program_id == Some(spl::SYSTEM_PROGRAM);
             if !is_system {
-                continue;
+                return false;
             }
             let Some(info) = parsed.get("info") else {
-                continue;
+                return false;
             };
             if info.get("source").and_then(serde_json::Value::as_str) != Some(seller_text.as_str())
                 || info.get("destination").and_then(serde_json::Value::as_str)
                     != Some(buyer_text.as_str())
             {
-                continue;
+                return false;
             }
-            if let Some(lamports) = info.get("lamports").and_then(json_amount) {
-                total = total.saturating_add(lamports);
-            }
-        }
-        return total == amount;
+            info.get("lamports").and_then(json_amount) == Some(amount)
+        });
     }
 
     let Some(mint) = mint else {
@@ -603,13 +599,13 @@ pub(crate) fn transfer_refund_matches(
     let source = spl::ata_for(seller, &mint).to_string();
     let destination = spl::ata_for(buyer, &mint).to_string();
     let mint_text = mint.to_string();
-    for instruction in instructions {
+    instructions.iter().any(|instruction| {
         let Some(parsed) = instruction.get("parsed") else {
-            continue;
+            return false;
         };
         let kind = parsed.get("type").and_then(serde_json::Value::as_str);
         if !matches!(kind, Some("transfer" | "transferChecked")) {
-            continue;
+            return false;
         }
         let program = instruction
             .get("program")
@@ -619,31 +615,28 @@ pub(crate) fn transfer_refund_matches(
             .and_then(serde_json::Value::as_str);
         let is_token = program == Some("spl-token") || program_id == Some(spl::TOKEN_PROGRAM);
         if !is_token {
-            continue;
+            return false;
         }
         let Some(info) = parsed.get("info") else {
-            continue;
+            return false;
         };
         if info.get("source").and_then(serde_json::Value::as_str) != Some(source.as_str())
             || info.get("destination").and_then(serde_json::Value::as_str)
                 != Some(destination.as_str())
         {
-            continue;
+            return false;
         }
         if let Some(ix_mint) = info.get("mint").and_then(serde_json::Value::as_str) {
             if ix_mint != mint_text {
-                continue;
+                return false;
             }
         }
         let units = info
             .get("amount")
             .and_then(json_amount)
             .or_else(|| info.pointer("/tokenAmount/amount").and_then(json_amount));
-        if let Some(units) = units {
-            total = total.saturating_add(units);
-        }
-    }
-    total == amount
+        units == Some(amount)
+    })
 }
 
 /// A JSON-RPC amount, which comes as a number in one encoding and a decimal

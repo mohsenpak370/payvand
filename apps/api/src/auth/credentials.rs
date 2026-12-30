@@ -85,7 +85,7 @@ pub(crate) fn normalize_email(email: &str) -> ApiResult<String> {
 }
 
 pub(super) fn validate_password(password: &str) -> ApiResult<String> {
-    if password.len() < MIN_PASSWORD_LEN {
+    if password.chars().count() < MIN_PASSWORD_LEN {
         return Err(ApiError::BadRequest(format!(
             "The password must be at least {MIN_PASSWORD_LEN} characters."
         )));

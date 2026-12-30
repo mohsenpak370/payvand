@@ -216,6 +216,41 @@ fn a_sol_refund_must_be_a_confirmed_transfer_to_the_buyer() {
         ),
         "a failed transaction is not a refund"
     );
+
+    // Two small transfers that add up to the amount are not one refund.
+    let split = serde_json::json!({
+        "meta": { "err": serde_json::Value::Null },
+        "transaction": { "message": { "instructions": [
+            {
+                "programId": spl::SYSTEM_PROGRAM,
+                "program": "system",
+                "parsed": {
+                    "type": "transfer",
+                    "info": {
+                        "source": seller.to_string(),
+                        "destination": buyer.to_string(),
+                        "lamports": 500u64
+                    }
+                }
+            },
+            {
+                "programId": spl::SYSTEM_PROGRAM,
+                "program": "system",
+                "parsed": {
+                    "type": "transfer",
+                    "info": {
+                        "source": seller.to_string(),
+                        "destination": buyer.to_string(),
+                        "lamports": 500u64
+                    }
+                }
+            }
+        ] } }
+    });
+    assert!(
+        !transfer_refund_matches(&split, &seller, &buyer, "sol", None, 1_000),
+        "two transfers that add up to the amount are not one refund"
+    );
 }
 
 /// A token refund must move the invoice's mint from the seller's associated

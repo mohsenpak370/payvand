@@ -114,13 +114,16 @@ pub async fn reset_password(
     }
 
     let connection = state.db.connect().map_err(internal)?;
+    let hash = hash_off_thread(password).await?;
     let now = unix_now();
 
+    // Claim the link atomically before writing anything: two requests that
+    // arrive together with the same link cannot both change the password.
     let user_id: String = {
         let mut rows = connection
             .query(
-                "SELECT user_id FROM password_resets \
-                 WHERE token_hash = ?1 AND expires_at > ?2",
+                "DELETE FROM password_resets \
+                 WHERE token_hash = ?1 AND expires_at > ?2 RETURNING user_id",
                 (token_hash(token), now),
             )
             .await
@@ -130,8 +133,6 @@ pub async fn reset_password(
             None => return Err(invalid_reset_link()),
         }
     };
-
-    let hash = hash_off_thread(password).await?;
     connection
         .execute(
             "UPDATE users SET password_hash = ?1 WHERE id = ?2",
@@ -139,7 +140,7 @@ pub async fn reset_password(
         )
         .await
         .map_err(internal)?;
-    // Single use: drop this link and any other outstanding one.
+    // Single use: drop any other outstanding link for this account.
     let _ = connection
         .execute(
             "DELETE FROM password_resets WHERE user_id = ?1",

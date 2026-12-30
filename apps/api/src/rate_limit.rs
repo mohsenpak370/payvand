@@ -42,8 +42,14 @@ pub(crate) const SIGNIN_EMAIL: &str = "signin-email";
 /// `throttle::every_password_route_refuses_without_a_count` ties these names to
 /// the routes and handlers that count them, so a renamed bucket cannot leave a
 /// password path failing open while every test stays green.
-pub(crate) const REFUSES_WITHOUT_A_COUNT: &[&str] =
-    &["signup", "signin", SIGNIN_EMAIL, "forgot", "challenge"];
+pub(crate) const REFUSES_WITHOUT_A_COUNT: &[&str] = &[
+    "signup",
+    "signin",
+    SIGNIN_EMAIL,
+    "forgot",
+    "reset",
+    "challenge",
+];
 
 /// One hit in this many also sweeps expired windows, so the table cannot keep a
 /// row for every caller the deployment has ever seen. The daily cron sweeps too.
@@ -220,12 +226,12 @@ mod tests {
     /// A database of its own, migrated exactly as a deployment's is: the table
     /// this limiter counts in is created by the same pass as every other.
     async fn migrated() -> (PathBuf, Database) {
+        // Random, not the clock: the clock can hand two tests running at the
+        // same instant one name, and then both migrate the same file and one
+        // fails with "database is locked".
         let path = std::env::temp_dir().join(format!(
             "payvand-rate-limit-{}.db",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .expect("a clock")
-                .as_nanos()
+            crate::auth::random_id()
         ));
         let db = Builder::new_local(&path).build().await.expect("database");
         crate::db::migrate(&db).await.expect("migrated");

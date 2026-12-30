@@ -46,9 +46,9 @@ pub(super) async fn reserve(
         Ok(_) => Ok(()),
         // Only a primary-key clash means "already claimed"; a database that is
         // down or a broken migration is not something to blame on the caller.
-        Err(error) if error.to_string().to_ascii_lowercase().contains("unique") => Err(
-            ApiError::Forbidden("This account has already claimed its starter tokens.".into()),
-        ),
+        Err(error) if crate::auth::is_unique_violation(&error) => Err(ApiError::Forbidden(
+            "This account has already claimed its starter tokens.".into(),
+        )),
         Err(error) => {
             let message = error.to_string();
             tracing::error!(%message, "could not reserve a starter-token claim");

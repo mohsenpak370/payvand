@@ -23,6 +23,7 @@ const THROTTLED: &[(&str, &str, u32, u64)] = &[
     // has no reason to loop on it. PATCH is counted here like POST.
     ("/api/auth/me", "me-update", 20, MINUTE),
     ("/api/auth/forgot-password", "forgot", 10, HOUR),
+    ("/api/auth/reset-password", "reset", 10, HOUR),
     // A wallet sign-in's fields: anonymous, and each one a stored row.
     ("/api/auth/wallet/sign-in-input", "challenge", 30, MINUTE),
     // A ticket is cheap to issue and worthless without a wallet signature, but
@@ -196,6 +197,7 @@ mod tests {
             "/api/auth/signup",
             "/api/auth/signin",
             "/api/auth/forgot-password",
+            "/api/auth/reset-password",
             "/api/auth/wallet/sign-in-input",
         ] {
             let bucket = THROTTLED
@@ -270,13 +272,8 @@ mod tests {
         // A database of this test's own: the counts are rows now, and every hit
         // opens its own connection, so the database must be a file — an in-memory
         // one is private to the connection that made it.
-        let path = std::env::temp_dir().join(format!(
-            "payvand-throttle-{}.db",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .expect("a clock")
-                .as_nanos()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("payvand-throttle-{}.db", crate::auth::random_id()));
         let db = libsql::Builder::new_local(&path)
             .build()
             .await

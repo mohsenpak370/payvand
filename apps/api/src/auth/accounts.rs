@@ -5,8 +5,8 @@ use axum::http::HeaderMap;
 use serde::{Deserialize, Serialize};
 
 use super::credentials::{
-    hash_off_thread, normalize_email, normalize_username, validate_password, verify_off_thread,
-    MAX_SIGNIN_PASSWORD_BYTES,
+    hash_off_thread, hash_password, normalize_email, normalize_username, validate_password,
+    verify_off_thread, MAX_SIGNIN_PASSWORD_BYTES,
 };
 use super::session::{bearer_token, issue_session, require_user, token_hash};
 use super::support::{frontend_base_url, internal, is_unique_violation, random_id, unix_now};
@@ -108,6 +108,16 @@ pub async fn signin(
             15 * 60,
         )
         .await?;
+        // Run the same password check as a real account, against a hash that
+        // matches nothing, so the answer does not arrive faster and reveal
+        // which identifiers exist.
+        static DUMMY_HASH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        let dummy = DUMMY_HASH
+            .get_or_init(|| hash_password("payvand sign-in dummy").unwrap_or_default())
+            .clone();
+        if request.password.len() <= MAX_SIGNIN_PASSWORD_BYTES {
+            let _ = verify_off_thread(request.password.clone(), dummy).await;
+        }
         return Err(invalid_credentials());
     };
     // Per account, not just per address: one caller behind many proxies must

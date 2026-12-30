@@ -114,10 +114,10 @@ pub async fn answer(
     let connection = state.db.connect().map_err(auth::internal)?;
     let now = auth::unix_now();
 
-    let (answer_hash, stored_state, expires_at) = {
+    let (answer_hash, expires_at) = {
         let mut rows = connection
             .query(
-                "SELECT answer_hash, state, expires_at FROM wallet_sessions WHERE id = ?1",
+                "SELECT answer_hash, expires_at FROM wallet_sessions WHERE id = ?1",
                 [id.clone()],
             )
             .await
@@ -129,8 +129,7 @@ pub async fn answer(
             .ok_or_else(|| ApiError::NotFound("that wallet session is not here".into()))?;
         (
             row.get::<String>(0).map_err(auth::internal)?,
-            row.get::<String>(1).map_err(auth::internal)?,
-            row.get::<i64>(2).map_err(auth::internal)?,
+            row.get::<i64>(1).map_err(auth::internal)?,
         )
     };
 
@@ -147,13 +146,9 @@ pub async fn answer(
         return Err(ApiError::NotFound("that wallet session is not here".into()));
     }
 
-    if stored_state != "pending" {
-        return Err(ApiError::Conflict(
-            "that wallet session already has its answer".into(),
-        ));
-    }
-
-    connection
+    // The state guard is the claim: two requests racing on one session cannot
+    // both store an answer, and an answered one keeps its first answer.
+    let stored = connection
         .execute(
             "UPDATE wallet_sessions \
              SET answer = ?1, state = 'answered', answered_at = ?2 \
@@ -162,6 +157,11 @@ pub async fn answer(
         )
         .await
         .map_err(auth::internal)?;
+    if stored == 0 {
+        return Err(ApiError::Conflict(
+            "that wallet session already has its answer".into(),
+        ));
+    }
 
     Ok(Json(SessionAccepted { stored: true }))
 }
@@ -218,16 +218,21 @@ pub async fn poll(
             let answer = answer.ok_or_else(|| {
                 ApiError::Internal("an answered wallet session lost its answer".into())
             })?;
-            // One read. The row stays as `consumed` until it expires, so a
-            // polling app that asks again is told the answer was read rather
-            // than told the session never existed.
-            connection
+            // One read, and the state guard is the claim: two polls racing on
+            // this session cannot both receive the answer. The row stays as
+            // `consumed` until it expires, so the loser is told the answer was
+            // read rather than told the session never existed.
+            let consumed = connection
                 .execute(
-                    "UPDATE wallet_sessions SET state = 'consumed', answer = NULL WHERE id = ?1",
-                    [id],
+                    "UPDATE wallet_sessions SET state = 'consumed', answer = NULL \
+                     WHERE id = ?1 AND state = 'answered'",
+                    [id.clone()],
                 )
                 .await
                 .map_err(auth::internal)?;
+            if consumed == 0 {
+                return Err(ApiError::Conflict("that answer was already read".into()));
+            }
             Ok(Json(SessionPoll {
                 state: "answered",
                 answer: Some(answer),

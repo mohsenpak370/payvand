@@ -117,6 +117,54 @@ async fn reset_flow_swaps_the_password_and_revokes_sessions() {
     let _ = std::fs::remove_file(path);
 }
 
+/// Two requests racing with the same link: only one claims it.
+#[tokio::test]
+async fn two_race_requests_cannot_use_one_reset_link_twice() {
+    let (state, path) = test_state().await;
+    let signup = signup(
+        State(state.clone()),
+        Json(SignupRequest {
+            email: "ada@example.com".into(),
+            password: "correct horse battery staple".into(),
+        }),
+    )
+    .await
+    .expect("signup");
+    let connection = state.db.connect().expect("connect");
+    let token = create_reset_record(&connection, &signup.0.user.id)
+        .await
+        .expect("reset record");
+    drop(connection);
+
+    let reset = |password: &'static str| {
+        let state = state.clone();
+        let token = token.clone();
+        async move {
+            reset_password(
+                State(state),
+                Json(ResetPasswordRequest {
+                    token,
+                    password: password.into(),
+                }),
+            )
+            .await
+        }
+    };
+    let (first, second) = tokio::join!(reset("first new password"), reset("second new password"));
+    let results = [first, second];
+    assert_eq!(
+        results.iter().filter(|result| result.is_ok()).count(),
+        1,
+        "only one request may spend the link"
+    );
+    assert_eq!(
+        count(&state, "SELECT COUNT(*) FROM password_resets").await,
+        0
+    );
+
+    let _ = std::fs::remove_file(path);
+}
+
 #[tokio::test]
 async fn expired_and_bogus_links_are_rejected() {
     let (state, path) = test_state().await;
