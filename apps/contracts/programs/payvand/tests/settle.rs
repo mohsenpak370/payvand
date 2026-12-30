@@ -472,9 +472,9 @@ fn eurc_mint() -> Pubkey {
     Pubkey::new_from_array([2u8; 32])
 }
 
-/// A policy that charges `fee_bps` on everything: a boundary of 0 leaves every
-/// amount above it, so the two marginal rates collapse into one flat rate, and
-/// `fixed_fee_lamports` becomes the flat on both test token currencies.
+/// A policy that charges `fee_bps` on everything: both bands carry the same
+/// rate, so the boundary does not matter, and `fixed_fee_lamports` becomes the
+/// flat on both test token currencies.
 fn test_policy_of(fee_bps: u16, fixed_fee_lamports: u64) -> FeePolicy {
     FeePolicy {
         fee_bps_below: fee_bps,
@@ -493,9 +493,9 @@ fn test_policy_of(fee_bps: u16, fixed_fee_lamports: u64) -> FeePolicy {
     }
 }
 
-/// The production policy the tests that need real tiers install: 1% up to
-/// 0.1 SOL / 10 tokens, 0.5% above it, and the marker's rent as a flat in each
-/// token currency.
+/// The production policy the tests that need real tiers install: 1% of the
+/// whole price up to 0.1 SOL / 10 tokens, 0.5% of the whole price above it, and
+/// the marker's rent as a flat in each token currency.
 fn tiered_policy() -> FeePolicy {
     FeePolicy {
         fee_bps_below: 100,
@@ -2776,14 +2776,15 @@ fn the_record_fee_is_the_floor_of_the_fee() {
     );
 }
 
-/// The 0.1 SOL / 10-token boundary is a change of slope, not a cliff: the part
-/// at or below it pays the lower rate and the part above pays the higher one, so
-/// one lamport past the boundary costs one lamport's worth of rate more.
+/// The 0.1 SOL / 10-token boundary selects one rate for the whole price: at or
+/// below it the whole price pays `fee_bps_below`, and above it the whole price
+/// pays `fee_bps_above`. A 10 USDC sale pays 1% (0.1 USDC); a 100 USDC sale pays
+/// 0.5% of the whole price (0.5 USDC).
 #[test]
-fn the_tier_boundary_is_marginal() {
+fn the_tier_boundary_uses_one_rate_on_the_whole_price() {
     let policy = config_with_policy(tiered_policy());
 
-    // 1% up to and including the boundary.
+    // 1% of the whole price up to and including the boundary.
     assert_eq!(
         fee_for(&policy, 99_999_999, None, 0).expect("fits"),
         999_999
@@ -2792,15 +2793,15 @@ fn the_tier_boundary_is_marginal() {
         fee_for(&policy, 100_000_000, None, 0).expect("fits"),
         1_000_000
     );
-    // One lamport past it owes 1% of 0.1 SOL plus 0.5% of that lamport, floored.
+    // One lamport past it pays 0.5% of the whole amount, floored.
     assert_eq!(
         fee_for(&policy, 100_000_001, None, 0).expect("fits"),
-        1_000_000
+        500_000
     );
-    // 0.2 SOL: 1,000,000 plus 0.5% of the second 0.1 SOL.
+    // 0.2 SOL pays 0.5% of the whole 0.2 SOL.
     assert_eq!(
         fee_for(&policy, 200_000_000, None, 0).expect("fits"),
-        1_500_000
+        1_000_000
     );
 
     // The token boundary is its own number and follows the same rule. The flat
@@ -2812,8 +2813,37 @@ fn the_tier_boundary_is_marginal() {
     );
     assert_eq!(
         fee_for(&policy, 20_000_000, Some(&usdc_mint()), 0,).expect("fits"),
-        150_000
+        100_000
     );
+    assert_eq!(
+        fee_for(&policy, 100_000_000, Some(&usdc_mint()), 0,).expect("fits"),
+        500_000
+    );
+    assert_eq!(
+        fee_for(&policy, 100_000_000, Some(&eurc_mint()), 0,).expect("fits"),
+        500_000
+    );
+
+    // With a floor low enough not to hide the step, one base unit past the
+    // token boundary drops both token currencies to the above-boundary rate.
+    let mut low_floor = tiered_policy();
+    low_floor.flat_usdc_base_units = 0;
+    low_floor.flat_eurc_base_units = 0;
+    let low_floor = config_with_policy(low_floor);
+    for mint in [usdc_mint(), eurc_mint()] {
+        assert_eq!(
+            fee_for(&low_floor, 10_000_000, Some(&mint), 0).expect("fits"),
+            100_000
+        );
+        assert_eq!(
+            fee_for(&low_floor, 10_000_001, Some(&mint), 0).expect("fits"),
+            50_000
+        );
+        assert_eq!(
+            fee_for(&low_floor, 20_000_000, Some(&mint), 0).expect("fits"),
+            100_000
+        );
+    }
 }
 
 /// The token floor is the record's rent **plus the network fee**: a payment too

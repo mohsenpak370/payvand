@@ -23,7 +23,6 @@ export interface SplitLabels {
   fee: string
   record: string
   max: string
-  tier: string
 }
 
 /**
@@ -33,7 +32,7 @@ export interface SplitLabels {
  * rent and the network fee on SOL, the flat plus the network fee on tokens.
  */
 export function splitLabels(costs: InvoiceCosts | null): SplitLabels {
-  if (!costs) return { net: '', fee: '', record: '', max: '', tier: '' }
+  if (!costs) return { net: '', fee: '', record: '', max: '' }
   const markerRent = costs.currency === 'sol' ? costs.receiptRent : 0
   const totalFee = costs.fee + markerRent
   const costsInside = costs.currency === 'sol'
@@ -44,16 +43,8 @@ export function splitLabels(costs: InvoiceCosts | null): SplitLabels {
     net: splitMoney(costs.sellerReceives, costs.currency),
     fee: splitMoney(totalFee, costs.currency),
     record: splitMoney(costsInside, costs.currency),
-    max: splitMoney(ceiling + markerRent, costs.currency),
-    tier: splitMoney(costs.feeTier, costs.currency)
+    max: splitMoney(ceiling + markerRent, costs.currency)
   }
-}
-
-/** Whether the amount crosses a boundary and pays two different rates. */
-function isTiered(costs: InvoiceCosts): boolean {
-  return costs.feeTier > 0
-    && costs.amount > costs.feeTier
-    && costs.feeBpsBelow !== costs.feeBpsAbove
 }
 
 export interface FeeNote {
@@ -63,39 +54,22 @@ export interface FeeNote {
 }
 
 /**
- * One line for the tooltip: the floor first (no protocol fee), then the cap
- * (the ceiling is charged), then the rate — tiered only when the amount is
- * above the boundary and the two rates differ.
+ * The tooltip's first line. Under the floor there is no protocol fee, so it is
+ * the record rent and network fee alone; at the cap, the ceiling; otherwise the
+ * one rate the price's band charges on the whole price. The other band is not
+ * named: the seller only needs the rate this price pays.
  */
 export function feeNote(costs: InvoiceCosts): FeeNote {
   const labels = splitLabels(costs)
   if (costs.feeIsFloor) {
-    return costs.currency === 'sol'
-      ? { lineKey: 'invoiceSplit.feeNoneLine', params: { fee: labels.record } }
-      : { lineKey: 'invoiceSplit.feeFloorLine', params: { fee: labels.fee } }
+    return { lineKey: 'invoiceSplit.costsLine', params: { fee: labels.record } }
   }
-  const tiered = isTiered(costs)
-  const below = costs.feeBpsBelow / 100
-  const above = costs.feeBpsAbove / 100
+  const percent = costs.feeBps / 100
   if (costs.feeIsCapped) {
-    return tiered
-      ? {
-          lineKey: 'invoiceSplit.feeTierCapLine',
-          params: { below, above, tier: labels.tier, fee: labels.fee, max: labels.max }
-        }
-      : {
-          lineKey: 'invoiceSplit.feeCapLine',
-          params: { percent: costs.feeBps / 100, fee: labels.fee, max: labels.max }
-        }
-  }
-  if (tiered) {
     return {
-      lineKey: 'invoiceSplit.feeTierLine',
-      params: { below, above, tier: labels.tier, fee: labels.fee }
+      lineKey: 'invoiceSplit.feeCapLine',
+      params: { percent, fee: labels.fee, max: labels.max }
     }
   }
-  return {
-    lineKey: 'invoiceSplit.feeLine',
-    params: { percent: costs.feeBps / 100, fee: labels.fee }
-  }
+  return { lineKey: 'invoiceSplit.feeLine', params: { percent, fee: labels.fee } }
 }

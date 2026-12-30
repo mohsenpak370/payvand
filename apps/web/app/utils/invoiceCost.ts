@@ -55,16 +55,17 @@ export const MAX_TOKEN_FEE_BASE_UNITS = 10_000_000
 /**
  * The part of `Config` a quote needs: the `FeePolicy` the program settles with.
  *
- * The rate is marginal. The part of the amount at or below the currency's
- * boundary pays `feeBpsBelow`; the part above it pays `feeBpsAbove`. A token
- * invoice whose mint is one of the two named currencies also pays that
- * currency's flat, which is the marker's rent the treasury advances on the
- * token paths. `feeMode` is the `Config` field beside the policy.
+ * The rate is chosen by the size of the amount and applies to the whole of it:
+ * an amount at or below the currency's boundary pays `feeBpsBelow` on the whole
+ * amount; one above it pays `feeBpsAbove` on the whole amount. A token invoice
+ * whose mint is one of the two named currencies also pays that currency's flat,
+ * which is the marker's rent the treasury advances on the token paths.
+ * `feeMode` is the `Config` field beside the policy.
  */
 export interface FeePolicy {
-  /** Basis points on the part at or below the boundary. */
+  /** Basis points on the whole amount at or below the boundary. */
   feeBpsBelow: number
-  /** Basis points on the part above it. */
+  /** Basis points on the whole amount above the boundary. */
   feeBpsAbove: number
   /** The SOL boundary, in lamports (100,000,000 = 0.1 SOL). */
   solTierLamports: number
@@ -117,11 +118,11 @@ export interface InvoiceCosts {
    */
   feeIsCapped: boolean
   feeBps: number
-  /** The rate on the part at or below the tier boundary, in basis points. */
+  /** The rate on the whole price at or below the tier boundary, in basis points. */
   feeBpsBelow: number
-  /** The rate on the part above it, in basis points. */
+  /** The rate on the whole price above the boundary, in basis points. */
   feeBpsAbove: number
-  /** The tier boundary in the invoice's base units; the first part pays below. */
+  /** The tier boundary in the invoice's base units. */
   feeTier: number
   /** What the seller keeps, after a seller-paid fee. */
   sellerReceives: number
@@ -158,14 +159,16 @@ export interface InvoiceCosts {
 
 /**
  * The rate and flat that apply to an amount in one currency: the boundary and
- * the flat are the program's, selected by the invoice's mint — no `mint` is a
- * SOL invoice, and a token mint the policy does not name pays no flat.
+ * the flat are the program's, selected by the invoice's mint — an undefined
+ * `mint` is a SOL invoice, an empty string is a token invoice without a known
+ * mint (token boundary, no flat), and a token mint the policy does not name
+ * pays no flat.
  */
 function tierFor(
   policy: FeePolicy,
   mint?: string
 ): { boundary: number, bpsBelow: number, bpsAbove: number, flat: number, network: number } {
-  if (!mint) {
+  if (mint === undefined) {
     return {
       boundary: policy.solTierLamports,
       bpsBelow: policy.feeBpsBelow,
@@ -195,14 +198,14 @@ function tierFor(
  */
 export function rateOn(policy: FeePolicy, amount: number, mint?: string): number {
   const { boundary, bpsBelow, bpsAbove } = tierFor(policy, mint)
-  return Math.trunc(amount) <= boundary ? bpsBelow : bpsAbove
+  return Math.trunc(amount) <= Math.max(0, Math.trunc(boundary)) ? bpsBelow : bpsAbove
 }
 
 /**
- * `fee_for`: the marginal rate, with the permanent record's rent as its floor,
- * ceilinged at 0.1 SOL or 10 token units so a large invoice pays a plausible
- * fee rather than a multiple of the service, and capped at `amount - 1` so a
- * payment can never hand over the whole invoice.
+ * `fee_for`: one rate on the whole price chosen by its band, with the permanent
+ * record's rent as its floor, ceilinged at 0.1 SOL or 10 token units so a large
+ * invoice pays a plausible fee rather than a multiple of the service, and
+ * capped at `amount - 1` so a payment can never hand over the whole invoice.
  *
  * The floor is expressed in the currency the seller is charged in. A token
  * seller cannot be charged lamports, so the marker's rent is the currency's flat
@@ -252,9 +255,8 @@ function feeCalculation(
   const network = tier.network * Math.max(1, Math.trunc(signatures))
   const total = BigInt(units)
   const edge = BigInt(Math.max(0, Math.trunc(boundary)))
-  const below = total < edge ? total : edge
-  const above = total - below
-  const proportional = (below * BigInt(bpsBelow) + above * BigInt(bpsAbove)) / 10_000n
+  const rate = total <= edge ? BigInt(bpsBelow) : BigInt(bpsAbove)
+  const proportional = (total * rate) / 10_000n
   const rent = BigInt(Math.max(0, Math.trunc(receiptRent)))
   const feeNetwork = BigInt(network)
   // The floor is what the payment costs: the marker's rent plus the network fee,
@@ -282,11 +284,14 @@ function feeCalculation(
  * The smallest amount the program settles: `amount > rent + fee`, the
  * `InvoiceTooSmall` guard.
  *
- * `amount - fee(amount)` never falls while every rate is below 100%, so a
- * doubling search for a settling amount followed by a bisection lands on the
- * first one. `Infinity` means the policy admits no payment at all — at 10,000
- * bps the fee is always `amount - 1`, so `amount > rent + amount - 1` is never
- * true above a zero rent.
+ * Inside one price band, `amount - fee(amount)` never falls while the rate is
+ * below 100%, so the first settling amount in that band can be found with a
+ * doubling search and a bisection. The whole-price rate steps at the tier
+ * boundary, so the first settling amount above the boundary is searched
+ * separately and the smaller of the two answers is returned. `Infinity` means
+ * the policy admits no payment at all — at 10,000 bps the fee is always
+ * `amount - 1`, so `amount > rent + amount - 1` is never true above a zero
+ * rent.
  */
 export function minimumPayable(
   policy: FeePolicy,
@@ -298,18 +303,42 @@ export function minimumPayable(
   const floor = Math.max(0, Math.trunc(rent))
   const settles = (amount: number) =>
     amount > floor + feeOn(policy, amount, mint, receiptRent, signatures)
+  const boundary = Math.min(
+    Number.MAX_SAFE_INTEGER,
+    Math.max(0, Math.trunc(tierFor(policy, mint).boundary))
+  )
 
-  let low = 0
-  let high = 1
-  while (high <= Number.MAX_SAFE_INTEGER && !settles(high)) high *= 2
-  if (!settles(high)) return Number.POSITIVE_INFINITY
-
-  while (high - low > 1) {
-    const middle = Math.floor((low + high) / 2)
-    if (settles(middle)) high = middle
-    else low = middle
+  /** The first settling amount in `[start, limit]`, where the predicate is monotone. */
+  const firstSettling = (start: number, limit: number): number => {
+    if (start > limit || start > Number.MAX_SAFE_INTEGER) return Number.POSITIVE_INFINITY
+    if (limit !== Number.POSITIVE_INFINITY) {
+      if (!settles(limit)) return Number.POSITIVE_INFINITY
+      let low = start - 1
+      let high = limit
+      while (high - low > 1) {
+        const middle = Math.floor((low + high) / 2)
+        if (settles(middle)) high = middle
+        else low = middle
+      }
+      return high
+    }
+    let high = start
+    while (high <= Number.MAX_SAFE_INTEGER && !settles(high)) {
+      high = high > Number.MAX_SAFE_INTEGER / 2 ? Number.POSITIVE_INFINITY : high * 2
+    }
+    if (!Number.isFinite(high) || !settles(high)) return Number.POSITIVE_INFINITY
+    let low = start - 1
+    while (high - low > 1) {
+      const middle = Math.floor((low + high) / 2)
+      if (settles(middle)) high = middle
+      else low = middle
+    }
+    return high
   }
-  return high
+
+  const lower = boundary >= 1 ? firstSettling(1, boundary) : Number.POSITIVE_INFINITY
+  const upper = firstSettling(Math.max(1, boundary + 1), Number.POSITIVE_INFINITY)
+  return Math.min(lower, upper)
 }
 
 export interface InvoiceQuoteInput {

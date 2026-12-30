@@ -30,10 +30,11 @@ pub fn current_month_index() -> Result<u64> {
 /// The fee a settlement of `amount` owes under `config`.
 ///
 /// `mint` is `None` on the SOL paths and the invoice's mint on the token ones.
-/// The rate is marginal: the part of the amount at or below the currency's
-/// boundary pays `fee_bps_below`, the part above it pays `fee_bps_above`, so the
-/// boundary is a change of slope and not a cliff — an invoice crossing it costs
-/// one lamport's worth of rate more, never twice the fee.
+/// The rate is chosen by the size of the amount and applies to the whole of it:
+/// an amount at or below the currency's boundary pays `fee_bps_below` on the
+/// whole amount, and one above it pays `fee_bps_above` on the whole amount. The
+/// boundary is therefore a step: just past it a larger price can pay less than
+/// a smaller price, which is the intended pricing rule.
 ///
 /// The floor is what the payment costs us, expressed in the currency the seller
 /// is charged in: the permanent record's rent plus the network fee we paid.
@@ -117,17 +118,12 @@ pub fn fee_for_signatures(
     };
 
     let amount = amount as u128;
-    let below = amount.min(boundary);
-    let above = amount.saturating_sub(boundary);
-    let proportional = below
-        .checked_mul(policy.fee_bps_below as u128)
-        .and_then(|first| {
-            above
-                .checked_mul(policy.fee_bps_above as u128)
-                .and_then(|second| first.checked_add(second))
-        })
-        .ok_or(PaymentError::FeeOverflow)?
-        / 10_000;
+    let rate = if amount <= boundary {
+        policy.fee_bps_below as u128
+    } else {
+        policy.fee_bps_above as u128
+    };
+    let proportional = amount.checked_mul(rate).ok_or(PaymentError::FeeOverflow)? / 10_000;
 
     let fee = match mint {
         // The floor is everything the payment costs us, in this mint's units:

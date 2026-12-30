@@ -22,10 +22,10 @@ de traitement. Si un code indique 4 EURC, le portefeuille affiche 4 EURC.
 Deux choses, toutes deux déduites du montant plutôt qu’ajoutées, et toutes deux visibles avant qu’un
 code soit partagé :
 
-1. **Les frais du protocole**, un pourcentage du prix. Ils sont marginaux et non forfaitaires : un
-   taux s’applique à la première tranche du prix et un taux plus bas à tout ce qui dépasse un seuil,
-   afin qu’une grosse facture ne coûte jamais plus par unité qu’une petite. Le seuil diffère entre SOL
-   et stablecoins, parce que ce n’est pas la même monnaie. Un plafond s’y ajoute : un paiement ne paie
+1. **Les frais du protocole**, un pourcentage du prix. Le taux dépend du montant du prix et
+   s’applique au prix entier : 1 % du prix entier jusqu’à 0,1 SOL (ou 10 USDC / EURC), puis 0,5 % du
+   prix entier au-delà. Le seuil diffère entre SOL et stablecoins, parce que ce n’est pas la même
+   monnaie. Un plafond s’y ajoute : un paiement ne paie
    jamais plus de 0,1 SOL, 10 USDC ou 10 EURC de frais, si bien qu’une très grosse facture paie des
    frais en forme de taux, et non une part d’elle-même qui ne cesse de grandir.
 2. **Les frais de reçu**, pour les paiements en token. Chaque paiement réglé laisse un petit reçu

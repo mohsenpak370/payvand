@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import type { InvoiceCosts } from '~/utils/invoiceCost'
 import { feeNote, splitLabels } from '~/utils/invoiceSplitNote'
-import { lamportsToSolExact } from '~/composables/usePaymentApi'
 
 /**
  * What a code pays its seller, on one line: the price minus the fee. The info
- * button opens the detail — the percentage, the flat for the permanent payment
- * record, and where the rent goes — because a seller wants the net at a glance
- * and the arithmetic only when they ask. Every number comes from
+ * button opens the detail — the rate this price pays and the record rent and
+ * network fee inside it — because a seller wants the net at a glance and the
+ * arithmetic only when they ask; the learn link has the rest. Every number comes from
  * `useInvoiceCosts`, so both follow the policy on chain.
  */
 const props = defineProps<{ costs: InvoiceCosts | null }>()
@@ -40,11 +39,6 @@ const note = computed(() => (props.costs ? feeNote(props.costs) : null))
           </p>
           <p v-if="costs.recordFee > 0 && !costs.feeIsFloor">
             {{ $t('invoiceSplit.recordLine', { fee: labels.record }) }}
-          </p>
-          <p>
-            {{ costs.currency === 'sol'
-              ? $t('invoiceSplit.rentNote', { rent: lamportsToSolExact(costs.invoiceRent) })
-              : $t('invoiceSplit.rentNoteToken') }}
           </p>
           <NuxtLink
             to="/learn/what-is-a-fee"

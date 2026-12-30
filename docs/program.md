@@ -40,7 +40,7 @@ included.
 | `TokenBudget` | `["token-budget", buyer, mint]` | 129 | Until the buyer closes it |
 | Treasury (SOL) | `["treasury"]` | 0 | Forever. A system account with no data |
 
-`Config` holds `admin`, the `FeePolicy` (two marginal rates, their two
+`Config` holds `admin`, the `FeePolicy` (two whole-price band rates, their two
 boundaries, the two token flats, the two mints, the network fee in lamports and
 in both token currencies), `FeeMode`, `session_fee_float`, the `flats_updated_at`
 cooldown, `bump`, `treasury_bump` and `version`.

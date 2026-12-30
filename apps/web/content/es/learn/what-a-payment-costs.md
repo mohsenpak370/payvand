@@ -21,10 +21,10 @@ gestión. Si un código dice 4 EURC, la billetera muestra 4 EURC.
 Dos cosas, ambas descontadas del importe en lugar de añadidas, y ambas visibles antes de compartir un
 código:
 
-1. **La comisión del protocolo**, un porcentaje del precio. Es marginal en lugar de plana: un tipo se
-   aplica a la primera parte del precio y uno menor a todo lo que supera un umbral, así una factura
-   grande nunca cuesta más por unidad que una pequeña. El umbral cambia entre SOL y stablecoins,
-   porque no es el mismo tipo de dinero. Además hay un tope: un pago nunca paga más de 0,1 SOL,
+1. **La comisión del protocolo**, un porcentaje del precio. El tipo depende del tamaño del precio
+   y se aplica al precio completo: un 1 % del precio completo hasta 0,1 SOL (o 10 USDC / EURC) y un
+   0,5 % del precio completo por encima. El umbral cambia entre SOL y stablecoins, porque no es el
+   mismo tipo de dinero. Además hay un tope: un pago nunca paga más de 0,1 SOL,
    10 USDC o 10 EURC de comisión, así una factura muy grande paga una comisión con forma de tipo, no
    una parte de sí misma que no deja de crecer.
 2. **La comisión de registro**, en pagos hechos con un token. Cada pago liquidado deja un recibo

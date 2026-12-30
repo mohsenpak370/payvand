@@ -101,15 +101,15 @@ pub struct TokenBudget {
     pub bump: u8,
 }
 
-/// The fee policy a `Config` carries: two marginal rates, the boundary they meet
+/// The fee policy a `Config` carries: two band rates, the boundary they meet
 /// at in each currency, and the flat each token currency pays for the marker's
 /// rent.
 ///
-/// The rate is marginal, not a cliff. An amount at or below the boundary pays
-/// `fee_bps_below` on all of it; an amount above it pays `fee_bps_below` on the
-/// part at or below the boundary plus `fee_bps_above` on the part above. A 0.1
-/// SOL invoice and one lamport more therefore owe fees a lamport's worth of rate
-/// apart, not twice as far.
+/// The rate is a flat rate chosen by the size of the price. An amount at or
+/// below the boundary pays `fee_bps_below` on the whole amount; an amount above
+/// it pays `fee_bps_above` on the whole amount. The boundary is a step: a 0.1
+/// SOL invoice pays 1% of the whole price, and one lamport more pays 0.5% of the
+/// whole price.
 ///
 /// The rates are also ceilinged: a fee never costs more than 0.1 SOL, 10 USDC or
 /// 10 EURC (`MAX_SOL_FEE_LAMPORTS` / `MAX_TOKEN_FEE_BASE_UNITS`), so the
@@ -145,9 +145,9 @@ pub struct TokenBudget {
 /// they are derived from `refresh_fee_price`'s own SOL price like the flats.
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct FeePolicy {
-    /// Basis points on the part of the amount at or below the boundary.
+    /// Basis points applied to the whole amount when it is at or below the boundary.
     pub fee_bps_below: u16,
-    /// Basis points on the part above it.
+    /// Basis points applied to the whole amount when it is above the boundary.
     pub fee_bps_above: u16,
     /// The SOL boundary, in lamports (100_000_000 = 0.1 SOL).
     pub sol_tier_lamports: u64,
@@ -183,7 +183,7 @@ pub struct FeePolicy {
 /// change the policy, and the fee destination is derived from a seed here
 /// rather than named by a caller, so no settlement can redirect it.
 ///
-/// Version 4 carries the network fee beside the tiered `FeePolicy`; version 3 was
+/// Version 4 carries the network fee beside the banded `FeePolicy`; version 3 was
 /// the same policy without it, version 2 without `flats_updated_at`, and version
 /// 1 one rate plus a flat lamport fee. `migrate_config` reallocates whichever it
 /// finds.

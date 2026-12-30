@@ -10,9 +10,10 @@
 //!
 //! The properties are the ones a mistake in the cap, the ceiling or the floor
 //! would break: `fee <= amount - 1` (no settlement may take the whole invoice),
-//! `fee <= ceiling`, the fee never falls as the amount grows, a priced mint's
-//! fee covers its floor wherever the amount can carry it, and the SOL split
-//! hands out exactly the price.
+//! `fee <= ceiling`, the fee never falls as the amount grows inside one band, a
+//! priced mint's fee covers its floor wherever the amount can carry it, and the
+//! SOL split hands out exactly the price. The whole rate steps at the tier
+//! boundary on purpose, so the fee can fall across the boundary.
 
 use anchor_lang::prelude::*;
 
@@ -145,10 +146,12 @@ fn the_fee_never_breaks_its_bounds() {
                     charged <= SOL_CEILING,
                     "C4: case {case}, {amount} lamports charged {charged}"
                 );
-                assert!(
-                    charged <= fee(&config, amount + 1, None, receipt_rent, signatures),
-                    "monotonic: case {case}, {amount} lamports"
-                );
+                if amount != policy.sol_tier_lamports {
+                    assert!(
+                        charged <= fee(&config, amount + 1, None, receipt_rent, signatures),
+                        "monotonic inside a band: case {case}, {amount} lamports"
+                    );
+                }
                 // The floor is the network fee; the rent is already off the
                 // percentage. It applies only while the price can carry it.
                 if amount > network {
@@ -199,10 +202,13 @@ fn the_fee_never_breaks_its_bounds() {
                         charged <= TOKEN_CEILING,
                         "C4: case {case}, {amount} base units charged {charged}"
                     );
-                    assert!(
-                        charged <= fee(&config, amount + 1, Some(&mint), receipt_rent, signatures),
-                        "monotonic: case {case}, {amount} base units"
-                    );
+                    if amount != policy.token_tier_base_units {
+                        assert!(
+                            charged
+                                <= fee(&config, amount + 1, Some(&mint), receipt_rent, signatures),
+                            "monotonic inside a band: case {case}, {amount} base units"
+                        );
+                    }
                     if amount > floor {
                         assert!(
                             charged >= floor,

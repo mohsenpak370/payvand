@@ -21,10 +21,10 @@ und keine Bearbeitungsgebühr. Steht auf einem Code 4 EURC, zeigt die Wallet 4 E
 Zwei Dinge, beide vom Betrag abgezogen statt aufgeschlagen, und beide sichtbar, bevor ein Code
 geteilt wird:
 
-1. **Die Protokollgebühr**, ein Prozentsatz des Preises. Sie ist gestaffelt statt pauschal: ein Satz
-   gilt für den ersten Teil des Preises, ein niedrigerer für alles über einer Grenze, damit eine
-   große Rechnung pro Einheit nie teurer ist als eine kleine. Die Grenze unterscheidet sich für SOL
-   und für Stablecoins, weil das nicht dieselbe Art von Geld ist. Dazu kommt eine Obergrenze: eine
+1. **Die Protokollgebühr**, ein Prozentsatz des Preises. Der Satz hängt von der Höhe des Preises ab
+   und gilt für den ganzen Preis: 1 % des ganzen Preises bis 0,1 SOL (oder 10 USDC / EURC), darüber
+   0,5 % des ganzen Preises. Die Grenze unterscheidet sich für SOL und für Stablecoins, weil das
+   nicht dieselbe Art von Geld ist. Dazu kommt eine Obergrenze: eine
    Zahlung zahlt davon nie mehr als 0,1 SOL, 10 USDC oder 10 EURC, sodass eine sehr große Rechnung eine
    Gebühr in der Größe eines Satzes zahlt statt eines Anteils an sich selbst, der immer weiter wächst.
 2. **Die Beleggebühr** bei Zahlungen in einem Token. Jede abgerechnete Zahlung hinterlässt einen

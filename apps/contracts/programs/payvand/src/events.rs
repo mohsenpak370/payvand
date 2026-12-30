@@ -75,7 +75,7 @@ pub struct PaymentSettled {
 
 /// The fee policy as the admin just wrote it, so an indexer prices a settlement
 /// with the policy in force rather than today's. It carries the whole
-/// `FeePolicy`, because a tiered fee needs both rates and both boundaries to be
+/// `FeePolicy`, because a banded fee needs both rates and both boundaries to be
 /// reproduced.
 #[event]
 pub struct ConfigUpdated {

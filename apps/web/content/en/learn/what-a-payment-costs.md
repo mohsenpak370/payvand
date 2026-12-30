@@ -28,10 +28,10 @@ for the length of its own transaction, and even then the price repays it in the 
 Two things, both taken out of the amount rather than added to it, and both shown before a code is
 shared:
 
-1. **The protocol fee**, a percentage of the price. It is marginal rather than flat: one rate applies
-   to the first slice of a price and a lower rate to everything above a boundary, so a large invoice
-   is never charged more per unit than a small one. The boundary differs for SOL and for stablecoins,
-   because they are not the same size of money. A ceiling applies as well: one payment never pays more
+1. **The protocol fee**, a percentage of the price. The rate depends on the size of the price and
+   applies to the whole of it: 1% of the whole price up to 0.1 SOL (or 10 USDC / EURC), and 0.5% of
+   the whole price above that. The boundary differs for SOL and for stablecoins, because they are
+   not the same size of money. A ceiling applies as well: one payment never pays more
    than 0.1 SOL, 10 USDC or 10 EURC of it, so a very large invoice pays a fee shaped like a rate
    rather than a share of itself that keeps growing.
 2. **The record fee**, on payments made in a token. Every settled payment leaves a small, permanent

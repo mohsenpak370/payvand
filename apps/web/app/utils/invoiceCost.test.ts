@@ -16,10 +16,10 @@ import {
 /**
  * The numbers below are the program's, written out from its Rust:
  *
- * - `fee_for` (`helpers.rs`): `fee_bps_below` on the part at or below the
- *   currency's tier boundary, `fee_bps_above` on the part above it, with the
- *   permanent record's rent as the floor — the currency's flat on a token
- *   invoice, the rent taken off the rate on a SOL one — and capped at
+ * - `fee_for` (`helpers.rs`): `fee_bps_below` on the whole amount at or below
+ *   the currency's tier boundary, `fee_bps_above` on the whole amount above
+ *   it, with the permanent record's rent as the floor — the currency's flat on
+ *   a token invoice, the rent taken off the rate on a SOL one — and capped at
  *   `amount - 1`, with the products taken in `u128`.
  * - `Rent::minimum_balance` at each call site in `sol.rs`: `(space + 128) *
  *   lamports_per_byte_year * 2`. Mainnet charges 3,480 lamports per byte-year,
@@ -47,9 +47,9 @@ const EURC = 'HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr'
 const UNNAMED_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
 
 /**
- * A policy with a 0 boundary, so every amount pays the one rate and the two
- * marginal rates collapse into the flat rate these cases state. `flat` is what
- * both named currencies charge: the token path's marker rent.
+ * A policy with a 0 boundary and equal band rates, so every amount pays the one
+ * rate these cases state and the boundary does not matter. `flat` is what both
+ * named currencies charge: the token path's marker rent.
  */
 const policyOf = (
   feeBps: number,
@@ -174,9 +174,10 @@ describe('feeOn', () => {
     expect(feeOn(policyOf(9_354), 106_900_000, undefined, 0)).toBe(99_994_260)
   })
 
-  it('changes slope at the tier boundary instead of doubling the fee', () => {
-    // `the_tier_boundary_is_marginal` in the contract suite, from the same
-    // policy: 1% up to 0.1 SOL, 0.5% above it.
+  it('uses one rate on the whole price above the tier boundary', () => {
+    // `the_tier_boundary_uses_one_rate_on_the_whole_price` in the contract
+    // suite, from the same policy: 1% of the whole price up to 0.1 SOL, 0.5%
+    // of the whole price above it.
     const policy = policyOf(0, {
       below: 100,
       above: 50,
@@ -187,14 +188,33 @@ describe('feeOn', () => {
 
     expect(feeOn(policy, 99_999_999, undefined, 0)).toBe(999_999)
     expect(feeOn(policy, 100_000_000, undefined, 0)).toBe(1_000_000)
-    // One lamport past the boundary is one lamport's worth of rate more.
-    expect(feeOn(policy, 100_000_001, undefined, 0)).toBe(1_000_000)
-    expect(feeOn(policy, 200_000_000, undefined, 0)).toBe(1_500_000)
+    // One lamport past the boundary pays 0.5% of the whole price.
+    expect(feeOn(policy, 100_000_001, undefined, 0)).toBe(500_000)
+    expect(feeOn(policy, 200_000_000, undefined, 0)).toBe(1_000_000)
 
     // The token boundary is its own number, and the flat is a floor under it
-    // rather than a sum on top.
+    // rather than a sum on top. 10 USDC pays 1% (0.1 USDC); 100 USDC pays 0.5%
+    // of the whole price (0.5 USDC).
     expect(feeOn(policy, 10_000_000, USDC, 0)).toBe(100_000)
-    expect(feeOn(policy, 20_000_000, USDC, 0)).toBe(150_000)
+    expect(feeOn(policy, 20_000_000, USDC, 0)).toBe(100_000)
+    expect(feeOn(policy, 100_000_000, USDC, 0)).toBe(500_000)
+  })
+
+  it('steps the whole price on the shared token boundary for USDC and EURC', () => {
+    // A floor below the above-boundary rate keeps the step visible.
+    const policy = policyOf(0, {
+      below: 100,
+      above: 50,
+      tokenTier: 10_000_000,
+      flat: 20_000
+    })
+
+    for (const mint of [USDC, EURC]) {
+      expect(feeOn(policy, 9_999_999, mint, 0)).toBe(99_999)
+      expect(feeOn(policy, 10_000_000, mint, 0)).toBe(100_000)
+      expect(feeOn(policy, 10_000_001, mint, 0)).toBe(50_000)
+      expect(feeOn(policy, 20_000_000, mint, 0)).toBe(100_000)
+    }
   })
 
   it('never charges less than the record costs, in either currency', () => {
@@ -292,6 +312,33 @@ describe('invoiceCosts', () => {
     const under = invoiceCosts({ ...base, amount: 5_000_000_000 })
     expect(under.fee).toBe(98_775_040)
     expect(under.feeIsCapped).toBe(false)
+
+    // 2,000 USDC at the whole-price 0.5% rate is exactly the 10 USDC ceiling,
+    // so it is not marked as capped; one more pushes it over.
+    const wholePrice = policyOf(0, {
+      below: 100,
+      above: 50,
+      tokenTier: 10_000_000
+    })
+    const atCeiling = invoiceCosts({
+      ...base,
+      policy: wholePrice,
+      currency: 'usdc',
+      mint: USDC,
+      amount: 2_000_000_000
+    })
+    expect(atCeiling.fee).toBe(MAX_TOKEN_FEE_BASE_UNITS)
+    expect(atCeiling.feeIsCapped).toBe(false)
+
+    const overCeiling = invoiceCosts({
+      ...base,
+      policy: wholePrice,
+      currency: 'usdc',
+      mint: USDC,
+      amount: 2_001_000_000
+    })
+    expect(overCeiling.fee).toBe(MAX_TOKEN_FEE_BASE_UNITS)
+    expect(overCeiling.feeIsCapped).toBe(true)
   })
 
   it('takes the fee out of the seller, leaving the payer with the price', () => {
@@ -324,6 +371,26 @@ describe('invoiceCosts', () => {
 
     expect(costs.minPayable).toBe(1)
     expect(costs.amount).toBeGreaterThanOrEqual(costs.minPayable)
+  })
+
+  it('keeps a token with no known mint on the token boundary, not the SOL one', () => {
+    const policy = policyOf(0, {
+      below: 100,
+      above: 50,
+      solTier: 100_000_000,
+      tokenTier: 10_000_000
+    })
+    const token = invoiceCosts({
+      policy,
+      currency: 'usdc',
+      amount: 20_000_000,
+      invoiceRent: SOL_RENT,
+      receiptRent: RECEIPT_RENT
+    })
+
+    expect(token.feeBps).toBe(50)
+    expect(token.feeTier).toBe(10_000_000)
+    expect(token.fee).toBe(100_000)
   })
 
   it('carries the read that says the fee has nowhere to go', () => {
@@ -422,12 +489,12 @@ describe('invoiceCosts', () => {
 
     expect(invoiceCosts({ ...base, policy, amount: 100_000_000 }).feeBps).toBe(100)
     expect(invoiceCosts({ ...base, policy, amount: 100_000_001 }).feeBps).toBe(50)
-    // 0.2 SOL: 1% of the first 0.1 SOL plus 0.5% of the second, less the rent.
-    expect(invoiceCosts({ ...base, policy, amount: 200_000_000 }).fee)
-      .toBe(1_500_000 - RECEIPT_RENT)
-    // A 20 USDC invoice pays the rate, which is above its flat.
+    // 1 SOL: 0.5% of the whole price, less the rent the seller pays separately.
+    expect(invoiceCosts({ ...base, policy, amount: 1_000_000_000 }).fee)
+      .toBe(5_000_000 - RECEIPT_RENT)
+    // A 20 USDC invoice pays 0.5% of the whole price, which is above its flat.
     expect(invoiceCosts({ ...base, policy, currency: 'usdc', amount: 20_000_000 }).fee)
-      .toBe(150_000)
+      .toBe(100_000)
 
     // A 4 USDC invoice pays the record alone, and the screen must say so rather
     // than labelling it with a percentage nothing is charged at.

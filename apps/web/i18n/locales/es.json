@@ -122,7 +122,7 @@
       "q4": "¿Mis clientes necesitan una cuenta o una aplicación?",
       "a4": "Ni cuenta ni instalar nada. Apuntan la cámara o un lector de QR al código, o abren el enlace que envías, y aprueban el pago en su propia cartera.",
       "q5": "¿Cuánto cuesta?",
-      "a5": "1 % del precio hasta 0,1 SOL (o 10 USDC / EURC) y 0,5 % por encima, descontado de lo que recibes, así que el cliente paga exactamente el precio del código. Una venta muy pequeña solo paga lo que cuesta el pago: unos céntimos. Cobrar no tiene cuota mensual; la página de tienda con lista de productos es opcional, 1,70 € por 30 días y un 15 % menos si pagas en SOL.",
+      "a5": "Un 1 % del precio completo hasta 0,1 SOL (o 10 USDC / EURC). Para un precio mayor, la comisión es del 0,5 % del precio completo. Se descuenta de lo que recibes, así que el cliente paga exactamente el precio del código. Una venta muy pequeña solo paga lo que cuesta el pago: unos céntimos. Cobrar no tiene cuota mensual; la página de tienda con lista de productos es opcional, 1,70 € por 30 días y un 15 % menos si pagas en SOL.",
       "q6": "¿Cuándo me llega el dinero?",
       "a6": "En segundos, a tu propia cartera — la que vinculaste, y que solo tú controlas. No hay saldo de Payvand que retirar ni calendario de pagos: la lista de pagos muestra cada venta en cuanto entra.",
       "q7": "¿En qué monedas puedo cobrar?",
@@ -2034,15 +2034,10 @@
   "invoiceSplit": {
     "netReceive": "Recibes {net}",
     "detailsAria": "Cómo se calcula la comisión",
-    "feeLine": "Comisión del protocolo: {percent}% del precio, {fee}.",
+    "feeLine": "Comisión del protocolo: {percent}% del precio completo, {fee}.",
     "feeCapLine": "Comisión del protocolo: {fee}, el máximo. El {percent}% de un precio de este tamaño superaría {max}.",
-    "feeTierLine": "Comisión del protocolo: {below}% de los primeros {tier}, {above}% por encima, {fee}.",
-    "feeTierCapLine": "Comisión del protocolo: {fee}, el máximo. Una comisión por tramos ({below}% de los primeros {tier}, {above}% por encima) superaría {max}.",
-    "feeFloorLine": "Sin comisión de protocolo en este pago: {fee}, el alquiler del registro y la comisión de red, es todo lo que se descuenta.",
-    "feeNoneLine": "Sin comisión de protocolo en este pago: el porcentaje no cubre el alquiler del registro y la comisión de red, así que solo se descuentan del precio esos dos, {fee}.",
+    "costsLine": "{fee} es el alquiler del registro y la comisión de red: el recibo permanente en la cadena y la firma que lo registró.",
     "recordLine": "De esa cantidad, {fee} es el alquiler del registro y la comisión de red: el recibo permanente en la cadena y la firma que lo registró.",
-    "rentNote": "La renta del propio código ({rent} SOL) vuelve a ti cuando se paga.",
-    "rentNoteToken": "Un código en token no le pide SOL: Payvand adelanta el alquiler de las dos cuentas y paga la comisión de red, y luego los recupera del precio. La comisión de registro de arriba es ese alquiler y esa comisión, sin recargo.",
     "learnMore": "Más información"
   },
   "shopSell": {

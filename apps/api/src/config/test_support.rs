@@ -5,7 +5,7 @@ use sha2::{Digest, Sha256};
 use super::layout::decode_policy;
 use super::model::{ConfigResponse, Rent};
 
-/// A `Config` account as the program writes one: a 2%/1% marginal policy, a
+/// A `Config` account as the program writes one: a 2%/1% band policy, a
 /// 0.1 SOL and 10 token boundary, two flats, both mints, the network fees in
 /// lamports and in each token, a seller-paid mode and a 12,000,000 float.
 pub(super) fn policy_bytes() -> Vec<u8> {

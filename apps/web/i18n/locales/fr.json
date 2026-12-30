@@ -122,7 +122,7 @@
       "q4": "Mes clients ont-ils besoin d’un compte ou d’une application ?",
       "a4": "Ni compte, ni installation. Ils pointent l’appareil photo ou un lecteur de QR code sur le code, ou ouvrent le lien que vous envoyez, et approuvent le paiement dans leur portefeuille.",
       "q5": "Combien ça coûte ?",
-      "a5": "1 % du prix jusqu’à 0,1 SOL (ou 10 USDC / EURC), puis 0,5 % au-delà, prélevés sur ce que vous recevez : le client paie donc exactement le prix affiché. Une très petite vente ne paie que le coût du paiement, quelques centimes. Encaisser ne coûte pas de frais mensuels ; la page boutique avec liste de produits est facultative, à 1,70 € par 30 jours, 15 % de moins en payant en SOL.",
+      "a5": "1 % du prix entier jusqu’à 0,1 SOL (ou 10 USDC / EURC). Pour un prix plus élevé, les frais sont de 0,5 % du prix entier. Ils sont prélevés sur ce que vous recevez : le client paie donc exactement le prix affiché. Une très petite vente ne paie que le coût du paiement, quelques centimes. Encaisser ne coûte pas de frais mensuels ; la page boutique avec liste de produits est facultative, à 1,70 € par 30 jours, 15 % de moins en payant en SOL.",
       "q6": "Quand l’argent m’arrive-t-il ?",
       "a6": "En quelques secondes, dans votre portefeuille — celui que vous avez lié, et que vous seul contrôlez. Il n’y a pas de solde Payvand à retirer ni de calendrier de versement : la liste des paiements montre chaque vente dès qu’elle arrive.",
       "q7": "Dans quelles monnaies puis-je encaisser ?",
@@ -2034,15 +2034,10 @@
   "invoiceSplit": {
     "netReceive": "Vous recevez {net}",
     "detailsAria": "Comment les frais sont calculés",
-    "feeLine": "Frais du protocole : {percent} % du prix, {fee}.",
+    "feeLine": "Frais du protocole : {percent} % du prix entier, {fee}.",
     "feeCapLine": "Frais du protocole : {fee} — le maximum. {percent} % d’un prix de cette taille dépasserait {max}.",
-    "feeTierLine": "Frais du protocole : {below} % sur les premiers {tier}, {above} % au-delà, {fee}.",
-    "feeTierCapLine": "Frais du protocole : {fee} — le maximum. Des frais par paliers ({below} % sur les premiers {tier}, {above} % au-delà) dépasseraient {max}.",
-    "feeFloorLine": "Aucun frais de protocole sur ce paiement : {fee}, le loyer du reçu et les frais de réseau, est tout ce qui est prélevé.",
-    "feeNoneLine": "Aucun frais de protocole sur ce paiement : le pourcentage ne couvre pas le loyer du reçu et les frais de réseau, donc seuls ces deux montants, {fee}, sont prélevés sur le prix.",
+    "costsLine": "{fee} correspond au loyer du reçu et aux frais de réseau : le reçu permanent sur la chaîne et la signature qui l’a enregistré.",
     "recordLine": "Sur ce montant, {fee} correspond au loyer du reçu et aux frais de réseau : le reçu permanent sur la chaîne et la signature qui l’a enregistré.",
-    "rentNote": "Le loyer du code lui-même ({rent} SOL) vous revient au moment du paiement.",
-    "rentNoteToken": "Un code en jeton ne vous demande pas de SOL : Payvand avance le loyer des deux comptes et paie les frais de réseau, puis les reprend sur le prix. Les frais de reçu ci-dessus sont ce loyer et ces frais, sans supplément.",
     "learnMore": "En savoir plus"
   },
   "shopSell": {

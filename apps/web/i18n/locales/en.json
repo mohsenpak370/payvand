@@ -122,7 +122,7 @@
       "q4": "Do my customers need an account or an app?",
       "a4": "No account and nothing to install. They point their camera or a QR scanner at the code, or open the link you send, and approve the payment in their own wallet.",
       "q5": "What does it cost?",
-      "a5": "1% of the price up to 0.1 SOL (or 10 USDC / EURC), and 0.5% above that, taken out of what you receive, so the customer pays exactly the price on the code. A very small sale is charged only what the payment costs — a few cents. Taking payments costs no monthly fee; the optional shop page with a product list is €1.70 per 30 days, 15% less if you pay in SOL.",
+      "a5": "1% of the whole price up to 0.1 SOL (or 10 USDC / EURC). For a larger price, the fee is 0.5% of the whole price. It comes out of what you receive, so the customer pays exactly the price on the code. A very small sale is charged only what the payment costs — a few cents. Taking payments costs no monthly fee; the optional shop page with a product list is €1.70 per 30 days, 15% less if you pay in SOL.",
       "q6": "When does the money reach me?",
       "a6": "In seconds, into your own wallet — the one you linked, which only you control. There is no Payvand balance to withdraw and no payout schedule: the payment list shows each sale as it comes in.",
       "q7": "Which currencies can I charge in?",
@@ -2034,15 +2034,10 @@
   "invoiceSplit": {
     "netReceive": "You receive {net}",
     "detailsAria": "How the fee is worked out",
-    "feeLine": "Protocol fee: {percent}% of the price, {fee}.",
+    "feeLine": "Protocol fee: {percent}% of the whole price, {fee}.",
     "feeCapLine": "Protocol fee: {fee} — the maximum. {percent}% of a price this size would come to more than {max}.",
-    "feeTierLine": "Protocol fee: {below}% on the first {tier}, {above}% above that, {fee}.",
-    "feeTierCapLine": "Protocol fee: {fee} — the maximum. A tiered fee ({below}% on the first {tier}, {above}% above that) would come to more than {max}.",
-    "feeFloorLine": "No protocol fee on this payment: {fee}, the record’s rent and the network fee, is all that is taken.",
-    "feeNoneLine": "No protocol fee on this payment: the percentage does not cover the record’s rent and the network fee, so only those, {fee}, are taken from the price.",
+    "costsLine": "{fee} is the record rent and the network fee: the permanent on-chain receipt and the signature that recorded it.",
     "recordLine": "Of that, {fee} is the record rent and the network fee: the permanent on-chain receipt and the signature that recorded it.",
-    "rentNote": "The code’s own rent ({rent} SOL) comes back to you when the payment is made.",
-    "rentNoteToken": "A token code needs no SOL from you: Payvand advances the rent for both accounts and pays the network fee, then takes them back out of the price. The record fee above is that rent and fee — not a charge on top.",
     "learnMore": "Learn more"
   },
   "shopSell": {

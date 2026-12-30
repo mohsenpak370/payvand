@@ -35,8 +35,9 @@ are accounts of the Payvand program on Solana, not rows on a server.
 
 - **SOL, USDC and EURC** on Solana. The seller chooses the currency of each code.
 - **No monthly fee.** A sale costs the Solana network fee and the permanent
-  receipt's rent, or the rate when that is larger: 1% of the price up to 0.1 SOL
-  (or 10 USDC / EURC), and 0.5% above that. It comes out of the seller's proceeds
+  receipt's rent, or the rate when that is larger: 1% of the whole price up to
+  0.1 SOL (or 10 USDC / EURC), and 0.5% of the whole price above that. It comes
+  out of the seller's proceeds
   and is never added to the buyer's price; a very small sale pays only those
   costs. The platform's relayer pays the network fee for the buyer while one is
   available, and the seller's proceeds repay it in the same transaction. See
@@ -95,8 +96,9 @@ wallet.
 
 ### What does it cost?
 
-1% of the price up to 0.1 SOL (or 10 USDC / EURC), and 0.5% above that, taken
-out of what you receive, so the customer pays exactly the price on the code. A
+1% of the whole price up to 0.1 SOL (or 10 USDC / EURC). For a larger price, the
+fee is 0.5% of the whole price. It comes out of what you receive, so the
+customer pays exactly the price on the code. A
 very small sale is charged only what the payment costs — a few cents. Taking
 payments costs no monthly fee; the optional shop page with a product list is
 €1.70 per 30 days, 15% less if you pay in SOL.

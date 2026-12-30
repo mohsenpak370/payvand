@@ -552,7 +552,8 @@ address.
 
 The fee policy is on chain in `Config`, not in the app: every settlement reads
 it, so changing the rates takes effect without a release. The default is `100`
-bps up to 0.1 SOL (or 10 token units) and `50` bps above it, `SellerPays` — the
+bps on the whole price up to 0.1 SOL (or 10 token units) and `50` bps on the
+whole price above it, `SellerPays` — the
 buyer is charged the price the QR shows, never the price plus something — and a
 permanent 48-byte receipt for every settled invoice.
 

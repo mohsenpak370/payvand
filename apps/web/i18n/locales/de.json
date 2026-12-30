@@ -122,7 +122,7 @@
       "q4": "Brauchen meine Kunden ein Konto oder eine App?",
       "a4": "Weder Konto noch Installation. Sie halten die Kamera oder einen QR-Scanner auf den Code oder öffnen den Link, den du schickst, und bestätigen die Zahlung in ihrem Wallet.",
       "q5": "Was kostet es?",
-      "a5": "1 % des Preises bis 0,1 SOL (oder 10 USDC / EURC), darüber 0,5 %, abgezogen von dem, was du bekommst — der Kunde zahlt also genau den Preis auf dem Code. Ein sehr kleiner Verkauf zahlt nur, was die Zahlung kostet — ein paar Cent. Zahlungen kosten keine Monatsgebühr; die optionale Shop-Seite mit Produktliste kostet 1,70 € pro 30 Tage — 15 % weniger, wenn du in SOL zahlst.",
+      "a5": "1 % des ganzen Preises bis 0,1 SOL (oder 10 USDC / EURC). Bei einem höheren Preis beträgt die Gebühr 0,5 % des ganzen Preises. Sie wird von dem abgezogen, was du bekommst — der Kunde zahlt also genau den Preis auf dem Code. Ein sehr kleiner Verkauf zahlt nur, was die Zahlung kostet — ein paar Cent. Zahlungen kosten keine Monatsgebühr; die optionale Shop-Seite mit Produktliste kostet 1,70 € pro 30 Tage — 15 % weniger, wenn du in SOL zahlst.",
       "q6": "Wann kommt das Geld bei mir an?",
       "a6": "In Sekunden, in deinem eigenen Wallet — dem verknüpften, das nur du kontrollierst. Es gibt kein Payvand-Guthaben zum Auszahlen und keinen Auszahlungsplan: Die Zahlungsliste zeigt jeden Verkauf, sobald er eingeht.",
       "q7": "In welchen Währungen kann ich kassieren?",
@@ -2034,15 +2034,10 @@
   "invoiceSplit": {
     "netReceive": "Sie erhalten {net}",
     "detailsAria": "So wird die Gebühr berechnet",
-    "feeLine": "Protokollgebühr: {percent} % des Preises, {fee}.",
+    "feeLine": "Protokollgebühr: {percent} % des ganzen Preises, {fee}.",
     "feeCapLine": "Protokollgebühr: {fee} — das Maximum. {percent} % eines Preises dieser Größe wären mehr als {max}.",
-    "feeTierLine": "Protokollgebühr: {below} % auf die ersten {tier}, {above} % darüber, {fee}.",
-    "feeTierCapLine": "Protokollgebühr: {fee} — das Maximum. Eine gestaffelte Gebühr ({below} % auf die ersten {tier}, {above} % darüber) wäre mehr als {max}.",
-    "feeFloorLine": "Keine Protokollgebühr bei dieser Zahlung: {fee} — die Miete des Datensatzes und die Netzwerkgebühr — ist alles, was abgezogen wird.",
-    "feeNoneLine": "Keine Protokollgebühr bei dieser Zahlung: Der Prozentsatz deckt die Miete des Datensatzes und die Netzwerkgebühr nicht, daher werden nur diese, {fee}, vom Preis abgezogen.",
+    "costsLine": "{fee} sind die Miete des Datensatzes und die Netzwerkgebühr: der dauerhafte Beleg auf der Chain und die Signatur, die ihn geschrieben hat.",
     "recordLine": "Davon sind {fee} die Miete des Datensatzes und die Netzwerkgebühr: der dauerhafte Beleg auf der Chain und die Signatur, die ihn geschrieben hat.",
-    "rentNote": "Die Miete des Codes ({rent} SOL) geht bei der Zahlung an Sie zurück.",
-    "rentNoteToken": "Ein Token-Code verlangt kein SOL von Ihnen: Payvand streckt die Miete beider Konten vor und zahlt die Netzwerkgebühr, und holt beides aus dem Preis zurück. Die Datensatzgebühr oben ist diese Miete und diese Gebühr — kein Aufschlag.",
     "learnMore": "Mehr erfahren"
   },
   "shopSell": {
