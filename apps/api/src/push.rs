@@ -695,8 +695,8 @@ fn nudge_copy(locale: &str) -> (&'static str, &'static str) {
             "Empieza un mes nuevo: el límite vuelve a estar completo, pero la reserva solo tiene lo que quedó. Rellénala para volver a pagar con ella.",
         ),
         "fa" => (
-            "سقف ماهانه از نو شد",
-            "ماه نو شروع شد: سقف دوباره کامل است، اما در استخر فقط همان چیزی مانده که باقی بود. برای خرج کردن دوباره شارژش کنید.",
+            "سقف بودجهٔ ماهانه از نو شروع شد",
+            "ماه جدید شروع شد و سقف دوباره کامل است، ولی موجودی بودجه همان است که از قبل مانده بود. برای ادامهٔ خرج کردن شارژش کنید.",
         ),
         "fr" => (
             "Votre autorisation est repartie à zéro",
@@ -721,7 +721,7 @@ fn test_copy(locale: &str) -> (&'static str, &'static str) {
         ),
         "fa" => (
             "اعلان‌ها روشن شد",
-            "پیوند حالا می‌تواند با یک یادآوری کوتاه به شما خبر بدهد. هر وقت خواستید از صفحهٔ تنظیمات خاموشش کنید.",
+            "از این به بعد پیوند با یک یادآوری کوتاه خبرتان می‌کند. هر وقت خواستید از تنظیمات خاموشش کنید.",
         ),
         "fr" => (
             "Les notifications sont activées",

@@ -492,3 +492,78 @@ describe('the record rent is a floor, not an addition', () => {
     expect(after.fee + after.receiptRent - (before.fee + before.receiptRent)).toBe(1)
   })
 })
+
+describe('the tier fields a fee note reads', () => {
+  const base = {
+    invoiceRent: SOL_RENT,
+    receiptRent: RECEIPT_RENT
+  }
+
+  it('reports both rates and the boundary in the invoice currency when the rates differ', () => {
+    const policy = policyOf(0, {
+      below: 100,
+      above: 50,
+      solTier: 100_000_000,
+      tokenTier: 10_000_000
+    })
+
+    // SOL: the boundary is the lamport tier; below it pays 1%, above it 0.5%.
+    const below = invoiceCosts({ ...base, policy, currency: 'sol', amount: 50_000_000 })
+    expect(below.feeBpsBelow).toBe(100)
+    expect(below.feeBpsAbove).toBe(50)
+    expect(below.feeTier).toBe(100_000_000)
+    expect(below.feeBps).toBe(100)
+
+    const above = invoiceCosts({ ...base, policy, currency: 'sol', amount: 200_000_000 })
+    expect(above.feeBpsBelow).toBe(100)
+    expect(above.feeBpsAbove).toBe(50)
+    expect(above.feeTier).toBe(100_000_000)
+    // `feeBps` is the rate at the very top, so above the tier it is the second rate.
+    expect(above.feeBps).toBe(50)
+
+    // Tokens use their own boundary, in six-decimal base units, for every token mint.
+    const usdc = invoiceCosts({ ...base, policy, currency: 'usdc', mint: USDC, amount: 20_000_000 })
+    expect(usdc.feeBpsBelow).toBe(100)
+    expect(usdc.feeBpsAbove).toBe(50)
+    expect(usdc.feeTier).toBe(10_000_000)
+    expect(usdc.feeBps).toBe(50)
+
+    const eurc = invoiceCosts({ ...base, policy, currency: 'eurc', mint: EURC, amount: 20_000_000 })
+    expect(eurc.feeBpsBelow).toBe(100)
+    expect(eurc.feeBpsAbove).toBe(50)
+    expect(eurc.feeTier).toBe(10_000_000)
+    expect(eurc.feeBps).toBe(50)
+  })
+
+  it('keeps the two rates equal when the policy has one rate', () => {
+    const policy = policyOf(200, { solTier: 100_000_000, tokenTier: 10_000_000 })
+    const sol = invoiceCosts({ ...base, policy, currency: 'sol', amount: 200_000_000 })
+    expect(sol.feeBpsBelow).toBe(200)
+    expect(sol.feeBpsAbove).toBe(200)
+    expect(sol.feeTier).toBe(100_000_000)
+    expect(sol.feeBps).toBe(200)
+
+    const token = invoiceCosts({ ...base, policy, currency: 'usdc', mint: USDC, amount: 20_000_000 })
+    expect(token.feeBpsBelow).toBe(200)
+    expect(token.feeBpsAbove).toBe(200)
+    expect(token.feeTier).toBe(10_000_000)
+  })
+
+  it('reports a zero boundary as no tier, never a negative one', () => {
+    // The fixture helper defaults the tiers to 0; a negative value is clamped too.
+    const noTier = invoiceCosts({ ...base, policy: sellerPays(200), currency: 'sol', amount: 1_000_000_000 })
+    expect(noTier.feeBpsBelow).toBe(200)
+    expect(noTier.feeBpsAbove).toBe(200)
+    expect(noTier.feeTier).toBe(0)
+
+    const negative = invoiceCosts({
+      ...base,
+      policy: policyOf(0, { below: 100, above: 50, solTier: -1, tokenTier: -10 }),
+      currency: 'sol',
+      amount: 1_000_000_000
+    })
+    expect(negative.feeTier).toBe(0)
+    expect(negative.feeBpsBelow).toBe(100)
+    expect(negative.feeBpsAbove).toBe(50)
+  })
+})

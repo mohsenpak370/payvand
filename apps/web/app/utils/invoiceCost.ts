@@ -117,6 +117,12 @@ export interface InvoiceCosts {
    */
   feeIsCapped: boolean
   feeBps: number
+  /** The rate on the part at or below the tier boundary, in basis points. */
+  feeBpsBelow: number
+  /** The rate on the part above it, in basis points. */
+  feeBpsAbove: number
+  /** The tier boundary in the invoice's base units; the first part pays below. */
+  feeTier: number
   /** What the seller keeps, after a seller-paid fee. */
   sellerReceives: number
   /** What the buyer is charged on chain: the price, plus the fee in `buyer`. */
@@ -370,6 +376,9 @@ export function invoiceCosts(input: InvoiceQuoteInput): InvoiceCosts {
     feeIsFloor,
     feeIsCapped: capped,
     feeBps: rateOn(policy, amount, mint),
+    feeBpsBelow: tier.bpsBelow,
+    feeBpsAbove: tier.bpsAbove,
+    feeTier: Math.max(0, Math.trunc(tier.boundary)),
     sellerReceives: Math.max(0, netOfFee - markerRent),
     payerPays: sellerPays ? amount : amount + fee,
     invoiceRent: input.invoiceRent,
