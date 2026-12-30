@@ -58,7 +58,7 @@ async function load(raw: string) {
         scanned.value = (await api.reusableInvoice(reusable)).qrPayload
         manualPayload.value = ''
       } catch (cause) {
-        scanError.value = apiErrorMessage(cause, t('reusable.failureBody'))
+        scanError.value = priceErrorMessage(cause, t, t('reusable.failureBody'))
       }
       return
     }

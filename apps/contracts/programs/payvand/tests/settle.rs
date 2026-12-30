@@ -494,8 +494,9 @@ fn test_policy_of(fee_bps: u16, fixed_fee_lamports: u64) -> FeePolicy {
 }
 
 /// The production policy the tests that need real tiers install: 1% of the
-/// whole price up to 0.1 SOL / 10 tokens, 0.5% of the whole price above it, and
-/// the marker's rent as a flat in each token currency.
+/// whole price up to 0.1 SOL / 10 tokens, kept flat to 0.2 SOL / 20 tokens,
+/// then 0.5% of the whole price above it, and the marker's rent as a flat in
+/// each token currency.
 fn tiered_policy() -> FeePolicy {
     FeePolicy {
         fee_bps_below: 100,
@@ -2776,15 +2777,15 @@ fn the_record_fee_is_the_floor_of_the_fee() {
     );
 }
 
-/// The 0.1 SOL / 10-token boundary selects one rate for the whole price: at or
-/// below it the whole price pays `fee_bps_below`, and above it the whole price
-/// pays `fee_bps_above`. A 10 USDC sale pays 1% (0.1 USDC); a 100 USDC sale pays
-/// 0.5% of the whole price (0.5 USDC).
+/// The 0.1 SOL / 10-token boundary selects one rate for the whole price, and
+/// the fee at the boundary is a floor above it: with 100/50 bps the fee stays
+/// flat until double the tier (0.001 SOL up to 0.2 SOL; 0.1 USDC/EURC up to
+/// 20), then grows at 0.5% of the whole price. A 100 USDC sale pays 0.5 USDC.
 #[test]
-fn the_tier_boundary_uses_one_rate_on_the_whole_price() {
+fn the_tier_plateau_keeps_the_boundary_fee_until_double_the_tier() {
     let policy = config_with_policy(tiered_policy());
 
-    // 1% of the whole price up to and including the boundary.
+    // SOL: 1% up to 0.1 SOL, flat at 0.001 SOL until 0.2 SOL, then 0.5%.
     assert_eq!(
         fee_for(&policy, 99_999_999, None, 0).expect("fits"),
         999_999
@@ -2793,56 +2794,62 @@ fn the_tier_boundary_uses_one_rate_on_the_whole_price() {
         fee_for(&policy, 100_000_000, None, 0).expect("fits"),
         1_000_000
     );
-    // One lamport past it pays 0.5% of the whole amount, floored.
     assert_eq!(
         fee_for(&policy, 100_000_001, None, 0).expect("fits"),
-        500_000
+        1_000_000
     );
-    // 0.2 SOL pays 0.5% of the whole 0.2 SOL.
+    assert_eq!(
+        fee_for(&policy, 150_000_000, None, 0).expect("fits"),
+        1_000_000
+    );
     assert_eq!(
         fee_for(&policy, 200_000_000, None, 0).expect("fits"),
         1_000_000
     );
-
-    // The token boundary is its own number and follows the same rule. The flat
-    // is not added on top: it is a floor, and at these sizes the rate is above
-    // it.
     assert_eq!(
-        fee_for(&policy, 10_000_000, Some(&usdc_mint()), 0,).expect("fits"),
-        100_000
+        fee_for(&policy, 200_000_001, None, 0).expect("fits"),
+        1_000_000
     );
     assert_eq!(
-        fee_for(&policy, 20_000_000, Some(&usdc_mint()), 0,).expect("fits"),
-        100_000
-    );
-    assert_eq!(
-        fee_for(&policy, 100_000_000, Some(&usdc_mint()), 0,).expect("fits"),
-        500_000
-    );
-    assert_eq!(
-        fee_for(&policy, 100_000_000, Some(&eurc_mint()), 0,).expect("fits"),
-        500_000
+        fee_for(&policy, 201_000_000, None, 0).expect("fits"),
+        1_005_000
     );
 
-    // With a floor low enough not to hide the step, one base unit past the
-    // token boundary drops both token currencies to the above-boundary rate.
+    // The token boundary is its own number and follows the same plateau. The
+    // flat is a floor, not an addition, and at these sizes the fee is above it.
+    let cases = [
+        (9_999_999, 99_999),
+        (10_000_000, 100_000),
+        (10_000_001, 100_000),
+        (15_000_000, 100_000),
+        (20_000_000, 100_000),
+        (20_000_001, 100_000),
+        (20_200_000, 101_000),
+        (100_000_000, 500_000),
+    ];
+    for mint in [usdc_mint(), eurc_mint()] {
+        for (amount, expected) in cases {
+            assert_eq!(
+                fee_for(&policy, amount, Some(&mint), 0).expect("fits"),
+                expected,
+                "amount {amount}"
+            );
+        }
+    }
+
+    // With a floor low enough not to hide the plateau, the same numbers hold.
     let mut low_floor = tiered_policy();
     low_floor.flat_usdc_base_units = 0;
     low_floor.flat_eurc_base_units = 0;
     let low_floor = config_with_policy(low_floor);
     for mint in [usdc_mint(), eurc_mint()] {
-        assert_eq!(
-            fee_for(&low_floor, 10_000_000, Some(&mint), 0).expect("fits"),
-            100_000
-        );
-        assert_eq!(
-            fee_for(&low_floor, 10_000_001, Some(&mint), 0).expect("fits"),
-            50_000
-        );
-        assert_eq!(
-            fee_for(&low_floor, 20_000_000, Some(&mint), 0).expect("fits"),
-            100_000
-        );
+        for (amount, expected) in cases {
+            assert_eq!(
+                fee_for(&low_floor, amount, Some(&mint), 0).expect("fits"),
+                expected,
+                "amount {amount}"
+            );
+        }
     }
 }
 
@@ -4585,6 +4592,53 @@ async fn a_buyer_can_pay_their_own_shop_in_a_token() {
     );
 }
 
+/// A token price below the record floor is refused with `InvoiceTooSmall`: the
+/// token fee cannot cover the permanent receipt's rent and the network fee, so a
+/// settle would make the treasury lose money. One base unit, ten base units and
+/// the floor itself all fail before any token moves or a receipt is written.
+#[tokio::test]
+async fn a_token_settle_below_the_record_floor_is_refused() {
+    let (mut context, world) = realistic_token_world().await;
+    let seller = Keypair::new().pubkey();
+    let seller_token_account = associated_token_address(seller, world.mint);
+    seed_seller_token_account(&mut context, world.mint, seller);
+    let treasury_token_account = associated_token_address(treasury_pda(), world.mint);
+    // One signature: this path is its own sponsor. The floor is the receipt's
+    // flat plus the token network fee for that signature.
+    let floor = TEST_TOKEN_FLAT + 2_000;
+
+    for amount in [1, 10, floor] {
+        let reference = Keypair::new().pubkey();
+        let error = send(
+            &mut context,
+            &[settle_token_payment_instruction(
+                world.buyer.pubkey(),
+                seller,
+                reference,
+                world.mint,
+                amount,
+                "below floor",
+            )],
+            &[&world.buyer],
+        )
+        .await
+        .expect_err("a price below the record floor must be refused");
+        assert!(
+            error.contains(INVOICE_TOO_SMALL),
+            "expected {INVOICE_TOO_SMALL}, got {error}"
+        );
+        let invoice = token_payment_pda(&seller, &reference, &world.mint, amount);
+        assert!(account(&context, receipt_pda(&invoice)).await.is_none());
+    }
+
+    assert_eq!(token_balance(&context, seller_token_account).await, 0);
+    assert_eq!(token_balance(&context, treasury_token_account).await, 0);
+    assert_eq!(
+        token_balance(&context, world.buyer_token_account).await,
+        TEST_TOKEN_BALANCE
+    );
+}
+
 /// The token seller's floor is the record's rent **and** the network fee, and the
 /// sponsor is refunded the fee it paid as well as both rents it advanced — so the
 /// seller ends up paying what the settlement cost us, and the payer nothing.
@@ -6149,102 +6203,11 @@ async fn a_decoy_vault_with_the_same_mint_and_authority_is_rejected() {
     assert_eq!(token_balance(&context, world.vault).await, 500_000);
 }
 
-/// Task 3.1's zero-fee case on the payer's token path, proved rather than
-/// described: a zero `transfer` is still a CPI, and the token program refuses a
-/// transfer into a frozen account even when it moves nothing. The fee is zero at
-/// the `amount - 1` cap — a one-base-unit invoice — because a priced flat is a
-/// floor the program will not settle below. The treasury's account for the mint
-/// is frozen here, so a settlement that succeeds is one that skipped the fee
-/// transfer — and the control at the end shows the freeze is a real refusal and
-/// not a no-op.
+/// The silent token path refuses a one-base-unit price for the same reason:
+/// its fee cannot cover the record floor, so the budget is not charged and no
+/// token moves into the frozen treasury account.
 #[tokio::test]
-async fn a_zero_fee_settle_token_payment_sends_no_fee_transfer() {
-    let (mut context, world) = TokenWorld::start().await;
-
-    // The fee's destination, frozen: a transfer of any amount into it fails.
-    let treasury_token_account = associated_token_address(treasury_pda(), world.mint);
-    context.set_account(
-        &treasury_token_account,
-        &frozen_token_account(world.mint, treasury_pda()).into(),
-    );
-
-    let seller = Keypair::new().pubkey();
-    let seller_token_account = associated_token_address(seller, world.mint);
-    context.set_account(
-        &seller_token_account,
-        &spl_token_account(world.mint, seller, 0).into(),
-    );
-    // One base unit: `amount - 1` is zero, so the fee is too.
-    let amount = 1;
-
-    send(
-        &mut context,
-        &[settle_token_payment_instruction(
-            world.buyer.pubkey(),
-            seller,
-            Keypair::new().pubkey(),
-            world.mint,
-            amount,
-            "no fee",
-        )],
-        &[&world.buyer],
-    )
-    .await
-    .expect("a zero-fee payment must settle without touching the fee account");
-
-    // The seller has the whole price and the fee's account is untouched.
-    assert_eq!(token_balance(&context, seller_token_account).await, amount);
-    assert_eq!(token_balance(&context, treasury_token_account).await, 0);
-    assert_eq!(
-        token_balance(&context, world.buyer_token_account).await,
-        TEST_TOKEN_BALANCE - amount
-    );
-
-    // The control: the same frozen account, now with a fee to send, refuses the
-    // payment — so the settlement above skipped a transfer that would have
-    // failed.
-    let refused_seller = Keypair::new().pubkey();
-    let refused_token_account = associated_token_address(refused_seller, world.mint);
-    context.set_account(
-        &refused_token_account,
-        &spl_token_account(world.mint, refused_seller, 0).into(),
-    );
-    // Smaller than the first invoice: the buyer paid that one already, and this
-    // control is about the frozen account, not the balance.
-    let control_amount = 100_000;
-    let error = send(
-        &mut context,
-        &[settle_token_payment_instruction(
-            world.buyer.pubkey(),
-            refused_seller,
-            Keypair::new().pubkey(),
-            world.mint,
-            control_amount,
-            "fee",
-        )],
-        &[&world.buyer],
-    )
-    .await
-    .expect_err("a fee into a frozen account must be refused");
-    // Custom(17) is the token program's `AccountFrozen`.
-    assert!(
-        error.contains("Custom(17)"),
-        "expected the token program's AccountFrozen, got {error}"
-    );
-    // Nothing moved on the refused payment.
-    assert_eq!(token_balance(&context, refused_token_account).await, 0);
-    assert_eq!(
-        token_balance(&context, world.buyer_token_account).await,
-        TEST_TOKEN_BALANCE - amount
-    );
-}
-
-/// The same proof on the silent path: a zero fee means no fee CPI at all, so the
-/// budget pays a seller with the treasury's account frozen, and the control shows
-/// the frozen account would have refused a fee. As on the wallet path, the fee is
-/// zero only at the `amount - 1` cap, so the invoice is one base unit.
-#[tokio::test]
-async fn a_zero_fee_budget_payment_sends_no_fee_transfer() {
+async fn a_one_base_unit_token_budget_payment_is_refused() {
     let (mut context, world) = TokenWorld::start().await;
 
     let treasury_token_account = associated_token_address(treasury_pda(), world.mint);
@@ -6254,55 +6217,37 @@ async fn a_zero_fee_budget_payment_sends_no_fee_transfer() {
     );
 
     let limit = TEST_TOKEN_BALANCE;
-    // One base unit: `amount - 1` is zero, so the fee is too.
     let price = 1;
     open_token_budget(&mut context, &world, limit).await;
     let seller = Keypair::new().pubkey();
-    pay_from_token_budget(&mut context, &world, seller, price).await;
-
-    assert_eq!(
-        token_balance(&context, associated_token_address(seller, world.mint)).await,
-        price,
-        "with no fee the seller receives the whole price"
-    );
-    assert_eq!(token_balance(&context, treasury_token_account).await, 0);
-    assert_eq!(token_budget(&context, world.budget).await.spent, price);
-
-    // The control: a real fee into the same frozen account refuses the payment,
-    // and the budget, the vault and the seller are as they were.
-    let refused_seller = Keypair::new().pubkey();
-    seed_seller_token_account(&mut context, world.mint, refused_seller);
-    let control_price = 200_000;
+    seed_seller_token_account(&mut context, world.mint, seller);
     let error = send_with_fee_payer(
         &mut context,
         &[pay_from_token_budget_instruction(
             &world,
             world.mint,
             world.vault,
-            refused_seller,
+            seller,
             Keypair::new().pubkey(),
-            control_price,
-            "fee",
+            price,
+            "too small",
         )],
         &world.session,
     )
     .await
-    .expect_err("a fee into a frozen account must be refused");
+    .expect_err("a one-base-unit token budget payment must be refused");
     assert!(
-        error.to_string().contains("Custom(17)"),
-        "expected the token program's AccountFrozen, got {error}"
+        error.to_string().contains(INVOICE_TOO_SMALL),
+        "expected {INVOICE_TOO_SMALL}, got {error}"
     );
-    assert_eq!(token_budget(&context, world.budget).await.spent, price);
-    assert_eq!(token_balance(&context, world.vault).await, limit - price);
+
+    assert_eq!(token_budget(&context, world.budget).await.spent, 0);
+    assert_eq!(token_balance(&context, world.vault).await, limit);
     assert_eq!(
-        token_balance(
-            &context,
-            associated_token_address(refused_seller, world.mint)
-        )
-        .await,
-        0,
-        "the refused payment must leave the seller's own account untouched"
+        token_balance(&context, associated_token_address(seller, world.mint)).await,
+        0
     );
+    assert_eq!(token_balance(&context, treasury_token_account).await, 0);
 }
 
 // ---------------------------------------------------------------------------

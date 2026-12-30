@@ -4,9 +4,10 @@
 use anchor_lang::prelude::*;
 
 use crate::constants::{
-    MAX_NETWORK_FEE_BASE_UNITS, MAX_NETWORK_FEE_LAMPORTS, MAX_SOL_FEE_LAMPORTS,
-    MAX_SOL_PRICE_MICROS, MAX_TOKEN_FEE_BASE_UNITS, MICROS, MINT_DECIMALS_OFFSET,
-    MIN_SESSION_FEE_FLOAT, PRICE_ANCHOR_BAND_BPS, SIGNATURE_FEE_LAMPORTS, TREASURY_SEED,
+    MAX_NETWORK_FEE_BASE_UNITS, MAX_NETWORK_FEE_LAMPORTS, MAX_SETTLE_SIGNATURES,
+    MAX_SOL_FEE_LAMPORTS, MAX_SOL_PRICE_MICROS, MAX_TOKEN_FEE_BASE_UNITS, MICROS,
+    MINT_DECIMALS_OFFSET, MIN_SESSION_FEE_FLOAT, PRICE_ANCHOR_BAND_BPS, SIGNATURE_FEE_LAMPORTS,
+    TREASURY_SEED,
 };
 use crate::errors::PaymentError;
 use crate::state::{Config, FeeMode, FeePolicy};
@@ -33,8 +34,10 @@ pub fn current_month_index() -> Result<u64> {
 /// The rate is chosen by the size of the amount and applies to the whole of it:
 /// an amount at or below the currency's boundary pays `fee_bps_below` on the
 /// whole amount, and one above it pays `fee_bps_above` on the whole amount. The
-/// boundary is therefore a step: just past it a larger price can pay less than
-/// a smaller price, which is the intended pricing rule.
+/// fee at the boundary is a floor above it, so the price never pays less after
+/// crossing the boundary: with 100/50 bps the fee stays flat at 0.001 SOL from
+/// 0.1 to 0.2 SOL (or 0.1 USDC/EURC from 10 to 20) and then grows at 0.5% of
+/// the whole price.
 ///
 /// The floor is what the payment costs us, expressed in the currency the seller
 /// is charged in: the permanent record's rent plus the network fee we paid.
@@ -42,10 +45,12 @@ pub fn current_month_index() -> Result<u64> {
 /// A token seller cannot be charged lamports, so both costs are the currency's
 /// `flat` and `network_fee_*_base_units`, the treasury funds them in SOL, and the
 /// fee is the larger of that sum and the percentage. A payment too small for the
-/// percentage to cover the two costs is charged exactly those costs and nothing
+/// percentage but still above that floor is charged exactly the costs and nothing
 /// else, and the treasury neither loses on it nor takes a margin for it. A
-/// payment big enough for the percentage to cover them is charged the
-/// percentage, and the difference is the protocol's revenue.
+/// payment below the floor is refused by the token split (`InvoiceTooSmall`)
+/// instead of charging less than the record and network costs. A payment big
+/// enough for the percentage to cover them is charged the percentage, and the
+/// difference is the protocol's revenue.
 ///
 /// A SOL seller is charged in lamports, so its two costs are the marker's rent
 /// (`receipt_rent`, paid straight to the marker by the sponsor) and
@@ -69,6 +74,32 @@ pub fn fee_for(
     receipt_rent: u64,
 ) -> Result<u64> {
     fee_for_signatures(config, amount, mint, receipt_rent, 1)
+}
+
+/// The token floor a settlement of `mint` must cover, in the mint's base units:
+/// the permanent receipt's flat plus the network fee of every signature. A mint
+/// the policy does not price has no floor, matching `fee_for_signatures`.
+pub(crate) fn token_floor(config: &Config, mint: &Pubkey, signatures: u64) -> Result<u64> {
+    let policy = &config.policy;
+    let signatures = signatures.max(1) as u128;
+    let (flat, network) = if *mint == policy.usdc_mint {
+        (
+            policy.flat_usdc_base_units as u128,
+            policy.network_fee_usdc_base_units as u128,
+        )
+    } else if *mint == policy.eurc_mint {
+        (
+            policy.flat_eurc_base_units as u128,
+            policy.network_fee_eurc_base_units as u128,
+        )
+    } else {
+        (0u128, 0u128)
+    };
+    let network = network
+        .checked_mul(signatures)
+        .ok_or(PaymentError::FeeOverflow)?;
+    let floor = flat.checked_add(network).ok_or(PaymentError::FeeOverflow)?;
+    u64::try_from(floor).map_err(|_| PaymentError::FeeOverflow.into())
 }
 
 /// The network fee a settlement of `signatures` signatures costs, and therefore
@@ -123,7 +154,14 @@ pub fn fee_for_signatures(
     } else {
         policy.fee_bps_above as u128
     };
-    let proportional = amount.checked_mul(rate).ok_or(PaymentError::FeeOverflow)? / 10_000;
+    let mut proportional = amount.checked_mul(rate).ok_or(PaymentError::FeeOverflow)? / 10_000;
+    if amount > boundary {
+        let tier_fee = boundary
+            .checked_mul(policy.fee_bps_below as u128)
+            .ok_or(PaymentError::FeeOverflow)?
+            / 10_000;
+        proportional = proportional.max(tier_fee);
+    }
 
     let fee = match mint {
         // The floor is everything the payment costs us, in this mint's units:
@@ -220,6 +258,7 @@ pub fn validate_price(price_micros: u64) -> Result<()> {
 /// every settlement. Both terms are priced from one SOL price, so bounding the
 /// sum is bounding the price: the caller passes the rent and the network fee it
 /// is about to re-peg, and this is the price past which the two no longer fit.
+/// The sum uses `MAX_SETTLE_SIGNATURES`, because a relayer settle carries two.
 ///
 /// The bound is reached only at an implausible price — at the cluster's 6,960
 /// lamports a byte the cap allows a SOL worth thousands of dollars — so a refusal
@@ -229,7 +268,8 @@ pub fn validate_price_fits_ceiling(
     network_fee_lamports: u64,
     price_micros: u64,
 ) -> Result<()> {
-    let cost = receipt_rent.saturating_add(network_fee_lamports);
+    let cost =
+        receipt_rent.saturating_add(network_fee_lamports.saturating_mul(MAX_SETTLE_SIGNATURES));
     require!(
         flat_for_rent(cost, price_micros)? <= MAX_TOKEN_FEE_BASE_UNITS,
         PaymentError::InvalidFeePrice

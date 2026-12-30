@@ -332,7 +332,7 @@ async function pay() {
     cartOpen.value = false
     clearCart()
   } catch (error) {
-    payFailure.value = apiErrorMessage(error, t('shopMenu.payFailure'))
+    payFailure.value = priceErrorMessage(error, t, t('shopMenu.payFailure'))
     funnel.capture('checkout_failed', {
       stage: 'price',
       reason: checkoutFailure(error, payFailure.value).code

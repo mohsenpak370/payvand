@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import { computed, defineComponent, h, nextTick, onMounted, reactive, ref } from 'vue'
 import type { Product, ProductVariant, ShopWithProducts } from '~/composables/useShop'
 import { clearShopCache, readThroughShopCache } from '~/utils/shopCache'
+import { priceErrorMessage } from '~/utils/apiError'
 import ProductPage from './[productId].vue'
 
 /**
@@ -236,6 +237,7 @@ beforeEach(() => {
   vi.stubGlobal('apiErrorMessage', (error: unknown, fallback: string) =>
     error instanceof Error ? error.message : fallback
   )
+  vi.stubGlobal('priceErrorMessage', priceErrorMessage)
   vi.stubGlobal('currencySymbol', (currency: string) => currency.toUpperCase())
   vi.stubGlobal('solToLamports', (value: number) => Math.round(value * 1_000_000_000))
 })

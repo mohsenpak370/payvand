@@ -209,10 +209,18 @@ async function main() {
     return signature
   }
 
-  /** `fee_for` on the token path: one band rate on the whole amount, floored at the flat plus this path's signatures. */
+  /**
+   * `fee_for` on the token path: one band rate on the whole amount, never below
+   * the fee at the tier boundary once past it, floored at the flat plus this
+   * path's signatures.
+   */
   function feeForToken(amount, signatures) {
-    const bp = amount <= policy.tokenTier ? policy.feeBpsBelow : policy.feeBpsAbove
-    const rate = Math.floor((amount * bp) / 10_000)
+    const rate = amount <= policy.tokenTier
+      ? Math.floor((amount * policy.feeBpsBelow) / 10_000)
+      : Math.max(
+          Math.floor((amount * policy.feeBpsAbove) / 10_000),
+          Math.floor((policy.tokenTier * policy.feeBpsBelow) / 10_000)
+        )
     return Math.max(rate, policy.flatUsdc + policy.networkFeeUsdc * signatures)
   }
 

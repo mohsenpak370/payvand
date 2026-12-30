@@ -8,6 +8,15 @@ use thiserror::Error;
 pub enum ApiError {
     #[error("{0}")]
     BadRequest(String),
+    /// A price below what the program will settle. The body carries
+    /// `PRICE_TOO_SMALL_CODE`, the currency and the minimum in its base units,
+    /// so a client words the refusal itself and never parses the sentence.
+    #[error("{message}")]
+    PriceTooSmall {
+        message: String,
+        currency: String,
+        minimum: u64,
+    },
     #[error("authentication required")]
     Unauthorized,
     #[error("{0}")]
@@ -38,6 +47,9 @@ pub enum ApiError {
     ServiceUnavailable(String),
 }
 
+/// The `code` of a `PriceTooSmall` answer. Clients match on it: it never changes.
+const PRICE_TOO_SMALL_CODE: &str = "price_too_small";
+
 impl axum::response::IntoResponse for ApiError {
     fn into_response(self) -> axum::response::Response {
         // Only the two 5xx variants that mean our own code or an outbound call
@@ -53,7 +65,7 @@ impl axum::response::IntoResponse for ApiError {
             _ => {}
         }
         let status = match &self {
-            Self::BadRequest(_) => axum::http::StatusCode::BAD_REQUEST,
+            Self::BadRequest(_) | Self::PriceTooSmall { .. } => axum::http::StatusCode::BAD_REQUEST,
             Self::Unauthorized => axum::http::StatusCode::UNAUTHORIZED,
             Self::Forbidden(_) => axum::http::StatusCode::FORBIDDEN,
             Self::NotFound(_) => axum::http::StatusCode::NOT_FOUND,
@@ -73,6 +85,16 @@ impl axum::response::IntoResponse for ApiError {
                     "error": "Something went wrong on our side. Try again."
                 }))
             }
+            Self::PriceTooSmall {
+                message,
+                currency,
+                minimum,
+            } => axum::Json(serde_json::json!({
+                "error": message,
+                "code": PRICE_TOO_SMALL_CODE,
+                "currency": currency,
+                "minimum": minimum,
+            })),
             other => axum::Json(serde_json::json!({ "error": other.to_string() })),
         };
         let mut response = (status, body).into_response();

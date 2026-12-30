@@ -11,6 +11,7 @@ import {
 } from '~/composables/usePaymentApi'
 import { currenciesForCluster, mintForCurrency } from '~/composables/usePaymentProgram'
 import type { InvoiceCosts } from '~/utils/invoiceCost'
+import { priceErrorMessage } from '~/utils/apiError'
 import { MAX_DESCRIPTION_LENGTH, MAX_MEMO_BYTES } from '~/utils/inputLimits'
 import { peekShopCache } from '~/utils/shopCache'
 import type { CartLine, ShopWithProducts } from '~/composables/useShop'
@@ -51,7 +52,7 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
   // One price, in the currency the code charges: the dropdown beside the field is
   // that currency, so there is no second control to reconcile against it. The
   // seller types what they want to be paid and the customer hands over exactly it.
-  const priceInput = ref('0.01')
+  const priceInput = ref('')
   // The one currency this invoice charges in. Offering several prices at once
   // only hands the customer a decision; the seller decides, and the code says it.
   const priceCurrency = options.priceCurrency
@@ -161,12 +162,12 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
   const { estimateInvoiceCosts } = useInvoiceCosts()
   const netQuote = ref<InvoiceCosts | null>(null)
 
-  async function refreshNetReceive() {
+  async function refreshNetReceive(): Promise<InvoiceCosts | null> {
     const amount = priceUnits.value
     const currentCurrency = priceCurrency.value
     if (amount <= 0) {
       netQuote.value = null
-      return
+      return null
     }
     // The mint is what selects the currency's flat: quoting without it would
     // show a seller net that the token path then charges 89,400 base units for.
@@ -174,15 +175,30 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
       ? undefined
       : mintForCurrency(currentCurrency, options.cluster)?.toString()
     try {
-      netQuote.value = await estimateInvoiceCosts(amount, currentCurrency, {
+      const quote = await estimateInvoiceCosts(amount, currentCurrency, {
         mint,
         cluster: options.cluster
       })
+      if (priceUnits.value === amount && priceCurrency.value === currentCurrency) {
+        netQuote.value = quote
+        return quote
+      }
+      return null
     } catch {
       // No policy, no promise: a stale number here would be a lie.
       netQuote.value = null
+      return null
     }
   }
+
+  /** Why the quoted price cannot settle, or `''` when it clears the program's minimum. */
+  function tooSmallMessage(quote: InvoiceCosts): string {
+    return quote.amount < quote.minPayable
+      ? t('sell.priceTooSmall', { min: priceInCurrency(quote.minPayable, quote.currency) })
+      : ''
+  }
+
+  const priceTooSmall = computed(() => netQuote.value ? tooSmallMessage(netQuote.value) : '')
 
   const discountedPrice = computed(() => {
     const option = invoiceOptions.value[0]!
@@ -195,6 +211,7 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
 
   /** The price field sets the invoice, and the dropdown says which currency it charges. */
   const amountHelp = computed(() => {
+    if (priceTooSmall.value) return priceTooSmall.value
     if (cartActive.value) return t('sell.amountHelpCart')
     if (sellingFromShops.value) return t('sell.amountHelpProducts')
     return t('sell.amountHelpTyped', { currency: currencySymbol(priceCurrency.value) })
@@ -234,6 +251,7 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
     && !busy.value
     && menuFresh.value
     && priceUnits.value > 0
+    && !priceTooSmall.value
     && invoiceOptions.value.every(option => option.amount > 0)
   )
 
@@ -323,6 +341,17 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
 
     busy.value = true
     try {
+      // Read the policy before doing anything else: a price below the receipt
+      // rent plus network fee cannot settle, and the program refuses it. Do not
+      // open a token account for a code that could never be paid.
+      const quote = await refreshNetReceive()
+      if (!quote) {
+        failure.value = t('errors.feeConfigUnavailable')
+        return
+      }
+      failure.value = tooSmallMessage(quote)
+      if (failure.value) return
+
       // A token invoice can only pay into an account the seller already owns, so
       // theirs is opened first — one signature, paid by the seller, before a code
       // exists to be scanned. A SOL invoice needs nothing.
@@ -392,7 +421,7 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
       // The invoice is made; the next one starts from an empty tray.
       cart.value = []
     } catch (error) {
-      failure.value = error instanceof Error ? error.message : t('sell.createFailure')
+      failure.value = priceErrorMessage(error, t, t('sell.createFailure'))
     } finally {
       busy.value = false
     }
@@ -432,6 +461,7 @@ export function useSellInvoiceForm(options: UseSellInvoiceFormOptions) {
     discountedPrice,
     amountHelp,
     menuFresh,
+    priceTooSmall,
     canCreate,
     applyAmount,
     loadShop,

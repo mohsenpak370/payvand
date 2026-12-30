@@ -18,7 +18,10 @@ pub struct ConfigResponse {
 }
 
 /// `FeePolicy` plus the two per-signature network fees beside it: the numbers
-/// `fee_for` reads at settlement.
+/// `fee_for` reads at settlement. The boundary rate applies to the whole price,
+/// and the fee at the tier is a floor above it: crossing the boundary never
+/// lowers the fee (with 100/50 bps it stays flat from the tier to double it,
+/// then charges 0.5% of the whole price).
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Fees {
     pub fee_bps_below: u16,

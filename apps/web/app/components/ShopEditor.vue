@@ -967,7 +967,7 @@ async function confirmCurrencyChange(recalculate: boolean): Promise<void> {
     products.value = original
     moneyFailure.value = converted.length || convertedVariants.length || updatedDiscounts.length
       ? t('shopEditor.currencyChangeFailure')
-      : apiErrorMessage(error, t('shopEditor.saveFailure'))
+      : priceErrorMessage(error, t, t('shopEditor.saveFailure'))
   } finally {
     currencyBusy.value = false
     pendingCurrency.value = null
@@ -1067,7 +1067,7 @@ async function submitProduct() {
     products.value = [...products.value, await api.createProduct(props.shopId, body)]
     closeForm()
   } catch (error) {
-    productFailure.value = apiErrorMessage(error, t('shopEditor.productFailureTitle'))
+    productFailure.value = priceErrorMessage(error, t, t('shopEditor.productFailureTitle'))
   } finally {
     productBusy.value = false
   }

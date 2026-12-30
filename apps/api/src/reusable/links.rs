@@ -73,7 +73,9 @@ pub async fn create_link(
             description: &description,
         },
     );
-    crate::payments::create_payment(probe)?;
+    let record = crate::payments::create_payment(probe)?;
+    let config = crate::config::config_for_cluster(&record.cluster).await?;
+    crate::payments::ensure_options_above_floor(&config, &record.options)?;
 
     let id = crate::auth::random_id();
     let now = crate::auth::unix_now();
@@ -239,6 +241,8 @@ pub async fn mint_invoice(db: &libsql::Database, id: &str) -> ApiResult<(Payment
     let reference = fresh_reference()?;
     let request = invoice_request(&reference, &link.offer());
     let mut payment = crate::payments::create_payment(request)?;
+    let config = crate::config::config_for_cluster(&payment.cluster).await?;
+    crate::payments::ensure_options_above_floor(&config, &payment.options)?;
     // The invoice is recorded like any other, under the account that made the
     // offer: this is what puts a reusable code's payments in the seller's
     // history and answer the buyer's status reads from our own rows. The code's

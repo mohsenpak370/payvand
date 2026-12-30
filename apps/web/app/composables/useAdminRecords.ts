@@ -126,7 +126,7 @@ export function useAdminRecords() {
       await loadRecords()
       return ''
     } catch (error) {
-      return apiErrorMessage(error, t('admin.records.saveFailure'))
+      return priceErrorMessage(error, t, t('admin.records.saveFailure'))
     } finally {
       recordsBusy.value = false
     }

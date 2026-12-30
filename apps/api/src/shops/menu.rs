@@ -229,6 +229,8 @@ pub async fn invoice(
         },
         Some(receipt_total),
     )?;
+    let config = crate::config::config_for_cluster(&payment.cluster).await?;
+    crate::payments::ensure_options_above_floor(&config, &payment.options)?;
 
     // Recorded under the shop and its owner: this is the row the shop's page
     // and the seller's history list, and the row the buyer's status reads hit.

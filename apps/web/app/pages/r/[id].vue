@@ -17,7 +17,7 @@ onMounted(async () => {
     const created = await api.reusableInvoice(String(route.params.id ?? ''))
     payload.value = created.qrPayload
   } catch (cause) {
-    error.value = apiErrorMessage(cause, t('reusable.failureBody'))
+    error.value = priceErrorMessage(cause, t, t('reusable.failureBody'))
   } finally {
     loading.value = false
   }

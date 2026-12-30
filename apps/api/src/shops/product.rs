@@ -25,6 +25,14 @@ use super::store::{
 };
 use super::validate::{optional_text, required_text, valid_image_url, valid_price};
 
+/// A shop has no cluster of its own, so its prices are judged against the
+/// deployment's cluster. The invoice checks every option again against the
+/// cluster the buyer pays on.
+async fn ensure_shop_price(currency: &str, amount: u64) -> ApiResult<()> {
+    let cluster = crate::payments::default_cluster();
+    crate::payments::ensure_price_above_floor_for_cluster(&cluster, currency, amount).await
+}
+
 /// Adds a product to one shop, up to the catalogue limit. Its first variant is
 /// created with it: the price the seller typed, under the name everything else
 /// inherits from.
@@ -56,8 +64,9 @@ pub async fn create_product(
         None => String::new(),
     };
     let connection = state.db.connect().map_err(auth::internal)?;
-    require_shop(&connection, &user.id, &shop_id).await?;
+    let shop = require_shop(&connection, &user.id, &shop_id).await?;
     crate::subscription::require_shop_access(&state, &user.id).await?;
+    ensure_shop_price(&shop.currency, price_lamports).await?;
     remember_category(&state.db, &user.id, &shop_id, &category).await?;
 
     let mut rows = connection
@@ -184,8 +193,11 @@ pub async fn update_product(
         .map(|raw| valid_image_url(raw, "The image link"))
         .transpose()?;
     let connection = state.db.connect().map_err(auth::internal)?;
-    require_shop(&connection, &user.id, &shop_id).await?;
+    let shop = require_shop(&connection, &user.id, &shop_id).await?;
     crate::subscription::require_shop_access(&state, &user.id).await?;
+    if let Some(price_lamports) = price_lamports {
+        ensure_shop_price(&shop.currency, price_lamports).await?;
+    }
     remember_category(&state.db, &user.id, &shop_id, &category).await?;
 
     let before = product_in_shop(&connection, &user.id, &shop_id, &product_id).await?;
@@ -349,7 +361,7 @@ pub async fn create_variant(
     let name = required_text(&request.name, MAX_VARIANT_NAME_LEN, "The variant name")?;
     let price = request.price_lamports.map(valid_price).transpose()?;
     let connection = state.db.connect().map_err(auth::internal)?;
-    require_shop(&connection, &user.id, &shop_id).await?;
+    let shop = require_shop(&connection, &user.id, &shop_id).await?;
     crate::subscription::require_shop_access(&state, &user.id).await?;
     let product = product_in_shop(&connection, &user.id, &shop_id, &product_id).await?;
 
@@ -362,6 +374,9 @@ pub async fn create_variant(
         return Err(bad(
             "The first variant needs a price: every other variant inherits it.",
         ));
+    }
+    if let Some(price) = price {
+        ensure_shop_price(&shop.currency, price).await?;
     }
 
     let id = auth::random_id();
@@ -422,7 +437,7 @@ pub async fn update_variant(
     let name = required_text(&request.name, MAX_VARIANT_NAME_LEN, "The variant name")?;
     let price = request.price_lamports.map(valid_price).transpose()?;
     let connection = state.db.connect().map_err(auth::internal)?;
-    require_shop(&connection, &user.id, &shop_id).await?;
+    let shop = require_shop(&connection, &user.id, &shop_id).await?;
     crate::subscription::require_shop_access(&state, &user.id).await?;
     let product = product_in_shop(&connection, &user.id, &shop_id, &product_id).await?;
     let target = product
@@ -434,6 +449,9 @@ pub async fn update_variant(
         return Err(bad(
             "The default variant needs its own price: every other variant follows it.",
         ));
+    }
+    if let Some(price) = price {
+        ensure_shop_price(&shop.currency, price).await?;
     }
 
     let updated = connection

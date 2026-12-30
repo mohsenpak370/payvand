@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apiErrorMessage, isInvalidDiscountError, isRpcTransportError } from './apiError'
+import { apiErrorMessage, isInvalidDiscountError, isRpcTransportError, priceErrorMessage } from './apiError'
 
 /** What ofetch throws for a non-2xx answer: a request line, and the body in `data`. */
 function fetchError(status: number, data?: unknown) {
@@ -23,6 +23,30 @@ describe('apiErrorMessage', () => {
 
   it('keeps a plain error message', () => {
     expect(apiErrorMessage(new Error('The wallet refused.'), 'fallback')).toBe('The wallet refused.')
+  })
+})
+
+describe('priceErrorMessage', () => {
+  const t = (key: string, params: Record<string, string>) => `${key}:${params.min}`
+
+  it('turns a fee-floor refusal into the translated minimum-price message', () => {
+    const error = fetchError(400, {
+      error: 'Any wording at all.',
+      code: 'price_too_small',
+      currency: 'usdc',
+      minimum: 63_485
+    })
+
+    expect(priceErrorMessage(error, t, 'fallback')).toBe('sell.priceTooSmall:0.063485 USDC')
+  })
+
+  it('reads any other failure as apiErrorMessage does', () => {
+    expect(priceErrorMessage(fetchError(400, { error: 'That price is too large.' }), t, 'fallback'))
+      .toBe('That price is too large.')
+    expect(priceErrorMessage(fetchError(400, { error: 'Too small.', code: 'price_too_small' }), t, 'fallback'))
+      .toBe('Too small.')
+    expect(priceErrorMessage(fetchError(500), t, 'fallback')).toBe('fallback')
+    expect(priceErrorMessage(null, t, 'fallback')).toBe('fallback')
   })
 })
 

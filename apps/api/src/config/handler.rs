@@ -5,9 +5,8 @@ use axum::http::header;
 use axum::response::IntoResponse;
 use axum::Json;
 
-use super::cache::{cached_config, remember_config};
+use super::config_for_cluster;
 use super::model::ConfigQuery;
-use super::read::read_config;
 use crate::payments::{self, ApiResult};
 
 /// The minute this answer is kept for, the same minute a CDN in front of the API
@@ -27,21 +26,14 @@ const CACHE_CONTROL: &str = "public, max-age=60, s-maxage=60, stale-while-revali
 /// answers every tab of every buyer for free.
 pub async fn config(Query(query): Query<ConfigQuery>) -> ApiResult<impl IntoResponse> {
     let cluster = query.cluster.unwrap_or_else(payments::default_cluster);
-    let payload = match cached_config(&cluster) {
-        Some(cached) => cached,
-        None => {
-            let endpoint = payments::resolve_endpoint(None, &cluster)?;
-            let read = read_config(&endpoint, &cluster).await?;
-            remember_config(&cluster, &read);
-            read
-        }
-    };
+    let payload = config_for_cluster(&cluster).await?;
     Ok(([(header::CACHE_CONTROL, CACHE_CONTROL)], Json(payload)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::cache::remember_config;
     use crate::config::test_support::sample_config;
 
     /// A CDN may hold the answer for the same minute the API itself keeps it,

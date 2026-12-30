@@ -6,9 +6,9 @@ import { invoiceCosts, type FeePolicy } from './invoiceCost'
 
 /**
  * Pins which fee sentence the seller's tooltip shows, and the numbers in it,
- * to the fee math that decides it: the band's one rate on the whole price,
- * the ceiling at the cap, and the record rent and network fee alone when the
- * percentage does not cover them.
+ * to the fee math that decides it: the effective percentage rounded to two
+ * decimals, the plateau to double the tier, the ceiling at the cap, and the
+ * record rent and network fee alone when the percentage does not cover them.
  * The expected sentences are literals; the English locale supplies the
  * template so the test also catches a changed placeholder.
  */
@@ -92,29 +92,51 @@ describe('the invoice tooltip fee line', () => {
     expect(below.feeIsCapped).toBe(false)
     expect(below.feeIsFloor).toBe(false)
     expect(feeNote(below).lineKey).toBe('invoiceSplit.feeLine')
-    expect(line(below)).toBe('Protocol fee: 1% of the whole price, 0.0005 SOL.')
+    expect(line(below)).toBe('Protocol fee: 1.00% of the whole price, 0.0005 SOL.')
     // The printed figure is the seller's whole deduction, as the math says.
     expect(splitLabels(below).fee).toBe('0.0005 SOL')
 
     // Exactly at the boundary still pays the first tier alone.
     const at = sol(SOL_TIER)
     expect(feeNote(at).lineKey).toBe('invoiceSplit.feeLine')
-    expect(line(at)).toBe('Protocol fee: 1% of the whole price, 0.001 SOL.')
+    expect(line(at)).toBe('Protocol fee: 1.00% of the whole price, 0.001 SOL.')
 
     // 5 USDC: 1% is 0.05 USDC, above the 0.027735 floor.
     const token = usdc(5_000_000)
     expect(feeNote(token).lineKey).toBe('invoiceSplit.feeLine')
-    expect(line(token)).toBe('Protocol fee: 1% of the whole price, 0.05 USDC.')
+    expect(line(token)).toBe('Protocol fee: 1.00% of the whole price, 0.05 USDC.')
 
     // Exactly at the token boundary still pays the first band alone, in both
     // token currencies and with their own floor and network figures.
     const tokenAt = usdc(TOKEN_TIER)
     expect(feeNote(tokenAt).lineKey).toBe('invoiceSplit.feeLine')
-    expect(line(tokenAt)).toBe('Protocol fee: 1% of the whole price, 0.1 USDC.')
+    expect(line(tokenAt)).toBe('Protocol fee: 1.00% of the whole price, 0.1 USDC.')
 
     const eurcAt = eurc(TOKEN_TIER)
     expect(feeNote(eurcAt).lineKey).toBe('invoiceSplit.feeLine')
-    expect(line(eurcAt)).toBe('Protocol fee: 1% of the whole price, 0.1 EURC.')
+    expect(line(eurcAt)).toBe('Protocol fee: 1.00% of the whole price, 0.1 EURC.')
+  })
+
+  it('keeps the boundary fee to double the tier and shows its effective percentage', () => {
+    // 0.15 SOL: the fee stays at the boundary's 0.001 SOL; 0.001 / 0.15 is
+    // 0.666…%, shown as 0.67%.
+    const solPlateau = sol(150_000_000)
+    expect(solPlateau.feeIsFloor).toBe(false)
+    expect(feeNote(solPlateau).lineKey).toBe('invoiceSplit.feeLine')
+    expect(line(solPlateau)).toBe('Protocol fee: 0.67% of the whole price, 0.001 SOL.')
+
+    // 11.25 USDC: the fee stays at 0.1 USDC; 0.1 / 11.25 is 0.888…% -> 0.89%.
+    const tokenPlateau = usdc(11_250_000)
+    expect(tokenPlateau.fee).toBe(100_000)
+    expect(feeNote(tokenPlateau).lineKey).toBe('invoiceSplit.feeLine')
+    expect(line(tokenPlateau)).toBe('Protocol fee: 0.89% of the whole price, 0.1 USDC.')
+
+    // Double the tier is still the same fee: 0.5% of the whole price.
+    const atDouble = usdc(2 * TOKEN_TIER)
+    expect(feeNote(atDouble).lineKey).toBe('invoiceSplit.feeLine')
+    expect(line(atDouble)).toBe('Protocol fee: 0.50% of the whole price, 0.1 USDC.')
+    const eurcDouble = eurc(2 * TOKEN_TIER)
+    expect(line(eurcDouble)).toBe('Protocol fee: 0.50% of the whole price, 0.1 EURC.')
   })
 
   it('charges only the record rent and network fee under the floor, for SOL and a token', () => {
@@ -149,13 +171,24 @@ describe('the invoice tooltip fee line', () => {
     expect(splitLabels(tinyEurc).net).toBe('0.074479 EURC')
   })
 
+  it('shows the costs line at the first price that settles', () => {
+    const atFloor = usdc(27_736)
+    expect(atFloor.minPayable).toBe(27_736)
+    expect(atFloor.fee).toBe(27_735)
+    expect(feeNote(atFloor).lineKey).toBe('invoiceSplit.costsLine')
+    expect(line(atFloor)).toBe(
+      '0.027735 USDC is the record rent and the network fee: '
+      + 'the permanent on-chain receipt and the signature that recorded it.'
+    )
+  })
+
   it('shows only the whole-price rate above the boundary, never the other band', () => {
     // 0.2 SOL: 0.5% of the whole 0.2 SOL is 0.001 SOL.
     const above = sol(200_000_000)
     expect(above.feeIsCapped).toBe(false)
     expect(feeNote(above).lineKey).toBe('invoiceSplit.feeLine')
     expect(line(above)).toBe(
-      'Protocol fee: 0.5% of the whole price, 0.001 SOL.'
+      'Protocol fee: 0.50% of the whole price, 0.001 SOL.'
     )
     expect(splitLabels(above).fee).toBe('0.001 SOL')
 
@@ -163,7 +196,7 @@ describe('the invoice tooltip fee line', () => {
     const token = usdc(20_000_000)
     expect(feeNote(token).lineKey).toBe('invoiceSplit.feeLine')
     expect(line(token)).toBe(
-      'Protocol fee: 0.5% of the whole price, 0.1 USDC.'
+      'Protocol fee: 0.50% of the whole price, 0.1 USDC.'
     )
     // 100 USDC: 0.5% of the whole 100 USDC is 0.5 USDC.
     expect(splitLabels(usdc(100_000_000)).fee).toBe('0.5 USDC')
@@ -172,7 +205,7 @@ describe('the invoice tooltip fee line', () => {
     const eurcToken = eurc(20_000_000)
     expect(feeNote(eurcToken).lineKey).toBe('invoiceSplit.feeLine')
     expect(line(eurcToken)).toBe(
-      'Protocol fee: 0.5% of the whole price, 0.1 EURC.'
+      'Protocol fee: 0.50% of the whole price, 0.1 EURC.'
     )
   })
 
@@ -184,7 +217,7 @@ describe('the invoice tooltip fee line', () => {
     expect(feeNote(big).lineKey).toBe('invoiceSplit.feeCapLine')
     expect(line(big)).toBe(
       'Protocol fee: 0.1004532 SOL — the maximum. '
-      + '0.5% of a price this size would come to more than 0.1004532 SOL.'
+      + '0.50% of a price this size would come to more than 0.1004532 SOL.'
     )
     expect(splitLabels(big).fee).toBe('0.1004532 SOL')
     expect(splitLabels(big).max).toBe('0.1004532 SOL')
@@ -195,7 +228,7 @@ describe('the invoice tooltip fee line', () => {
     expect(feeNote(bigToken).lineKey).toBe('invoiceSplit.feeCapLine')
     expect(line(bigToken)).toBe(
       'Protocol fee: 10 USDC — the maximum. '
-      + '0.5% of a price this size would come to more than 10 USDC.'
+      + '0.50% of a price this size would come to more than 10 USDC.'
     )
 
     // 2,001 EURC has the same ceiling in EURC.
@@ -204,7 +237,7 @@ describe('the invoice tooltip fee line', () => {
     expect(feeNote(bigEurc).lineKey).toBe('invoiceSplit.feeCapLine')
     expect(line(bigEurc)).toBe(
       'Protocol fee: 10 EURC — the maximum. '
-      + '0.5% of a price this size would come to more than 10 EURC.'
+      + '0.50% of a price this size would come to more than 10 EURC.'
     )
   })
 
@@ -212,11 +245,11 @@ describe('the invoice tooltip fee line', () => {
     // Equal tiers: 0.2 SOL at 1% is 0.002 SOL, and no two-rate wording.
     const solFlat = sol(200_000_000, EQUAL)
     expect(feeNote(solFlat).lineKey).toBe('invoiceSplit.feeLine')
-    expect(line(solFlat)).toBe('Protocol fee: 1% of the whole price, 0.002 SOL.')
+    expect(line(solFlat)).toBe('Protocol fee: 1.00% of the whole price, 0.002 SOL.')
 
     const tokenFlat = usdc(20_000_000, EQUAL)
     expect(feeNote(tokenFlat).lineKey).toBe('invoiceSplit.feeLine')
-    expect(line(tokenFlat)).toBe('Protocol fee: 1% of the whole price, 0.2 USDC.')
+    expect(line(tokenFlat)).toBe('Protocol fee: 1.00% of the whole price, 0.2 USDC.')
 
     // Capped with equal tiers: the single-rate cap sentence, no tier wording.
     const solCap = sol(100_000_000_000, EQUAL)
@@ -224,7 +257,7 @@ describe('the invoice tooltip fee line', () => {
     expect(feeNote(solCap).lineKey).toBe('invoiceSplit.feeCapLine')
     expect(line(solCap)).toBe(
       'Protocol fee: 0.1004532 SOL — the maximum. '
-      + '1% of a price this size would come to more than 0.1004532 SOL.'
+      + '1.00% of a price this size would come to more than 0.1004532 SOL.'
     )
 
     const tokenCap = usdc(2_000_000_000, EQUAL)
@@ -232,7 +265,7 @@ describe('the invoice tooltip fee line', () => {
     expect(feeNote(tokenCap).lineKey).toBe('invoiceSplit.feeCapLine')
     expect(line(tokenCap)).toBe(
       'Protocol fee: 10 USDC — the maximum. '
-      + '1% of a price this size would come to more than 10 USDC.'
+      + '1.00% of a price this size would come to more than 10 USDC.'
     )
   })
 })

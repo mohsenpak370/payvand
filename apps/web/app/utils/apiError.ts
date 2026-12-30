@@ -1,9 +1,22 @@
+import { priceInCurrency } from '~/composables/useShop'
+
+/** What an API failure body may carry. `code` names a refusal and is stable. */
+interface ApiErrorBody {
+  error?: unknown
+  code?: unknown
+  currency?: unknown
+  minimum?: unknown
+}
+
+function apiErrorBody(error: unknown): ApiErrorBody | null {
+  if (typeof error !== 'object' || error === null || !('data' in error)) return null
+  const { data } = error
+  return typeof data === 'object' ? data : null
+}
+
 /** The `error` sentence of an API failure body, or null when it has none. */
 function apiErrorSentence(error: unknown): string | null {
-  if (typeof error !== 'object' || error === null || !('data' in error)) return null
-  const data = (error as { data?: unknown }).data
-  if (typeof data !== 'object' || data === null || !('error' in data)) return null
-  const message = (data as { error?: unknown }).error
+  const message = apiErrorBody(error)?.error
   return typeof message === 'string' && message.length > 0 ? message : null
 }
 
@@ -27,6 +40,27 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
     return error.message
   }
   return fallback
+}
+
+/**
+ * `apiErrorMessage` for a request that sets or charges a price: the API's
+ * `price_too_small` refusal is said in the reader's own language, with the
+ * minimum it carries in the currency's base units.
+ */
+export function priceErrorMessage(
+  error: unknown,
+  t: (key: string, params: Record<string, string>) => string,
+  fallback: string
+): string {
+  const body = apiErrorBody(error)
+  if (
+    body?.code === 'price_too_small'
+    && typeof body.minimum === 'number'
+    && (body.currency === 'sol' || body.currency === 'usdc' || body.currency === 'eurc')
+  ) {
+    return t('sell.priceTooSmall', { min: priceInCurrency(body.minimum, body.currency) })
+  }
+  return apiErrorMessage(error, fallback)
 }
 
 /**

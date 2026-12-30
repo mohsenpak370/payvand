@@ -16,8 +16,10 @@ mainnet.
 - Currencies: **SOL, USDC and EURC**. The seller picks one per code.
 - Cost: no monthly fee. A sale costs the Solana network fee and the receipt's
   rent, or the rate when that is larger (1% of the whole price up to 0.1 SOL /
-  10 USDC / EURC, 0.5% of the whole price above that), out of the seller's
-  proceeds; the buyer pays the price only and needs
+  10 USDC / EURC, kept at that same fee to double the tier (0.2 SOL /
+  20 USDC / EURC), then 0.5% of the whole price), out of the seller's
+  proceeds; a price below the receipt rent and network fee is refused. The buyer
+  pays the price only and needs
   no SOL to pay in a token. The platform's relayer pays the network fee for the
   buyer while it can, and the seller's proceeds repay it in the same
   transaction. See https://payvand-app.vercel.app/learn/what-a-payment-costs

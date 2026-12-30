@@ -169,6 +169,26 @@ pub async fn update_product(
     let price = i64::try_from(request.price_lamports)
         .map_err(|_| ApiError::BadRequest("That price is too large.".into()))?;
     let connection = state.db.connect().map_err(auth::internal)?;
+    let mut rows = connection
+        .query(
+            "SELECT s.currency FROM products p JOIN shops s ON s.id = p.shop_id \
+             WHERE p.id = ?1",
+            [id.as_str()],
+        )
+        .await
+        .map_err(auth::internal)?;
+    let Some(row) = rows.next().await.map_err(auth::internal)? else {
+        return Err(ApiError::NotFound("No product with that id.".into()));
+    };
+    let currency: String = row.get(0).map_err(auth::internal)?;
+    drop(row);
+    drop(rows);
+    crate::payments::ensure_price_above_floor_for_cluster(
+        &crate::payments::default_cluster(),
+        &currency,
+        request.price_lamports,
+    )
+    .await?;
     let updated = match (details, category) {
         (Some(details), Some(category)) => {
             connection

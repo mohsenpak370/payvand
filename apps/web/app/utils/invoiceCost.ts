@@ -57,10 +57,13 @@ export const MAX_TOKEN_FEE_BASE_UNITS = 10_000_000
  *
  * The rate is chosen by the size of the amount and applies to the whole of it:
  * an amount at or below the currency's boundary pays `feeBpsBelow` on the whole
- * amount; one above it pays `feeBpsAbove` on the whole amount. A token invoice
- * whose mint is one of the two named currencies also pays that currency's flat,
- * which is the marker's rent the treasury advances on the token paths.
- * `feeMode` is the `Config` field beside the policy.
+ * amount; one above it pays `feeBpsAbove` on the whole amount, but never less
+ * than the fee at the boundary. With 100/50 bps the fee stays flat from the
+ * tier to double the tier (0.001 SOL up to 0.2 SOL; 0.1 USDC/EURC up to 20),
+ * then grows at 0.5% of the whole price. A token invoice whose mint is one of
+ * the two named currencies also pays that currency's flat, which is the
+ * marker's rent the treasury advances on the token paths. `feeMode` is the
+ * `Config` field beside the policy.
  */
 export interface FeePolicy {
   /** Basis points on the whole amount at or below the boundary. */
@@ -101,14 +104,16 @@ export interface InvoiceCosts {
   /** Protocol fee, in the same base units. */
   fee: number
   /**
-   * The part of `fee` that is the flat for this currency: the permanent payment
-   * record's rent. Zero on SOL, which takes that rent out of the price instead.
+   * The permanent record's rent plus the network fee, in this currency: the
+   * fixed cost the payment must cover. On SOL the marker rent is paid directly
+   * out of the price, so this is only the network fee there.
    */
   recordFee: number
   /**
    * True when the record's rent is the whole fee — the payment is small enough
    * that the percentage is below it — so the screen must not label the fee with
-   * a percentage it is not charging.
+   * a percentage it is not charging. A price below `minPayable` is refused by
+   * the program instead and is not a valid floor case.
    */
   feeIsFloor: boolean
   /**
@@ -117,7 +122,17 @@ export interface InvoiceCosts {
    * the fee as the maximum rather than with a percentage it did not charge.
    */
   feeIsCapped: boolean
+  /**
+   * The policy band rate selected by this price, in basis points, before the
+   * tier fee floor. Use `feePercent` for the rate shown to the seller.
+   */
   feeBps: number
+  /**
+   * The effective fee percentage of the price, rounded to two decimals: the
+   * seller's whole deduction (on SOL, fee plus marker rent) divided by amount.
+   * 0.89 means 0.89%.
+   */
+  feePercent: number
   /** The rate on the whole price at or below the tier boundary, in basis points. */
   feeBpsBelow: number
   /** The rate on the whole price above the boundary, in basis points. */
@@ -193,8 +208,9 @@ function tierFor(
 }
 
 /**
- * The rate a price in this currency ends up paying: the one at or below the
- * boundary, or the one above it. What a screen labels the fee with.
+ * The policy band rate selected by a price in this currency: the one at or
+ * below the boundary, or the one above it, before the tier fee floor. This is
+ * not the effective rate; `InvoiceCosts.feePercent` carries that.
  */
 export function rateOn(policy: FeePolicy, amount: number, mint?: string): number {
   const { boundary, bpsBelow, bpsAbove } = tierFor(policy, mint)
@@ -202,10 +218,11 @@ export function rateOn(policy: FeePolicy, amount: number, mint?: string): number
 }
 
 /**
- * `fee_for`: one rate on the whole price chosen by its band, with the permanent
- * record's rent as its floor, ceilinged at 0.1 SOL or 10 token units so a large
- * invoice pays a plausible fee rather than a multiple of the service, and
- * capped at `amount - 1` so a payment can never hand over the whole invoice.
+ * `fee_for`: one rate on the whole price chosen by its band, never below the
+ * fee at the boundary once past it, with the permanent record's rent as its
+ * floor, ceilinged at 0.1 SOL or 10 token units so a large invoice pays a
+ * plausible fee rather than a multiple of the service, and capped at
+ * `amount - 1` so a payment can never hand over the whole invoice.
  *
  * The floor is expressed in the currency the seller is charged in. A token
  * seller cannot be charged lamports, so the marker's rent is the currency's flat
@@ -256,7 +273,13 @@ function feeCalculation(
   const total = BigInt(units)
   const edge = BigInt(Math.max(0, Math.trunc(boundary)))
   const rate = total <= edge ? BigInt(bpsBelow) : BigInt(bpsAbove)
-  const proportional = (total * rate) / 10_000n
+  let proportional = (total * rate) / 10_000n
+  // The fee at the boundary is a floor above it, so the move across the tier
+  // never lowers the fee. With 100/50 bps it stays flat until double the tier.
+  if (total > edge) {
+    const tierFee = (edge * BigInt(bpsBelow)) / 10_000n
+    if (tierFee > proportional) proportional = tierFee
+  }
   const rent = BigInt(Math.max(0, Math.trunc(receiptRent)))
   const feeNetwork = BigInt(network)
   // The floor is what the payment costs: the marker's rent plus the network fee,
@@ -281,17 +304,14 @@ function feeCalculation(
 }
 
 /**
- * The smallest amount the program settles: `amount > rent + fee`, the
- * `InvoiceTooSmall` guard.
- *
- * Inside one price band, `amount - fee(amount)` never falls while the rate is
- * below 100%, so the first settling amount in that band can be found with a
- * doubling search and a bisection. The whole-price rate steps at the tier
- * boundary, so the first settling amount above the boundary is searched
- * separately and the smaller of the two answers is returned. `Infinity` means
- * the policy admits no payment at all — at 10,000 bps the fee is always
- * `amount - 1`, so `amount > rent + amount - 1` is never true above a zero
- * rent.
+ * The smallest amount the program settles. On a token the floor is
+ * `flat + network × signatures`: the fee must cover it and the seller must
+ * receive something, so the minimum is one base unit over it (`Infinity` when
+ * that floor is above the token ceiling and no price can settle). On SOL the
+ * guard is `amount > rent + fee` (with `rent` the invoice and marker rent) and
+ * the fee must cover the network fee; `amount - fee(amount)` never falls as the
+ * amount grows, so one doubling search and a bisection find that minimum.
+ * `Infinity` means no payment can settle.
  */
 export function minimumPayable(
   policy: FeePolicy,
@@ -300,45 +320,30 @@ export function minimumPayable(
   receiptRent: number,
   signatures = 1
 ): number {
-  const floor = Math.max(0, Math.trunc(rent))
-  const settles = (amount: number) =>
-    amount > floor + feeOn(policy, amount, mint, receiptRent, signatures)
-  const boundary = Math.min(
-    Number.MAX_SAFE_INTEGER,
-    Math.max(0, Math.trunc(tierFor(policy, mint).boundary))
-  )
-
-  /** The first settling amount in `[start, limit]`, where the predicate is monotone. */
-  const firstSettling = (start: number, limit: number): number => {
-    if (start > limit || start > Number.MAX_SAFE_INTEGER) return Number.POSITIVE_INFINITY
-    if (limit !== Number.POSITIVE_INFINITY) {
-      if (!settles(limit)) return Number.POSITIVE_INFINITY
-      let low = start - 1
-      let high = limit
-      while (high - low > 1) {
-        const middle = Math.floor((low + high) / 2)
-        if (settles(middle)) high = middle
-        else low = middle
-      }
-      return high
-    }
-    let high = start
-    while (high <= Number.MAX_SAFE_INTEGER && !settles(high)) {
-      high = high > Number.MAX_SAFE_INTEGER / 2 ? Number.POSITIVE_INFINITY : high * 2
-    }
-    if (!Number.isFinite(high) || !settles(high)) return Number.POSITIVE_INFINITY
-    let low = start - 1
-    while (high - low > 1) {
-      const middle = Math.floor((low + high) / 2)
-      if (settles(middle)) high = middle
-      else low = middle
-    }
-    return high
+  const tier = tierFor(policy, mint)
+  const network = tier.network * Math.max(1, Math.trunc(signatures))
+  if (mint !== undefined) {
+    const floor = Math.max(0, Math.trunc(tier.flat)) + network
+    return floor <= MAX_TOKEN_FEE_BASE_UNITS ? floor + 1 : Number.POSITIVE_INFINITY
   }
-
-  const lower = boundary >= 1 ? firstSettling(1, boundary) : Number.POSITIVE_INFINITY
-  const upper = firstSettling(Math.max(1, boundary + 1), Number.POSITIVE_INFINITY)
-  return Math.min(lower, upper)
+  const rentFloor = Math.max(0, Math.trunc(rent))
+  const settles = (amount: number) => {
+    const fee = feeOn(policy, amount, mint, receiptRent, signatures)
+    return amount > rentFloor + fee && fee >= network
+  }
+  if (settles(1)) return 1
+  let high = 1
+  while (high <= Number.MAX_SAFE_INTEGER && !settles(high)) {
+    high = high > Number.MAX_SAFE_INTEGER / 2 ? Number.POSITIVE_INFINITY : high * 2
+  }
+  if (!Number.isFinite(high) || !settles(high)) return Number.POSITIVE_INFINITY
+  let low = 0
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2)
+    if (settles(middle)) high = middle
+    else low = middle
+  }
+  return high
 }
 
 export interface InvoiceQuoteInput {
@@ -381,7 +386,9 @@ export function invoiceCosts(input: InvoiceQuoteInput): InvoiceCosts {
   // percentage so the seller can see both parts. On SOL the rent is not in the
   // fee (the split pays it to the marker directly), so only the network fee is.
   const floor = mint === undefined ? network : flat + network
-  const recordFee = Math.min(floor, fee)
+  // The fixed cost is the floor, never a smaller amount from the `amount - 1`
+  // cap: a price below it cannot pay the receipt rent and network fee at all.
+  const recordFee = floor
   // The costs are the whole fee when the percentage never reached them.
   const feeIsFloor = mint === undefined ? fee === network : floor > 0 && fee <= floor
   const sellerPays = policy.feeMode === 'seller'
@@ -396,6 +403,17 @@ export function invoiceCosts(input: InvoiceQuoteInput): InvoiceCosts {
   // at `init` and is made whole through the seller's reduced proceeds.
   const markerRent = input.currency === 'sol' ? receiptRent : 0
   const netOfFee = sellerPays ? amount - fee : amount
+  const totalFee = fee + markerRent
+  const feePercent = amount > 0
+    ? Math.round((totalFee * 10_000) / amount) / 100
+    : 0
+  const minPayable = minimumPayable(
+    policy,
+    input.currency === 'sol' ? input.invoiceRent + markerRent : 0,
+    mint,
+    receiptRent,
+    signatures
+  )
 
   return {
     currency: input.currency,
@@ -405,6 +423,7 @@ export function invoiceCosts(input: InvoiceQuoteInput): InvoiceCosts {
     feeIsFloor,
     feeIsCapped: capped,
     feeBps: rateOn(policy, amount, mint),
+    feePercent,
     feeBpsBelow: tier.bpsBelow,
     feeBpsAbove: tier.bpsAbove,
     feeTier: Math.max(0, Math.trunc(tier.boundary)),
@@ -427,16 +446,6 @@ export function invoiceCosts(input: InvoiceQuoteInput): InvoiceCosts {
       ) * signatures,
     sellerTokenAccountRent: Math.trunc(input.sellerTokenAccountRent ?? 0),
     treasuryTokenAccountMissing: input.treasuryTokenAccountMissing === true,
-    // Only a SOL settle takes its rents out of the price (`amount > invoice rent
-    // + marker rent + fee`). A token settle refunds the records from the
-    // treasury and asks only that the seller receive something (`amount > fee`),
-    // so its floor carries no rent.
-    minPayable: minimumPayable(
-      policy,
-      input.currency === 'sol' ? input.invoiceRent + markerRent : 0,
-      mint,
-      receiptRent,
-      signatures
-    )
+    minPayable
   }
 }

@@ -23,9 +23,10 @@ Deux choses, toutes deux déduites du montant plutôt qu’ajoutées, et toutes 
 code soit partagé :
 
 1. **Les frais du protocole**, un pourcentage du prix. Le taux dépend du montant du prix et
-   s’applique au prix entier : 1 % du prix entier jusqu’à 0,1 SOL (ou 10 USDC / EURC), puis 0,5 % du
-   prix entier au-delà. Le seuil diffère entre SOL et stablecoins, parce que ce n’est pas la même
-   monnaie. Un plafond s’y ajoute : un paiement ne paie
+   s’applique au prix entier : 1 % du prix entier jusqu’à 0,1 SOL (ou 10 USDC / EURC), les mêmes
+   frais (0,001 SOL ou 0,1 USDC / EURC) sont conservés du seuil jusqu’au double (0,2 SOL ou 20 USDC /
+   EURC), puis 0,5 % du prix entier au-delà. Le seuil diffère entre SOL et stablecoins, parce que ce
+   n’est pas la même monnaie. Un plafond s’y ajoute : un paiement ne paie
    jamais plus de 0,1 SOL, 10 USDC ou 10 EURC de frais, si bien qu’une très grosse facture paie des
    frais en forme de taux, et non une part d’elle-même qui ne cesse de grandir.
 2. **Les frais de reçu**, pour les paiements en token. Chaque paiement réglé laisse un petit reçu
@@ -35,9 +36,10 @@ code soit partagé :
    achètent une quantité fixe d’espace, donc plus lourds sur une petite facture. Une facture en SOL ne
    les porte pas séparément, le vendeur cédant déjà ce loyer sur le prix.
 
-Quand un paiement est assez petit pour que le pourcentage tombe sous ce reçu, le pourcentage n’est pas
-prélevé du tout : le vendeur paie le reçu et rien d’autre. Le protocole ne prend pas de frais sur un
-tel paiement plutôt que des frais qui ne couvriraient pas leur propre reçu.
+Quand un paiement est assez petit pour que le pourcentage tombe sous le loyer du reçu et les frais de
+réseau, le pourcentage n’est pas prélevé du tout : le vendeur paie ces coûts et rien d’autre. Le
+protocole ne prend pas de frais sur un tel paiement plutôt que des frais qui ne couvriraient pas leur
+propre reçu. Un prix qui ne couvre pas ces coûts est refusé.
 
 L’écran du vendeur montre le montant exact qu’il recevra et la décomposition des frais en ces deux
 parties, avant qu’un client voie le code.

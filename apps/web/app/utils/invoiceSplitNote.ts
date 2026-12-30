@@ -54,22 +54,26 @@ export interface FeeNote {
 }
 
 /**
- * The tooltip's first line. Under the floor there is no protocol fee, so it is
- * the record rent and network fee alone; at the cap, the ceiling; otherwise the
- * one rate the price's band charges on the whole price. The other band is not
- * named: the seller only needs the rate this price pays.
+ * The tooltip's first line, for a price that can settle: the sell form shows the
+ * minimum instead of this note below it. Under the floor there is no protocol
+ * fee, so it is the record rent and network fee alone; at the cap, the ceiling and the band rate that would have
+ * applied; otherwise the fee with its effective percentage of the whole price.
+ * Both percentages are rounded to two decimals.
  */
 export function feeNote(costs: InvoiceCosts): FeeNote {
   const labels = splitLabels(costs)
   if (costs.feeIsFloor) {
     return { lineKey: 'invoiceSplit.costsLine', params: { fee: labels.record } }
   }
-  const percent = costs.feeBps / 100
   if (costs.feeIsCapped) {
+    const ratePercent = (costs.feeBps / 100).toFixed(2)
     return {
       lineKey: 'invoiceSplit.feeCapLine',
-      params: { percent, fee: labels.fee, max: labels.max }
+      params: { percent: ratePercent, fee: labels.fee, max: labels.max }
     }
   }
-  return { lineKey: 'invoiceSplit.feeLine', params: { percent, fee: labels.fee } }
+  return {
+    lineKey: 'invoiceSplit.feeLine',
+    params: { percent: costs.feePercent.toFixed(2), fee: labels.fee }
+  }
 }

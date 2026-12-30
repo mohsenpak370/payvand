@@ -5,6 +5,7 @@ import { computed, defineComponent, h, onMounted, ref, watch, type PropType } fr
 import type { Product, ShopDiscount, ShopWithProducts } from '~/composables/useShop'
 import { lamportsToSol } from '~/composables/usePaymentApi'
 import { clearShopCache, readThroughShopCache } from '~/utils/shopCache'
+import { priceErrorMessage } from '~/utils/apiError'
 import ShopEditor from './ShopEditor.vue'
 
 /**
@@ -320,6 +321,7 @@ beforeEach(() => {
   vi.stubGlobal('fiatValueOf', () => null)
   vi.stubGlobal('formatFiat', (value: number) => String(value))
   vi.stubGlobal('apiErrorMessage', (_error: unknown, fallback: string) => fallback)
+  vi.stubGlobal('priceErrorMessage', priceErrorMessage)
 })
 
 afterEach(() => {

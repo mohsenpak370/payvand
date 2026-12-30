@@ -2,7 +2,7 @@
   "address": "4grKZpw6G2zmxv62iKzr8vCJU2g3oAArpcJEeTFimq3J",
   "metadata": {
     "name": "payvand",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "spec": "0.1.0",
     "description": "On-chain payment records for Payvand QR payments"
   },
@@ -2826,9 +2826,10 @@
         "",
         "The rate is a flat rate chosen by the size of the price. An amount at or",
         "below the boundary pays `fee_bps_below` on the whole amount; an amount above",
-        "it pays `fee_bps_above` on the whole amount. The boundary is a step: a 0.1",
-        "SOL invoice pays 1% of the whole price, and one lamport more pays 0.5% of the",
-        "whole price.",
+        "it pays `fee_bps_above` on the whole amount, but never less than the fee at",
+        "the boundary. With 100/50 bps the fee stays flat at 0.001 SOL from 0.1 to",
+        "0.2 SOL (or 0.1 USDC/EURC from 10 to 20), then grows at 0.5% of the whole",
+        "price. Crossing the boundary never lowers the fee.",
         "",
         "The rates are also ceilinged: a fee never costs more than 0.1 SOL, 10 USDC or",
         "10 EURC (`MAX_SOL_FEE_LAMPORTS` / `MAX_TOKEN_FEE_BASE_UNITS`), so the",
@@ -2869,14 +2870,16 @@
           {
             "name": "fee_bps_below",
             "docs": [
-              "Basis points applied to the whole amount when it is at or below the boundary."
+              "Basis points applied to the whole amount at or below the boundary; also",
+              "sets the fee floor at the boundary for larger amounts."
             ],
             "type": "u16"
           },
           {
             "name": "fee_bps_above",
             "docs": [
-              "Basis points applied to the whole amount when it is above the boundary."
+              "Basis points applied to the whole amount above the boundary, once that",
+              "exceeds the fee at the boundary."
             ],
             "type": "u16"
           },

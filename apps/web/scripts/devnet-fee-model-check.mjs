@@ -182,16 +182,21 @@ async function main() {
   }
 
   /**
-   * `fee_for` on the SOL path: one band rate on the whole amount, less the
-   * receipt's rent the seller hands over directly, floored at this path's
-   * signatures. The floor is what the treasury recharges, so the treasury keeps
-   * `fee - network` — which is zero when the rate cannot cover the record, and
-   * that is the case a small invoice lands in.
+   * `fee_for` on the SOL path: one band rate on the whole amount, never below
+   * the fee at the tier boundary once past it, less the receipt's rent the
+   * seller hands over directly, floored at this path's signatures. The floor is
+   * what the treasury recharges, so the treasury keeps `fee - network` — which
+   * is zero when the rate cannot cover the record, and that is the case a small
+   * invoice lands in.
    */
   const receiptRent = Number(await rpc.getMinimumBalanceForRentExemption(BigInt(PAYMENT_RECEIPT_SPACE)).send())
   function rateFor(amount) {
-    const rate = amount <= policy.solTier ? policy.feeBpsBelow : policy.feeBpsAbove
-    return Math.floor((amount * rate) / 10_000)
+    if (amount <= policy.solTier) {
+      return Math.floor((amount * policy.feeBpsBelow) / 10_000)
+    }
+    const above = Math.floor((amount * policy.feeBpsAbove) / 10_000)
+    const tierFee = Math.floor((policy.solTier * policy.feeBpsBelow) / 10_000)
+    return Math.max(above, tierFee)
   }
   function feeFor(amount, signatures) {
     return Math.max(0, rateFor(amount) - receiptRent, policy.networkFee * signatures)

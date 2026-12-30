@@ -29,11 +29,12 @@ Two things, both taken out of the amount rather than added to it, and both shown
 shared:
 
 1. **The protocol fee**, a percentage of the price. The rate depends on the size of the price and
-   applies to the whole of it: 1% of the whole price up to 0.1 SOL (or 10 USDC / EURC), and 0.5% of
-   the whole price above that. The boundary differs for SOL and for stablecoins, because they are
-   not the same size of money. A ceiling applies as well: one payment never pays more
-   than 0.1 SOL, 10 USDC or 10 EURC of it, so a very large invoice pays a fee shaped like a rate
-   rather than a share of itself that keeps growing.
+   applies to the whole of it: 1% of the whole price up to 0.1 SOL (or 10 USDC / EURC), kept at
+   that same fee (0.001 SOL or 0.1 USDC / EURC) from the tier to double it (0.2 SOL or 20 USDC /
+   EURC), then 0.5% of the whole price above that. The boundary differs for SOL and for
+   stablecoins, because they are not the same size of money. A ceiling applies as well: one
+   payment never pays more than 0.1 SOL, 10 USDC or 10 EURC of it, so a very large invoice pays a
+   fee shaped like a rate rather than a share of itself that keeps growing.
 2. **The record fee**, on payments made in a token. Every settled payment leaves a small, permanent
    receipt on the blockchain. Space on the blockchain is paid for up front, in SOL, and that space
    can never be reclaimed. The record fee covers that cost, and it is priced from the live SOL rate,
@@ -45,7 +46,8 @@ shared:
 The record and the network fee together are the floor: the seller's deduction is whichever is larger
 of the percentage and that cost, so when a payment is small enough that the percentage comes to less
 than the record plus the signature, the percentage is not charged at all — the seller pays the costs
-and nothing else, and the protocol takes no fee rather than one too small to cover its own record.
+and nothing else, and the protocol takes no fee rather than one too small to cover its own record. A
+price below that floor is refused.
 
 The network fee is counted per signature. A settlement a relayer submits carries two signatures, the
 customer's and the relayer's; one that pays its own way carries a single signature. The price is

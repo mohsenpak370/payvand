@@ -36,11 +36,13 @@ are accounts of the Payvand program on Solana, not rows on a server.
 - **SOL, USDC and EURC** on Solana. The seller chooses the currency of each code.
 - **No monthly fee.** A sale costs the Solana network fee and the permanent
   receipt's rent, or the rate when that is larger: 1% of the whole price up to
-  0.1 SOL (or 10 USDC / EURC), and 0.5% of the whole price above that. It comes
+  0.1 SOL (or 10 USDC / EURC), kept at that same fee to double the tier (0.2 SOL
+  or 20 USDC / EURC), then 0.5% of the whole price. It comes
   out of the seller's proceeds
   and is never added to the buyer's price; a very small sale pays only those
-  costs. The platform's relayer pays the network fee for the buyer while one is
-  available, and the seller's proceeds repay it in the same transaction. See
+  costs, and a price below them is refused. The platform's relayer pays the
+  network fee for the buyer while one is available, and the seller's proceeds
+  repay it in the same transaction. See
   [what a payment costs](/learn/what-a-payment-costs).
 - A shop can print one **permanent code** (\`/r/<code>\`) that opens a fresh
   invoice for its fixed price each time it is scanned.
@@ -96,12 +98,13 @@ wallet.
 
 ### What does it cost?
 
-1% of the whole price up to 0.1 SOL (or 10 USDC / EURC). For a larger price, the
-fee is 0.5% of the whole price. It comes out of what you receive, so the
-customer pays exactly the price on the code. A
-very small sale is charged only what the payment costs — a few cents. Taking
-payments costs no monthly fee; the optional shop page with a product list is
-€1.70 per 30 days, 15% less if you pay in SOL.
+1% of the whole price up to 0.1 SOL (or 10 USDC / EURC). From the tier to
+double it (0.2 SOL or 20 USDC / EURC), the fee stays the same; above that, it is
+0.5% of the whole price. It comes out of what you receive, so the customer pays
+exactly the price on the code. A very small sale is charged only what the
+payment costs — a few cents; a price too small to cover those costs is refused.
+Taking payments costs no monthly fee; the optional shop page with a product
+list is €1.70 per 30 days, 15% less if you pay in SOL.
 
 ### When does the money reach me?
 

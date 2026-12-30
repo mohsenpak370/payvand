@@ -26,6 +26,7 @@ async fn test_state() -> (crate::AppState, std::path::PathBuf) {
         .await
         .expect("temp db");
     crate::db::migrate(&db).await.expect("migrate");
+    crate::config::seed_test_config();
     (
         crate::AppState {
             db: std::sync::Arc::new(db),
@@ -503,6 +504,22 @@ async fn admin_gate_stats_search_and_delete() {
         .await,
         "coffee",
         "omitted category must survive a partial update"
+    );
+    let tiny_patch: ProductEdit = serde_json::from_value(serde_json::json!({
+        "name": "Flat white",
+        "price_lamports": 1
+    }))
+    .expect("tiny product patch");
+    let refused = update_product(
+        StateExtractor(state.clone()),
+        admin_headers.clone(),
+        Path("product-1".into()),
+        JsonExtractor(tiny_patch),
+    )
+    .await;
+    assert!(
+        matches!(refused, Err(ApiError::PriceTooSmall { .. })),
+        "an admin edit cannot set a price below the fee floor"
     );
 
     // Pagination: pages walk the list without losing the total, and the

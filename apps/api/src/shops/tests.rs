@@ -32,6 +32,7 @@ async fn test_state() -> (crate::AppState, std::path::PathBuf) {
         .await
         .expect("temp db");
     crate::db::migrate(&db).await.expect("migrate");
+    crate::config::seed_test_config();
     (
         crate::AppState {
             db: std::sync::Arc::new(db),
@@ -1696,6 +1697,225 @@ async fn keeps_an_image_link_and_never_fetches_it() {
     assert_eq!(after.image_url, "https://img.example/counter.jpg");
 
     let _ = std::fs::remove_file(path);
+}
+
+/// A menu price and an invoice total below the fee floor are refused, in the
+/// shop's pricing currency and in every option. A shop that only takes its
+/// pricing currency needs no exchange rate, so this stays offline.
+#[tokio::test]
+async fn shop_prices_and_invoices_below_the_fee_floor_are_refused() {
+    let (state, path) = test_state().await;
+    let (token, id) = signup_with_id(&state, "floor@example.com").await;
+    crate::subscription::activate_for_tests(&state.db, &id).await;
+    let seller = bearer(&token);
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "UPDATE users SET wallet = ?1 WHERE id = ?2",
+                (
+                    "So11111111111111111111111111111111111111112".to_string(),
+                    id.clone(),
+                ),
+            )
+            .await
+            .expect("wallet");
+    }
+
+    let shop = create(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner Shop".into(),
+            description: String::new(),
+            currency: Some("usdc".into()),
+            accepted_currencies: Some(vec!["usdc".into()]),
+            image_url: None,
+        }),
+    )
+    .await
+    .expect("shop")
+    .0;
+
+    let refused = create_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(product("Tiny", 63_484)),
+    )
+    .await;
+    assert!(
+        matches!(refused, Err(crate::payments::ApiError::PriceTooSmall { ref currency, .. }) if currency == "usdc"),
+        "{refused:?}"
+    );
+    let coffee = create_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(shop.id.clone()),
+        JsonExtractor(product("Coffee", 63_485)),
+    )
+    .await
+    .expect("the minimum USDC product price is accepted")
+    .0;
+    let variant_id = coffee.variants[0].id.clone();
+
+    let refused = update_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), coffee.id.clone())),
+        JsonExtractor(product("Coffee", 63_484)),
+    )
+    .await;
+    assert!(matches!(
+        refused,
+        Err(crate::payments::ApiError::PriceTooSmall { .. })
+    ));
+    let opened = get_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), coffee.id.clone())),
+    )
+    .await
+    .expect("product")
+    .0;
+    assert_eq!(
+        opened.price_lamports, 63_485,
+        "the stored price did not move"
+    );
+
+    let refused = create_variant(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), coffee.id.clone())),
+        JsonExtractor(SaveVariantRequest {
+            name: "Small".into(),
+            price_lamports: Some(10_000),
+        }),
+    )
+    .await;
+    assert!(matches!(
+        refused,
+        Err(crate::payments::ApiError::PriceTooSmall { .. })
+    ));
+    let with_large = create_variant(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), coffee.id.clone())),
+        JsonExtractor(SaveVariantRequest {
+            name: "Large".into(),
+            price_lamports: Some(64_000),
+        }),
+    )
+    .await
+    .expect("a priced variant above the floor")
+    .0;
+    let large = with_large
+        .variants
+        .iter()
+        .find(|variant| variant.name == "Large")
+        .expect("large")
+        .clone();
+    let refused = update_variant(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path((shop.id.clone(), coffee.id.clone(), large.id.clone())),
+        JsonExtractor(SaveVariantRequest {
+            name: "Large".into(),
+            price_lamports: Some(63_484),
+        }),
+    )
+    .await;
+    assert!(matches!(
+        refused,
+        Err(crate::payments::ApiError::PriceTooSmall { .. })
+    ));
+
+    // A percentage code that brings the cart total below the floor is refused
+    // when the invoice is made; the quote itself still prices the cart.
+    {
+        let connection = state.db.connect().expect("connection");
+        connection
+            .execute(
+                "INSERT INTO discount_codes (id, user_id, code, percent_off, created_at) \
+                 VALUES ('floor-code', ?1, 'HALF', 50, 1)",
+                [id.clone()],
+            )
+            .await
+            .expect("code");
+    }
+    let refused = shop_invoice(
+        StateExtractor(state.clone()),
+        Path(shop.id.clone()),
+        JsonExtractor(ShopInvoiceRequest {
+            items: vec![ShopInvoiceItem {
+                variant_id: variant_id.clone(),
+                quantity: 1,
+            }],
+            discount_code: Some("HALF".into()),
+            buyer: None,
+            cluster: "devnet".into(),
+            endpoint: None,
+        }),
+    )
+    .await;
+    assert!(
+        matches!(refused, Err(crate::payments::ApiError::PriceTooSmall { ref currency, .. }) if currency == "usdc"),
+        "{refused:?}"
+    );
+    let accepted = shop_invoice(
+        StateExtractor(state.clone()),
+        Path(shop.id.clone()),
+        JsonExtractor(ShopInvoiceRequest {
+            items: vec![ShopInvoiceItem {
+                variant_id,
+                quantity: 2,
+            }],
+            discount_code: None,
+            buyer: None,
+            cluster: "devnet".into(),
+            endpoint: None,
+        }),
+    )
+    .await
+    .expect("a cart total above the floor makes an invoice");
+    assert!(accepted.0.get("payment").is_some());
+
+    // SOL has its own floor: invoice rent + receipt rent + the fee.
+    let sol_shop = create(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        JsonExtractor(SaveShopRequest {
+            name: "Corner SOL Shop".into(),
+            description: String::new(),
+            currency: Some("sol".into()),
+            accepted_currencies: Some(vec!["sol".into()]),
+            image_url: None,
+        }),
+    )
+    .await
+    .expect("sol shop")
+    .0;
+    let refused = create_product(
+        StateExtractor(state.clone()),
+        seller.clone(),
+        Path(sol_shop.id.clone()),
+        JsonExtractor(product("Tiny SOL", 813_400)),
+    )
+    .await;
+    assert!(
+        matches!(refused, Err(crate::payments::ApiError::PriceTooSmall { ref currency, .. }) if currency == "sol"),
+        "{refused:?}"
+    );
+    let _ = create_product(
+        StateExtractor(state),
+        seller,
+        Path(sol_shop.id),
+        JsonExtractor(product("Minimum SOL", 813_401)),
+    )
+    .await
+    .expect("the minimum SOL product price is accepted");
+
+    std::fs::remove_file(path).ok();
 }
 
 /// A shop chooses which currencies it accepts apart from the one its prices

@@ -12,6 +12,7 @@ async fn test_db() -> (Arc<libsql::Database>, std::path::PathBuf) {
         .await
         .expect("temp db");
     crate::db::migrate(&db).await.expect("migrate");
+    crate::config::seed_test_config();
     (Arc::new(db), path)
 }
 
@@ -445,6 +446,69 @@ async fn expired_shop_subscription_blocks_new_shop_codes_but_existing_ones_still
         matches!(hidden, Err(ApiError::NotFound(_))),
         "a hidden shop's reusable code cannot mint an invoice"
     );
+
+    std::fs::remove_file(path).ok();
+}
+
+/// A reusable price below the fee floor is refused when the code is made, and
+/// a code stored before the floor check existed cannot mint an invoice either.
+#[tokio::test]
+async fn a_reusable_price_below_the_fee_floor_is_refused() {
+    let (db, path) = test_db().await;
+    let state = test_state(&db);
+    let seller = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
+    let account = seller_account(seller);
+
+    let mut below = offer(seller);
+    below.amount = 63_484;
+    let refused = create_link(&state, &account, below).await;
+    assert!(
+        matches!(refused, Err(ApiError::PriceTooSmall { ref currency, .. }) if currency == "usdc"),
+        "{refused:?}"
+    );
+
+    let mut at_floor = offer(seller);
+    at_floor.amount = 63_485;
+    let link = create_link(&state, &account, at_floor)
+        .await
+        .expect("the minimum USDC price is accepted");
+    assert!(mint_invoice(&db, &link.id).await.is_ok());
+
+    {
+        let connection = db.connect().expect("connect");
+        connection
+            .execute(
+                "INSERT INTO reusable_links \
+                    (id, seller, seller_user, shop_id, cluster, endpoint, currency, amount, \
+                     memo, name, description, created_at) \
+                 VALUES ('tiny-old', ?1, 'user-1', NULL, 'devnet', '', 'usdc', 10, '', 'Tiny', '', 0)",
+                [seller],
+            )
+            .await
+            .expect("old tiny link");
+    }
+    let refused = mint_invoice(&db, "tiny-old").await;
+    assert!(
+        matches!(refused, Err(ApiError::PriceTooSmall { ref currency, .. }) if currency == "usdc"),
+        "{refused:?}"
+    );
+
+    let connection = db.connect().expect("connect");
+    let mut rows = connection
+        .query(
+            "SELECT COUNT(*) FROM invoice_meta WHERE reusable_id = 'tiny-old'",
+            (),
+        )
+        .await
+        .expect("count");
+    let count: i64 = rows
+        .next()
+        .await
+        .expect("row")
+        .expect("count row")
+        .get(0)
+        .expect("count");
+    assert_eq!(count, 0, "a refused mint records no invoice");
 
     std::fs::remove_file(path).ok();
 }

@@ -349,13 +349,18 @@ async function main() {
     const sellerLamportsBefore = await lamports(seller.address)
 
     const amount = 100_000
-    // `token_fee`: one band rate on the whole amount, at or below the token
-    // boundary or above it; the larger of that and this mint's floor, which is
-    // its flat plus one signature's network fee (an allowance spend carries one).
+    // `token_fee`: one band rate on the whole amount, never below the fee at
+    // the token boundary once past it; the larger of that and this mint's
+    // floor, which is its flat plus one signature's network fee (an allowance
+    // spend carries one).
     const flat = mint === usdcMint ? flatUsdc : mint === eurcMint ? flatEurc : 0
     const network = mint === usdcMint ? networkFeeUsdc : mint === eurcMint ? networkFeeEurc : 0
-    const bp = amount <= tokenTier ? feeBpsBelow : feeBpsAbove
-    const rate = Math.floor((amount * bp) / 10_000)
+    const rate = amount <= tokenTier
+      ? Math.floor((amount * feeBpsBelow) / 10_000)
+      : Math.max(
+          Math.floor((amount * feeBpsAbove) / 10_000),
+          Math.floor((tokenTier * feeBpsBelow) / 10_000)
+        )
     const fee = Math.min(Math.max(rate, flat + network), amount - 1)
     const reference = (await freshSigner()).address
     const [payment] = await getProgramDerivedAddress({

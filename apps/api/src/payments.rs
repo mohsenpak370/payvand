@@ -10,6 +10,7 @@ mod config;
 mod create;
 mod db;
 mod error;
+mod floor;
 mod items;
 mod model;
 mod onchain;
@@ -43,6 +44,9 @@ pub use db::invoices::{
 };
 pub use db::settlements::{settlements_paid_by, settlements_paid_by_any, shop_settlements};
 pub use error::{ApiError, ApiResult};
+pub use floor::{
+    ensure_options_above_floor, ensure_price_above_floor, ensure_price_above_floor_for_cluster,
+};
 pub use model::{
     BudgetAccount, PaymentDiscount, PaymentItem, PaymentOption, PaymentRecord, PaymentStatus,
     HISTORY_READ_MAX, INVOICE_EXPIRY_SECONDS, MAX_DESCRIPTION_LEN, MAX_ITEMS, MAX_ITEM_NAME_LEN,

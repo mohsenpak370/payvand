@@ -21,10 +21,11 @@ gestión. Si un código dice 4 EURC, la billetera muestra 4 EURC.
 Dos cosas, ambas descontadas del importe en lugar de añadidas, y ambas visibles antes de compartir un
 código:
 
-1. **La comisión del protocolo**, un porcentaje del precio. El tipo depende del tamaño del precio
-   y se aplica al precio completo: un 1 % del precio completo hasta 0,1 SOL (o 10 USDC / EURC) y un
-   0,5 % del precio completo por encima. El umbral cambia entre SOL y stablecoins, porque no es el
-   mismo tipo de dinero. Además hay un tope: un pago nunca paga más de 0,1 SOL,
+1. **La comisión del protocolo**, un porcentaje del precio. El tipo depende del tamaño del precio y
+   se aplica al precio completo: un 1 % del precio completo hasta 0,1 SOL (o 10 USDC / EURC), del
+   umbral al doble (0,2 SOL o 20 USDC / EURC) se mantiene la misma comisión (0,001 SOL o 0,1 USDC /
+   EURC) y por encima es un 0,5 % del precio completo. El umbral cambia entre SOL y stablecoins,
+   porque no es el mismo tipo de dinero. Además hay un tope: un pago nunca paga más de 0,1 SOL,
    10 USDC o 10 EURC de comisión, así una factura muy grande paga una comisión con forma de tipo, no
    una parte de sí misma que no deja de crecer.
 2. **La comisión de registro**, en pagos hechos con un token. Cada pago liquidado deja un recibo
@@ -34,9 +35,10 @@ código:
    regla. Compra una cantidad fija de espacio, así que pesa más en una factura pequeña. Una factura en
    SOL no la lleva aparte, porque el vendedor ya entrega esa renta del precio.
 
-Cuando un pago es tan pequeño que el porcentaje sale menor que ese registro, el porcentaje no se
-cobra: el vendedor paga el registro y nada más. El protocolo no cobra comisión en ese pago en lugar de
-una comisión que no cubriría su propio recibo.
+Cuando un pago es tan pequeño que el porcentaje sale menor que el registro y la red, el porcentaje no
+se cobra: el vendedor paga esos costos y nada más. El protocolo no cobra comisión en ese pago en
+lugar de una comisión que no cubriría su propio recibo. Un precio que no cubre esos costos se
+rechaza.
 
 La pantalla del vendedor muestra el importe exacto que recibirá y el desglose de la comisión en esas
 dos partes, antes de que un cliente vea el código.

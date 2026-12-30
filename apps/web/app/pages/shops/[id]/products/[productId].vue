@@ -280,7 +280,7 @@ async function saveVariant(variant: ProductVariant) {
     })
     applyProduct(updated)
   } catch (error) {
-    variantFailure.value = apiErrorMessage(error, t('productPage.variantFailure'))
+    variantFailure.value = priceErrorMessage(error, t, t('productPage.variantFailure'))
   } finally {
     savingVariant.value = null
   }
@@ -334,7 +334,7 @@ async function addVariant() {
     applyProduct(updated)
     addOpen.value = false
   } catch (error) {
-    variantFailure.value = apiErrorMessage(error, t('productPage.variantFailure'))
+    variantFailure.value = priceErrorMessage(error, t, t('productPage.variantFailure'))
   } finally {
     adding.value = false
   }

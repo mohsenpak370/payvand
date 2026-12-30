@@ -5,8 +5,9 @@ use sha2::{Digest, Sha256};
 use super::layout::decode_policy;
 use super::model::{ConfigResponse, Rent};
 
-/// A `Config` account as the program writes one: a 2%/1% band policy, a
-/// 0.1 SOL and 10 token boundary, two flats, both mints, the network fees in
+/// A `Config` account as the program writes one: a 2%/1% band policy with the
+/// boundary fee as a floor above the tier, a 0.1 SOL and 10 token boundary,
+/// two flats, both mints, the network fees in
 /// lamports and in each token, a seller-paid mode and a 12,000,000 float.
 pub(super) fn policy_bytes() -> Vec<u8> {
     let mut data = Sha256::digest(b"account:Config")[..8].to_vec();
@@ -32,13 +33,13 @@ pub(super) fn policy_bytes() -> Vec<u8> {
 }
 
 /// A full answer: the sample policy with plausible rents beside it.
-pub(super) fn sample_config() -> ConfigResponse {
+pub(crate) fn sample_config() -> ConfigResponse {
     decode_policy(&policy_bytes(), "devnet")
         .expect("a policy")
         .with_rent(Rent {
-            payment: 1_000_000,
-            token_payment: 1_100_000,
-            payment_receipt: 890_880,
+            payment: 350_200,
+            token_payment: 350_200,
+            payment_receipt: 453_200,
             token_account: 2_039_280,
             budget: 890_880,
             token_budget: 1_000_000,

@@ -35,9 +35,13 @@ const policy: FeePolicy = {
   feeMode: 'seller'
 }
 
-const quote = (currency: SupportedCurrency, mint: string): InvoiceCosts => invoiceCosts({
+const quote = (
+  amount: number,
+  currency: SupportedCurrency,
+  mint: string | undefined
+): InvoiceCosts => invoiceCosts({
   policy,
-  amount: 10_000,
+  amount,
   currency,
   mint,
   invoiceRent: 1_000_000,
@@ -54,15 +58,23 @@ const computed = <T>(compute: () => T) => ({
 })
 
 let estimateInvoiceCosts: ReturnType<typeof vi.fn>
+let watchers: Array<(value?: unknown) => void>
 
 beforeEach(() => {
-  estimateInvoiceCosts = vi.fn(async (_amount: number, currency: SupportedCurrency) =>
-    quote(currency, currency === 'eurc' ? EURC_MINT : USDC_MINT)
+  estimateInvoiceCosts = vi.fn(async (amount: number, currency: SupportedCurrency) =>
+    quote(
+      amount,
+      currency,
+      currency === 'sol' ? undefined : currency === 'eurc' ? EURC_MINT : USDC_MINT
+    )
   )
+  watchers = []
 
   vi.stubGlobal('ref', ref)
   vi.stubGlobal('computed', computed)
-  vi.stubGlobal('watch', () => {})
+  vi.stubGlobal('watch', (_sources: unknown, callback: (value?: unknown) => void) => {
+    watchers.push(callback)
+  })
   // The quote is fired from `onMounted`, so the stub runs it at construction.
   vi.stubGlobal('onMounted', (callback: () => void) => callback())
   vi.stubGlobal('useI18n', () => ({ t: (key: string) => key }))
@@ -82,15 +94,20 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** The form priced at the default `0.01`, in the currency it charges. */
-function sellFormIn(currency: SupportedCurrency) {
-  return useSellInvoiceForm({
+/** The form in the currency it charges, optionally priced at `0.01`. */
+function sellFormIn(currency: SupportedCurrency, price = '') {
+  const form = useSellInvoiceForm({
     cluster: 'devnet',
     selectedDiscount: ref(null),
     allowDiscounts: ref(false),
     priceCurrency: ref(currency),
     applyCreated: () => {}
   })
+  if (price) {
+    form.priceInput.value = price
+    watchers.forEach(callback => callback(0))
+  }
+  return form
 }
 
 /**
@@ -214,6 +231,7 @@ describe('the invoice that invites the buyer\'s own code', () => {
     })
     if (options.typedAmount) {
       form.priceMode.value = 'amount'
+      form.priceInput.value = '0.01'
     }
     if (options.fromProducts) {
       form.priceMode.value = 'products'
@@ -251,7 +269,7 @@ describe('the invoice that invites the buyer\'s own code', () => {
   })
 
   it('counts the on-chain note in bytes and the description in characters', async () => {
-    const form = sellFormIn('sol')
+    const form = sellFormIn('sol', '0.01')
     form.description.value = 'گ'.repeat(300)
     form.memo.value = 'گ'.repeat(49)
     await form.createPayment()
@@ -272,7 +290,7 @@ describe('the invoice that invites the buyer\'s own code', () => {
 
 describe('the sell form\'s net quote', () => {
   it('quotes a USDC price with the USDC mint, so the flat is charged', () => {
-    sellFormIn('usdc')
+    sellFormIn('usdc', '0.01')
 
     expect(estimateInvoiceCosts).toHaveBeenCalledWith(10_000, 'usdc', {
       mint: USDC_MINT,
@@ -281,7 +299,7 @@ describe('the sell form\'s net quote', () => {
   })
 
   it('quotes a EURC price with the EURC mint', () => {
-    sellFormIn('eurc')
+    sellFormIn('eurc', '0.01')
 
     expect(estimateInvoiceCosts).toHaveBeenCalledWith(10_000, 'eurc', {
       mint: EURC_MINT,
@@ -290,12 +308,64 @@ describe('the sell form\'s net quote', () => {
   })
 
   it('quotes a SOL price with no mint, which pays no flat', () => {
-    sellFormIn('sol')
+    sellFormIn('sol', '0.01')
 
     expect(estimateInvoiceCosts).toHaveBeenCalledWith(10_000_000, 'sol', {
       mint: undefined,
       cluster: 'devnet'
     })
+  })
+
+  it('shows a server fee-floor refusal in the reader\'s language', async () => {
+    vi.stubGlobal('useSolanaWallet', () => ({ publicKey: ref('seller'), connected: ref(true) }))
+    vi.stubGlobal('usePaymentApi', () => ({
+      createPayment: async () => {
+        throw Object.assign(new Error('[POST] "https://api.example/api/payments": 400'), {
+          name: 'FetchError',
+          data: {
+            error: 'Any wording at all.',
+            code: 'price_too_small',
+            currency: 'sol',
+            minimum: 1_000_000
+          }
+        })
+      }
+    }))
+    const form = sellFormIn('sol', '0.01')
+
+    await form.createPayment()
+
+    expect(form.failure.value).toBe('sell.priceTooSmall')
+  })
+
+  it('blocks a token price below the record floor and does not create or open an account', async () => {
+    const created: CreatePaymentInput[] = []
+    const ensureSellerTokenAccount = vi.fn(async () => {})
+    vi.stubGlobal('usePaymentApi', () => ({
+      createPayment: async (body: CreatePaymentInput) => {
+        created.push(body)
+        return { payment: { items: [] }, qrPayload: '{}' }
+      }
+    }))
+    vi.stubGlobal('useSolanaWallet', () => ({ publicKey: ref('seller'), connected: ref(true) }))
+    vi.stubGlobal('useSellerTokenAccount', () => ({ ensureSellerTokenAccount }))
+
+    const form = sellFormIn('usdc', '0.00001')
+    expect(estimateInvoiceCosts).toHaveBeenCalledWith(10, 'usdc', {
+      mint: USDC_MINT,
+      cluster: 'devnet'
+    })
+    await Promise.resolve()
+    await Promise.resolve()
+
+    expect(form.priceTooSmall.value).toBe('sell.priceTooSmall')
+    expect(form.canCreate.value).toBe(false)
+    expect(form.amountHelp.value).toBe('sell.priceTooSmall')
+
+    await form.createPayment()
+    expect(form.failure.value).toBe('sell.priceTooSmall')
+    expect(created).toHaveLength(0)
+    expect(ensureSellerTokenAccount).not.toHaveBeenCalled()
   })
 })
 

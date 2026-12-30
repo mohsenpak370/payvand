@@ -1,6 +1,6 @@
 [package]
 name = "payvand"
-version = "0.2.0"
+version = "0.3.0"
 description = "On-chain payment records for Payvand QR payments"
 edition.workspace = true
 rust-version.workspace = true

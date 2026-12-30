@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { SellPageState } from '~/composables/useSellPage'
-import { currencySymbol } from '~/composables/usePaymentApi'
 import { MAX_DESCRIPTION_LENGTH } from '~/utils/inputLimits'
 
 const props = defineProps<{
@@ -41,6 +40,7 @@ const {
   discountedPrice,
   amountHelp,
   netQuote,
+  priceTooSmall,
   canCreate,
   busy,
   failure,
@@ -148,12 +148,16 @@ const {
       <!-- The split, before the code exists: the price minus the fee is
            what the seller keeps, and the buyer pays exactly the price. -->
       <InvoiceSplitNote
+        v-if="!priceTooSmall"
         :costs="netQuote"
         class="-mt-2"
       />
-
-      <p class="-mt-2 text-xs text-muted">
-        {{ t('sell.realCoinNote', { currency: currencySymbol(priceCurrency) }) }}
+      <!-- A cart has no price field to carry this, so it is said here. -->
+      <p
+        v-else-if="sellingFromShops"
+        class="text-xs text-error"
+      >
+        {{ priceTooSmall }}
       </p>
 
       <!-- A code prices a basket, so it appears only for a payment built from

@@ -10,15 +10,15 @@
 //!
 //! The properties are the ones a mistake in the cap, the ceiling or the floor
 //! would break: `fee <= amount - 1` (no settlement may take the whole invoice),
-//! `fee <= ceiling`, the fee never falls as the amount grows inside one band, a
-//! priced mint's fee covers its floor wherever the amount can carry it, and the
-//! SOL split hands out exactly the price. The whole rate steps at the tier
-//! boundary on purpose, so the fee can fall across the boundary.
+//! `fee <= ceiling`, the fee never falls as the amount grows across the tier
+//! boundary or anywhere else, a priced mint's fee covers its floor wherever the
+//! amount can carry it, a token split refuses a price below that floor, and the
+//! SOL split hands out exactly the price.
 
 use anchor_lang::prelude::*;
 
 use crate::constants::*;
-use crate::helpers::fee_for_signatures;
+use crate::helpers::{fee_for_signatures, flat_for_rent, validate_price_fits_ceiling};
 use crate::instructions::sol::settle::split::settle_split_with_rents;
 use crate::instructions::token::token_split_with_rents;
 use crate::state::{Config, FeeMode, FeePolicy};
@@ -97,6 +97,9 @@ fn sol_amounts(generator: &mut Generator, boundary: u64) -> Vec<u64> {
         boundary.saturating_sub(1).max(1),
         boundary.max(1),
         boundary.saturating_add(1).max(1),
+        boundary.saturating_mul(2).saturating_sub(1).max(1),
+        boundary.saturating_mul(2).max(1),
+        boundary.saturating_mul(2).saturating_add(1),
     ];
     for _ in 0..6 {
         amounts.push(generator.in_range(1, 1_000 * 1_000_000_000));
@@ -115,6 +118,9 @@ fn token_amounts(generator: &mut Generator, boundary: u64) -> Vec<u64> {
         boundary.saturating_sub(1).max(1),
         boundary.max(1),
         boundary.saturating_add(1).max(1),
+        boundary.saturating_mul(2).saturating_sub(1).max(1),
+        boundary.saturating_mul(2).max(1),
+        boundary.saturating_mul(2).saturating_add(1),
     ];
     for _ in 0..6 {
         amounts.push(generator.in_range(1, TOKEN_CEILING));
@@ -146,12 +152,10 @@ fn the_fee_never_breaks_its_bounds() {
                     charged <= SOL_CEILING,
                     "C4: case {case}, {amount} lamports charged {charged}"
                 );
-                if amount != policy.sol_tier_lamports {
-                    assert!(
-                        charged <= fee(&config, amount + 1, None, receipt_rent, signatures),
-                        "monotonic inside a band: case {case}, {amount} lamports"
-                    );
-                }
+                assert!(
+                    charged <= fee(&config, amount + 1, None, receipt_rent, signatures),
+                    "monotonic: case {case}, {amount} lamports"
+                );
                 // The floor is the network fee; the rent is already off the
                 // percentage. It applies only while the price can carry it.
                 if amount > network {
@@ -202,13 +206,10 @@ fn the_fee_never_breaks_its_bounds() {
                         charged <= TOKEN_CEILING,
                         "C4: case {case}, {amount} base units charged {charged}"
                     );
-                    if amount != policy.token_tier_base_units {
-                        assert!(
-                            charged
-                                <= fee(&config, amount + 1, Some(&mint), receipt_rent, signatures),
-                            "monotonic inside a band: case {case}, {amount} base units"
-                        );
-                    }
+                    assert!(
+                        charged <= fee(&config, amount + 1, Some(&mint), receipt_rent, signatures),
+                        "monotonic: case {case}, {amount} base units"
+                    );
                     if amount > floor {
                         assert!(
                             charged >= floor,
@@ -227,8 +228,9 @@ fn the_fee_never_breaks_its_bounds() {
                         continue;
                     };
                     assert!(
-                        split.fee < amount,
-                        "split: case {case}, {amount} base units left the seller nothing"
+                        split.fee >= floor && split.fee < amount,
+                        "split: case {case}, {amount} base units charged {}, floor {floor}",
+                        split.fee
                     );
                     assert_eq!(
                         split.refund,
@@ -253,5 +255,65 @@ fn the_fee_never_breaks_its_bounds() {
                 );
             }
         }
+    }
+}
+
+/// The price ceiling protects the largest floor a token settle can carry:
+/// the receipt's flat plus two signatures of network fee.
+#[test]
+fn the_price_ceiling_counts_two_signatures_of_network_fee() {
+    let receipt_rent = 453_200u64;
+    let network_fee = 5_000u64;
+    let cost = receipt_rent + network_fee * MAX_SETTLE_SIGNATURES;
+    let max_price = ((MAX_TOKEN_FEE_BASE_UNITS as u128 + 1) * 1_000_000_000 - 1) / cost as u128;
+    let max_price = u64::try_from(max_price).expect("fits in u64");
+
+    assert!(validate_price_fits_ceiling(receipt_rent, network_fee, max_price).is_ok());
+    assert!(validate_price_fits_ceiling(receipt_rent, network_fee, max_price + 1).is_err());
+    // The old one-signature sum would have accepted the next price.
+    let one_signature = receipt_rent + network_fee;
+    assert!(flat_for_rent(one_signature, max_price + 1).expect("fits") <= MAX_TOKEN_FEE_BASE_UNITS);
+}
+
+/// A token price below its record floor is refused by the split instead of
+/// charging a fee that cannot repay the receipt rent and the network fee.
+#[test]
+fn the_token_split_refuses_a_price_below_its_floor() {
+    let mut generator = Generator(0xf00d);
+    let mut policy = policy_from(&mut generator);
+    policy.fee_bps_below = 200;
+    policy.fee_bps_above = 200;
+    policy.token_tier_base_units = 10_000_000;
+    policy.flat_usdc_base_units = 89_400;
+    policy.network_fee_usdc_base_units = 2_000;
+    let config = config_with(policy);
+    let mint = policy.usdc_mint;
+    let payment_rent = 350_200;
+    let receipt_rent = 453_200;
+
+    for signatures in [1, 2] {
+        let floor = 89_400 + 2_000 * signatures;
+        assert!(
+            token_split_with_rents(
+                &config,
+                floor,
+                &mint,
+                signatures,
+                payment_rent,
+                receipt_rent,
+            )
+            .is_err(),
+            "a price equal to the floor must be refused"
+        );
+        let split = token_split_with_rents(
+            &config,
+            floor + 1,
+            &mint,
+            signatures,
+            payment_rent,
+            receipt_rent,
+        )
+        .expect("one base unit over the floor carries the costs and leaves the seller one");
+        assert_eq!(split.fee, floor);
     }
 }

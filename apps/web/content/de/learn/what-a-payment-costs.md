@@ -22,11 +22,13 @@ Zwei Dinge, beide vom Betrag abgezogen statt aufgeschlagen, und beide sichtbar, 
 geteilt wird:
 
 1. **Die Protokollgebühr**, ein Prozentsatz des Preises. Der Satz hängt von der Höhe des Preises ab
-   und gilt für den ganzen Preis: 1 % des ganzen Preises bis 0,1 SOL (oder 10 USDC / EURC), darüber
-   0,5 % des ganzen Preises. Die Grenze unterscheidet sich für SOL und für Stablecoins, weil das
-   nicht dieselbe Art von Geld ist. Dazu kommt eine Obergrenze: eine
-   Zahlung zahlt davon nie mehr als 0,1 SOL, 10 USDC oder 10 EURC, sodass eine sehr große Rechnung eine
-   Gebühr in der Größe eines Satzes zahlt statt eines Anteils an sich selbst, der immer weiter wächst.
+   und gilt für den ganzen Preis: 1 % des ganzen Preises bis 0,1 SOL (oder 10 USDC / EURC), von
+   der Grenze bis zu deren Doppeltem (0,2 SOL oder 20 USDC / EURC) bleibt dieselbe Gebühr
+   (0,001 SOL oder 0,1 USDC / EURC), und darüber 0,5 % des ganzen Preises. Die Grenze
+   unterscheidet sich für SOL und für Stablecoins, weil das nicht dieselbe Art von Geld ist. Dazu
+   kommt eine Obergrenze: eine Zahlung zahlt davon nie mehr als 0,1 SOL, 10 USDC oder 10 EURC,
+   sodass eine sehr große Rechnung eine Gebühr in der Größe eines Satzes zahlt statt eines Anteils
+   an sich selbst, der immer weiter wächst.
 2. **Die Beleggebühr** bei Zahlungen in einem Token. Jede abgerechnete Zahlung hinterlässt einen
    kleinen, dauerhaften Beleg auf der Blockchain. Platz dort wird im Voraus in SOL bezahlt und lässt
    sich nie zurückholen. Die Beleggebühr deckt diesen Posten, und sie wird zum aktuellen SOL-Kurs
@@ -35,9 +37,10 @@ geteilt wird:
    größerer Anteil. Eine SOL-Rechnung trägt sie nicht separat, weil der Verkäufer diese Miete ohnehin
    aus dem Preis abgibt.
 
-Ist eine Zahlung so klein, dass der Prozentsatz unter dieser Beleggebühr liegt, wird der Prozentsatz
-gar nicht erhoben: Der Verkäufer zahlt den Beleg und sonst nichts. Das Protokoll nimmt bei so einer
-Zahlung keine Gebühr, statt einer, die den eigenen Beleg nicht deckt.
+Ist eine Zahlung so klein, dass der Prozentsatz unter Beleg-Miete plus Netzgebühr liegt, wird der
+Prozentsatz gar nicht erhoben: Der Verkäufer zahlt die Kosten und sonst nichts. Das Protokoll nimmt
+bei so einer Zahlung keine Gebühr, statt einer, die den eigenen Beleg nicht deckt. Ein Preis unter
+diesen Kosten wird abgelehnt.
 
 Der Bildschirm des Verkäufers zeigt den genauen Betrag, den er erhält, und die Aufteilung der Gebühr
 in diese zwei Teile — bevor ein Kunde den Code sieht.

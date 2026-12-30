@@ -374,7 +374,7 @@ storage apart from Safari's. iOS opens every link from another app in Safari,
 so a wallet's answer can never come back to the installed app.
 
 The default road is relayed signing (plan
-[`0022`](plans/0022-signing-in-the-installed-app.md)). Phantom, Solflare
+[`0022`](plans/archive/0022-signing-in-the-installed-app.md)). Phantom, Solflare
 and Backpack connect and sign by deep link. The wallet's answer goes to
 `/wallet/return` wherever iOS opens it, that page hands it to the API sealed,
 and the app collects it from there, so the step finishes in the installed app.
@@ -555,15 +555,17 @@ address.
 
 The fee policy is on chain in `Config`, not in the app: every settlement reads
 it, so changing the rates takes effect without a release. The default is `100`
-bps on the whole price up to 0.1 SOL (or 10 token units) and `50` bps on the
-whole price above it, `SellerPays` — the
-buyer is charged the price the QR shows, never the price plus something — and a
-permanent 48-byte receipt for every settled invoice.
+bps on the whole price up to 0.1 SOL (or 10 token units). That boundary fee
+stays flat to double the tier (0.001 SOL up to 0.2 SOL; 0.1 USDC/EURC up to
+20); above that, the rate is `50` bps on the whole price when it is larger, with
+`SellerPays` — the buyer is charged the price the QR shows, never the price plus
+something — and a permanent 48-byte receipt for every settled invoice.
 
 **The record and the signature are the floor of the fee.** A seller's deduction
 is `max(platform rate, record rent + network fee)`: a payment too small for the
 rate to cover them is charged the costs and nothing else, so the treasury neither
-takes a fee on it nor pays for it. A token seller cannot be charged lamports, so
+takes a fee on it nor pays for it. A price below those costs is refused with
+`InvoiceTooSmall` instead of settling below them. A token seller cannot be charged lamports, so
 there the costs arrive as a flat in the currency (`flat_usdc_base_units`,
 `flat_eurc_base_units` plus `network_fee_usdc_base_units` /
 `network_fee_eurc_base_units`). A SOL seller hands the receipt's rent over out of

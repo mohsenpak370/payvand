@@ -12,7 +12,7 @@ use anchor_lang::prelude::*;
 
 use crate::constants::*;
 use crate::errors::PaymentError;
-use crate::helpers::fee_for_signatures;
+use crate::helpers::{fee_for_signatures, token_floor};
 use crate::state::{Config, FeeMode};
 
 /// The price's destinations, and what the pool hands back for them.
@@ -57,9 +57,12 @@ pub(crate) fn token_split_with_rents(
     );
 
     let fee = fee_for_signatures(config, amount, Some(mint), receipt_rent, signatures)?;
-    // The seller must still receive something. The `amount - 1` cap in the fee
-    // makes this hold at any `fee_bps`; the guard says so out loud.
-    require!(amount > fee, PaymentError::InvoiceTooSmall);
+    // The price must carry the record's rent and the network fee in the token,
+    // and leave the seller something. A price below the floor would let the
+    // treasury pay SOL costs the token fee cannot repay, so refuse it instead of
+    // capping the fee below its floor (`amount - 1`).
+    let floor = token_floor(config, mint, signatures)?;
+    require!(amount > fee && fee >= floor, PaymentError::InvoiceTooSmall);
 
     // Whoever opened the records advanced both rents and paid the transaction's
     // own fee; the refund covers all three, so their net cost is zero and the

@@ -107,9 +107,10 @@ pub struct TokenBudget {
 ///
 /// The rate is a flat rate chosen by the size of the price. An amount at or
 /// below the boundary pays `fee_bps_below` on the whole amount; an amount above
-/// it pays `fee_bps_above` on the whole amount. The boundary is a step: a 0.1
-/// SOL invoice pays 1% of the whole price, and one lamport more pays 0.5% of the
-/// whole price.
+/// it pays `fee_bps_above` on the whole amount, but never less than the fee at
+/// the boundary. With 100/50 bps the fee stays flat at 0.001 SOL from 0.1 to
+/// 0.2 SOL (or 0.1 USDC/EURC from 10 to 20), then grows at 0.5% of the whole
+/// price. Crossing the boundary never lowers the fee.
 ///
 /// The rates are also ceilinged: a fee never costs more than 0.1 SOL, 10 USDC or
 /// 10 EURC (`MAX_SOL_FEE_LAMPORTS` / `MAX_TOKEN_FEE_BASE_UNITS`), so the
@@ -145,9 +146,11 @@ pub struct TokenBudget {
 /// they are derived from `refresh_fee_price`'s own SOL price like the flats.
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct FeePolicy {
-    /// Basis points applied to the whole amount when it is at or below the boundary.
+    /// Basis points applied to the whole amount at or below the boundary; also
+    /// sets the fee floor at the boundary for larger amounts.
     pub fee_bps_below: u16,
-    /// Basis points applied to the whole amount when it is above the boundary.
+    /// Basis points applied to the whole amount above the boundary, once that
+    /// exceeds the fee at the boundary.
     pub fee_bps_above: u16,
     /// The SOL boundary, in lamports (100_000_000 = 0.1 SOL).
     pub sol_tier_lamports: u64,

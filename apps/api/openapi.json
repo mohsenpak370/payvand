@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Payvand API",
-    "version": "5.2.0",
+    "version": "6.0.0",
     "description": "Accounts, Solana payment invoices, shops, discounts and admin oversight for Payvand.\n\nEvery route below lives on the API origin. Routes marked with a session need `Authorization: Bearer <token>` from `/api/auth/signin` or `/api/auth/signup`. Admin routes additionally require the signed-in account's email to be listed in `ADMIN_EMAILS`.\n\nA request body over 64 KB is refused with 413, and a path with its query over 8 KB with 414. Any `cluster` is at most 32 bytes and any `endpoint` at most 512.\n\nThe `version` is this document's own, not the crate's: it changes only when the contract does — a new route or field bumps the minor, removing or repurposing a field, tightening a request or changing a response's shape bumps the major — so a client can pin the shape it was built against."
   },
   "servers": [
@@ -30,7 +30,13 @@
     "schemas": {
       "Error": {
         "type": "object",
-        "properties": { "error": { "type": "string" } },
+        "description": "A price below the program's minimum also carries `code`, `currency` and `minimum`. Match on `code`: the `error` sentence may change.",
+        "properties": {
+          "error": { "type": "string" },
+          "code": { "type": "string", "enum": ["price_too_small"], "description": "Stable name of the refusal, when it has one" },
+          "currency": { "type": "string", "enum": ["sol", "usdc", "eurc"], "description": "With `price_too_small`: the currency whose minimum was missed" },
+          "minimum": { "type": "integer", "description": "With `price_too_small`: the smallest accepted price, in the currency's base units" }
+        },
         "required": ["error"]
       },
       "User": {
@@ -569,7 +575,7 @@
       "get": {
         "tags": ["misc"],
         "summary": "Pricing inputs for a quote",
-        "description": "Fee policy, token mints and the cluster's rent minimums, cached for a minute.",
+        "description": "Fee policy (whole-price band rates with the boundary fee as a floor above the tier), token mints and the cluster's rent minimums, cached for a minute.",
         "parameters": [{ "name": "cluster", "in": "query", "schema": { "type": "string" } }],
         "responses": { "200": { "description": "The current numbers" } }
       }

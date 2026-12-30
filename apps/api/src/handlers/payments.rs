@@ -69,6 +69,8 @@ pub(crate) async fn create_payment(
         None => Vec::new(),
     };
     let mut payment = crate::payments::create_payment(request)?;
+    let config = crate::config::config_for_cluster(&payment.cluster).await?;
+    crate::payments::ensure_options_above_floor(&config, &payment.options)?;
     // The invoice is recorded here, with its name, its facts, the account that
     // made it and the shop it was made on: the feeds list these rows and ask the
     // cluster only whether each one settled.
@@ -132,4 +134,147 @@ pub(crate) async fn watch_payments(
     Json(request): Json<crate::payments::WatchRequest>,
 ) -> Result<Json<Vec<crate::payments::PaymentRecord>>, ApiError> {
     Ok(Json(crate::payments::fetch_many(request, &state.db).await?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::auth::SignupRequest;
+    use crate::payments::CreateOption;
+    use axum::http::header;
+
+    async fn test_state() -> (AppState, std::path::PathBuf) {
+        let path = std::env::temp_dir().join(format!(
+            "payvand-payment-handler-test-{}.db",
+            crate::auth::random_id()
+        ));
+        let db = libsql::Builder::new_local(&path)
+            .build()
+            .await
+            .expect("temp db");
+        crate::db::migrate(&db).await.expect("migrate");
+        crate::config::seed_test_config();
+        (
+            AppState {
+                db: std::sync::Arc::new(db),
+            },
+            path,
+        )
+    }
+
+    fn bearer(token: &str) -> HeaderMap {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::AUTHORIZATION,
+            format!("Bearer {token}").parse().expect("header value"),
+        );
+        headers
+    }
+
+    fn request(options: Vec<CreateOption>, amount_lamports: u64) -> CreatePaymentRequest {
+        CreatePaymentRequest {
+            payment_pda: String::new(),
+            seller: "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin".to_string(),
+            reference: "4grKZpw6G2zmxv62iKzr8vCJU2g3oAArpcJEeTFimq3J".to_string(),
+            amount_lamports,
+            options,
+            memo: "coffee".to_string(),
+            name: None,
+            description: None,
+            items: Vec::new(),
+            discount_code: None,
+            allow_discounts: false,
+            shop_id: None,
+            cluster: "devnet".to_string(),
+            endpoint: None,
+        }
+    }
+
+    async fn invoice_rows(state: &AppState) -> i64 {
+        let connection = state.db.connect().expect("connect");
+        let mut rows = connection
+            .query("SELECT COUNT(*) FROM invoice_meta", ())
+            .await
+            .expect("count");
+        rows.next()
+            .await
+            .expect("row")
+            .expect("count row")
+            .get(0)
+            .expect("count")
+    }
+
+    #[tokio::test]
+    async fn payment_creation_refuses_a_price_below_the_fee_floor() {
+        let (state, path) = test_state().await;
+        let token = crate::auth::signup(
+            State(state.clone()),
+            Json(SignupRequest {
+                email: "seller@example.com".into(),
+                password: "correct horse battery staple".into(),
+            }),
+        )
+        .await
+        .expect("signup")
+        .0
+        .token;
+        let headers = bearer(&token);
+
+        // An old client sends one SOL amount: below 813,401 lamports it is refused.
+        let refused = create_payment(
+            State(state.clone()),
+            headers.clone(),
+            Json(CreatePaymentBody {
+                request: request(Vec::new(), 813_400),
+                product_ids: Vec::new(),
+            }),
+        )
+        .await;
+        assert!(
+            matches!(refused, Err(ApiError::PriceTooSmall { ref currency, .. }) if currency == "sol"),
+            "{refused:?}"
+        );
+        assert_eq!(invoice_rows(&state).await, 0, "nothing was recorded");
+
+        // A token option below 63,485 USDC base units is refused too.
+        let refused = create_payment(
+            State(state.clone()),
+            headers.clone(),
+            Json(CreatePaymentBody {
+                request: request(
+                    vec![CreateOption {
+                        currency: "usdc".into(),
+                        amount: 63_484,
+                    }],
+                    0,
+                ),
+                product_ids: Vec::new(),
+            }),
+        )
+        .await;
+        assert!(
+            matches!(refused, Err(ApiError::PriceTooSmall { ref currency, .. }) if currency == "usdc"),
+            "{refused:?}"
+        );
+        assert_eq!(invoice_rows(&state).await, 0, "nothing was recorded");
+
+        let created = create_payment(
+            State(state.clone()),
+            headers,
+            Json(CreatePaymentBody {
+                request: request(Vec::new(), 813_401),
+                product_ids: Vec::new(),
+            }),
+        )
+        .await
+        .expect("the minimum SOL price is accepted");
+        assert!(created.0.get("qrPayload").is_some());
+        assert_eq!(
+            invoice_rows(&state).await,
+            1,
+            "the valid invoice was recorded"
+        );
+
+        let _ = std::fs::remove_file(path);
+    }
 }
