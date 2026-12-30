@@ -293,6 +293,22 @@ html[lang='fa-IR'] {
   }
 
   /*
+   * Light crossing an earned badge: one quick pass, then rest until the
+   * three-second cycle starts again.
+   */
+  --animate-badge-shine: badge-shine 3s ease-in-out infinite;
+
+  @keyframes badge-shine {
+    0% {
+      transform: translateX(-100%);
+    }
+    30%,
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  /*
    * The result of a payment, announced. The payment itself has already
    * happened by the time these run, so they are punctuation and stay short:
    * a badge arriving, a ring spreading out of it on success, a shake on

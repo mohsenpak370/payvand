@@ -252,24 +252,36 @@ onBeforeUnmount(() => clearTimeout(shareReset))
             >
               <button
                 type="button"
-                class="focus-visible:outline-3 outline-primary/25 flex w-full min-w-0 items-start gap-3 rounded-xl border border-default p-3 text-start transition-colors hover:bg-elevated/60"
+                class="focus-visible:outline-3 outline-primary/25 flex w-full min-w-0 items-center gap-3 rounded-xl border border-default p-3 text-start transition-colors hover:bg-elevated/60"
                 :class="badge.earned ? 'bg-elevated/60' : ''"
                 :aria-label="$t('profile.progress.badgeDetails', { badge: badgeName(badge) })"
                 @click="openBadge(badge)"
               >
-                <img
+                <span
                   v-if="BADGE_ART[badge.key]"
-                  :src="BADGE_ART[badge.key]"
-                  alt=""
-                  width="36"
-                  height="36"
-                  class="size-9 shrink-0"
-                  :class="badge.earned ? '' : 'grayscale opacity-50'"
+                  class="relative size-16 shrink-0"
                 >
+                  <img
+                    :src="BADGE_ART[badge.key]"
+                    alt=""
+                    width="64"
+                    height="64"
+                    class="size-full"
+                    :class="badge.earned ? '' : 'grayscale opacity-50'"
+                  >
+                  <!-- The badge's own art is the mask, so the light crosses the medal and not the box around it. -->
+                  <span
+                    v-if="badge.earned"
+                    data-shine
+                    aria-hidden="true"
+                    class="pointer-events-none absolute inset-0 overflow-hidden mask-contain mask-center mask-no-repeat before:absolute before:inset-0 before:animate-badge-shine before:bg-linear-110 before:from-transparent before:from-30% before:via-white/70 before:to-transparent before:to-70% motion-reduce:hidden"
+                    :style="{ maskImage: `url(${BADGE_ART[badge.key]})` }"
+                  />
+                </span>
                 <UIcon
                   v-else
                   :name="badge.earned ? 'i-lucide-badge-check' : 'i-lucide-circle-dashed'"
-                  class="mt-0.5 size-5 shrink-0"
+                  class="size-16 shrink-0"
                   :class="badge.earned ? 'text-success' : 'text-muted'"
                 />
                 <div class="flex min-w-0 flex-col gap-0.5 text-start">

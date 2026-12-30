@@ -214,6 +214,8 @@ describe('ProfileProgressCard', () => {
     expect(images[1]!.classes()).toContain('grayscale')
     expect(images[2]!.attributes('src')).toBe('/badges/first-sale.svg')
     expect(images[2]!.classes()).toContain('grayscale')
+    // Only the earned badge shines.
+    expect(wrapper.findAll('li').map(item => item.find('[data-shine]').exists())).toEqual([true, false, false])
     expect(wrapper.find('[role="progressbar"]').attributes('aria-valuenow')).toBe('70')
     expect(wrapper.find('[role="progressbar"]').attributes('aria-valuemax')).toBe('100')
   })

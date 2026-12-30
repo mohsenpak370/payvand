@@ -145,7 +145,8 @@ async function saveEdit(edit: RecordEdit, body: Record<string, unknown>, done: (
       />
 
       <template v-else>
-        <!-- The tab bar scrolls sideways on a phone rather than wrapping. -->
+        <!-- The tab bar scrolls sideways on a phone rather than wrapping. `mb-0`
+             undoes the list's -1px margin, which made this box scroll vertically. -->
         <div class="overflow-x-auto">
           <UTabs
             v-model="active"
@@ -153,6 +154,7 @@ async function saveEdit(edit: RecordEdit, body: Record<string, unknown>, done: (
             :content="false"
             variant="link"
             class="min-w-max"
+            :ui="{ list: 'mb-0' }"
           />
         </div>
 

@@ -157,7 +157,8 @@ function openBudget() {
     </template>
 
     <div class="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-6">
-      <!-- The tab bar scrolls sideways on a phone rather than wrapping. -->
+      <!-- The tab bar scrolls sideways on a phone rather than wrapping. `mb-0`
+           undoes the list's -1px margin, which made this box scroll vertically. -->
       <div class="overflow-x-auto">
         <UTabs
           v-model="active"
@@ -165,6 +166,7 @@ function openBudget() {
           :content="false"
           variant="link"
           class="min-w-max"
+          :ui="{ list: 'mb-0' }"
         />
       </div>
 
