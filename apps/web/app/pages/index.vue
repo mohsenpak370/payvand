@@ -74,7 +74,8 @@ const FAQ_LINKS: Record<number, string[]> = {
   5: ['paymentCosts', 'fee'],
   6: ['stablecoins'],
   7: ['testMoney', 'switchToDevnet'],
-  8: ['checkingBeforeSign']
+  8: ['checkingBeforeSign'],
+  12: ['payingWithWallet']
 }
 
 /** Where each link in `home.faq.links` points: a guide, or the start page. */

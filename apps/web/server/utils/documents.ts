@@ -153,6 +153,8 @@ counter, where a bank transfer is usually too slow. You still need a wallet to
 receive the money, and you change it to your local currency wherever you
 normally would.
 
+See [How paying with a wallet works](/learn/paying-with-a-wallet).
+
 ## Pages
 
 - [Homepage](/)
