@@ -13,7 +13,7 @@ becomes a support burden.
 
 - `README.md` (accounts and sign-in)
 - `apps/api/src/auth.rs` (email + password accounts, bearer sessions)
-- `plans/0022-signing-in-the-installed-app.md` (the installed iPhone app)
+- `plans/archive/0022-signing-in-the-installed-app.md` (the installed iPhone app)
 
 ## Objective
 

@@ -70,7 +70,6 @@ sequential filename. Templates live in `plans/templates/`.
 
 | ID | Plan | Status |
 | ---- | ---- | -------- |
-| 0022 | [Signing in the installed iPhone web app](0022-signing-in-the-installed-app.md) | In Progress |
 | 0029 | [Marketing and early users](0029-marketing-and-early-users.md) | Draft |
 | 0035 | [Kids learning mode (`/kids`), quizzes and practice](0035-practice-mode-for-kids.md) | Draft |
 
@@ -79,10 +78,11 @@ progress schema, rules, endpoint, triggers, admin backfill, profile card,
 locales, docs and tests. Its checks and deploy are listed in
 [`REMAINING.md`](REMAINING.md).
 
-`0022` moved back from the archive on 2026-12-21: the owner's iPhone check ran
-on production, where the relayed-signing flag was off, so it did not test the
-relayed road. The flag is now on by default for a real check, and Phase 7 is
-decided (keep the handoff road from `0030` as the fallback).
+`0022` was archived on 2026-12-30 after the owner tested the app on iOS with
+the relayed road on and it worked. It had moved back from the archive on
+2026-12-21 because an earlier check ran on production with the flag off. Phase
+7 stays decided: keep the handoff road from `0030` as the fallback. Its
+remaining checks are listed in [`REMAINING.md`](REMAINING.md).
 
 `0023` moved from the deferred list to active and was archived on 2026-12-21:
 Phase 1 and Phase 2 are built (refund route, verification, refund button in the
@@ -234,6 +234,7 @@ to be reopened for it.
 | 0019 | [Retire saving invoice codes to a shop](archive/0019-retire-saved-invoice-codes.md) | Completed |
 | 0020 | [API review and improvements](archive/0020-api-review-and-improvements.md) | Completed |
 | 0021 | [Contract review and improvements](archive/0021-contract-review-and-improvements.md) | Completed |
+| 0022 | [Signing in the installed iPhone web app](archive/0022-signing-in-the-installed-app.md) | Completed |
 | 0023 | [Refund a settled payment](archive/0023-refund-a-settled-payment.md) | Completed |
 | 0030 | [One-way wallet handoff for the installed iPhone app](archive/0030-one-way-wallet-handoff.md) | Completed |
 | 0031 | [Shop templates, colours, fonts and a desktop menu layout](archive/0031-shop-themes-and-templates.md) | Completed |

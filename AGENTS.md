@@ -35,7 +35,7 @@ On an iPhone, Payvand added to the Home Screen keeps its storage apart from
 Safari's, and a wallet's answer always opens in Safari. The app has two ways
 around that:
 
-- **Relayed signing (default)**, plan `plans/0022-signing-in-the-installed-app.md`.
+- **Relayed signing (default)**, plan `plans/archive/0022-signing-in-the-installed-app.md`.
   Deep-link wallets connect and sign from the app; `/wallet/return` passes the
   sealed answer to the API, and the app collects it (`useLinkWallet`,
   `useWalletSignTransaction`, `utils/walletLinkMirror.ts`). It is on by default

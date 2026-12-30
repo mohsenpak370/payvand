@@ -111,7 +111,7 @@ Everything in scope is built. Still owed, all needing a person or a phone:
 
 ## Linked Docs
 
-- `plans/0022-signing-in-the-installed-app.md` — the round-trip design this plan
+- `plans/archive/0022-signing-in-the-installed-app.md` — the round-trip design this plan
   backs up
 - `docs/payment-costs.md` — the allowance transaction this plan has signed
   elsewhere; who pays what does not change

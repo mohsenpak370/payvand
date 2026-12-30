@@ -4,10 +4,11 @@ Active and deferred plans keep their own checkboxes; this file is the short
 cross-plan index. An **archived** plan is not reopened to see what it still owes:
 its design and code have shipped, and what remains is checking, not building.
 
-Re-audited 2026-12-21: `0022` moved back from the archive because the owner's
-iPhone check ran on production where the flag was off; `0023` is archived after
-its devnet smoke run, browser check and `task verify` passed. Their remaining
-items are the first two sections below.
+Re-audited 2026-12-30: `0022` is archived after the owner tested it on iOS and
+it worked; its remaining checks are listed below.
+
+Re-audited 2026-12-21: `0023` is archived after its devnet smoke run, browser
+check and `task verify` passed. Its remaining item is below.
 
 Re-audited 2026-12-18: `0030` and `0014` archived; their remaining checks are
 the next two sections below.
@@ -48,20 +49,23 @@ one partial refund. Left:
 
 - [ ] Deploy the API before the web app (schema version 9 and OpenAPI 3.1.0).
 
-## `0022` — Signing in the installed iPhone web app (In Progress)
+## Archived `0022` — Signing in the installed iPhone web app
 
-[0022-signing-in-the-installed-app.md](0022-signing-in-the-installed-app.md).
-The probe is deleted (Task 1.2). The owner's 2026-12-21 iPhone check ran on
-production, where the flag was off, so it did not test the relayed steps. The
-flag is now on by default for testing. Left:
+Archived 2026-12-30
+([archive/0022-signing-in-the-installed-app.md](archive/0022-signing-in-the-installed-app.md)).
+Phases 2–6 are built, Task 1.2 (delete the probe) is done, and the relayed road
+is on by default. The owner tested it on iOS and it worked. Phase 7 decided to
+keep the handoff roads from `0030` as the fallback. Left:
 
 - [x] Turn the relayed road on: `relayedWalletSigning: 'on'` in
       `apps/web/nuxt.config.ts`; `NUXT_PUBLIC_RELAYED_WALLET_SIGNING=off` turns it
       off. Redeploy the web app so the phone can test it.
 - [x] Phase 7 decided: keep the handoff roads from `0030` as the fallback; do
       not remove them.
-- [ ] Manual check on a real iPhone with the flag on, then the other targets:
-      Android, desktop and iPhone Safari (Phases 4–6).
+- [ ] Manual checks on the other targets: Android, desktop and iPhone Safari
+      (Phases 4–6).
+- [ ] Devnet smoke tests: connect, link, allowance, sponsored payment and
+      self-paid payment from the installed app and a desktop browser.
 - Open review note from Phase 5: a plain `signMessage` does not let the wallet
   compare the domain with the page.
 

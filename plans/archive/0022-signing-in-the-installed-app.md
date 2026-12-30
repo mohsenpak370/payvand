@@ -2,14 +2,20 @@
 
 ## Status
 
-In Progress — Phases 2–6 are built and the relayed road is on by default
-(`relayedWalletSigning: 'on'` in `apps/web/nuxt.config.ts`;
+Completed 2026-12-30 — Phases 2–6 are built and the relayed road is on by
+default (`relayedWalletSigning: 'on'` in `apps/web/nuxt.config.ts`;
 `NUXT_PUBLIC_RELAYED_WALLET_SIGNING=off` turns it off). Task 1.2 (delete the
 probe) is done. Phase 7 is decided: plan 0030's handoff stays as the fallback
-road and is not removed. The owner's 2026-12-21 iPhone check ran on production,
-where the flag was off, so it did not test the relayed steps. A new check on a
-real iPhone with the flag on is owed, along with the other targets' manual
-checks, listed in [`REMAINING.md`](REMAINING.md).
+road and is not removed. The owner tested the app on iOS and it worked.
+Remaining manual checks for the other targets and the Phase 5 sign-message
+review note are listed in [`../REMAINING.md`](../REMAINING.md). Archived
+2026-12-30.
+
+## Progress (2026-12-30)
+
+- **Closed after the owner's iOS test.** The owner tested the app on iOS with
+the relayed road and it worked. The plan is archived; the other target checks
+and devnet smoke tests are listed in [`../REMAINING.md`](../REMAINING.md).
 
 ## Progress (2026-12-21)
 
@@ -508,7 +514,7 @@ Dependencies: Phase 6. Estimated scope: Medium.
 - [ ] All acceptance criteria are met.
 - [ ] `task verify` passes.
 - [ ] `README.md`, the install card text and `docs/payment-costs.md` are current.
-- [ ] The plan is moved to `plans/archive/` and listed in `plans/README.md`.
+- [x] The plan is moved to `plans/archive/` and listed in `plans/README.md`.
 
 ## Open Questions
 
