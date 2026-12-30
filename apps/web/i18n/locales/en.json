@@ -135,6 +135,8 @@
       "a10": "Yes. A permanent code always charges the same price, so it can sit on a counter or in a window; the shop page saves it as a PDF to print or an image for a sticker, and a shop’s menu code prints the same way.",
       "q11": "What if a customer pays the wrong amount, or wants a refund?",
       "a11": "Each code asks for one exact amount, so a different amount leaves it unpaid and nothing is counted. A refund is a normal transfer back: your payment list shows the wallet that paid, and you send it from your own. If something is stuck, write to hello{'@'}payvand.app.",
+      "q12": "How is this different from a bank transfer?",
+      "a12": "A bank transfer moves money between two bank accounts and can take hours or days, with a bank in the middle. With Payvand, the buyer pays from their own wallet straight to the seller’s wallet in seconds, so you cut out the middleman and take control of your money. The buyer needs no account, no card reader and nothing to install. The money is in SOL, USDC or EURC, not in a bank balance, and once it confirms it cannot be taken back. That makes it fit a sale at a counter, where a bank transfer is usually too slow. You still need a wallet to receive the money, and you change it to your local currency wherever you normally would.",
       "links": {
         "payvandVsWallet": "What Payvand adds to a wallet",
         "startHere": "Start here",
@@ -614,6 +616,7 @@
     "metaTitleWithName": "{name} — Payvand",
     "loading": "Reading the payment…",
     "invalidTitle": "This payment link cannot be opened",
+    "safeLine": "This payment asks for exactly this amount, in the real coin. It asks for no other permission.",
     "goHome": "Go to Payvand",
     "total": "Total",
     "networkFee": "Solana network fee",
@@ -794,6 +797,28 @@
     "allGuides": "All guides",
     "publishedOn": "Published {date}",
     "updatedOn": "Updated {date}"
+  },
+  "safety": {
+    "title": "Why it is safe",
+    "description": "What protects you when you scan a code, pay it, or take a payment.",
+    "points": {
+      "scan": {
+        "title": "Safe to scan",
+        "body": "A Payvand code or link only asks your wallet to pay the amount shown, in the real coin, to that seller. A payment never asks for a token approval. The optional monthly allowance is one you open on purpose, with a limit you set."
+      },
+      "coin": {
+        "title": "The real coin, the right amount",
+        "body": "USDC and EURC are the real coins built into Payvand. A look-alike token or a different amount reaches another address, so the code stays Unpaid."
+      },
+      "pay": {
+        "title": "You pay exactly what you see",
+        "body": "The buyer pays the price on the code and nothing else. A USDC or EURC payment needs no SOL in the buyer's wallet."
+      },
+      "receive": {
+        "title": "Receive without opening your wallet",
+        "body": "The money goes straight to your linked wallet. You do not need to open the wallet app to receive it."
+      }
+    }
   },
   "about": {
     "metaTitle": "About Payvand — Solana QR payments",
@@ -1026,6 +1051,7 @@
     "welcomeDescription": "Connect your Solana wallet below. One signature, no transaction — it lets you sign in with your wallet and keeps your payments together.",
     "linkedTitle": "Linked to your account",
     "linkedSignsIn": "This wallet signs you in:",
+    "receiveNote": "You do not need to open your wallet to receive money.",
     "connectTitle": "Connect it to your account",
     "connectDescription": "One signature now, so you can sign in with this wallet later. It authorises no transaction.",
     "differentWalletTitle": "A different wallet is connected",
@@ -1136,6 +1162,13 @@
       "toNext": "{current} of {needed} XP toward {level}",
       "topLevel": "Top level reached",
       "badgesTitle": "Badges",
+      "groups": {
+        "account": "Your account",
+        "shop": "Your shop",
+        "paying": "Paying",
+        "selling": "Selling",
+        "learning": "Learning"
+      },
       "earned": "Earned",
       "inProgress": "In progress",
       "earnedOn": "Earned {date}",
@@ -1314,6 +1347,7 @@
     "invoiceHeading": "1. Invoice",
     "walletRequiredTitle": "Connect your wallet first",
     "walletRequiredBody": "You cannot create a payment until a wallet is connected. When someone pays, the money goes directly to your wallet.",
+    "realCoinNote": "You are paid in {currency} — the real coin, not a copy.",
     "paymentTypeLabel": "Payment type",
     "paymentTypeHelp": "A one-time code closes once it is paid. A reusable code stays open: anyone can pay it, as often as they like.",
     "paymentTypesSingle": "One-time",

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { BADGE_ART, badgeActions } from './badges'
+import { BADGE_ART, BADGE_GROUPS, badgeActions, badgeGroup } from './badges'
 
 const url = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
@@ -17,6 +17,20 @@ describe('badges', () => {
     expect(en.profile.progress.badges[key]).toEqual({
       name: expect.any(String),
       rule: expect.any(String)
+    })
+  })
+
+  it('sorts every badge into the five agreed groups, in page order', () => {
+    expect(BADGE_GROUPS).toEqual(['account', 'shop', 'paying', 'selling', 'learning'])
+    const grouped = Object.fromEntries(
+      BADGE_GROUPS.map(group => [group, KEYS.filter(key => badgeGroup(key) === group)])
+    )
+    expect(grouped).toEqual({
+      account: ['wallet_ready', 'allowance_set', 'airdrop_received', 'early_adopter'],
+      shop: ['open_for_business', 'menu_ready', 'full_shelf', 'shop_designer', 'code_maker'],
+      paying: ['first_payment', 'regular_payer', 'hundred_payer', 'thousand_payer'],
+      selling: ['first_sale', 'busy_counter', 'hundred_sales', 'thousand_sales', 'refund_given'],
+      learning: ['first_lesson', 'keen_reader', 'learn_graduate', 'fine_print']
     })
   })
 

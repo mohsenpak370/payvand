@@ -8,9 +8,10 @@ useSeoMeta({
 
 /**
  * What the page says, in the order a reader asks it: what this is, why someone
- * built it, how a payment settles, what it deliberately is not, and what this
- * deployment can do. The same sentences are in `server/utils/documents.ts`, so
- * the page and the Markdown an agent receives do not disagree.
+ * built it, how a payment settles, what it deliberately is not, what this
+ * deployment can do, why it is safe, and where to keep reading. The same
+ * sentences are in `server/utils/documents.ts`, so the page and the Markdown an
+ * agent receives do not disagree.
  */
 const sections = computed(() => [
   { key: 'what', title: t('about.what.title'), body: t('about.what.body') },
@@ -48,6 +49,16 @@ const more = computed(() => [
             <p class="text-muted leading-relaxed">
               {{ section.body }}
             </p>
+          </section>
+
+          <section class="space-y-4">
+            <h2 class="text-highlighted text-lg font-semibold">
+              {{ $t('safety.title') }}
+            </h2>
+            <p class="text-muted leading-relaxed">
+              {{ $t('safety.description') }}
+            </p>
+            <SafetyPoints />
           </section>
 
           <section class="space-y-3">

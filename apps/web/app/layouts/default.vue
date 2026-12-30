@@ -358,6 +358,15 @@ const accountMenu = computed(() => [
               <span class="truncate">{{ account.username || account.email }}</span>
             </span>
             <UButton
+              to="/profile"
+              :label="$t('app.account.profile')"
+              color="neutral"
+              variant="soft"
+              icon="i-lucide-circle-user-round"
+              block
+              class="justify-start"
+            />
+            <UButton
               to="/notifications"
               :label="$t('app.account.notifications')"
               color="neutral"
@@ -379,15 +388,6 @@ const accountMenu = computed(() => [
                 />
               </template>
             </UButton>
-            <UButton
-              to="/profile"
-              :label="$t('app.account.profile')"
-              color="neutral"
-              variant="soft"
-              icon="i-lucide-circle-user-round"
-              block
-              class="justify-start"
-            />
             <UButton
               v-if="showShops"
               to="/shops"

@@ -205,15 +205,49 @@ describe('ProfileProgressCard', () => {
     expect(text).toContain('profile.progress.earnedOn:date')
     expect(text).toContain('profile.progress.count:3/10')
     expect(wrapper.find('img').attributes('src')).toBe('/ranks/starter.svg')
+    // Badges show in group order: Your account, Your shop, Paying, Selling, Learning.
     const images = wrapper.findAll('li img')
     expect(images).toHaveLength(3)
     expect(images[0]!.attributes('src')).toBe('/badges/wallet-ready.svg')
     expect(images[0]!.classes()).not.toContain('grayscale')
-    expect(images[1]!.attributes('src')).toBe('/badges/first-sale.svg')
+    expect(images[1]!.attributes('src')).toBe('/badges/regular-payer.svg')
     expect(images[1]!.classes()).toContain('grayscale')
-    expect(images[2]!.attributes('src')).toBe('/badges/regular-payer.svg')
+    expect(images[2]!.attributes('src')).toBe('/badges/first-sale.svg')
+    expect(images[2]!.classes()).toContain('grayscale')
     expect(wrapper.find('[role="progressbar"]').attributes('aria-valuenow')).toBe('70')
     expect(wrapper.find('[role="progressbar"]').attributes('aria-valuemax')).toBe('100')
+  })
+
+  it('shows only the groups that have badges, in the agreed order', () => {
+    const progress: ProgressResponse = {
+      ...NEW_ACCOUNT,
+      badges: [
+        badge('fine_print', 2, false, 1),
+        badge('first_sale'),
+        badge('wallet_ready'),
+        badge('first_payment'),
+        badge('open_for_business')
+      ]
+    }
+    const wrapper = mountCard({ progress, loading: false, failure: '' })
+
+    expect(wrapper.findAll('h4').map(heading => heading.text())).toEqual([
+      'profile.progress.groups.account',
+      'profile.progress.groups.shop',
+      'profile.progress.groups.paying',
+      'profile.progress.groups.selling',
+      'profile.progress.groups.learning'
+    ])
+    expect(wrapper.findAll('ul').map(list => list.findAll('button').map((button) => {
+      const label = button.attributes('aria-label') ?? ''
+      return label.split('badges.')[1]!.split('.name')[0]
+    }))).toEqual([
+      ['wallet_ready'],
+      ['open_for_business'],
+      ['first_payment'],
+      ['first_sale'],
+      ['fine_print']
+    ])
   })
 
   it('opens a badge modal with large art, rarity, and share', async () => {
@@ -290,20 +324,22 @@ describe('ProfileProgressCard', () => {
       ]
     }
     const wrapper = mountCard({ progress, loading: false, failure: '' })
-    const cards = wrapper.findAll('button')
+    const card = (key: string) => wrapper.findAll('button').find(button =>
+      (button.attributes('aria-label') ?? '').includes(`badges.${key}.name`)
+    )!
     const links = () => wrapper.find('[data-modal]').findAll('button[to]')
 
-    await cards[0]!.trigger('click')
+    await card('fine_print').trigger('click')
     expect(links().map(link => link.attributes('to'))).toEqual(['/terms', '/privacy'])
     // Only an earned badge has an NFT to claim.
     expect(wrapper.find('[data-nft]').exists()).toBe(false)
     await links()[0]!.trigger('click')
     expect(wrapper.find('[data-modal]').exists()).toBe(false)
 
-    await cards[1]!.trigger('click')
+    await card('allowance_set').trigger('click')
     expect(links()).toHaveLength(0)
     expect(wrapper.find('[data-nft]').attributes('data-nft')).toBe('allowance_set')
-    await cards[2]!.trigger('click')
+    await card('early_adopter').trigger('click')
     expect(links()).toHaveLength(0)
   })
 

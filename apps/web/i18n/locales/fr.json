@@ -135,6 +135,8 @@
       "a10": "Oui. Un code permanent encaisse toujours le même prix, il peut donc rester sur un comptoir ou en vitrine ; la page boutique l’enregistre en PDF pour l’imprimer ou en image pour un autocollant, et le code du menu d’une boutique s’imprime de la même façon.",
       "q11": "Et si un client paie le mauvais montant, ou demande un remboursement ?",
       "a11": "Chaque code demande un montant exact : un autre montant le laisse impayé et rien n’est compté. Un remboursement est un simple virement : la liste des paiements montre le portefeuille qui a payé, et vous renvoyez depuis le vôtre. Si quelque chose bloque, écrivez à hello{'@'}payvand.app.",
+      "q12": "Quelle est la différence avec un virement bancaire ?",
+      "a12": "Un virement bancaire déplace l’argent entre deux comptes bancaires et peut prendre des heures ou des jours, avec une banque au milieu. Avec Payvand, l’acheteur paie depuis son propre portefeuille directement dans celui du vendeur en quelques secondes : vous supprimez l’intermédiaire et reprenez le contrôle de votre argent. L’acheteur n’a besoin ni de compte, ni de lecteur de carte, ni de rien installer. L’argent est en SOL, USDC ou EURC, pas sur un solde bancaire, et une fois confirmé il ne peut plus être repris. C’est pour cela que ça convient à une vente au comptoir, où un virement bancaire est généralement trop lent. Il vous faut quand même un portefeuille pour recevoir l’argent, et vous le changez dans votre monnaie locale là où vous le faites d’habitude.",
       "links": {
         "payvandVsWallet": "Ce que Payvand ajoute à un portefeuille",
         "startHere": "Commencer ici",
@@ -614,6 +616,7 @@
     "metaTitleWithName": "{name} — Payvand",
     "loading": "Lecture du paiement…",
     "invalidTitle": "Ce lien de paiement ne peut pas être ouvert",
+    "safeLine": "Ce paiement demande exactement ce montant, dans la vraie monnaie. Il ne demande aucune autre autorisation.",
     "goHome": "Aller sur Payvand",
     "total": "Total",
     "networkFee": "Frais de réseau Solana",
@@ -794,6 +797,28 @@
     "allGuides": "Tous les guides",
     "publishedOn": "Publié le {date}",
     "updatedOn": "Mis à jour le {date}"
+  },
+  "safety": {
+    "title": "Pourquoi c’est sûr",
+    "description": "Ce qui vous protège quand vous scannez un code, le payez ou encaissez un paiement.",
+    "points": {
+      "scan": {
+        "title": "Scanner en sécurité",
+        "body": "Un code ou un lien Payvand demande seulement à votre portefeuille de payer le montant affiché, dans la vraie monnaie, à ce vendeur. Un paiement ne demande jamais d’autorisation de jeton. L’autorisation mensuelle facultative, c’est vous qui l’ouvrez, avec une limite que vous fixez."
+      },
+      "coin": {
+        "title": "La vraie monnaie, le bon montant",
+        "body": "USDC et EURC sont les vraies monnaies intégrées à Payvand. Un jeton qui imite ou un montant différent arrive à une autre adresse, donc le code reste impayé."
+      },
+      "pay": {
+        "title": "Vous payez exactement ce que vous voyez",
+        "body": "L’acheteur paie le prix du code et rien de plus. Un paiement en USDC ou EURC n’a besoin d’aucun SOL dans le portefeuille de l’acheteur."
+      },
+      "receive": {
+        "title": "Recevoir sans ouvrir votre portefeuille",
+        "body": "L’argent va directement dans votre portefeuille lié. Vous n’avez pas besoin d’ouvrir l’application du portefeuille pour le recevoir."
+      }
+    }
   },
   "about": {
     "metaTitle": "À propos de Payvand — paiements QR sur Solana",
@@ -1026,6 +1051,7 @@
     "welcomeDescription": "Connectez votre portefeuille Solana ci-dessous. Une signature, aucune transaction — elle vous permet de vous connecter avec votre portefeuille et garde vos paiements au même endroit.",
     "linkedTitle": "Associé à votre compte",
     "linkedSignsIn": "Ce portefeuille vous connecte :",
+    "receiveNote": "Vous n’avez pas besoin d’ouvrir votre portefeuille pour recevoir de l’argent.",
     "connectTitle": "Associez-le à votre compte",
     "connectDescription": "Une signature maintenant, pour pouvoir vous connecter avec ce portefeuille plus tard. Elle n'autorise aucune transaction.",
     "differentWalletTitle": "Un autre portefeuille est connecté",
@@ -1136,6 +1162,13 @@
       "toNext": "{current} sur {needed} XP vers {level}",
       "topLevel": "Niveau maximal atteint",
       "badgesTitle": "Badges",
+      "groups": {
+        "account": "Votre compte",
+        "shop": "Votre boutique",
+        "paying": "Payer",
+        "selling": "Vendre",
+        "learning": "Apprendre"
+      },
       "earned": "Obtenu",
       "inProgress": "En cours",
       "earnedOn": "Obtenu le {date}",
@@ -1314,6 +1347,7 @@
     "invoiceHeading": "1. Facture",
     "walletRequiredTitle": "Connectez d'abord votre portefeuille",
     "walletRequiredBody": "Vous ne pouvez pas créer de paiement tant qu'aucun portefeuille n'est connecté. Quand quelqu'un paie, l'argent va directement dans votre portefeuille.",
+    "realCoinNote": "Vous êtes payé en {currency} : la vraie monnaie, pas une copie.",
     "paymentTypeLabel": "Type de paiement",
     "paymentTypeHelp": "Un code unique se ferme une fois payé. Un code réutilisable reste ouvert : n’importe qui peut le payer, autant de fois qu’il le souhaite.",
     "paymentTypesSingle": "Unique",

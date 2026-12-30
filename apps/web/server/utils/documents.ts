@@ -50,6 +50,21 @@ Not a custodian, an exchange, or a card processor. There is no balance to top
 up, no account needed to pay, no advertising or cross-site tracking script on the
 page, and no seed phrase is ever requested.
 
+## Why it is safe
+
+- **Safe to scan.** A Payvand code or link only asks your wallet to pay the
+  amount shown, in the real coin, to that seller. A payment never asks for a
+  token approval. The optional monthly allowance is one you open on purpose,
+  with a limit you set. See [read before you sign](/learn/checking-before-you-sign)
+  and [what Payvand adds to a wallet](/learn/what-payvand-adds-to-a-wallet).
+- **The real coin, the right amount.** USDC and EURC are the real coins built
+  into Payvand. A look-alike token or a different amount reaches another
+  address, so the code stays Unpaid.
+- **You pay exactly what you see.** The buyer pays the price on the code and
+  nothing else; a USDC or EURC payment needs no SOL in the buyer’s wallet.
+- **Receive without opening your wallet.** The money goes straight to your
+  linked wallet; you do not need to open the wallet app to receive it.
+
 ## Questions people ask
 
 ### What is Payvand?
@@ -125,6 +140,18 @@ Each code asks for one exact amount, so a different amount leaves it unpaid and
 nothing is counted. A refund is a normal transfer back: your payment list shows
 the wallet that paid, and you send it from your own. If something is stuck,
 write to hello@payvand.app.
+
+### How is this different from a bank transfer?
+
+A bank transfer moves money between two bank accounts and can take hours or
+days, with a bank in the middle. With Payvand, the buyer pays from their own
+wallet straight to the seller’s wallet in seconds, so you cut out the middleman
+and take control of your money. The buyer needs no account, no card reader and
+nothing to install. The money is in SOL, USDC or EURC, not in a bank balance,
+and once it confirms it cannot be taken back. That makes it fit a sale at a
+counter, where a bank transfer is usually too slow. You still need a wallet to
+receive the money, and you change it to your local currency wherever you
+normally would.
 
 ## Pages
 
@@ -220,6 +247,22 @@ on the page, and no seed phrase is ever asked for.
 This build runs on a test network with free test money, so no real money can
 move here. A wallet still on the real network is asked to switch before it can
 pay.
+
+## Why it is safe
+
+- **Safe to scan.** A Payvand code or link only asks your wallet to pay the
+  amount shown, in the real coin, to that seller. A payment never asks for a
+  token approval. The optional monthly allowance is one you open on purpose,
+  with a limit you set. See [read before you sign](/learn/checking-before-you-sign)
+  and [what Payvand adds to a wallet](/learn/what-payvand-adds-to-a-wallet).
+- **The real coin, the right amount.** USDC and EURC are the real coins built
+  into Payvand. A look-alike token or a different amount reaches another
+  address, so the code stays Unpaid.
+- **You pay exactly what you see.** The buyer pays the price on the code and
+  nothing else; a USDC or EURC payment needs no SOL in the buyer’s wallet.
+- **Receive without opening your wallet.** The money goes straight to your
+  linked wallet; you do not need to open the wallet app to receive it.
+
 ## Keep reading
 
 - [How a payment moves, in plain words](/learn)

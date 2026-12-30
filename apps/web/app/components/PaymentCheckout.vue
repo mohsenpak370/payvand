@@ -1162,6 +1162,12 @@ if (!props.embedded) {
                 class="mt-2"
                 @click="payInWalletBrowser(linkTried!)"
               />
+              <p
+                v-if="['silent', 'wallet', 'setup', 'pick'].includes(stage)"
+                class="mt-3 text-center text-xs text-muted"
+              >
+                {{ $t('checkout.safeLine') }}
+              </p>
             </div>
 
             <!-- Priced by a code: one typed here, on an invoice whose seller

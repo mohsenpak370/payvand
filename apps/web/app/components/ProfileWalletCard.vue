@@ -112,6 +112,13 @@ const emit = defineEmits<{
         :description="$t('profile.connectDescription')"
       />
 
+      <p
+        v-if="linkedWallet"
+        class="-mt-2 text-xs text-muted"
+      >
+        {{ $t('profile.receiveNote') }}
+      </p>
+
       <UAlert
         v-if="linkedWallet && switchNeeded && publicKey"
         color="warning"

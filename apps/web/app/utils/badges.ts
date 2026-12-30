@@ -59,6 +59,40 @@ export function badgeRarity(key: string): BadgeRarity {
   return BADGE_RARITY[key] ?? 'common'
 }
 
+/** The sections the progress page shows, in display order. */
+export const BADGE_GROUPS = ['account', 'shop', 'paying', 'selling', 'learning'] as const
+export type BadgeGroup = typeof BADGE_GROUPS[number]
+
+/** The group each badge shows under. Unknown keys fall back to account. */
+const BADGE_GROUP: Record<string, BadgeGroup> = {
+  wallet_ready: 'account',
+  allowance_set: 'account',
+  airdrop_received: 'account',
+  early_adopter: 'account',
+  open_for_business: 'shop',
+  menu_ready: 'shop',
+  full_shelf: 'shop',
+  shop_designer: 'shop',
+  code_maker: 'shop',
+  first_payment: 'paying',
+  regular_payer: 'paying',
+  hundred_payer: 'paying',
+  thousand_payer: 'paying',
+  first_sale: 'selling',
+  busy_counter: 'selling',
+  hundred_sales: 'selling',
+  thousand_sales: 'selling',
+  refund_given: 'selling',
+  first_lesson: 'learning',
+  keen_reader: 'learning',
+  learn_graduate: 'learning',
+  fine_print: 'learning'
+}
+
+export function badgeGroup(key: string): BadgeGroup {
+  return BADGE_GROUP[key] ?? 'account'
+}
+
 /** A page where a badge can be earned, and the locale key of its button. */
 export interface BadgeAction {
   to: string

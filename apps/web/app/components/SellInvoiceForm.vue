@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SellPageState } from '~/composables/useSellPage'
+import { currencySymbol } from '~/composables/usePaymentApi'
 import { MAX_DESCRIPTION_LENGTH } from '~/utils/inputLimits'
 
 const props = defineProps<{
@@ -150,6 +151,10 @@ const {
         :costs="netQuote"
         class="-mt-2"
       />
+
+      <p class="-mt-2 text-xs text-muted">
+        {{ t('sell.realCoinNote', { currency: currencySymbol(priceCurrency) }) }}
+      </p>
 
       <!-- A code prices a basket, so it appears only for a payment built from
            shop products. A shop's own payment page attaches one to a typed

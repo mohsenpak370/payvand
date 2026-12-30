@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import type { ProgressBadge, ProgressResponse } from '~/composables/useProfileProgress'
 import { rankArt } from '~/utils/ranks'
-import { BADGE_ART, type BadgeRarity, badgeActions, badgeRarity } from '~/utils/badges'
+import { BADGE_ART, BADGE_GROUPS, type BadgeRarity, badgeActions, badgeGroup, badgeRarity } from '~/utils/badges'
 
 /**
  * The account's private level and badges. Rewards are cosmetic: they change no
@@ -47,6 +47,14 @@ const bar = computed(() => {
   const needed = Math.max(1, next.min_xp - p.level.min_xp)
   const current = Math.max(0, Math.min(needed, p.xp - p.level.min_xp))
   return { current, needed, percent: Math.round((current / needed) * 100) }
+})
+
+/** The badges of each section present in this answer, in the page order. */
+const groups = computed(() => {
+  const badges = props.progress?.badges ?? []
+  return BADGE_GROUPS
+    .map(key => ({ key, badges: badges.filter(badge => badgeGroup(badge.key) === key) }))
+    .filter(group => group.badges.length > 0)
 })
 
 const barLabel = computed(() => {
@@ -224,57 +232,66 @@ onBeforeUnmount(() => clearTimeout(shareReset))
         </p>
       </div>
 
-      <div class="flex flex-col gap-2">
+      <div class="flex flex-col gap-3">
         <h3 class="text-sm font-semibold">
           {{ $t('profile.progress.badgesTitle') }}
         </h3>
-        <ul class="grid gap-3 sm:grid-cols-2">
-          <li
-            v-for="badge in progress.badges"
-            :key="badge.key"
-            class="min-w-0"
-          >
-            <button
-              type="button"
-              class="focus-visible:outline-3 outline-primary/25 flex w-full min-w-0 items-start gap-3 rounded-xl border border-default p-3 text-start transition-colors hover:bg-elevated/60"
-              :class="badge.earned ? 'bg-elevated/60' : ''"
-              :aria-label="$t('profile.progress.badgeDetails', { badge: badgeName(badge) })"
-              @click="openBadge(badge)"
+        <div
+          v-for="group in groups"
+          :key="group.key"
+          class="flex flex-col gap-2"
+        >
+          <h4 class="text-xs font-semibold uppercase tracking-wide text-muted">
+            {{ $t(`profile.progress.groups.${group.key}`) }}
+          </h4>
+          <ul class="grid gap-3 sm:grid-cols-2">
+            <li
+              v-for="badge in group.badges"
+              :key="badge.key"
+              class="min-w-0"
             >
-              <img
-                v-if="BADGE_ART[badge.key]"
-                :src="BADGE_ART[badge.key]"
-                alt=""
-                width="36"
-                height="36"
-                class="size-9 shrink-0"
-                :class="badge.earned ? '' : 'grayscale opacity-50'"
+              <button
+                type="button"
+                class="focus-visible:outline-3 outline-primary/25 flex w-full min-w-0 items-start gap-3 rounded-xl border border-default p-3 text-start transition-colors hover:bg-elevated/60"
+                :class="badge.earned ? 'bg-elevated/60' : ''"
+                :aria-label="$t('profile.progress.badgeDetails', { badge: badgeName(badge) })"
+                @click="openBadge(badge)"
               >
-              <UIcon
-                v-else
-                :name="badge.earned ? 'i-lucide-badge-check' : 'i-lucide-circle-dashed'"
-                class="mt-0.5 size-5 shrink-0"
-                :class="badge.earned ? 'text-success' : 'text-muted'"
-              />
-              <div class="flex min-w-0 flex-col gap-0.5 text-start">
-                <span class="text-sm font-medium">{{ badgeName(badge) }}</span>
-                <span class="text-xs text-muted">{{ badgeRule(badge) }}</span>
-                <span
-                  v-if="badge.earned"
-                  class="text-xs font-medium text-success"
+                <img
+                  v-if="BADGE_ART[badge.key]"
+                  :src="BADGE_ART[badge.key]"
+                  alt=""
+                  width="36"
+                  height="36"
+                  class="size-9 shrink-0"
+                  :class="badge.earned ? '' : 'grayscale opacity-50'"
                 >
-                  {{ earnedText(badge) }}
-                </span>
-                <span
+                <UIcon
                   v-else
-                  class="text-xs tabular-nums text-muted"
-                >
-                  {{ $t('profile.progress.count', { progress: badge.progress, target: badge.target }) }}
-                </span>
-              </div>
-            </button>
-          </li>
-        </ul>
+                  :name="badge.earned ? 'i-lucide-badge-check' : 'i-lucide-circle-dashed'"
+                  class="mt-0.5 size-5 shrink-0"
+                  :class="badge.earned ? 'text-success' : 'text-muted'"
+                />
+                <div class="flex min-w-0 flex-col gap-0.5 text-start">
+                  <span class="text-sm font-medium">{{ badgeName(badge) }}</span>
+                  <span class="text-xs text-muted">{{ badgeRule(badge) }}</span>
+                  <span
+                    v-if="badge.earned"
+                    class="text-xs font-medium text-success"
+                  >
+                    {{ earnedText(badge) }}
+                  </span>
+                  <span
+                    v-else
+                    class="text-xs tabular-nums text-muted"
+                  >
+                    {{ $t('profile.progress.count', { progress: badge.progress, target: badge.target }) }}
+                  </span>
+                </div>
+              </button>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
 

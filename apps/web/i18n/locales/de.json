@@ -135,6 +135,8 @@
       "a10": "Ja. Ein dauerhafter Code kostet immer denselben Preis, er kann also auf einem Tresen oder in der Auslage stehen; die Shop-Seite speichert ihn als PDF zum Drucken oder als Bild für einen Aufkleber, und der Menücode eines Shops druckt genauso.",
       "q11": "Was, wenn ein Kunde den falschen Betrag zahlt oder Geld zurückwill?",
       "a11": "Jeder Code verlangt genau einen Betrag: Ein anderer Betrag lässt ihn unbezahlt und wird nicht gezählt. Eine Rückerstattung ist eine normale Überweisung: Die Zahlungsliste zeigt das Wallet, das gezahlt hat, und du schickst es von deinem zurück. Wenn etwas hängt, schreib an hello{'@'}payvand.app.",
+      "q12": "Wie unterscheidet sich das von einer Banküberweisung?",
+      "a12": "Eine Banküberweisung bewegt Geld zwischen zwei Bankkonten und kann Stunden oder Tage dauern, mit einer Bank dazwischen. Bei Payvand zahlt der Käufer in Sekunden von seinem eigenen Wallet direkt an das Wallet des Verkäufers — so umgehst du die Zwischenstation und behältst die Kontrolle über dein Geld. Der Käufer braucht kein Konto, kein Kartengerät und nichts zu installieren. Das Geld ist in SOL, USDC oder EURC, nicht auf einem Bankkonto, und sobald es bestätigt ist, lässt es sich nicht zurücknehmen. Deshalb passt es zu einem Verkauf am Ladentisch, wo eine Banküberweisung meist zu langsam ist. Zum Empfangen brauchst du trotzdem ein Wallet, und du tauschst das Geld wie gewohnt in deine Landeswährung.",
       "links": {
         "payvandVsWallet": "Was Payvand einer Wallet hinzufügt",
         "startHere": "Hier starten",
@@ -614,6 +616,7 @@
     "metaTitleWithName": "{name} — Payvand",
     "loading": "Zahlung wird gelesen…",
     "invalidTitle": "Dieser Zahlungslink lässt sich nicht öffnen",
+    "safeLine": "Diese Zahlung verlangt genau diesen Betrag in der echten Münze. Eine weitere Berechtigung wird nicht verlangt.",
     "goHome": "Zu Payvand",
     "total": "Gesamt",
     "networkFee": "Solana-Netzwerkgebühr",
@@ -794,6 +797,28 @@
     "allGuides": "Alle Anleitungen",
     "publishedOn": "Veröffentlicht am {date}",
     "updatedOn": "Aktualisiert am {date}"
+  },
+  "safety": {
+    "title": "Warum es sicher ist",
+    "description": "Was dich schützt, wenn du einen Code scannst, bezahlst oder eine Zahlung annimmst.",
+    "points": {
+      "scan": {
+        "title": "Sicher scannen",
+        "body": "Ein Payvand-Code oder -Link bittet dein Wallet nur, den angezeigten Betrag in der echten Münze an diesen Verkäufer zu zahlen. Eine Zahlung verlangt nie eine Token-Freigabe. Das optionale Monatsbudget öffnest du selbst, mit einem Limit, das du festlegst."
+      },
+      "coin": {
+        "title": "Die echte Münze, der richtige Betrag",
+        "body": "USDC und EURC sind die echten Münzen, die in Payvand eingebaut sind. Ein nachgemachter Token oder ein anderer Betrag landet an einer anderen Adresse, deshalb bleibt der Code unbezahlt."
+      },
+      "pay": {
+        "title": "Du zahlst genau, was du siehst",
+        "body": "Der Käufer zahlt den Preis auf dem Code und nichts weiter. Für eine Zahlung in USDC oder EURC braucht der Käufer kein SOL im Wallet."
+      },
+      "receive": {
+        "title": "Empfangen, ohne dein Wallet zu öffnen",
+        "body": "Das Geld geht direkt an dein verknüpftes Wallet. Du musst die Wallet-App nicht öffnen, um es zu empfangen."
+      }
+    }
   },
   "about": {
     "metaTitle": "Über Payvand — Solana-QR-Zahlungen",
@@ -1026,6 +1051,7 @@
     "welcomeDescription": "Verbinde unten dein Solana-Wallet. Eine Signatur, keine Transaktion — damit kannst du dich später mit dem Wallet anmelden und deine Zahlungen bleiben zusammen.",
     "linkedTitle": "Mit deinem Konto verknüpft",
     "linkedSignsIn": "Mit diesem Wallet meldest du dich an:",
+    "receiveNote": "Du musst dein Wallet nicht öffnen, um Geld zu empfangen.",
     "connectTitle": "Mit deinem Konto verknüpfen",
     "connectDescription": "Jetzt eine Signatur, damit du dich später mit diesem Wallet anmelden kannst. Sie autorisiert keine Transaktion.",
     "differentWalletTitle": "Ein anderes Wallet ist verbunden",
@@ -1136,6 +1162,13 @@
       "toNext": "{current} von {needed} XP bis {level}",
       "topLevel": "Höchste Stufe erreicht",
       "badgesTitle": "Abzeichen",
+      "groups": {
+        "account": "Dein Konto",
+        "shop": "Dein Shop",
+        "paying": "Bezahlen",
+        "selling": "Verkaufen",
+        "learning": "Lernen"
+      },
       "earned": "Verdient",
       "inProgress": "In Arbeit",
       "earnedOn": "Verdient am {date}",
@@ -1314,6 +1347,7 @@
     "invoiceHeading": "1. Rechnung",
     "walletRequiredTitle": "Verbinde zuerst dein Wallet",
     "walletRequiredBody": "Du kannst keine Zahlung erstellen, bis ein Wallet verbunden ist. Wenn jemand zahlt, geht das Geld direkt an dein Wallet.",
+    "realCoinNote": "Du wirst in {currency} bezahlt — in der echten Münze, nicht in einer Kopie.",
     "paymentTypeLabel": "Zahlungsart",
     "paymentTypeHelp": "Ein einmaliger Code schließt sich nach der Zahlung. Ein wiederverwendbarer Code bleibt offen: Jede und jeder kann ihn beliebig oft bezahlen.",
     "paymentTypesSingle": "Einmalig",

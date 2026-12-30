@@ -135,6 +135,8 @@
       "a10": "Sí. Un código permanente cobra siempre el mismo precio, así que puede quedarse en un mostrador o en el escaparate; la página de tienda lo guarda en PDF para imprimir o en imagen para una pegatina, y el código del menú de una tienda se imprime igual.",
       "q11": "¿Y si un cliente paga el importe equivocado o pide un reembolso?",
       "a11": "Cada código pide un importe exacto: otro importe lo deja sin pagar y no se cuenta nada. Un reembolso es una transferencia normal: la lista de pagos muestra la cartera que pagó y tú devuelves desde la tuya. Si algo se atasca, escribe a hello{'@'}payvand.app.",
+      "q12": "¿En qué se diferencia de una transferencia bancaria?",
+      "a12": "Una transferencia bancaria mueve dinero entre dos cuentas bancarias y puede tardar horas o días, con un banco en medio. Con Payvand, el comprador paga desde su propia cartera directamente a la cartera del vendedor en segundos, así que te saltas al intermediario y tomas el control de tu dinero. El comprador no necesita cuenta, ni lector de tarjetas, ni instalar nada. El dinero está en SOL, USDC o EURC, no en un saldo bancario, y una vez confirmado no se puede recuperar. Por eso encaja en una venta en el mostrador, donde una transferencia bancaria suele ser demasiado lenta. Para recibir el dinero sigues necesitando una cartera, y lo cambias a tu moneda local donde lo hagas normalmente.",
       "links": {
         "payvandVsWallet": "Lo que Payvand añade a una cartera",
         "startHere": "Empieza aquí",
@@ -614,6 +616,7 @@
     "metaTitleWithName": "{name} — Payvand",
     "loading": "Leyendo el pago…",
     "invalidTitle": "Este enlace de pago no se puede abrir",
+    "safeLine": "Este pago pide exactamente este importe, en la moneda real. No pide ningún otro permiso.",
     "goHome": "Ir a Payvand",
     "total": "Total",
     "networkFee": "Comisión de red de Solana",
@@ -794,6 +797,28 @@
     "allGuides": "Todas las guías",
     "publishedOn": "Publicado el {date}",
     "updatedOn": "Actualizado el {date}"
+  },
+  "safety": {
+    "title": "Por qué es seguro",
+    "description": "Qué te protege cuando escaneas un código, lo pagas o cobras un pago.",
+    "points": {
+      "scan": {
+        "title": "Escaneo seguro",
+        "body": "Un código o enlace de Payvand solo pide a tu cartera que pague el importe mostrado, en la moneda real, a ese vendedor. Un pago nunca pide aprobar un token. El presupuesto mensual opcional lo abres tú, con un límite que tú fijas."
+      },
+      "coin": {
+        "title": "La moneda real, el importe correcto",
+        "body": "USDC y EURC son las monedas reales integradas en Payvand. Un token imitado o un importe distinto llega a otra dirección, así que el código sigue sin pagar."
+      },
+      "pay": {
+        "title": "Pagas exactamente lo que ves",
+        "body": "El comprador paga el precio del código y nada más. Un pago en USDC o EURC no necesita SOL en la cartera del comprador."
+      },
+      "receive": {
+        "title": "Recibir sin abrir tu cartera",
+        "body": "El dinero va directo a tu cartera vinculada. No necesitas abrir la aplicación de la cartera para recibirlo."
+      }
+    }
   },
   "about": {
     "metaTitle": "Sobre Payvand — pagos QR en Solana",
@@ -1026,6 +1051,7 @@
     "welcomeDescription": "Conecta tu cartera de Solana abajo. Una firma, sin transacción — te permite entrar con la cartera y mantiene tus pagos juntos.",
     "linkedTitle": "Vinculada a tu cuenta",
     "linkedSignsIn": "Con esta cartera entras:",
+    "receiveNote": "No necesitas abrir tu cartera para recibir dinero.",
     "connectTitle": "Vincúlala a tu cuenta",
     "connectDescription": "Una firma ahora, para que luego puedas entrar con esta cartera. No autoriza ninguna transacción.",
     "differentWalletTitle": "Hay otra cartera conectada",
@@ -1136,6 +1162,13 @@
       "toNext": "{current} de {needed} XP para {level}",
       "topLevel": "Nivel máximo alcanzado",
       "badgesTitle": "Insignias",
+      "groups": {
+        "account": "Tu cuenta",
+        "shop": "Tu comercio",
+        "paying": "Pagar",
+        "selling": "Vender",
+        "learning": "Aprender"
+      },
       "earned": "Ganada",
       "inProgress": "En progreso",
       "earnedOn": "Ganada el {date}",
@@ -1314,6 +1347,7 @@
     "invoiceHeading": "1. Factura",
     "walletRequiredTitle": "Conecta tu cartera primero",
     "walletRequiredBody": "No puedes crear un pago hasta que haya una cartera conectada. Cuando alguien pague, el dinero irá directamente a tu cartera.",
+    "realCoinNote": "Te pagan en {currency}: la moneda real, no una copia.",
     "paymentTypeLabel": "Tipo de pago",
     "paymentTypeHelp": "Un código único se cierra al pagarse. Un código reutilizable sigue abierto: cualquiera puede pagarlo, tantas veces como quiera.",
     "paymentTypesSingle": "Único",

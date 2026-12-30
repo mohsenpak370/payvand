@@ -92,14 +92,14 @@ describe('the FAQ in the Markdown', () => {
     text.replace(/\{'(.)'\}/g, '$1').replace(/\s+/g, ' ')
 
   it('asks every question the page asks, with its answer word for word', () => {
-    for (let index = 1; index <= 11; index++) {
+    for (let index = 1; index <= 12; index++) {
       expect(section()).toContain(`### ${faq[`q${index}`]}`)
       expect(flat(section())).toContain(flat(faq[`a${index}`]!))
     }
   })
 
   it('asks no question the page does not', () => {
-    expect(section().match(/^### /gm) ?? []).toHaveLength(11)
+    expect(section().match(/^### /gm) ?? []).toHaveLength(12)
   })
 })
 

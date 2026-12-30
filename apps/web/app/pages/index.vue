@@ -63,7 +63,7 @@ const steps = computed(() => [{
   description: t('home.how.paid.description')
 }])
 
-const FAQ_COUNT = 11
+const FAQ_COUNT = 12
 
 const FAQ_LINKS: Record<number, string[]> = {
   1: ['payvandVsWallet', 'payingWithWallet'],
@@ -174,6 +174,14 @@ const ctaLinks = computed<ButtonProps[]>(() => [{
       :description="$t('home.how.description')"
       :features="steps"
     />
+
+    <UPageSection
+      id="safe"
+      :title="$t('safety.title')"
+      :description="$t('safety.description')"
+    >
+      <SafetyPoints class="mx-auto max-w-3xl" />
+    </UPageSection>
 
     <UPageSection
       id="faq"
