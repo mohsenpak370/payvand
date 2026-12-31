@@ -134,6 +134,9 @@ export default defineNuxtConfig({
       // answers of plan 0022, so signing finishes in the installed app.
       // On by default; set NUXT_PUBLIC_RELAYED_WALLET_SIGNING=off to turn it off.
       relayedWalletSigning: 'on',
+      // 'on' opens /kids and its links on the landing and signup pages, on
+      // devnet only (plan 0035). Set it with NUXT_PUBLIC_KIDS_MODE.
+      kidsMode: 'off',
       version,
       // Where the app is served from, for the metadata a crawler cannot resolve
       // relative to the page (`og:image`). The production origin by default;
@@ -197,6 +200,9 @@ export default defineNuxtConfig({
     // server the page was the admin panel, then the client redirected a
     // signed-out visitor to /signin and hydration reported a mismatch.
     '/admin': { ssr: false },
+    // Kids mode: the nickname, progress and wallet are all browser state.
+    '/kids': { ssr: false },
+    '/kids/**': { ssr: false },
     // The shops pages are the same purchase and catalogue as the profile: the
     // subscription card reads a budget for the connected wallet, and a shop's
     // payment page prices an invoice from that wallet's chain state.

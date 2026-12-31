@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { kidsHomePath } from '#shared/kids'
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '~/utils/authForm'
 import { MAX_EMAIL_LENGTH } from '~/utils/inputLimits'
 
 const { t } = useI18n()
+const kidsOn = kidsModeOn()
 
 useSeoMeta({ title: t('signup.metaTitle') })
 
@@ -135,6 +137,19 @@ async function submit() {
         class="text-primary font-medium"
       >
         {{ $t('signup.signIn') }}
+      </NuxtLink>
+    </p>
+
+    <p
+      v-if="kidsOn"
+      class="text-muted mt-3 text-center text-sm"
+    >
+      {{ $t('kids.entry.signup') }}
+      <NuxtLink
+        :to="kidsHomePath()"
+        class="text-primary font-medium"
+      >
+        {{ $t('kids.entry.cta') }}
       </NuxtLink>
     </p>
   </div>

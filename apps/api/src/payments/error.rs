@@ -39,6 +39,10 @@ pub enum ApiError {
         /// instead of parsing the sentence.
         retry_after: Option<u64>,
     },
+    /// Today's kids airdrops are all given out. A `code` of its own, so the page
+    /// can tell a child this apart from a caller who asked too often.
+    #[error("Today's test money is all given out. Try again tomorrow.")]
+    KidsDailyLimit,
     #[error("{0}")]
     Internal(String),
     /// A dependency this request needed — the mail relay — did not deliver, and
@@ -59,6 +63,8 @@ const PRICE_TOO_SMALL_CODE: &str = "price_too_small";
 const DISCOUNT_TOO_LARGE_CODE: &str = "discount_too_large";
 /// The `code` of a `DiscountExceedsPrice` answer, as stable as the two above.
 const DISCOUNT_EXCEEDS_PRICE_CODE: &str = "discount_exceeds_price";
+/// The `code` of a `KidsDailyLimit` answer, just as stable.
+const KIDS_DAILY_LIMIT_CODE: &str = "kids_daily_limit";
 
 impl axum::response::IntoResponse for ApiError {
     fn into_response(self) -> axum::response::Response {
@@ -82,7 +88,9 @@ impl axum::response::IntoResponse for ApiError {
             Self::Forbidden(_) => axum::http::StatusCode::FORBIDDEN,
             Self::NotFound(_) => axum::http::StatusCode::NOT_FOUND,
             Self::Conflict(_) => axum::http::StatusCode::CONFLICT,
-            Self::TooManyRequests { .. } => axum::http::StatusCode::TOO_MANY_REQUESTS,
+            Self::TooManyRequests { .. } | Self::KidsDailyLimit => {
+                axum::http::StatusCode::TOO_MANY_REQUESTS
+            }
             Self::Internal(_) => axum::http::StatusCode::INTERNAL_SERVER_ERROR,
             Self::BadGateway(_) => axum::http::StatusCode::BAD_GATEWAY,
             Self::ServiceUnavailable(_) => axum::http::StatusCode::SERVICE_UNAVAILABLE,
@@ -113,6 +121,10 @@ impl axum::response::IntoResponse for ApiError {
                 "code": DISCOUNT_EXCEEDS_PRICE_CODE,
                 "currency": currency,
                 "amount": amount,
+            })),
+            Self::KidsDailyLimit => axum::Json(serde_json::json!({
+                "error": self.to_string(),
+                "code": KIDS_DAILY_LIMIT_CODE,
             })),
             other => axum::Json(serde_json::json!({ "error": other.to_string() })),
         };

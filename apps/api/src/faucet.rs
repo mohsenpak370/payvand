@@ -11,6 +11,10 @@
 //! would be a way to drain real money — and only to the wallet the account has
 //! linked, so the tokens land where the app will spend them.
 //!
+//! `/kids` has no accounts (plan 0035), so its browser wallet claims through the
+//! same route by naming itself and one stablecoin: 10 of it and no SOL, once per
+//! wallet, under a daily cap for the whole deployment.
+//!
 //! This file is the public surface. Implementation and unit tests live in the
 //! `faucet/` directory:
 //!
@@ -26,7 +30,7 @@ mod claims;
 mod handler;
 mod send;
 
-pub use handler::{claim, status, ClaimResponse, FaucetStatus};
+pub use handler::{claim, status, ClaimResponse, FaucetStatus, KidsClaim};
 
 pub(crate) use amounts::{hands_out, sol_lamports, token_base_units};
 pub(crate) use send::{submit, Submitted};

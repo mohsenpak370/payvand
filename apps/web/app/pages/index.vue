@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { ButtonProps } from '@nuxt/ui'
+import { kidsHomePath } from '#shared/kids'
 
 const { t } = useI18n()
 const { cluster, siteUrl: configuredSite } = useRuntimeConfig().public
+const kidsOn = kidsModeOn()
 
 /*
  * What this site is, in the shape an assistant or a search engine can parse:
@@ -167,6 +169,15 @@ const ctaLinks = computed<ButtonProps[]>(() => [{
 
     <UPageSection>
       <WaitlistCard class="mx-auto w-full max-w-3xl" />
+    </UPageSection>
+
+    <UPageSection v-if="kidsOn">
+      <UPageCTA
+        :title="$t('kids.entry.title')"
+        :description="$t('kids.entry.body')"
+        :links="[{ label: $t('kids.entry.cta'), to: kidsHomePath(), icon: 'i-lucide-blocks' }]"
+        variant="subtle"
+      />
     </UPageSection>
 
     <UPageSection

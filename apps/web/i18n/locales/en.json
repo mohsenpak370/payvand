@@ -1972,7 +1972,7 @@
     "devnet": {
       "title": "2. Switch it to devnet",
       "body": "Devnet is one of Solana's test networks: the same software and the same flows, but every token on it is free and worth nothing, so a wrong button costs a few seconds and nothing else. The app's header shows a small devnet badge when you are there. Real money lives on mainnet, and nothing moves between the two.",
-      "solflare": "In Solflare: open Settings, choose Network, and pick Devnet.",
+      "solflare": "In Solflare: open Settings, select General, then switch Network to Devnet.",
       "others": "In Phantom: Settings, Developer settings, Change network, Devnet. In Backpack: Settings, Network, Devnet. Solflare's extension shows the network under the wallet's name.",
       "guide": "Read: what devnet is, and why it is the safe place to learn"
     },
@@ -2056,5 +2056,194 @@
     "posted": "Go back to Payvand. It picks up your wallet’s answer by itself; you can close this page.",
     "failedTitle": "The answer did not reach Payvand",
     "failed": "The request may have expired. Go back to Payvand and try again."
+  },
+  "kids": {
+    "testMoney": "Test money only",
+    "testMoneyNote": "Safe to try. This is test money and has no real value.",
+    "airdrop": {
+      "title": "Your test money",
+      "claim": "Get 10 test {coin}",
+      "received": "You already got your test money from Payvand.",
+      "dailyLimit": "Today's test money is all given out. Come back tomorrow, or follow the steps below to get some now.",
+      "tooMany": "Too many tries from here. Wait one hour and try again, or follow the steps below.",
+      "error": "The test money could not be sent. Try again later, or ask a parent or teacher."
+    },
+    "faucet": {
+      "title": "Get more test {coin} yourself",
+      "intro": "Circle, the company that makes USDC and EURC, gives test coins to anyone for free. Its page is in English. Ask a parent or teacher to do it with you the first time.",
+      "steps": {
+        "copy": "Copy your wallet address with the button below.",
+        "open": "Open Circle's page with the other button.",
+        "choose": "Choose {coin}. Then open the “Network” list and choose “Solana Devnet”.",
+        "paste": "Paste your address in the “Send to” box and press the “Send” button.",
+        "back": "Come back here. The coins arrive in a short time. You can ask again after 2 hours."
+      },
+      "copy": "Copy my wallet address",
+      "copied": "Copied!",
+      "open": "Open Circle's page",
+      "safety": "Only your address is needed. Never type your private key or secret words on any page."
+    },
+    "exitConfirmTitle": "Leave kids mode?",
+    "exitConfirmBody": "This deletes the progress saved on this device and the browser wallet key with its test money. Payvand gives each device test money only once, so you will not get more from us if you come back. This cannot be undone.",
+    "exitStay": "Stay",
+    "exitDelete": "Exit and delete",
+    "parents": {
+      "title": "For parents and teachers",
+      "intro": "Payvand Kids runs on the devnet test network. The money is free test money with no real value.",
+      "device": "There is no account. A nickname, lesson progress, kid points, badges and a browser wallet key stay on this device. No name, email, phone or birth date is asked for.",
+      "progress": "Exams are graded on this device, and the results are not sent to us. When test money is given or paid, our server keeps the wallet address, the amount and the date. Test payments are public on the test network, like every payment there.",
+      "clear": "Exit kids mode deletes the nickname, the progress and the browser wallet key after a confirm. They cannot be brought back. The device keeps one mark: that it already received our test money, because each device gets it once. For more, children are shown how to use the free test faucet of Circle (faucet.circle.com). That page is not ours, and it receives the wallet address they paste."
+    },
+    "title": "Payvand Kids",
+    "language": "Language",
+    "exit": "Exit",
+    "exitFailed": "The wallet key could not be deleted, so nothing was deleted. Try again.",
+    "retry": "Try again",
+    "loadError": "This page could not be loaded.",
+    "points": "{points} points",
+    "nextLevel": "{points} more points to {level}",
+    "topLevel": "You reached the top level!",
+    "paid": "Paid: {amount}",
+    "nav": {
+      "label": "Kids menu",
+      "home": "Home",
+      "learn": "Learn",
+      "practice": "Practice",
+      "badges": "Badges"
+    },
+    "entry": {
+      "title": "Learn with Payvand Kids",
+      "body": "A simple place for children to learn about blockchains, wallets and payments, and to practise with free test money. No account needed.",
+      "cta": "Open Payvand Kids",
+      "signup": "For children, no account needed:"
+    },
+    "setup": {
+      "title": "Welcome!",
+      "intro": "Learn how digital money works, and try it with test money.",
+      "nickname": "Pick a nickname",
+      "nicknameHelp": "Not your real name. It stays on this device.",
+      "coin": "Pick your coin",
+      "coinHelp": "You will use only this coin. You cannot change it later. To practise together, pick the same one as your friends.",
+      "usdc": "Digital dollars",
+      "eurc": "Digital euros",
+      "start": "Let's go"
+    },
+    "home": {
+      "hello": "Hi, {name}!",
+      "next": "Your next lesson",
+      "continue": "Continue learning",
+      "allDone": "You finished every lesson!",
+      "practiceTitle": "Try it yourself",
+      "practiceBody": "Open your own wallet, get test money, ask for some and pay."
+    },
+    "levels": {
+      "newcomer": "Newcomer",
+      "explorer": "Explorer",
+      "builder": "Builder",
+      "solana-star": "Solana Star"
+    },
+    "chapters": {
+      "money-and-blockchains": "Money and blockchains",
+      "wallets-and-keys": "Wallets and keys",
+      "payments-on-solana": "Payments on Solana",
+      "how-solana-works": "How Solana works",
+      "safety-and-good-habits": "Safety and good habits"
+    },
+    "labs": {
+      "wallet-ready": "My first wallet",
+      "first-payment": "My first payment",
+      "pick-validator": "I picked a validator"
+    },
+    "learn": {
+      "title": "Lessons",
+      "intro": "Short lessons with a small exam. Each one gives you a badge.",
+      "done": "Done"
+    },
+    "lesson": {
+      "all": "All lessons",
+      "words": "New words",
+      "next": "Next lesson",
+      "tryPractice": "Try it with test money",
+      "tryStake": "Look at real validators"
+    },
+    "exam": {
+      "title": "Small exam",
+      "submit": "Check my answers",
+      "right": "Right!",
+      "wrong": "Not yet. Read the lesson again and look for this one.",
+      "passed": "You passed!",
+      "failed": "Almost! Your right answers are kept.",
+      "retry": "Try the others again"
+    },
+    "reward": {
+      "title": "Well done!",
+      "points": "You earned {points} points!",
+      "level": "New level: {level}",
+      "close": "Great!"
+    },
+    "badges": {
+      "title": "My badges",
+      "earned": "Badges you earned: {count}",
+      "count": "{count} of {total} badges",
+      "locked": "Not yet"
+    },
+    "practice": {
+      "title": "Practice with test money",
+      "balance": "In your wallet",
+      "balanceError": "We could not check your money. Try again.",
+      "refresh": "Check my money again",
+      "noWallet": "This browser cannot keep a wallet. Close private browsing, or ask a grown-up to update the browser."
+    },
+    "ask": {
+      "title": "Ask for money",
+      "howMuch": "How much do you ask for?",
+      "make": "Make my code",
+      "show": "Show this code to a friend. It asks for {amount}.",
+      "waiting": "Waiting for the payment…",
+      "copy": "Copy the link",
+      "alone": "Nobody here to pay it? Pay your own code. Your coins come back to you, except a small fee.",
+      "payHere": "Pay it on this device",
+      "feeNote": "You get a little less than you asked for. The difference is the fee.",
+      "again": "Make another code"
+    },
+    "pay": {
+      "title": "Pay",
+      "scan": "Point the camera at a friend's code.",
+      "check": "Look first: are the amount and the coin right?",
+      "to": "To the wallet",
+      "own": "This is your own code. Only a small fee leaves your wallet.",
+      "confirm": "Pay {amount}",
+      "paying": "Paying…",
+      "cancel": "Do not pay",
+      "receipt": "The payment is written on the blockchain. That is your receipt.",
+      "another": "Scan a code"
+    },
+    "errors": {
+      "notOurCode": "This is not a Payvand Kids code, or it was changed. Ask for a new one.",
+      "otherCoin": "This code asks for the other coin. You can only pay with the coin you picked.",
+      "notEnough": "You do not have enough coins for this. Get more test money below.",
+      "alreadyPaid": "This code is already paid. Each code works once.",
+      "needMoneyFirst": "Get your test money first, below. Your wallet needs it before others can pay you.",
+      "tooSmall": "This amount is too small today. Pick a bigger one.",
+      "later": "That did not work. Your coins are safe. Try again later.",
+      "slow": "The payment was sent, but it is taking a while. Check your money in a minute."
+    },
+    "stake": {
+      "title": "Pick a validator",
+      "intro": "These are real validators on the test network. Compare them and pick one.",
+      "noCoins": "This is only practice. No coins move.",
+      "pick": "Which one would you pick?",
+      "staked": "{amount} SOL staked",
+      "commission": "Keeps {percent}% of the rewards",
+      "keeps": "Of every 100 reward coins, this validator keeps {validator} and you get {you}.",
+      "next": "What would happen next?",
+      "steps": {
+        "warmup": "Your SOL would wait for the next epoch to start working. That can take about a day.",
+        "rewards": "Then it could earn rewards after each epoch.",
+        "back": "When you stop, it cools down until the epoch ends. Then you take it back."
+      },
+      "finish": "This is my pick",
+      "backToPractice": "Back to my wallet"
+    }
   }
 }

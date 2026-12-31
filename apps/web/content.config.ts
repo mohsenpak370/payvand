@@ -25,8 +25,41 @@ const learnSchema = z.object({
   updatedAt: guideDate
 })
 
+// Plan 0035: kids lessons. The text, word box and exam questions are localized;
+// the answer keys are in `shared/kids.ts`, once for every language.
+const kidsSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  chapter: z.number().min(1).max(5),
+  order: z.number().min(1),
+  emoji: z.string(),
+  words: z.array(z.object({
+    term: z.string(),
+    meaning: z.string()
+  })),
+  questions: z.array(z.object({
+    id: z.string(),
+    prompt: z.string(),
+    choices: z.array(z.string()).length(3)
+  }))
+})
+
+const kidsCollection = (locale: string) => defineCollection({
+  type: 'page',
+  source: {
+    include: `${locale}/kids/*.md`,
+    prefix: '/kids/learn'
+  },
+  schema: kidsSchema
+})
+
 export default defineContentConfig({
   collections: {
+    kids: kidsCollection('en'),
+    kidsFa: kidsCollection('fa'),
+    kidsFr: kidsCollection('fr'),
+    kidsDe: kidsCollection('de'),
+    kidsEs: kidsCollection('es'),
     learn: defineCollection({
       type: 'page',
       source: {

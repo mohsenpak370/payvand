@@ -25,3 +25,13 @@ fn reads_the_amounts_from_the_environment_or_keeps_the_defaults() {
     std::env::remove_var("FAUCET_SOL_LAMPORTS");
     std::env::remove_var("FAUCET_TOKEN_BASE_UNITS");
 }
+
+#[test]
+fn kids_claims_are_fifty_a_day_unless_set_and_zero_closes_them() {
+    for unset in [None, Some(""), Some(" ")] {
+        assert_eq!(daily_claims(unset), 50);
+    }
+    assert_eq!(daily_claims(Some(" 8 ")), 8);
+    assert_eq!(daily_claims(Some("0")), 0);
+    assert_eq!(daily_claims(Some("fifty")), 0);
+}

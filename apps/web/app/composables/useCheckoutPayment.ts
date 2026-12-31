@@ -8,9 +8,9 @@ import {
   deriveConfigPda,
   derivePaymentReceiptPda,
   deriveTreasuryPda,
-  deriveTreasuryTokenAccount,
   type WireBytes
 } from './usePaymentProgram'
+import { tokenSettleInstruction } from './tokenSettle'
 import {
   formatPriceAmount,
   lamportsToSolExact,
@@ -534,26 +534,16 @@ export function useCheckoutPayment(deps: {
             memo,
             seller,
             reference,
-            settleFor: async sponsor => buildInstruction(
-              'settle_token_payment',
-              { amount, memo },
-              {
-                payer: payerAddress,
-                payment,
-                seller,
-                seller_token_account: await deriveAssociatedTokenAddress(seller, mint),
-                payer_token_account: await deriveAssociatedTokenAddress(payerAddress, mint),
-                mint,
-                receipt: await derivePaymentReceiptPda(payment),
-                reference,
-                config: await deriveConfigPda(),
-                treasury: await deriveTreasuryPda(),
-                treasury_token_account: await deriveTreasuryTokenAccount(mint),
-                // The key that pays the network fee and advances both record
-                // rents, and gets the treasury's refund of them.
-                sponsor
-              }
-            )
+            settleFor: sponsor => tokenSettleInstruction({
+              payer: payerAddress,
+              payment,
+              seller,
+              reference,
+              mint,
+              amount,
+              memo,
+              sponsor
+            })
           })
         }
       }

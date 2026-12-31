@@ -4,7 +4,7 @@ description: Solflare, Phantom and Backpack each keep a network switch. Where it
 category: basics
 order: 7
 publishedAt: 2026-11-24
-updatedAt: 2026-11-24
+updatedAt: 2026-12-31
 ---
 
 A wallet is not tied to a single version of Solana. It keeps a switch with at least two settings:
@@ -23,11 +23,11 @@ and a mobile app; Phantom and Backpack work the same way. If you have none yet, 
 
 ## Solflare
 
-**Extension:** open the wallet, choose **Settings**, then **Network**, and pick **Devnet**.
+In the extension and in the mobile app: open **Settings**, select **General**, then switch
+**Network** to **Devnet**.
 
-**Mobile app:** tap the wallet's name at the top of the screen, choose **Network**, and pick
-**Devnet**. Solflare remembers the network per profile, so a separate profile can stay on mainnet
-while you practise on devnet.
+Solflare remembers the network per profile, so a separate profile can stay on mainnet while you
+practise on devnet.
 
 ## Phantom
 

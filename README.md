@@ -250,7 +250,8 @@ POST /api/discounts          -> creates a code {code, percent_off}
 POST /api/discounts/validate -> prices an invoice with a code
 DELETE /api/discounts/{id}   -> removes a code
 GET  /api/faucet             -> whether the signed-in account can claim starter tokens
-POST /api/faucet             -> sends them to the account's linked wallet (once per account)
+POST /api/faucet             -> sends them to the account's linked wallet (once per account);
+                                {wallet, currency} sends a kids wallet 10 USDC or EURC, no account needed
 POST /api/shops/{id}/receipt -> emails the buyer a plain-text receipt (public)
 GET  /api/shops/{id}/transactions.csv -> the shop's recorded settlements, as CSV
 POST /api/shops/{id}/refunds -> records a seller's refund after checking the transfer on chain
@@ -273,6 +274,13 @@ amounts and the treasury come from `FAUCET_KEYPAIR`,
 `FAUCET_SOL_LAMPORTS` and `FAUCET_TOKEN_BASE_UNITS`, and nothing is sent when
 the treasury is unset or the cluster is not a test network. The treasury must
 already hold devnet SOL and the USDC/EURC mints' tokens — it cannot mint them.
+The same route serves `/kids`, which has no accounts: a body naming the kids
+wallet and `usdc` or `eurc` claims 10 of that token from the same treasury, with no
+SOL, once per wallet (`kids_faucet_claims`) and once per device (the page's rule).
+`KIDS_FAUCET_DAILY_CLAIMS` caps those claims per UTC day for the whole
+deployment; it is 50 by default, and 0 closes them.
+The `/kids` pages themselves are behind `NUXT_PUBLIC_KIDS_MODE=on` and only open on
+devnet (`plans/0035-practice-mode-for-kids.md`).
 Spent tokens can be topped up at `faucet.solana.com` and `faucet.circle.com`.
 
 The devnet treasury the faucet pays from is
@@ -944,6 +952,8 @@ on startup.
 | `PUSH_PAYMENT_NOTICES`          | api          | `on` (unset)    | Set to `off` to disable payment push notifications without a code deploy |
 | `FAUCET_SOL_LAMPORTS`           | api          | `500000000`     | Lamports of SOL a claim sends (0.5 SOL)    |
 | `FAUCET_TOKEN_BASE_UNITS`       | api          | `10000000`      | Base units of USDC and EURC a claim sends (10 tokens) |
+| `KIDS_FAUCET_DAILY_CLAIMS`      | api          | `50`            | Kids wallets that may claim test money per UTC day; 0 closes kids claims |
+| `NUXT_PUBLIC_KIDS_MODE`         | web          | `off`           | `on` opens `/kids` and its links on the landing and signup pages; devnet only |
 
 Never put a wallet secret key or a seed phrase anywhere in this repository. The
 Nuxt module deliberately strips `payer` and `payerSecretKey` from its public

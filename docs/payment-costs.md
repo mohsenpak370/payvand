@@ -188,6 +188,30 @@ the record the pool forwarded, and a two-signature settle does not hit the
 token split's floor guard. See `a_price_whose_floor_passes_the_token_ceiling_is_refused`;
 see also `the_price_ceiling_counts_two_signatures_of_network_fee`.
 
+### Kids practice payments (plan 0035, decided)
+
+The `/kids` practice screen pays a normal devnet invoice through the existing
+relayer flow. The browser key created in the page is only the buyer's signer:
+`POST /api/sponsor/prepare` builds the same `[compute-unit limit, settle]` with
+the relayer as fee payer and sponsor, the page verifies it with
+`preparedSettleMatches`, and the browser key signs its slot alone. The relayer
+then checks the bytes with `check_prepared` and sends exactly what it prepared.
+So the money is the table above unchanged: the child pays the price only, the
+seller repays the network fee and the receipt rent, a closed account's rent is
+charged to nobody, and the browser key never becomes fee payer while a relayer
+is available. The kids claim on `POST /api/faucet` adds no cost rule and no new
+settle path.
+
+A kids wallet holds no SOL: its airdrop is 10 USDC or 10 EURC. So it has no
+self-paid fallback, and when no relayer is available the page says to try later.
+The staking lab is a walkthrough that sends no transaction, so it costs nothing.
+
+A child alone can pay their own code. The program skips the seller's leg then, so
+the buyer spends `fee_t` and nothing else (`settle_token_payment`). The code is
+built in the page (`apps/web/app/utils/kidsInvoice.ts`) and refused below
+`minPayable`; `useKidsPayment.ts` pays it, and shares the settle's account list
+with the checkout (`composables/tokenSettle.ts`).
+
 ### Self-paid fallback (no relayer available)
 
 When the relayer cannot pay (no `SPONSOR_KEYPAIR`, or a deployment-wide limit

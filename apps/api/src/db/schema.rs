@@ -5,7 +5,7 @@
 /// row, `key = 'version'`) — not in `PRAGMA user_version`, which Turso refuses.
 /// Bump it in the same change as any statement here or in `upgrades.rs`: a
 /// database already at this version skips the whole pass.
-pub(super) const VERSION: i64 = 27;
+pub(super) const VERSION: i64 = 28;
 
 pub(super) const SCHEMA: &[&str] = &[
     "CREATE TABLE IF NOT EXISTS users (
@@ -230,6 +230,16 @@ pub(super) const SCHEMA: &[&str] = &[
     // transfer is sent, so a double tap cannot send twice; `signature` stays
     // empty until the cluster accepted it, and a failed send deletes the row.
     "CREATE TABLE IF NOT EXISTS faucet_claims (\n        user_id         TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        wallet          TEXT NOT NULL,\n        cluster         TEXT NOT NULL,\n        sol_lamports    INTEGER NOT NULL,\n        token_base_units INTEGER NOT NULL,\n        signature       TEXT NOT NULL,\n        claimed_at      INTEGER NOT NULL\n    )",
+    // The same record for a `/kids` wallet, which has no account (plan 0035).
+    // The date index serves the daily cap.
+    "CREATE TABLE IF NOT EXISTS kids_faucet_claims (
+        wallet     TEXT PRIMARY KEY,
+        cluster    TEXT NOT NULL,
+        currency   TEXT NOT NULL,
+        signature  TEXT NOT NULL,
+        claimed_at INTEGER NOT NULL
+    )",
+    "CREATE INDEX IF NOT EXISTS kids_faucet_claims_day_idx ON kids_faucet_claims(claimed_at)",
     "CREATE TABLE IF NOT EXISTS push_nudges (\n        user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n        month_index INTEGER NOT NULL,\n        sent_at     INTEGER NOT NULL,\n        PRIMARY KEY (user_id, month_index)\n    )",
     // What an invoice is called and what it is for: the chain stores neither,
     // so the seller's own words are kept here when the invoice is made, and the
@@ -315,7 +325,7 @@ mod tests {
     /// The `SCHEMA` this `VERSION` was stamped with. A database already at
     /// `VERSION` skips every statement, so a table added without a bump never
     /// reaches it: fresh test databases pass, and production answers 500.
-    const PINNED: (i64, u64) = (27, 11_185_399_883_406_919_778);
+    const PINNED: (i64, u64) = (28, 14_401_493_172_501_340_799);
 
     /// FNV-1a over every statement, so any edit to `SCHEMA` changes it.
     fn fingerprint() -> u64 {

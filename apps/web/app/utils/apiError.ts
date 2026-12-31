@@ -15,6 +15,12 @@ function apiErrorBody(error: unknown): ApiErrorBody | null {
   return typeof data === 'object' ? data : null
 }
 
+/** The stable `code` of a refusal the API names, or null when it has none. */
+export function apiErrorCode(error: unknown): string | null {
+  const code = apiErrorBody(error)?.code
+  return typeof code === 'string' ? code : null
+}
+
 /** The `error` sentence of an API failure body, or null when it has none. */
 function apiErrorSentence(error: unknown): string | null {
   const message = apiErrorBody(error)?.error

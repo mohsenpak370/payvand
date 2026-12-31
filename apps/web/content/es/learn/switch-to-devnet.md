@@ -4,7 +4,7 @@ description: Solflare, Phantom y Backpack tienen todos un selector de red. Dónd
 category: basics
 order: 7
 publishedAt: 2026-11-24
-updatedAt: 2026-11-24
+updatedAt: 2026-12-31
 ---
 
 Una cartera no está atada a una sola versión de Solana. Tiene un selector con al menos dos opciones:
@@ -23,11 +23,10 @@ navegador y app móvil; Phantom y Backpack funcionan igual. Si aún no tienes ni
 
 ## Solflare
 
-**Extensión:** abre la cartera, elige **Ajustes**, luego **Red** y selecciona **Devnet**.
+En la extensión y en la app móvil: abre **Ajustes**, elige **General** y cambia **Red** a **Devnet**.
 
-**App móvil:** toca el nombre de la cartera en la parte superior, elige **Red** y selecciona
-**Devnet**. Solflare recuerda la red por perfil, así que un perfil aparte puede quedarse en mainnet
-mientras practicas en devnet.
+Solflare recuerda la red por perfil, así que un perfil aparte puede quedarse en mainnet mientras
+practicas en devnet.
 
 ## Phantom
 

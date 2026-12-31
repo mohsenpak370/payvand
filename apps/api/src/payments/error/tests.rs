@@ -90,3 +90,16 @@ async fn a_discount_above_the_price_answers_with_a_code_and_the_amount() {
     assert_eq!(body["currency"], "usdc");
     assert_eq!(body["amount"], 10_000_000);
 }
+
+/// The kids page words this refusal itself, by its `code`.
+#[tokio::test]
+async fn the_kids_daily_limit_answers_with_its_code() {
+    use axum::response::IntoResponse;
+    let response = ApiError::KidsDailyLimit.into_response();
+    assert_eq!(response.status(), axum::http::StatusCode::TOO_MANY_REQUESTS);
+    let body = axum::body::to_bytes(response.into_body(), 4096)
+        .await
+        .expect("body");
+    let body: serde_json::Value = serde_json::from_slice(&body).expect("json");
+    assert_eq!(body["code"], "kids_daily_limit");
+}

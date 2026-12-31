@@ -1972,7 +1972,7 @@
     "devnet": {
       "title": "2. Le passer sur devnet",
       "body": "Devnet est l’un des réseaux de test de Solana : le même logiciel et les mêmes parcours, mais chaque jeton y est gratuit et sans valeur, donc un mauvais bouton ne coûte que quelques secondes. L’en-tête de l’application affiche un petit badge devnet quand vous y êtes. L’argent réel vit sur mainnet, et rien ne circule entre les deux.",
-      "solflare": "Dans Solflare : ouvrez Réglages, choisissez Réseau, puis Devnet.",
+      "solflare": "Dans Solflare : ouvrez Réglages, choisissez Général, puis passez Réseau sur Devnet.",
       "others": "Dans Phantom : Réglages, Réglages développeur, Changer de réseau, Devnet. Dans Backpack : Réglages, Réseau, Devnet. L’extension Solflare affiche le réseau sous le nom du portefeuille.",
       "guide": "Lire : ce qu’est devnet et pourquoi c’est l’endroit sûr pour apprendre"
     },
@@ -2056,5 +2056,194 @@
     "posted": "Retournez dans Payvand. Il récupère la réponse de votre portefeuille tout seul ; vous pouvez fermer cette page.",
     "failedTitle": "La réponse n’est pas arrivée à Payvand",
     "failed": "La demande a peut-être expiré. Retournez dans Payvand et réessayez."
+  },
+  "kids": {
+    "testMoney": "Monnaie de test uniquement",
+    "testMoneyNote": "Sans risque d'essayer. C'est de la monnaie de test, sans valeur réelle.",
+    "airdrop": {
+      "title": "Ta monnaie de test",
+      "claim": "Recevoir 10 {coin} de test",
+      "received": "Tu as déjà reçu ta monnaie de test de Payvand.",
+      "dailyLimit": "Toute la monnaie de test d'aujourd'hui a été donnée. Reviens demain, ou suis les étapes ci-dessous pour en avoir maintenant.",
+      "tooMany": "Trop d'essais depuis ici. Attends une heure et réessaie, ou suis les étapes ci-dessous.",
+      "error": "La monnaie de test n'a pas pu être envoyée. Réessaie plus tard ou demande à un parent ou à un professeur."
+    },
+    "faucet": {
+      "title": "Obtiens toi-même plus d'{coin} de test",
+      "intro": "Circle est l'entreprise qui crée l'USDC et l'EURC. Elle donne des pièces de test gratuites à tout le monde. Sa page est en anglais. La première fois, fais-le avec un parent ou un professeur.",
+      "steps": {
+        "copy": "Copie l'adresse de ton portefeuille avec le bouton ci-dessous.",
+        "open": "Ouvre la page de Circle avec l'autre bouton.",
+        "choose": "Choisis {coin}. Ouvre ensuite la liste « Network » et choisis « Solana Devnet ».",
+        "paste": "Colle ton adresse dans la case « Send to » et appuie sur le bouton « Send ».",
+        "back": "Reviens ici. Les pièces arrivent bientôt. Tu peux en redemander après 2 heures."
+      },
+      "copy": "Copier mon adresse",
+      "copied": "Copié !",
+      "open": "Ouvrir la page de Circle",
+      "safety": "Ton adresse suffit. N'écris jamais ta clé privée ou tes mots secrets sur une page."
+    },
+    "exitConfirmTitle": "Quitter le mode enfants ?",
+    "exitConfirmBody": "Cela efface les progrès enregistrés sur cet appareil et la clé du portefeuille du navigateur avec sa monnaie de test. Payvand donne de la monnaie de test une seule fois par appareil : nous ne t'en donnerons pas d'autre si tu reviens. C'est irréversible.",
+    "exitStay": "Rester",
+    "exitDelete": "Quitter et effacer",
+    "parents": {
+      "title": "Pour les parents et les enseignants",
+      "intro": "Payvand Kids fonctionne sur le réseau de test devnet. La monnaie est gratuite et sans valeur réelle.",
+      "device": "Il n'y a pas de compte. Un surnom, les progrès des leçons, les points enfants, les badges et une clé de portefeuille du navigateur restent sur cet appareil. Aucun nom, e-mail, téléphone ou date de naissance n'est demandé.",
+      "progress": "Les examens sont corrigés sur cet appareil et les résultats ne nous sont pas envoyés. Quand de la monnaie de test est donnée ou payée, notre serveur garde l'adresse du portefeuille, le montant et la date. Les paiements de test sont publics sur le réseau de test, comme tous les paiements de ce réseau.",
+      "clear": "Quitter le mode enfants efface le surnom, les progrès et la clé du portefeuille après confirmation. On ne peut pas les récupérer. L'appareil garde une seule marque : il a déjà reçu notre monnaie de test, car chaque appareil n'en reçoit qu'une fois. Pour en avoir plus, nous montrons aux enfants comment utiliser la page de test gratuite de Circle (faucet.circle.com). Cette page n'est pas à nous et elle reçoit l'adresse de portefeuille qui y est collée."
+    },
+    "title": "Payvand Kids",
+    "language": "Langue",
+    "exit": "Quitter",
+    "exitFailed": "La clé du portefeuille n'a pas pu être effacée, donc rien n'a été effacé. Réessaie.",
+    "retry": "Réessayer",
+    "loadError": "Cette page n'a pas pu être chargée.",
+    "points": "{points} points",
+    "nextLevel": "Encore {points} points pour {level}",
+    "topLevel": "Tu as atteint le plus haut niveau !",
+    "paid": "Payé : {amount}",
+    "nav": {
+      "label": "Menu enfants",
+      "home": "Accueil",
+      "learn": "Apprendre",
+      "practice": "S'entraîner",
+      "badges": "Badges"
+    },
+    "entry": {
+      "title": "Apprendre avec Payvand Kids",
+      "body": "Un endroit simple où les enfants découvrent les blockchains, les portefeuilles et les paiements, et s'entraînent avec de la monnaie de test gratuite. Sans compte.",
+      "cta": "Ouvrir Payvand Kids",
+      "signup": "Pour les enfants, sans compte :"
+    },
+    "setup": {
+      "title": "Bienvenue !",
+      "intro": "Découvre comment marche l'argent numérique et essaie avec de la monnaie de test.",
+      "nickname": "Choisis un surnom",
+      "nicknameHelp": "Pas ton vrai nom. Il reste sur cet appareil.",
+      "coin": "Choisis ta pièce",
+      "coinHelp": "Tu utiliseras seulement cette pièce. Tu ne pourras pas en changer. Pour vous entraîner ensemble, prenez tous la même.",
+      "usdc": "Dollars numériques",
+      "eurc": "Euros numériques",
+      "start": "C'est parti"
+    },
+    "home": {
+      "hello": "Salut, {name} !",
+      "next": "Ta prochaine leçon",
+      "continue": "Continuer",
+      "allDone": "Tu as terminé toutes les leçons !",
+      "practiceTitle": "Essaie toi-même",
+      "practiceBody": "Ouvre ton portefeuille, reçois de la monnaie de test, demandes-en et paie."
+    },
+    "levels": {
+      "newcomer": "Débutant",
+      "explorer": "Explorateur",
+      "builder": "Bâtisseur",
+      "solana-star": "Étoile Solana"
+    },
+    "chapters": {
+      "money-and-blockchains": "L'argent et les blockchains",
+      "wallets-and-keys": "Portefeuilles et clés",
+      "payments-on-solana": "Les paiements sur Solana",
+      "how-solana-works": "Comment marche Solana",
+      "safety-and-good-habits": "Sécurité et bonnes habitudes"
+    },
+    "labs": {
+      "wallet-ready": "Mon premier portefeuille",
+      "first-payment": "Mon premier paiement",
+      "pick-validator": "J'ai choisi un validateur"
+    },
+    "learn": {
+      "title": "Leçons",
+      "intro": "Des leçons courtes avec un petit examen. Chacune te donne un badge.",
+      "done": "Terminé"
+    },
+    "lesson": {
+      "all": "Toutes les leçons",
+      "words": "Nouveaux mots",
+      "next": "Leçon suivante",
+      "tryPractice": "Essayer avec de la monnaie de test",
+      "tryStake": "Voir de vrais validateurs"
+    },
+    "exam": {
+      "title": "Petit examen",
+      "submit": "Vérifier mes réponses",
+      "right": "Bonne réponse !",
+      "wrong": "Pas encore. Relis la leçon et cherche la réponse.",
+      "passed": "Réussi !",
+      "failed": "Presque ! Tes bonnes réponses sont gardées.",
+      "retry": "Réessayer les autres"
+    },
+    "reward": {
+      "title": "Bravo !",
+      "points": "Tu as gagné {points} points !",
+      "level": "Nouveau niveau : {level}",
+      "close": "Super !"
+    },
+    "badges": {
+      "title": "Mes badges",
+      "earned": "Badges gagnés : {count}",
+      "count": "{count} badges sur {total}",
+      "locked": "Pas encore"
+    },
+    "practice": {
+      "title": "S'entraîner avec de la monnaie de test",
+      "balance": "Dans ton portefeuille",
+      "balanceError": "Nous n'avons pas pu vérifier ton argent. Réessaie.",
+      "refresh": "Vérifier mon argent encore une fois",
+      "noWallet": "Ce navigateur ne peut pas garder un portefeuille. Quitte la navigation privée ou demande à un adulte de mettre le navigateur à jour."
+    },
+    "ask": {
+      "title": "Demander de l'argent",
+      "howMuch": "Combien demandes-tu ?",
+      "make": "Créer mon code",
+      "show": "Montre ce code à un ami ou une amie. Il demande {amount}.",
+      "waiting": "En attente du paiement…",
+      "copy": "Copier le lien",
+      "alone": "Personne pour payer ? Paie ton propre code. Tes pièces te reviennent, sauf de petits frais.",
+      "payHere": "Payer sur cet appareil",
+      "feeNote": "Tu reçois un peu moins que demandé. La différence, ce sont les frais.",
+      "again": "Créer un autre code"
+    },
+    "pay": {
+      "title": "Payer",
+      "scan": "Pointe la caméra vers le code d'un ami ou d'une amie.",
+      "check": "Regarde bien : le montant et la pièce sont-ils corrects ?",
+      "to": "Au portefeuille",
+      "own": "C'est ton propre code. Seuls de petits frais quittent ton portefeuille.",
+      "confirm": "Payer {amount}",
+      "paying": "Paiement en cours…",
+      "cancel": "Ne pas payer",
+      "receipt": "Le paiement est écrit sur la blockchain. C'est ton reçu.",
+      "another": "Scanner un code"
+    },
+    "errors": {
+      "notOurCode": "Ce n'est pas un code Payvand Kids, ou il a été modifié. Demande un nouveau code.",
+      "otherCoin": "Ce code demande l'autre pièce. Tu peux payer seulement avec la pièce que tu as choisie.",
+      "notEnough": "Tu n'as pas assez de pièces. Tu peux en obtenir plus ci-dessous.",
+      "alreadyPaid": "Ce code est déjà payé. Chaque code marche une seule fois.",
+      "needMoneyFirst": "Reçois d'abord ta monnaie de test ci-dessous. Ton portefeuille en a besoin avant que d'autres te paient.",
+      "tooSmall": "Ce montant est trop petit aujourd'hui. Choisis-en un plus grand.",
+      "later": "Ça n'a pas marché. Tes pièces sont en sécurité. Réessaie plus tard.",
+      "slow": "Le paiement est envoyé, mais il prend du temps. Vérifie ton argent dans une minute."
+    },
+    "stake": {
+      "title": "Choisis un validateur",
+      "intro": "Voici de vrais validateurs du réseau de test. Compare-les et choisis-en un.",
+      "noCoins": "C'est seulement un exercice. Aucune pièce ne bouge.",
+      "pick": "Lequel choisirais-tu ?",
+      "staked": "{amount} SOL misés",
+      "commission": "Garde {percent} % des récompenses",
+      "keeps": "Sur 100 pièces de récompense, ce validateur en garde {validator} et tu en reçois {you}.",
+      "next": "Que se passerait-il ensuite ?",
+      "steps": {
+        "warmup": "Ton SOL attendrait l'époque suivante pour commencer. Cela peut prendre environ un jour.",
+        "rewards": "Ensuite, il pourrait gagner des récompenses après chaque époque.",
+        "back": "Quand tu arrêtes, il refroidit jusqu'à la fin de l'époque. Ensuite, tu le reprends."
+      },
+      "finish": "C'est mon choix",
+      "backToPractice": "Retour à mon portefeuille"
+    }
   }
 }

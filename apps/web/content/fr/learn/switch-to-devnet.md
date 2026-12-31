@@ -4,7 +4,7 @@ description: Solflare, Phantom et Backpack ont tous un sélecteur de réseau. O�
 category: basics
 order: 7
 publishedAt: 2026-11-24
-updatedAt: 2026-11-24
+updatedAt: 2026-12-31
 ---
 
 Un portefeuille n’est pas lié à une seule version de Solana. Il garde un sélecteur avec au moins deux
@@ -24,11 +24,11 @@ jetons de test gratuits.
 
 ## Solflare
 
-**Extension :** ouvrez le portefeuille, choisissez **Réglages**, puis **Réseau**, puis **Devnet**.
+Dans l’extension comme dans l’application mobile : ouvrez **Réglages**, choisissez **Général**, puis
+passez **Réseau** sur **Devnet**.
 
-**Application mobile :** touchez le nom du portefeuille en haut de l’écran, choisissez **Réseau**,
-puis **Devnet**. Solflare retient le réseau par profil : un profil séparé peut rester sur mainnet
-pendant que vous vous entraînez sur devnet.
+Solflare retient le réseau par profil : un profil séparé peut rester sur mainnet pendant que vous vous
+entraînez sur devnet.
 
 ## Phantom
 

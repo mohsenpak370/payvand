@@ -71,7 +71,7 @@ sequential filename. Templates live in `plans/templates/`.
 | ID | Plan | Status |
 | ---- | ---- | -------- |
 | 0029 | [Marketing and early users](0029-marketing-and-early-users.md) | Draft |
-| 0035 | [Kids learning mode (`/kids`), quizzes and practice](0035-practice-mode-for-kids.md) | Draft |
+| 0035 | [Kids learning mode (`/kids`), quizzes and practice](0035-practice-mode-for-kids.md) | In Progress (Phases 1–2 done, Phases 3–4 code done 2026-12-31; devnet payment run left) |
 
 `0034` was archived on 2026-12-25 after its code shipped in `0656be8`: the
 progress schema, rules, endpoint, triggers, admin backfill, profile card,

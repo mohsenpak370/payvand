@@ -4,7 +4,7 @@ description: Solflare, Phantom und Backpack haben alle einen Netzwerk-Schalter. 
 category: basics
 order: 7
 publishedAt: 2026-11-24
-updatedAt: 2026-11-24
+updatedAt: 2026-12-31
 ---
 
 Eine Wallet hängt nicht an einer einzigen Version von Solana. Sie hat einen Schalter mit mindestens
@@ -24,11 +24,11 @@ führt dich die [Startseite](/start) durch die Installation und die kostenlosen 
 
 ## Solflare
 
-**Erweiterung:** Wallet öffnen, **Einstellungen** wählen, dann **Netzwerk**, dann **Devnet**.
+In der Erweiterung und in der App: **Einstellungen** öffnen, **Allgemein** wählen, dann **Netzwerk**
+auf **Devnet** umstellen.
 
-**App:** oben auf den Namen der Wallet tippen, **Netzwerk** wählen, **Devnet** auswählen. Solflare
-merkt sich das Netzwerk pro Profil — ein zweites Profil kann also auf Mainnet bleiben, während du auf
-Devnet übst.
+Solflare merkt sich das Netzwerk pro Profil — ein zweites Profil kann also auf Mainnet bleiben,
+während du auf Devnet übst.
 
 ## Phantom
 

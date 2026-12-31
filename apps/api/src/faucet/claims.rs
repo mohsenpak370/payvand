@@ -1,5 +1,8 @@
 //! The once-per-account record in `faucet_claims`: reserved before sending,
 //! recorded with the signature once sent, released if nothing landed.
+//!
+//! A kids wallet (plan 0035) has no account, so its claim is a row of
+//! `kids_faucet_claims`, keyed by the wallet and bounded by a daily cap.
 
 use crate::auth;
 use crate::payments::{ApiError, ApiResult};
@@ -82,3 +85,71 @@ pub(super) async fn release(state: &AppState, user_id: &str) {
         )
         .await;
 }
+
+/// Claims a kids wallet's one slot, if today still has one. The cap is counted
+/// inside the insert, so claims racing for the last slot cannot both take it.
+pub(super) async fn reserve_kids(
+    state: &AppState,
+    wallet: &str,
+    cluster: &str,
+    currency: &str,
+    daily_cap: u64,
+    now: i64,
+) -> ApiResult<()> {
+    let connection = state.db.connect().map_err(auth::internal)?;
+    let (day_start, _) = crate::progress::utc_day_bounds(now);
+    let inserted = connection
+        .execute(
+            "INSERT INTO kids_faucet_claims (wallet, cluster, currency, signature, claimed_at) \
+             SELECT ?1, ?2, ?3, '', ?4 \
+             WHERE (SELECT COUNT(*) FROM kids_faucet_claims WHERE claimed_at >= ?5) < ?6",
+            (
+                wallet.to_string(),
+                cluster.to_string(),
+                currency.to_string(),
+                now,
+                day_start,
+                i64::try_from(daily_cap).unwrap_or(i64::MAX),
+            ),
+        )
+        .await;
+    match inserted {
+        Ok(0) => {
+            tracing::warn!(daily_cap, "the kids faucet reached its daily cap");
+            Err(ApiError::KidsDailyLimit)
+        }
+        Ok(_) => Ok(()),
+        // Its own status: the page then remembers that this device had its share.
+        Err(error) if auth::is_unique_violation(&error) => Err(ApiError::Conflict(
+            "This wallet already has its test money.".into(),
+        )),
+        Err(error) => Err(auth::internal(error)),
+    }
+}
+
+pub(super) async fn record_kids(state: &AppState, wallet: &str, signature: &str) -> ApiResult<()> {
+    let connection = state.db.connect().map_err(auth::internal)?;
+    connection
+        .execute(
+            "UPDATE kids_faucet_claims SET signature = ?2 WHERE wallet = ?1",
+            (wallet.to_string(), signature.to_string()),
+        )
+        .await
+        .map_err(auth::internal)?;
+    Ok(())
+}
+
+pub(super) async fn release_kids(state: &AppState, wallet: &str) {
+    let Ok(connection) = state.db.connect() else {
+        return;
+    };
+    let _ = connection
+        .execute(
+            "DELETE FROM kids_faucet_claims WHERE wallet = ?1 AND signature = ''",
+            [wallet.to_string()],
+        )
+        .await;
+}
+
+#[cfg(test)]
+mod tests;
