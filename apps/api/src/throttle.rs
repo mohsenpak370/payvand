@@ -100,9 +100,10 @@ const THROTTLED: &[(&str, &str, u32, u64)] = &[
         10,
         MINUTE,
     ),
-    // One claim per account is the handler's rule; this is the floor under
-    // a script that retries, and it keeps the treasury from being probed.
-    ("/api/faucet", "faucet", 6, HOUR),
+    // Room for a class of kids behind one address (plan 0035); their daily cap
+    // bounds the treasury. An account claim has a lower count of its own in
+    // `faucet::claim`, because only the body tells the two apart.
+    ("/api/faucet", "faucet", 40, HOUR),
     // A visitor reports a shop with no account: five an hour is enough for a
     // person and stops a script from filling the admin's list.
     ("/api/shops/{id}/reports", "shop-report", 5, HOUR),

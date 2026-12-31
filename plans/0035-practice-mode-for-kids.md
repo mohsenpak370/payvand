@@ -201,8 +201,8 @@ the device in the first design too.
   It gives tokens every 2 hours per address, with no account (checked
   2026-12-31). This is the one link in kids mode that leaves the app. It opens in
   a new tab, says whose page it is and asks for a grown-up the first time.
-- The faucet's existing throttle: 6 claims an hour per address. A class behind
-  one school address shares it, so check this before a classroom pilot.
+- 40 tries an hour per internet address, so a class behind one school address has
+  room. Account claims keep their own 6 an hour.
 - Test networks only, and never a private key.
 
 ## Kids Progress (`apps/web/app/utils/kidsProgress.ts`)

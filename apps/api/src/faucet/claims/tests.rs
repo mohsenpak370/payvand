@@ -180,3 +180,40 @@ async fn the_body_decides_which_claim_a_request_is() {
     assert_eq!(kids.status(), StatusCode::BAD_REQUEST);
     let _ = std::fs::remove_file(path);
 }
+
+/// A class shares one address, so kids get 40 tries an hour there, while account
+/// claims keep their 6. The bad coin means nothing can be sent.
+#[tokio::test]
+async fn a_class_behind_one_address_has_room_and_account_claims_keep_their_limit() {
+    use axum::body::Body;
+    use axum::http::{header, Request, StatusCode};
+    use tower::ServiceExt;
+
+    let (state, path) = test_state().await;
+    let app = crate::build_router(state);
+    let send = |kids: bool| {
+        let request = Request::post("/api/faucet").header("x-forwarded-for", "203.0.113.7");
+        let request = if kids {
+            request
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(r#"{"wallet":"x","currency":"sol"}"#))
+        } else {
+            request.body(Body::empty())
+        };
+        let app = app.clone();
+        async move {
+            let answer = app.oneshot(request.expect("request")).await;
+            answer.expect("answer").status()
+        }
+    };
+    for _ in 0..6 {
+        assert_eq!(send(false).await, StatusCode::UNAUTHORIZED);
+    }
+    assert_eq!(send(false).await, StatusCode::TOO_MANY_REQUESTS);
+    // Seven of the address's forty are used; the other thirty-three are open.
+    for _ in 0..33 {
+        assert_eq!(send(true).await, StatusCode::BAD_REQUEST);
+    }
+    assert_eq!(send(true).await, StatusCode::TOO_MANY_REQUESTS);
+    let _ = std::fs::remove_file(path);
+}

@@ -13,13 +13,17 @@ use crate::auth;
 use crate::keypair_from_env;
 use crate::payments::{self, bad, ApiError, ApiResult};
 use crate::spl::{ata_for, create_ata_ix, sol_transfer_ix, token_transfer_ix};
-use crate::AppState;
+use crate::{rate_limit, AppState};
 
 use super::amounts::{
     hands_out, kids_daily_claims, sol_lamports, token_base_units, KIDS_TOKEN_BASE_UNITS,
 };
 use super::claims::{claimed, record, record_kids, release, release_kids, reserve, reserve_kids};
 use super::send::send;
+
+/// Account claims one address may try in an hour. The route's own limit is higher,
+/// for a class of kids behind one address.
+const ACCOUNT_TRIES_AN_HOUR: u32 = 6;
 
 /// What the endpoint hands out, so the card can say the amounts without copying
 /// them from the server's constants.
@@ -105,6 +109,16 @@ pub async fn claim(
     if let Some(Json(kids)) = kids {
         return claim_for_kids(&state, &kids, kids_daily_claims()).await;
     }
+    // One claim per account is the rule below; this is the floor under a script
+    // that retries, and it keeps the treasury from being probed.
+    rate_limit::hit(
+        &state.db,
+        "faucet-account",
+        &rate_limit::caller(&headers),
+        ACCOUNT_TRIES_AN_HOUR,
+        rate_limit::HOUR,
+    )
+    .await?;
     let user = auth::require_user(&state.db, &headers).await?;
     let cluster = payments::default_cluster();
     if !hands_out(&cluster) {
