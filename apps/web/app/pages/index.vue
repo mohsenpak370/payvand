@@ -175,9 +175,12 @@ const ctaLinks = computed<ButtonProps[]>(() => [{
       <UPageCTA
         :title="$t('kids.entry.title')"
         :description="$t('kids.entry.body')"
-        :links="[{ label: $t('kids.entry.cta'), to: kidsHomePath(), icon: 'i-lucide-blocks' }]"
+        :links="[{ label: $t('kids.entry.cta'), to: kidsHomePath(), icon: 'i-lucide-rocket', size: 'xl' }]"
+        orientation="horizontal"
         variant="subtle"
-      />
+      >
+        <KidsEntryArt />
+      </UPageCTA>
     </UPageSection>
 
     <UPageSection
