@@ -60,6 +60,8 @@ export default defineContentConfig({
     kidsFr: kidsCollection('fr'),
     kidsDe: kidsCollection('de'),
     kidsEs: kidsCollection('es'),
+    kidsJa: kidsCollection('ja'),
+    kidsKo: kidsCollection('ko'),
     learn: defineCollection({
       type: 'page',
       source: {
@@ -96,6 +98,22 @@ export default defineContentConfig({
       type: 'page',
       source: {
         include: 'es/learn/*.md',
+        prefix: '/learn'
+      },
+      schema: learnSchema
+    }),
+    learnJa: defineCollection({
+      type: 'page',
+      source: {
+        include: 'ja/learn/*.md',
+        prefix: '/learn'
+      },
+      schema: learnSchema
+    }),
+    learnKo: defineCollection({
+      type: 'page',
+      source: {
+        include: 'ko/learn/*.md',
         prefix: '/learn'
       },
       schema: learnSchema

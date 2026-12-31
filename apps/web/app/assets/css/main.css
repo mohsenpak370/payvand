@@ -72,6 +72,27 @@ html[lang='fa-IR'] {
   --font-sans: 'Vazirmatn', 'Manrope', sans-serif;
 }
 
+/*
+ * Japanese is set in the reader's own system face: every device that reads it has
+ * one, and a Japanese web font is megabytes. Naming them, with the page's `lang`,
+ * keeps shared Han characters in their Japanese shapes. `auto-phrase` breaks
+ * lines between phrases where the browser can.
+ */
+html[lang='ja-JP'] {
+  --font-sans: 'Manrope', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic UI', 'Yu Gothic', 'Meiryo', sans-serif;
+  word-break: auto-phrase;
+}
+
+/*
+ * Korean also uses the reader's own system face. Its words are separated by
+ * spaces, so lines break there and not in the middle of a word.
+ */
+html[lang='ko-KR'] {
+  --font-sans: 'Manrope', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 @font-face {
   font-family: 'Vazirmatn';
   font-style: normal;

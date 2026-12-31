@@ -2058,7 +2058,7 @@
     "failed": "Die Anfrage ist vielleicht abgelaufen. Geh zurück zu Payvand und versuch es noch einmal."
   },
   "kids": {
-    "testMoney": "Nur Testgeld",
+    "testMoney": "Nur Testgeld.",
     "testMoneyNote": "Sicher zum Ausprobieren. Das ist Testgeld und hat keinen echten Wert.",
     "airdrop": {
       "title": "Dein Testgeld",

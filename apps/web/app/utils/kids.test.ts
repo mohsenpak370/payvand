@@ -47,9 +47,9 @@ describe('kids routes and helper', () => {
     expect(isKidsPath('/kids/learn?x=1')).toBe(true)
   })
 
-  it('lists the five locales, collections and twenty lessons', () => {
-    expect([...KIDS_LOCALES]).toEqual(['en', 'fa', 'fr', 'de', 'es'])
-    expect(Object.keys(KIDS_COLLECTIONS)).toHaveLength(5)
+  it('lists the seven locales, collections and twenty lessons', () => {
+    expect([...KIDS_LOCALES]).toEqual(['en', 'fa', 'fr', 'de', 'es', 'ja', 'ko'])
+    expect(Object.keys(KIDS_COLLECTIONS)).toHaveLength(7)
     expect(isKidsLocale('fa')).toBe(true)
     expect(isKidsLocale('xx')).toBe(false)
     expect(KIDS_LESSON_SLUGS).toHaveLength(20)
@@ -71,7 +71,7 @@ describe('kids lesson content', () => {
     expect(config).toContain(`prefix: '${kidsLearnPath()}'`)
   })
 
-  it('has all five locale files for every lesson with matching question ids and no main-app links', () => {
+  it('has all seven locale files for every lesson with matching question ids and no main-app links', () => {
     for (const locale of KIDS_LOCALES) {
       for (const slug of KIDS_LESSON_SLUGS) {
         const path = `${webRoot}content/${locale}/kids/${slug}.md`
@@ -96,7 +96,7 @@ describe('kids lesson content', () => {
     }
   })
 
-  it('keeps the same parent note keys in all five locales', () => {
+  it('keeps the same parent note keys in every locale', () => {
     const shape = (value: unknown): string[] =>
       value && typeof value === 'object'
         ? Object.keys(value).sort().flatMap(key => [

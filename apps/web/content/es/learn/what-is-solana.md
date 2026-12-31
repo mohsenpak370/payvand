@@ -4,7 +4,7 @@ description: Una de las redes públicas de pago — hecha para muchos pagos pequ
 category: solana
 order: 1
 publishedAt: 2026-11-12
-updatedAt: 2026-11-22
+updatedAt: 2026-12-31
 ---
 
 Solana es una **red**, no una app ni una empresa. Es un conjunto de reglas que siguen miles de
@@ -32,7 +32,8 @@ transferencias grandes. Solana se diseñó para el caso contrario: muchísimos p
 
 Solana usa **proof of stake**. Unos miles de ordenadores, llamados validadores, se turnan para escribir
 páginas nuevas en el registro. Para tener turno deben bloquear un depósito de SOL. Si hacen trampas o
-se caen en el momento equivocado, pierden parte de ese depósito.
+se caen, pierden recompensas, y quienes les delegaron SOL pueden llevárselo a otro. El depósito en sí
+no se les quita hoy por hoy ([los detalles](/es/learn/proof-of-stake-and-validators)).
 
 Ese es todo el modelo de seguridad, y tiene un efecto colateral agradable: ni granjas de minería, ni
 naves llenas de tarjetas gráficas, ni competición quemando electricidad por adivinar un número.

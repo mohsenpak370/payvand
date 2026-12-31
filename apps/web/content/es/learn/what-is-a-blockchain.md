@@ -4,7 +4,7 @@ description: Un cuaderno compartido con miles de copias, donde cambiar una líne
 category: basics
 order: 2
 publishedAt: 2026-11-12
-updatedAt: 2026-11-12
+updatedAt: 2026-12-31
 ---
 
 Olvida la palabra «cadena de bloques» un momento. Imagina un cuaderno.
@@ -54,8 +54,9 @@ mitad del trato.
 ## Quién escribe en el cuaderno
 
 Como no es de nadie, ¿quién hace el trabajo de añadir páginas? En Solana, un conjunto de ordenadores
-llamados **validadores** se turnan. Cobran la comisión pequeña que lleva cada pago y tienen dinero
-propio depositado como garantía, que pierden si hacen trampas. La siguiente guía explica la red en sí:
+llamados **validadores** se turnan. Cobran recompensas, incluida parte de la comisión pequeña de cada
+pago, y tienen que bloquear dinero como garantía para participar. Si hacen trampas o dejan de
+funcionar, pierden recompensas y el apoyo de los demás. La siguiente guía explica la red en sí:
 [¿Qué es Solana?](/es/learn/what-is-solana)
 
 ## Quién puede leerlo

@@ -4,7 +4,7 @@ description: A shared notebook with thousands of copies, where changing one old 
 category: basics
 order: 2
 publishedAt: 2026-11-11
-updatedAt: 2026-11-11
+updatedAt: 2026-12-31
 ---
 
 Forget the word "blockchain" for a moment. Picture a notebook.
@@ -52,9 +52,9 @@ money back from a wrong address, or from someone who tricked you. The
 ## Who writes in the notebook
 
 Nobody owns it, so who does the work of adding pages? On Solana, a set of computers called
-**validators** take turns. They are paid the small fee attached to each payment, and they have money
-of their own locked up as a deposit that they lose if they cheat. The next guide explains the
-network itself: [What is Solana?](/learn/what-is-solana)
+**validators** take turns. They earn rewards for it, including part of the small fee on each payment,
+and they have to lock up money as a deposit to take part. If they cheat or stop working, they lose
+rewards and people move their support elsewhere. The next guide explains the network itself: [What is Solana?](/learn/what-is-solana)
 
 ## Who can read it
 

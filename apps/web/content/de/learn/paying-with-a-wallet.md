@@ -4,7 +4,7 @@ description: Vom Scannen des Codes bis zum ankommenden Geld — die sechs Schrit
 category: basics
 order: 4
 publishedAt: 2026-11-12
-updatedAt: 2026-11-22
+updatedAt: 2026-12-31
 ---
 
 Eine Krypto-Zahlung fühlt sich wie eine Kartenzahlung an, weil der Bildschirm im Laden sich gleich
@@ -60,8 +60,10 @@ Das ist nur eine Zeile dessen, was eine Zahlung kostet. [Was eine Zahlung kostet
 legt den Rest dar — den Anteil des Protokolls und den dauerhaften Beleg auf der Chain — und wer
 welchen Teil zahlt.
 
-Du brauchst dafür ein wenig SOL im Wallet. Ein Wallet mit viel Stablecoin-Guthaben und null SOL kann
-nichts bewegen, was viele beim ersten Mal überrascht.
+Bei Payvand brauchst du dafür meist kein SOL: Ein Relayer zahlt die Netzwerkgebühr und bekommt sie aus
+dem Preis zurück. Nur wenn kein Relayer die Zahlung übernimmt, streckt dein Wallet die Gebühr vor und
+braucht dann ein wenig SOL. Das gilt auch für gewöhnliche Überweisungen, die du selbst aus dem Wallet
+sendest, was viele beim ersten Mal überrascht.
 
 ## Was „Bezahlt“ nicht ist
 

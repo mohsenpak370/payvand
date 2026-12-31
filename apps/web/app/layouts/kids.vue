@@ -129,7 +129,7 @@ const rewardOpen = computed({
     </header>
 
     <p class="bg-warning/10 px-4 py-2 text-center text-sm">
-      <strong>{{ $t('kids.testMoney') }}.</strong>
+      <strong>{{ $t('kids.testMoney') }}</strong>
       {{ $t('kids.testMoneyNote') }}
     </p>
 

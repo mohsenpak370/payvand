@@ -4,7 +4,7 @@ description: From scanning the code to the money arriving — the six steps ever
 category: basics
 order: 4
 publishedAt: 2026-11-11
-updatedAt: 2026-11-22
+updatedAt: 2026-12-31
 ---
 
 A crypto payment feels like a card payment because the shop's screen behaves the same way. Under
@@ -57,8 +57,10 @@ fee goes to the network, not to Payvand and not to the seller.
 That is only one line of what a payment costs. [What a payment costs, and why](/learn/what-a-payment-costs)
 lays out the rest — the protocol's cut and the permanent record on chain — and who pays each part.
 
-You do need a little SOL in the wallet to pay it. A wallet with a large stablecoin balance and
-zero SOL cannot move anything, which surprises people the first time.
+You usually do not need SOL for it on Payvand: a relayer pays the network fee and is repaid out of
+the price. Only when no relayer takes the payment does your wallet front the fee, and then it needs a
+little SOL. The same goes for ordinary transfers you send from the wallet yourself, which surprises
+people the first time.
 
 ## What "Paid" is not
 

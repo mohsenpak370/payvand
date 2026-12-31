@@ -11,7 +11,7 @@ import {
 } from '#shared/learn'
 
 describe('learn locales and URLs', () => {
-  it('gives English the short address and the other four a language folder', () => {
+  it('gives English the short address and the other six a language folder', () => {
     expect(learnIndexPath('en')).toBe('/learn')
     expect(learnIndexPath('fr')).toBe('/fr/learn')
     expect(learnGuidePath('en', 'what-is-solana')).toBe('/learn/what-is-solana')
@@ -23,7 +23,7 @@ describe('learn locales and URLs', () => {
     expect(learnSlug('/de/learn/what-is-solana')).toBe('what-is-solana')
   })
 
-  it('lists all five languages and English as the default fallback', () => {
+  it('lists all seven languages and English as the default fallback', () => {
     const alternates = learnAlternates('what-is-solana')
 
     expect(alternates.map(entry => entry.hreflang)).toEqual([
@@ -32,6 +32,8 @@ describe('learn locales and URLs', () => {
       'fr-FR',
       'de-DE',
       'es-ES',
+      'ja-JP',
+      'ko-KR',
       'x-default'
     ])
     expect(alternates.map(entry => entry.path)).toEqual([
@@ -40,6 +42,8 @@ describe('learn locales and URLs', () => {
       '/fr/learn/what-is-solana',
       '/de/learn/what-is-solana',
       '/es/learn/what-is-solana',
+      '/ja/learn/what-is-solana',
+      '/ko/learn/what-is-solana',
       '/learn/what-is-solana'
     ])
   })
@@ -51,6 +55,8 @@ describe('learn locales and URLs', () => {
       '/fr/learn',
       '/de/learn',
       '/es/learn',
+      '/ja/learn',
+      '/ko/learn',
       '/learn'
     ])
   })
@@ -63,13 +69,13 @@ describe('learn locales and URLs', () => {
     expect(isLocalizedLearnLocale('fr')).toBe(true)
     expect(isLocalizedLearnLocale('en')).toBe(false)
     expect(isLocalizedLearnLocale('xx')).toBe(false)
-    expect(Object.keys(LEARN_COLLECTIONS)).toHaveLength(5)
+    expect(Object.keys(LEARN_COLLECTIONS)).toHaveLength(7)
   })
 
   it('builds absolute hreflang link tags from the site origin', () => {
     const links = learnAlternateLinks('https://example.test/', 'what-is-solana')
 
-    expect(links).toHaveLength(6)
+    expect(links).toHaveLength(8)
     expect(links[0]).toEqual({
       rel: 'alternate',
       hreflang: 'en-US',

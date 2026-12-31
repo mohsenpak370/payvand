@@ -4,7 +4,7 @@ description: Un carnet partagé avec des milliers de copies, où modifier une vi
 category: basics
 order: 2
 publishedAt: 2026-11-12
-updatedAt: 2026-11-12
+updatedAt: 2026-12-31
 ---
 
 Oubliez un instant le mot « blockchain ». Imaginez un carnet.
@@ -56,9 +56,9 @@ contrat.
 ## Qui écrit dans le carnet
 
 Personne ne le possède, alors qui fait le travail d'ajouter des pages ? Sur Solana, un ensemble
-d'ordinateurs appelés **validateurs** prennent les tours. Ils reçoivent les frais minuscules
-attachés à chaque paiement, et ils ont de l'argent à eux bloqué en dépôt qu'ils perdent s'ils
-trichent. Le guide suivant explique le réseau lui-même :
+d'ordinateurs appelés **validateurs** prennent les tours. Ils reçoivent des récompenses, dont
+une partie des frais minuscules de chaque paiement, et doivent bloquer de l'argent en dépôt pour
+participer. S'ils trichent ou s'arrêtent, ils perdent des récompenses et le soutien des autres. Le guide suivant explique le réseau lui-même :
 [Qu'est-ce que Solana ?](/fr/learn/what-is-solana)
 
 ## Qui peut le lire

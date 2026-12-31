@@ -4,7 +4,7 @@ description: Du scan du code à l'arrivée de l'argent — les six étapes de to
 category: basics
 order: 4
 publishedAt: 2026-11-12
-updatedAt: 2026-11-22
+updatedAt: 2026-12-31
 ---
 
 Un paiement crypto donne l'impression d'un paiement par carte, parce que l'écran de la boutique se
@@ -58,8 +58,10 @@ vendeur.
 Ce n'est qu'une ligne de ce que coûte un paiement. [Ce que coûte un paiement, et pourquoi](/fr/learn/what-a-payment-costs)
 détaille le reste — la part du protocole et le reçu permanent sur la chaîne — et qui paie chaque part.
 
-Il vous faut tout de même un peu de SOL dans le portefeuille pour les payer. Un portefeuille avec
-un gros solde de stablecoins et zéro SOL ne peut rien déplacer, ce qui surprend la première fois.
+Sur Payvand, vous n'avez en général pas besoin de SOL pour les payer : un relayeur règle les frais de
+réseau et se rembourse sur le prix. Ce n'est que si aucun relayeur ne prend le paiement que votre
+portefeuille avance les frais, et il lui faut alors un peu de SOL. C'est aussi le cas des transferts
+ordinaires que vous envoyez vous-même, ce qui surprend la première fois.
 
 ## Ce que « Payé » n'est pas
 

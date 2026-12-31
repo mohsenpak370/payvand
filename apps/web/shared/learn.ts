@@ -1,11 +1,11 @@
 /**
- * The guides under /learn exist in five languages with the same slugs. English
- * keeps the short `/learn/...` address; the other four get a language folder in
+ * The guides under /learn exist in seven languages with the same slugs. English
+ * keeps the short `/learn/...` address; the other six get a language folder in
  * front, `/<lang>/learn/...`, so search engines can index each language on its
  * own URL and the pages can point at each other with hreflang links.
  */
 
-export type LearnLocale = 'en' | 'fa' | 'fr' | 'de' | 'es'
+export type LearnLocale = 'en' | 'fa' | 'fr' | 'de' | 'es' | 'ja' | 'ko'
 
 /** The language codes and the `language` value each hreflang link carries. */
 export const LEARN_LOCALES: readonly { code: LearnLocale, language: string }[] = [
@@ -13,7 +13,9 @@ export const LEARN_LOCALES: readonly { code: LearnLocale, language: string }[] =
   { code: 'fa', language: 'fa-IR' },
   { code: 'fr', language: 'fr-FR' },
   { code: 'de', language: 'de-DE' },
-  { code: 'es', language: 'es-ES' }
+  { code: 'es', language: 'es-ES' },
+  { code: 'ja', language: 'ja-JP' },
+  { code: 'ko', language: 'ko-KR' }
 ]
 
 /** The Nuxt Content collection holding each language's guides. */
@@ -22,14 +24,16 @@ export const LEARN_COLLECTIONS = {
   fa: 'learnFa',
   fr: 'learnFr',
   de: 'learnDe',
-  es: 'learnEs'
+  es: 'learnEs',
+  ja: 'learnJa',
+  ko: 'learnKo'
 } as const satisfies Record<LearnLocale, string>
 
 export function isLearnLocale(value: unknown): value is LearnLocale {
   return typeof value === 'string' && LEARN_LOCALES.some(locale => locale.code === value)
 }
 
-/** True for a language folder (`fa`, `fr`, `de`, `es`), not English. */
+/** True for a language folder (`fa`, `fr`, `de`, `es`, `ja`, `ko`), not English. */
 export function isLocalizedLearnLocale(value: unknown): value is Exclude<LearnLocale, 'en'> {
   return value !== 'en' && isLearnLocale(value)
 }

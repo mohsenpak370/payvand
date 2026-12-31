@@ -4,7 +4,7 @@ description: Eines der öffentlichen Zahlungsnetzwerke — gebaut für viele kle
 category: solana
 order: 1
 publishedAt: 2026-11-12
-updatedAt: 2026-11-22
+updatedAt: 2026-12-31
 ---
 
 Solana ist ein **Netzwerk**, keine App und keine Firma. Es ist eine Reihe von Regeln, die tausende
@@ -34,8 +34,9 @@ abzuwickeln. Solana wurde für den anderen Fall entworfen: sehr viele kleine Zah
 
 Solana nutzt **Proof of Stake**. Ein paar tausend Computer, Validatoren genannt, sind abwechselnd
 dran, neue Seiten ins Verzeichnis zu schreiben. Für eine Runde müssen sie eine Einlage in SOL
-hinterlegen. Betrügen sie oder gehen im falschen Moment offline, verlieren sie einen Teil dieser
-Einlage.
+hinterlegen. Betrügen sie oder gehen offline, verlieren sie Belohnungen, und wer ihnen SOL
+anvertraut hat, kann sie woandershin verschieben. Die Einlage selbst wird ihnen derzeit nicht
+weggenommen ([die Einzelheiten](/de/learn/proof-of-stake-and-validators)).
 
 Das ist das ganze Sicherheitsmodell, und es hat einen angenehmen Nebeneffekt: keine Minenfarmen,
 keine Lagerhalle voller Grafikkarten, kein Wettbewerb darum, Strom zu verbrennen, um eine Zahl zu

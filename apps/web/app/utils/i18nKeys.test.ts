@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { auditKeys, flattenKeys, readsIn } from './i18nKeys'
 
 /**
- * The five locale files and the app that reads them, kept honest.
+ * The seven locale files and the app that reads them, kept honest.
  *
  * Deleting a screen leaves its strings behind, and adding a screen can reach for a
  * key nobody wrote; both are silent — one ships unused translations, the other
@@ -12,7 +12,7 @@ import { auditKeys, flattenKeys, readsIn } from './i18nKeys'
  * next dead string is caught by the suite instead of by a grep.
  */
 
-const LOCALES = ['en', 'de', 'es', 'fa', 'fr'] as const
+const LOCALES = ['en', 'de', 'es', 'fa', 'fr', 'ja', 'ko'] as const
 const APP = new URL('..', import.meta.url)
 const LOCALES_DIR = new URL('../../i18n/locales/', import.meta.url)
 
@@ -50,11 +50,11 @@ describe('the locale files and their readers', () => {
   })
 
   it('defines no key that nothing reads', () => {
-    // Deleting a string is cheap; carrying it in five languages is not.
+    // Deleting a string is cheap; carrying it in seven languages is not.
     expect(audit.unread).toEqual([])
   })
 
-  it('keeps the four translations on the reference layout', () => {
+  it('keeps the six translations on the reference layout', () => {
     // A key added to `en` alone leaves the others printing the English fallback.
     expect(audit.drift).toEqual([])
   })

@@ -4,7 +4,7 @@ description: Ein gemeinsames Heft mit tausenden Kopien, in dem eine geänderte a
 category: basics
 order: 2
 publishedAt: 2026-11-12
-updatedAt: 2026-11-12
+updatedAt: 2026-12-31
 ---
 
 Vergiss das Wort „Blockchain“ für einen Moment. Stell dir ein Heft vor.
@@ -54,8 +54,9 @@ genau von dieser Hälfte des Geschäfts.
 ## Wer ins Heft schreibt
 
 Niemand besitzt es, wer macht dann die Arbeit des Anfügens? Auf Solana sind es Computer, die
-**Validatoren** heißen, sie sind abwechselnd dran. Sie bekommen die kleine Gebühr, die an jeder
-Zahlung hängt, und haben eigenes Geld als Pfand hinterlegt, das sie verlieren, wenn sie betrügen.
+**Validatoren** heißen, sie sind abwechselnd dran. Sie bekommen dafür Belohnungen, darunter
+einen Teil der kleinen Gebühr jeder Zahlung, und müssen Geld als Pfand hinterlegen, um mitzumachen.
+Betrügen sie oder fallen sie aus, verlieren sie Belohnungen und die Unterstützung anderer.
 Die nächste Anleitung erklärt das Netzwerk selbst: [Was ist Solana?](/de/learn/what-is-solana)
 
 ## Wer es lesen kann

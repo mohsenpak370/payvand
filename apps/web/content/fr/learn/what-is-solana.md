@@ -4,7 +4,7 @@ description: Un des réseaux de paiement publics — conçu pour beaucoup de pet
 category: solana
 order: 1
 publishedAt: 2026-11-12
-updatedAt: 2026-11-22
+updatedAt: 2026-12-31
 ---
 
 Solana est un **réseau**, pas une app et pas une entreprise. C'est un ensemble de règles que des
@@ -35,8 +35,9 @@ Solana a été conçu pour le cas inverse : un très grand nombre de petits paie
 
 Solana utilise la **preuve d'enjeu**. Quelques milliers d'ordinateurs, appelés validateurs,
 prennent les tours pour écrire de nouvelles pages dans le registre. Pour prendre un tour, ils
-doivent immobiliser un dépôt en SOL. S'ils trichent ou tombent en panne au mauvais moment, ils
-perdent une partie de ce dépôt.
+doivent immobiliser un dépôt en SOL. S'ils trichent ou tombent en panne, ils perdent des
+récompenses, et ceux qui leur ont délégué des SOL peuvent les déplacer ailleurs. Le dépôt lui-même
+n'est pas confisqué aujourd'hui ([les détails](/fr/learn/proof-of-stake-and-validators)).
 
 C'est tout le modèle de sécurité, et il a un effet secondaire agréable : pas de fermes de minage,
 pas d'entrepôt de cartes graphiques, pas de compétition brûlant de l'électricité pour deviner un

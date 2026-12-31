@@ -4,7 +4,7 @@ description: Desde escanear el código hasta que llega el dinero — los seis pa
 category: basics
 order: 4
 publishedAt: 2026-11-12
-updatedAt: 2026-11-22
+updatedAt: 2026-12-31
 ---
 
 Un pago cripto se siente como un pago con tarjeta porque la pantalla del comercio se comporta igual.
@@ -57,8 +57,10 @@ está cargada. La comisión va a la red, no a Payvand ni al vendedor.
 Eso es solo una línea de lo que cuesta un pago. [Lo que cuesta un pago, y por qué](/es/learn/what-a-payment-costs)
 detalla el resto — la parte del protocolo y el recibo permanente en la cadena — y quién paga cada parte.
 
-Sí necesitas un poco de SOL en la cartera para pagarla. Una cartera con mucho saldo en stablecoins y
-cero SOL no puede mover nada, cosa que sorprende la primera vez.
+En Payvand normalmente no necesitas SOL para pagarla: un relayer paga la comisión de red y la recupera
+del precio. Solo si ningún relayer acepta el pago la adelanta tu cartera, y entonces necesita un poco
+de SOL. Lo mismo ocurre con las transferencias normales que envías tú desde la cartera, cosa que
+sorprende la primera vez.
 
 ## Qué no es «Pagado»
 

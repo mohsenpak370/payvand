@@ -157,7 +157,7 @@ describe('AdminReportsCard actions', () => {
 })
 
 describe('shop report translations', () => {
-  const LOCALES = ['en', 'de', 'es', 'fa', 'fr'] as const
+  const LOCALES = ['en', 'de', 'es', 'fa', 'fr', 'ja', 'ko'] as const
   const LOCALES_DIR = new NodeURL('../../i18n/locales/', import.meta.url)
 
   const REPORT_KEYS = [

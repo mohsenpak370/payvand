@@ -147,13 +147,15 @@ pub fn format_amount(amount: u64, currency: &str) -> String {
     format!("{whole}.{cents:02} {symbol}")
 }
 
-/// Copy for the notice, all five locales.
+/// Copy for the notice, all seven locales.
 pub fn payment_copy(locale: &str, label: &str, amount_str: &str) -> (String, String) {
     let title = match locale {
         "de" => "Zahlung erhalten".to_string(),
         "es" => "Pago recibido".to_string(),
         "fa" => "پرداخت دریافت شد".to_string(),
         "fr" => "Paiement reçu".to_string(),
+        "ja" => "支払いを受け取りました".to_string(),
+        "ko" => "결제를 받았습니다".to_string(),
         _ => "Payment received".to_string(),
     };
     let body = if label.is_empty() {

@@ -45,7 +45,7 @@ const MAX_ACCOUNT_READS: usize = 100;
 const DEVNET_PROGRAM_ID: &str = "4grKZpw6G2zmxv62iKzr8vCJU2g3oAArpcJEeTFimq3J";
 
 /// Locales the copy below is written in; anything else is answered in English.
-const LOCALES: &[&str] = &["en", "de", "es", "fa", "fr"];
+const LOCALES: &[&str] = &["en", "de", "es", "fa", "fr", "ja", "ko"];
 
 /// Hosts a browser's push service can live on. An endpoint arrives from a
 /// client and the server POSTs to it, so without this list the endpoint would
@@ -702,6 +702,14 @@ fn nudge_copy(locale: &str) -> (&'static str, &'static str) {
             "Votre autorisation est repartie à zéro",
             "Un nouveau mois commence : la limite est de nouveau pleine, mais la cagnotte ne contient que ce qui restait. Rechargez-la pour payer à nouveau.",
         ),
+        "ja" => (
+            "利用枠がリセットされました",
+            "新しい月になり、上限は元に戻りましたが、チャージ残高は残っていた分だけです。チャージすると、また支払いに使えます。",
+        ),
+        "ko" => (
+            "예산이 초기화되었습니다",
+            "새 달이 시작되어 한도는 다시 전액이 되었지만, 충전 잔액에는 남은 돈만 있습니다. 다시 쓰려면 충전하세요.",
+        ),
         _ => (
             "Your allowance reset",
             "A new month started: the limit is whole again, but the pot kept only what was left. Top up to spend from it again.",
@@ -726,6 +734,14 @@ fn test_copy(locale: &str) -> (&'static str, &'static str) {
         "fr" => (
             "Les notifications sont activées",
             "Payvand peut désormais vous prévenir par un court rappel. Vous pouvez le désactiver à tout moment dans les réglages.",
+        ),
+        "ja" => (
+            "通知がオンになりました",
+            "Payvandから短いリマインダーをお届けできるようになりました。設定からいつでもオフにできます。",
+        ),
+        "ko" => (
+            "알림이 켜졌습니다",
+            "이제 Payvand가 짧은 알림을 보낼 수 있습니다. 설정에서 언제든 끌 수 있습니다.",
         ),
         _ => (
             "Notifications are on",

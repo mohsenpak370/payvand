@@ -4,7 +4,7 @@ description: One of the public payment networks — built for a lot of small pay
 category: solana
 order: 1
 publishedAt: 2026-11-11
-updatedAt: 2026-11-22
+updatedAt: 2026-12-31
 ---
 
 Solana is a **network**, not an app and not a company. It is a set of rules that thousands of
@@ -33,7 +33,8 @@ designed for the other case: a great many small payments, quickly.
 
 Solana uses **proof of stake**. A few thousand computers, called validators, take turns writing new
 pages into the record. To take a turn they must lock up a deposit of SOL. If they cheat or go
-offline at the wrong moment, they lose part of that deposit.
+offline, they lose rewards, and the people who delegated SOL to them can move it elsewhere. The
+deposit itself is not taken away today ([the details](/learn/proof-of-stake-and-validators)).
 
 That is the entire security model, and it has a pleasant side effect: no mining farms, no warehouse
 of graphics cards, no competition burning electricity to guess a number. Compared with proof-of-work

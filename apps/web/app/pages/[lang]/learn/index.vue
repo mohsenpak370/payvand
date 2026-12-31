@@ -5,7 +5,7 @@ import { isLocalizedLearnLocale } from '#shared/learn'
 const route = useRoute()
 const { t } = useI18n()
 
-// English lives at `/learn`; the other four languages have their own folder so
+// English lives at `/learn`; the other six languages have their own folder so
 // each one is a separate page a search engine can index.
 if (!isLocalizedLearnLocale(route.params.lang)) {
   throw createError({ statusCode: 404, statusMessage: t('errors.pageNotFound.title'), fatal: true })

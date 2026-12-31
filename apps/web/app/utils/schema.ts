@@ -39,7 +39,7 @@ export function homeJsonLd(siteUrl: string) {
           'contactType': 'customer support',
           'email': CONTACT_EMAIL,
           'url': `${origin}/contact`,
-          'availableLanguage': ['English', 'Persian', 'German', 'French', 'Spanish']
+          'availableLanguage': ['English', 'Persian', 'German', 'French', 'Spanish', 'Japanese', 'Korean']
         },
         'address': {
           '@type': 'PostalAddress',
@@ -53,7 +53,7 @@ export function homeJsonLd(siteUrl: string) {
         'name': SITE_NAME,
         url,
         'description': SITE_SUMMARY,
-        'inLanguage': ['en', 'fa', 'de', 'fr', 'es'],
+        'inLanguage': ['en', 'fa', 'de', 'fr', 'es', 'ja', 'ko'],
         'publisher': { '@id': `${url}#organization` }
       },
       {

@@ -5,9 +5,9 @@
  * `app/utils/kidsProgress.ts`.
  */
 
-export type KidsLocale = 'en' | 'fa' | 'fr' | 'de' | 'es'
+export type KidsLocale = 'en' | 'fa' | 'fr' | 'de' | 'es' | 'ja' | 'ko'
 
-export const KIDS_LOCALES: readonly KidsLocale[] = ['en', 'fa', 'fr', 'de', 'es']
+export const KIDS_LOCALES: readonly KidsLocale[] = ['en', 'fa', 'fr', 'de', 'es', 'ja', 'ko']
 
 /**
  * The stablecoins a child can pick. One is picked with the nickname, and that is
@@ -22,7 +22,9 @@ export const KIDS_COLLECTIONS = {
   fa: 'kidsFa',
   fr: 'kidsFr',
   de: 'kidsDe',
-  es: 'kidsEs'
+  es: 'kidsEs',
+  ja: 'kidsJa',
+  ko: 'kidsKo'
 } as const satisfies Record<KidsLocale, string>
 
 export interface KidsChapter {

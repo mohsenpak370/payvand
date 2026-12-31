@@ -387,7 +387,9 @@ export default defineNuxtConfig({
       { code: 'fa', language: 'fa-IR', name: 'فارسی', dir: 'rtl', file: 'fa.json' },
       { code: 'fr', language: 'fr-FR', name: 'Français', file: 'fr.json' },
       { code: 'de', language: 'de-DE', name: 'Deutsch', file: 'de.json' },
-      { code: 'es', language: 'es-ES', name: 'Español', file: 'es.json' }
+      { code: 'es', language: 'es-ES', name: 'Español', file: 'es.json' },
+      { code: 'ja', language: 'ja-JP', name: '日本語', file: 'ja.json' },
+      { code: 'ko', language: 'ko-KR', name: '한국어', file: 'ko.json' }
     ],
     // The choice made on the settings page is kept in a cookie so it survives
     // a reload, and a first visit follows the browser's own language.

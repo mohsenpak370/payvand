@@ -2058,7 +2058,7 @@
     "failed": "Puede que la solicitud haya caducado. Vuelve a Payvand e inténtalo de nuevo."
   },
   "kids": {
-    "testMoney": "Solo dinero de prueba",
+    "testMoney": "Solo dinero de prueba.",
     "testMoneyNote": "Es seguro probar. Esto es dinero de prueba y no tiene valor real.",
     "airdrop": {
       "title": "Tu dinero de prueba",

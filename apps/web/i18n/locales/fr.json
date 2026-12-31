@@ -2058,7 +2058,7 @@
     "failed": "La demande a peut-être expiré. Retournez dans Payvand et réessayez."
   },
   "kids": {
-    "testMoney": "Monnaie de test uniquement",
+    "testMoney": "Monnaie de test uniquement.",
     "testMoneyNote": "Sans risque d'essayer. C'est de la monnaie de test, sans valeur réelle.",
     "airdrop": {
       "title": "Ta monnaie de test",

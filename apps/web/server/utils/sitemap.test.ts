@@ -45,6 +45,8 @@ describe('sitemapEntries', () => {
       '/fr/learn/what-is-crypto',
       '/de/learn/what-is-crypto',
       '/es/learn/what-is-crypto',
+      '/ja/learn/what-is-crypto',
+      '/ko/learn/what-is-crypto',
       '/learn/what-is-crypto'
     ])
     expect(guide.alternates?.map(alternate => alternate.hreflang)).toEqual([
@@ -53,6 +55,8 @@ describe('sitemapEntries', () => {
       'fr-FR',
       'de-DE',
       'es-ES',
+      'ja-JP',
+      'ko-KR',
       'x-default'
     ])
     expect(index.alternates?.map(alternate => alternate.path)).toEqual([
@@ -61,6 +65,8 @@ describe('sitemapEntries', () => {
       '/fr/learn',
       '/de/learn',
       '/es/learn',
+      '/ja/learn',
+      '/ko/learn',
       '/learn'
     ])
   })

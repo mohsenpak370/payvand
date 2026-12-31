@@ -2058,7 +2058,7 @@
     "failed": "The request may have expired. Go back to Payvand and try again."
   },
   "kids": {
-    "testMoney": "Test money only",
+    "testMoney": "Test money only.",
     "testMoneyNote": "Safe to try. This is test money and has no real value.",
     "airdrop": {
       "title": "Your test money",
