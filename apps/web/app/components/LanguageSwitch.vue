@@ -3,12 +3,13 @@
  * The one language picker. The header, the mobile menu, Kids mode and the
  * settings tab use it, so the list and the URL change are the same everywhere.
  * The button shows a flag and a code, and the list shows full names. `row` is
- * the full-width look that matches the links in the mobile menu.
+ * the full-width look that matches the links in the mobile menu, and `ghost`
+ * drops the border to match the buttons in the desktop header.
  */
 import type { LearnLocale } from '#shared/learn'
 import { useLanguageSwitch } from '~/composables/useLanguageSwitch'
 
-withDefaults(defineProps<{ size?: 'sm' | 'md' | 'lg', row?: boolean }>(), { size: 'md' })
+withDefaults(defineProps<{ size?: 'sm' | 'md' | 'lg', row?: boolean, ghost?: boolean }>(), { size: 'md' })
 
 const { t } = useI18n()
 const { items, choice, current } = useLanguageSwitch()
@@ -33,7 +34,7 @@ const flag = computed(() => FLAGS[choice.value as LearnLocale])
     v-model="choice"
     :items="flaggedItems"
     :size="size"
-    :variant="row ? 'soft' : 'outline'"
+    :variant="row ? 'soft' : ghost ? 'ghost' : 'outline'"
     :icon="row ? 'i-lucide-languages' : flag"
     :aria-label="`${t('settings.languageTitle')}: ${current?.label ?? choice}`"
     :class="row ? 'w-full bg-elevated text-sm font-medium' : undefined"

@@ -161,7 +161,7 @@ const accountMenu = computed(() => [
       <template #right>
         <LanguageSwitch
           class="hidden lg:inline-flex"
-          size="sm"
+          ghost
         />
         <nav
           :aria-label="$t('app.nav.account')"

@@ -143,7 +143,9 @@ const ctaLinks = computed<ButtonProps[]>(() => [{
           {{ $t('home.hero.description') }}
         </p>
 
-        <div class="flex flex-wrap items-center justify-center gap-3">
+        <!-- Stacked on a phone from the first paint. Left to wrap on their own,
+             the buttons share a row until the web font loads, then jump to two. -->
+        <div class="flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
           <UButton
             v-for="link in heroLinks"
             :key="String(link.to)"
