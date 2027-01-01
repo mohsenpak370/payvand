@@ -163,6 +163,7 @@ const accountMenu = computed(() => [
           class="hidden lg:inline-flex"
           ghost
         />
+        <UColorModeButton />
         <nav
           :aria-label="$t('app.nav.account')"
           class="hidden items-center gap-1 lg:flex"
@@ -303,8 +304,6 @@ const accountMenu = computed(() => [
             />
           </template>
         </nav>
-
-        <UColorModeButton />
       </template>
 
       <!-- Mobile burger menu: every link that leaves the desktop header. -->
