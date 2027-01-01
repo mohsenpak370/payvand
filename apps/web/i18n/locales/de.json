@@ -2114,7 +2114,6 @@
       "clear": "Kinder-Modus verlassen löscht nach einer Bestätigung den Spitznamen, den Fortschritt und den Browser-Wallet-Schlüssel. Sie lassen sich nicht zurückholen. Das Gerät behält einen Vermerk: dass es schon unser Testgeld bekommen hat, denn jedes Gerät bekommt es einmal. Für mehr zeigen wir Kindern, wie sie die kostenlose Testseite von Circle (faucet.circle.com) benutzen. Diese Seite gehört nicht uns und bekommt die Wallet-Adresse, die dort eingefügt wird."
     },
     "title": "Payvand Kids",
-    "language": "Sprache",
     "sound": {
       "on": "Ton an",
       "off": "Ton aus"

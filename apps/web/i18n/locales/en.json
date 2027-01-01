@@ -2114,7 +2114,6 @@
       "clear": "Exit kids mode deletes the nickname, the progress and the browser wallet key after a confirm. They cannot be brought back. The device keeps one mark: that it already received our test money, because each device gets it once. For more, children are shown how to use the free test faucet of Circle (faucet.circle.com). That page is not ours, and it receives the wallet address they paste."
     },
     "title": "Payvand Kids",
-    "language": "Language",
     "sound": {
       "on": "Sound on",
       "off": "Sound off"

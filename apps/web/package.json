@@ -22,6 +22,7 @@
     "matrix:devnet": "node scripts/payment-matrix.mjs --cluster devnet"
   },
   "dependencies": {
+    "@iconify-json/circle-flags": "^1.2.16",
     "@iconify-json/lucide": "^1.2.160",
     "@iconify-json/simple-icons": "^1.2.104",
     "@nuxt/content": "^3.17.0",

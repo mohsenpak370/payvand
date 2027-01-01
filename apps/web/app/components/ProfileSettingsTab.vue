@@ -1,21 +1,8 @@
 <script setup lang="ts">
 import type { FiatCurrency } from '~/composables/useFiat'
+import LanguageSwitch from '~/components/LanguageSwitch.vue'
 
-const { t, locale, locales, setLocale } = useI18n()
-
-// The language of the interface itself. `setLocale` writes the cookie that
-// keeps the choice after a reload, and the direction on <html> follows the
-// locale, so Persian lays the whole app out right to left. Payment links carry
-// no locale, so switching never breaks one that has been shared or printed.
-type LocaleCode = Parameters<typeof setLocale>[0]
-const languageChoice = computed<LocaleCode>({
-  get: () => locale.value as LocaleCode,
-  set: next => setLocale(next)
-})
-const languageItems = computed(() => locales.value.map(entry => ({
-  label: entry.name ?? entry.code,
-  value: entry.code
-})))
+const { t } = useI18n()
 
 // The money prices are shown in. Charges stay in SOL; this only changes the
 // hint next to them, everywhere in the app.
@@ -194,11 +181,7 @@ const notificationsChoice = computed({
       </template>
 
       <UFormField :label="$t('settings.languageLabel')">
-        <USelect
-          v-model="languageChoice"
-          :items="languageItems"
-          class="w-full sm:w-56"
-        />
+        <LanguageSwitch />
       </UFormField>
     </UCard>
 

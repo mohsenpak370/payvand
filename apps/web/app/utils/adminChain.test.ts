@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChainAccount, ChainOverview } from '~/composables/useAdminApi'
-import { claimsLeft, rentSurplus, settlesLeft, tokenUnits } from './adminChain'
+import { claimsLeft, rentSurplus, settlesLeft, solUnits, tokenUnits } from './adminChain'
 
 function account(overrides: Partial<ChainAccount>): ChainAccount {
   return {
@@ -37,6 +37,22 @@ describe('tokenUnits', () => {
     expect(tokenUnits(1_234_500)).toBe('1.23')
     expect(tokenUnits(539_098_481)).toBe('539.10')
     expect(tokenUnits(0)).toBe('0')
+  })
+})
+
+describe('solUnits', () => {
+  it('shows small non-zero amounts with exact lamport digits', () => {
+    expect(solUnits(890_880)).toBe('0.00089088')
+    expect(solUnits(1_141_440)).toBe('0.00114144')
+    expect(solUnits(2_171_520)).toBe('0.00217152')
+    expect(solUnits(1)).toBe('0.000000001')
+  })
+
+  it('keeps larger amounts at two decimals and zero as zero', () => {
+    expect(solUnits(0)).toBe('0')
+    expect(solUnits(5_000_000)).toBe('0.01')
+    expect(solUnits(60_890_880)).toBe('0.06')
+    expect(solUnits(1_270_000_000)).toBe('1.27')
   })
 })
 

@@ -79,6 +79,13 @@ learn, in seven languages. English is at `/blog`; the other languages are at
   `https://payvand-app.vercel.app/raw/<lang>/blog/<slug>.md`.
 - Every post and every language is listed in the sitemap with hreflang links.
 
+### Posts
+
+- [How blockchain and crypto can empower people](https://payvand-app.vercel.app/blog/how-crypto-can-empower-people)
+  — [Markdown](https://payvand-app.vercel.app/raw/blog/how-crypto-can-empower-people.md)
+- [Quantum computers and Solana: the threat and the plan](https://payvand-app.vercel.app/blog/quantum-computing-and-solana)
+  — [Markdown](https://payvand-app.vercel.app/raw/blog/quantum-computing-and-solana.md)
+
 ## Markdown
 
 The homepage, about page and contact page answer `Accept: text/markdown` with a

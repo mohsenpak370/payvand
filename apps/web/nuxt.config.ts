@@ -432,7 +432,7 @@ export default defineNuxtConfig({
     }
   },
 
-  // Every icon comes from the two Iconify collections installed in
+  // Every icon comes from the three Iconify collections installed in
   // package.json, and this makes them part of the build instead of a request.
   // Without `clientBundle.scan` the module ships no icons: each one is asked of
   // `/api/_nuxt_icon` after the page has painted, so an icon on a card arrived
@@ -453,7 +453,7 @@ export default defineNuxtConfig({
       sizeLimitKb: 512
     },
     serverBundle: {
-      collections: ['lucide', 'simple-icons']
+      collections: ['lucide', 'simple-icons', 'circle-flags']
     },
     fallbackToApi: false
   },

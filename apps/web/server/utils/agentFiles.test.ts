@@ -35,6 +35,14 @@ describe('llms.txt', () => {
     expect(text).toContain('https://payvand-app.vercel.app/raw/blog.md')
     expect(text).toContain('/raw/<lang>/blog/<slug>.md')
   })
+
+  it('lists the blog posts with absolute page and Markdown links', () => {
+    expect(text).toContain('### Posts')
+    expect(text).toContain('[How blockchain and crypto can empower people](https://payvand-app.vercel.app/blog/how-crypto-can-empower-people)')
+    expect(text).toContain('[Quantum computers and Solana: the threat and the plan](https://payvand-app.vercel.app/blog/quantum-computing-and-solana)')
+    expect(text).toContain('https://payvand-app.vercel.app/raw/blog/how-crypto-can-empower-people.md')
+    expect(text).toContain('https://payvand-app.vercel.app/raw/blog/quantum-computing-and-solana.md')
+  })
 })
 
 describe('robots.txt', () => {

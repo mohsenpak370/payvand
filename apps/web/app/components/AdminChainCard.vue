@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ChainAccount, ChainOverview } from '~/composables/useAdminApi'
 import { adminDateTime } from '~/utils/adminFormat'
-import { rentSurplus, tokenUnits } from '~/utils/adminChain'
+import { rentSurplus, solUnits, tokenUnits } from '~/utils/adminChain'
 
 /**
  * The program and the accounts it owns: where each lives, how big it is, what
@@ -135,7 +135,7 @@ function subtitle(chain: ChainOverview | null) {
                 {{ $t('admin.chain.bytes', { count: account.data_len.toLocaleString() }) }}
               </td>
               <td class="py-2 pe-3 text-right whitespace-nowrap">
-                <p>{{ lamportsToSol(account.lamports) }} SOL</p>
+                <p>{{ solUnits(account.lamports) }} SOL</p>
                 <template v-if="account.tokens">
                   <p class="text-xs text-muted">
                     {{ account.tokens.usdc_base_units === null ? '—' : tokenUnits(account.tokens.usdc_base_units) }} USDC
@@ -146,12 +146,12 @@ function subtitle(chain: ChainOverview | null) {
                 </template>
               </td>
               <td class="py-2 pe-3 text-right whitespace-nowrap">
-                <p>{{ lamportsToSol(account.rent_exempt_lamports) }} SOL</p>
+                <p>{{ solUnits(account.rent_exempt_lamports) }} SOL</p>
                 <p
                   v-if="account.key === 'treasury'"
                   class="text-xs text-muted"
                 >
-                  {{ $t('admin.chain.aboveRent', { amount: lamportsToSol(rentSurplus(account)) }) }}
+                  {{ $t('admin.chain.aboveRent', { amount: solUnits(rentSurplus(account)) }) }}
                 </p>
               </td>
               <td class="py-2">

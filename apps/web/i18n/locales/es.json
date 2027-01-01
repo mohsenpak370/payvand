@@ -2114,7 +2114,6 @@
       "clear": "Salir del modo niños borra el apodo, el progreso y la llave de la cartera después de confirmar. No se pueden recuperar. El dispositivo guarda una sola marca: que ya recibió nuestro dinero de prueba, porque cada dispositivo lo recibe una vez. Para conseguir más, enseñamos a los niños a usar la página de prueba gratuita de Circle (faucet.circle.com). Esa página no es nuestra y recibe la dirección de cartera que se pega allí."
     },
     "title": "Payvand Kids",
-    "language": "Idioma",
     "sound": {
       "on": "Sonido activado",
       "off": "Sonido desactivado"

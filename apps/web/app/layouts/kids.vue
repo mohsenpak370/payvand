@@ -6,27 +6,18 @@ import {
   kidsParentsPath,
   kidsPracticePath
 } from '#shared/kids'
+import LanguageSwitch from '~/components/LanguageSwitch.vue'
 import { useTransactionSounds } from '~/composables/useTransactionSounds'
 
 /**
  * The whole chrome of kids mode: every link in it stays under /kids, and the exit
  * button is the only way out (plan 0035).
  */
-const { t, locale, locales, setLocale } = useI18n()
+const { t } = useI18n()
 const route = useRoute()
 const { profile, points, level, reward, exitAsked, exit } = useKidsMode()
 const { badgeLook } = useKidsLessons()
 const { enabled: soundsEnabled, setEnabled: setSoundsEnabled, playNotice } = useTransactionSounds()
-
-type LocaleCode = Parameters<typeof setLocale>[0]
-const language = computed<LocaleCode>({
-  get: () => locale.value as LocaleCode,
-  set: next => setLocale(next)
-})
-const languages = computed(() => locales.value.map(entry => ({
-  label: entry.name ?? entry.code,
-  value: entry.code
-})))
 
 const tabs = computed(() => [
   { to: kidsHomePath(), icon: 'i-lucide-house', label: t('kids.nav.home') },
@@ -166,12 +157,7 @@ const rewardOpen = computed({
         :aria-pressed="soundsEnabled"
         @click="setSoundsEnabled(!soundsEnabled)"
       />
-      <USelect
-        v-model="language"
-        :items="languages"
-        icon="i-lucide-languages"
-        :aria-label="$t('kids.language')"
-      />
+      <LanguageSwitch />
     </footer>
 
     <UModal

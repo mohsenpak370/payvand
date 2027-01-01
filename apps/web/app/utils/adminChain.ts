@@ -7,6 +7,19 @@ export function tokenUnits(baseUnits: number): string {
 }
 
 /**
+ * A SOL amount for the admin tables. Amounts below half a cent are shown with
+ * their exact lamport digits (up to nine decimals), so rent and small balances
+ * do not round to 0.00; larger amounts stay at two decimals.
+ */
+export function solUnits(lamports: number): string {
+  const sol = lamports / 1_000_000_000
+  if (sol !== 0 && Math.abs(sol) < 0.005) {
+    return sol.toFixed(9).replace(/\.?0+$/, '')
+  }
+  return formatRoundedAmount(sol)
+}
+
+/**
  * Lamports above the rent-exempt minimum: what the account could spend (or a
  * program-owned one could pay out) without dropping below it. Never negative.
  */

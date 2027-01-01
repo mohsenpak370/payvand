@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LanguageSwitch from '~/components/LanguageSwitch.vue'
 import type { AppNotification } from '~/composables/useNotifications'
 import { notificationCopy, useNotifications } from '~/composables/useNotifications'
 
@@ -158,6 +159,10 @@ const accountMenu = computed(() => [
       </template>
 
       <template #right>
+        <LanguageSwitch
+          class="hidden lg:inline-flex"
+          size="sm"
+        />
         <nav
           :aria-label="$t('app.nav.account')"
           class="hidden items-center gap-1 lg:flex"
@@ -417,6 +422,7 @@ const accountMenu = computed(() => [
               block
               class="justify-start"
             />
+            <LanguageSwitch row />
             <UButton
               :label="$t('app.account.signOut')"
               color="neutral"
@@ -446,6 +452,7 @@ const accountMenu = computed(() => [
               block
               class="justify-start"
             />
+            <LanguageSwitch row />
           </template>
         </nav>
       </template>

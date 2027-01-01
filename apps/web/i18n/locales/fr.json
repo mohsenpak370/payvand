@@ -2114,7 +2114,6 @@
       "clear": "Quitter le mode enfants efface le surnom, les progrès et la clé du portefeuille après confirmation. On ne peut pas les récupérer. L'appareil garde une seule marque : il a déjà reçu notre monnaie de test, car chaque appareil n'en reçoit qu'une fois. Pour en avoir plus, nous montrons aux enfants comment utiliser la page de test gratuite de Circle (faucet.circle.com). Cette page n'est pas à nous et elle reçoit l'adresse de portefeuille qui y est collée."
     },
     "title": "Payvand Kids",
-    "language": "Langue",
     "sound": {
       "on": "Son activé",
       "off": "Son coupé"
