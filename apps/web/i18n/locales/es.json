@@ -129,7 +129,7 @@
       "title": "Preguntas frecuentes",
       "description": "Qué es Payvand, cuánto cuesta y qué necesita tu cliente — en palabras sencillas.",
       "q1": "¿Qué es Payvand?",
-      "a1": "Una forma sencilla de cobrar. Escribes el importe, Payvand muestra un código QR, el cliente lo escanea con el teléfono y paga desde su propia cartera. El dinero llega a tu cartera en segundos, y Payvand nunca lo guarda. Payvand significa «conexión» o «unión» en persa. También puedes abrir un comercio: una página pública opcional con tus productos, precios y un código de menú. Y es un lugar seguro para aprender sobre cripto y practicar con tokens de prueba gratis, sin ningún riesgo.",
+      "a1": "Una forma sencilla de cobrar. Escribes el importe, Payvand muestra un código QR, el cliente lo escanea con el teléfono y paga desde su propia cartera. El dinero llega a tu cartera en segundos, y Payvand nunca lo guarda. Además, Payvand en devnet es un lugar seguro para aprender sobre cripto y practicar con tokens de prueba gratis, sin ningún riesgo.",
       "q2": "¿Necesito saber de cripto?",
       "a2": "No. Si sabes rellenar un formulario y enseñar un código, sabes cobrar. Lo único nuevo es una cartera — una aplicación en el teléfono que guarda el dinero — y «Empieza aquí» te acompaña para crearla y vincularla en unos minutos.",
       "q3": "¿Qué necesito para empezar?",
@@ -843,6 +843,10 @@
     "what": {
       "title": "Qué es Payvand",
       "body": "Payvand convierte una cartera en un terminal de pago. El vendedor escribe un importe, muestra el código QR que se genera, y el cliente lo escanea con el teléfono y aprueba el pago desde su propia cartera. El dinero va directo de la cartera del cliente a la del vendedor, y Payvand nunca lo retiene. El vendedor cobra esté abierto este sitio o no."
+    },
+    "name": {
+      "title": "Qué significa el nombre",
+      "body": "Payvand significa «conexión» o «unión» en persa. Conecta la cartera del cliente directamente con la del vendedor, sin que nadie retenga el dinero por el camino."
     },
     "why": {
       "title": "Por qué existe",

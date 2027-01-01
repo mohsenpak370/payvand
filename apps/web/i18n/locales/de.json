@@ -129,7 +129,7 @@
       "title": "Häufige Fragen",
       "description": "Was Payvand ist, was es kostet und was deine Kundschaft braucht — in einfachen Worten.",
       "q1": "Was ist Payvand?",
-      "a1": "Ein einfacher Weg, Geld zu kassieren. Du gibst den Betrag ein, Payvand zeigt einen QR-Code, dein Kunde scannt ihn mit dem Telefon und zahlt aus seinem eigenen Wallet. Das Geld ist in Sekunden in deinem Wallet, und Payvand hält es nie. Payvand bedeutet auf Persisch „Verbindung“ oder „Zusammenschluss“. Du kannst auch einen Shop öffnen: eine optionale öffentliche Seite mit deinen Produkten, Preisen und einem Menücode. Und es ist ein sicherer Ort, um Krypto kennenzulernen und mit kostenlosen Test-Token ohne Risiko zu üben.",
+      "a1": "Ein einfacher Weg, Geld zu kassieren. Du gibst den Betrag ein, Payvand zeigt einen QR-Code, dein Kunde scannt ihn mit dem Telefon und zahlt aus seinem eigenen Wallet. Das Geld ist in Sekunden in deinem Wallet, und Payvand hält es nie. Außerdem ist Payvand auf Devnet ein sicherer Ort, um Krypto kennenzulernen und mit kostenlosen Test-Token ohne Risiko zu üben.",
       "q2": "Muss ich etwas über Krypto wissen?",
       "a2": "Nein. Wer ein Formular ausfüllen und einen Code zeigen kann, kann auch kassieren. Neu ist nur ein Wallet — eine App auf dem Telefon, die Geld hält — und „Hier starten“ führt dich in wenigen Minuten durchs Einrichten und Verknüpfen.",
       "q3": "Was brauche ich, um loszulegen?",
@@ -843,6 +843,10 @@
     "what": {
       "title": "Was Payvand ist",
       "body": "Payvand macht aus einem Wallet ein Kassenterminal. Der Verkäufer tippt einen Betrag ein, zeigt den QR-Code, der daraus entsteht, und der Kunde scannt ihn mit dem Handy und bestätigt die Zahlung in seinem eigenen Wallet. Das Geld geht direkt vom Wallet des Kunden zu dem des Verkäufers, und Payvand hält es nie. Der Verkäufer wird bezahlt, ob diese Seite geöffnet ist oder nicht."
+    },
+    "name": {
+      "title": "Was der Name bedeutet",
+      "body": "Payvand bedeutet auf Persisch „Verbindung“ oder „Zusammenschluss“. Es verbindet das Wallet des Kunden direkt mit dem des Verkäufers, und niemand hält dazwischen das Geld."
     },
     "why": {
       "title": "Warum es das gibt",

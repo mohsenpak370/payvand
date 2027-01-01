@@ -129,7 +129,7 @@
       "title": "Questions people ask",
       "description": "What Payvand is, what it costs and what your customer needs — in plain words.",
       "q1": "What is Payvand?",
-      "a1": "A simple way to take a payment. You enter the amount, Payvand shows a QR code, and your customer scans it with their phone and pays from their own wallet. The money reaches your wallet in seconds, and Payvand never holds it. Payvand means “connection” or “joining” in Persian. You can also open a shop: an optional public page with your products, prices and a menu code. And it is a safe place to learn about crypto and practice with free test tokens, without any risk.",
+      "a1": "A simple way to take a payment. You enter the amount, Payvand shows a QR code, and your customer scans it with their phone and pays from their own wallet. The money reaches your wallet in seconds, and Payvand never holds it. Also, Payvand on devnet is a safe place to learn about crypto and practice with free test tokens, without any risk.",
       "q2": "Do I need to know anything about crypto?",
       "a2": "No. If you can fill in a form and show a code, you can take a payment. The one new thing is a wallet — a phone app that holds money — and Start here walks you through getting one and linking it in a few minutes.",
       "q3": "What do I need to start?",
@@ -843,6 +843,10 @@
     "what": {
       "title": "What Payvand is",
       "body": "Payvand turns a wallet into a payment terminal. A seller types an amount, shows the QR code that comes back, and the customer scans it with their phone and approves the payment in their own wallet. The money goes straight from the customer’s wallet to the seller’s, and Payvand never holds it. The seller is paid whether or not this site is open."
+    },
+    "name": {
+      "title": "What the name means",
+      "body": "Payvand means “connection” or “joining” in Persian. It connects the customer’s wallet directly to the seller’s, with nobody holding the money in between."
     },
     "why": {
       "title": "Why it exists",

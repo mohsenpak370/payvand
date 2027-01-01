@@ -129,7 +129,7 @@
       "title": "Questions fréquentes",
       "description": "Ce qu’est Payvand, ce que ça coûte et ce qu’il faut à votre client — en mots simples.",
       "q1": "Qu’est-ce que Payvand ?",
-      "a1": "Une façon simple d’encaisser. Vous saisissez le montant, Payvand affiche un QR code, le client le scanne avec son téléphone et paie depuis son propre portefeuille. L’argent arrive dans votre portefeuille en quelques secondes, et Payvand ne le garde jamais. Payvand signifie « connexion » ou « union » en persan. Vous pouvez aussi ouvrir une boutique : une page publique facultative avec vos produits, vos prix et un code de menu. C’est aussi un endroit sûr pour découvrir les cryptos et vous entraîner avec des jetons de test gratuits, sans aucun risque.",
+      "a1": "Une façon simple d’encaisser. Vous saisissez le montant, Payvand affiche un QR code, le client le scanne avec son téléphone et paie depuis son propre portefeuille. L’argent arrive dans votre portefeuille en quelques secondes, et Payvand ne le garde jamais. Payvand sur devnet est aussi un endroit sûr pour découvrir les cryptos et vous entraîner avec des jetons de test gratuits, sans aucun risque.",
       "q2": "Faut-il connaître la crypto ?",
       "a2": "Non. Si vous savez remplir un formulaire et montrer un code, vous savez encaisser. La seule nouveauté est un portefeuille — une application sur le téléphone qui garde l’argent — et « Commencer ici » vous accompagne pour en créer un et le lier en quelques minutes.",
       "q3": "De quoi ai-je besoin pour commencer ?",
@@ -843,6 +843,10 @@
     "what": {
       "title": "Ce qu'est Payvand",
       "body": "Payvand transforme un portefeuille en terminal de paiement. Le vendeur saisit un montant, affiche le code QR obtenu, et le client le scanne avec son téléphone et valide le paiement dans son propre portefeuille. L’argent va directement du portefeuille du client à celui du vendeur, et Payvand ne le détient jamais. Le vendeur est payé que ce site soit ouvert ou non."
+    },
+    "name": {
+      "title": "Ce que signifie le nom",
+      "body": "Payvand signifie « connexion » ou « union » en persan. Il relie directement le portefeuille du client à celui du vendeur, sans que personne ne détienne l’argent entre les deux."
     },
     "why": {
       "title": "Pourquoi il existe",

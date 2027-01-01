@@ -7,14 +7,15 @@ useSeoMeta({
 })
 
 /**
- * What the page says, in the order a reader asks it: what this is, why someone
- * built it, how a payment settles, what it deliberately is not, what this
- * deployment can do, why it is safe, and where to keep reading. The same
- * sentences are in `server/utils/documents.ts`, so the page and the Markdown an
- * agent receives do not disagree.
+ * What the page says, in the order a reader asks it: what this is, what its
+ * name means, why someone built it, how a payment settles, what it deliberately
+ * is not, what this deployment can do, why it is safe, and where to keep
+ * reading. The same sentences are in `server/utils/documents.ts`, so the page
+ * and the Markdown an agent receives do not disagree.
  */
 const sections = computed(() => [
   { key: 'what', title: t('about.what.title'), body: t('about.what.body') },
+  { key: 'name', title: t('about.name.title'), body: t('about.name.body') },
   { key: 'why', title: t('about.why.title'), body: t('about.why.body') },
   { key: 'how', title: t('about.how.title'), body: t('about.how.body') },
   { key: 'not', title: t('about.not.title'), body: t('about.not.body') },
