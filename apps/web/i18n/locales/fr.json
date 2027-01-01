@@ -60,6 +60,7 @@
       "createPayment": "Créer un paiement",
       "scanAndPay": "Scanner et payer",
       "learn": "Comprendre la crypto",
+      "blog": "Blog",
       "terms": "Conditions d'utilisation",
       "privacy": "Politique de confidentialité",
       "about": "À propos",
@@ -69,6 +70,20 @@
     "copyright": "© {year} Payvand · Construit sur Solana · {version}",
     "solanaDocs": "Docs Solana",
     "github": "GitHub"
+  },
+  "blog": {
+    "metaTitle": "Blog — Payvand",
+    "metaDescription": "Des notes simples sur les paiements, Solana, les boutiques et apprendre la crypto en sécurité.",
+    "postMetaTitle": "{title} — Payvand",
+    "hero": {
+      "headline": "Blog",
+      "title": "Notes sur les paiements et apprendre en sécurité",
+      "description": "De courts billets sur Payvand, les paiements Solana et l’entraînement avec de l’argent de test."
+    },
+    "publishedOn": "Publié le {date}",
+    "allPosts": "Tous les articles",
+    "postNotFound": "Article introuvable",
+    "empty": "Aucun article pour le moment."
   },
   "home": {
     "hero": {
@@ -114,7 +129,7 @@
       "title": "Questions fréquentes",
       "description": "Ce qu’est Payvand, ce que ça coûte et ce qu’il faut à votre client — en mots simples.",
       "q1": "Qu’est-ce que Payvand ?",
-      "a1": "Une façon simple d’encaisser. Vous saisissez le montant, Payvand affiche un QR code, le client le scanne avec son téléphone et paie depuis son propre portefeuille. L’argent arrive dans votre portefeuille en quelques secondes, et Payvand ne le garde jamais.",
+      "a1": "Une façon simple d’encaisser. Vous saisissez le montant, Payvand affiche un QR code, le client le scanne avec son téléphone et paie depuis son propre portefeuille. L’argent arrive dans votre portefeuille en quelques secondes, et Payvand ne le garde jamais. Payvand signifie « connexion » ou « union » en persan. Vous pouvez aussi ouvrir une boutique : une page publique facultative avec vos produits, vos prix et un code de menu. C’est aussi un endroit sûr pour découvrir les cryptos et vous entraîner avec des jetons de test gratuits, sans aucun risque.",
       "q2": "Faut-il connaître la crypto ?",
       "a2": "Non. Si vous savez remplir un formulaire et montrer un code, vous savez encaisser. La seule nouveauté est un portefeuille — une application sur le téléphone qui garde l’argent — et « Commencer ici » vous accompagne pour en créer un et le lier en quelques minutes.",
       "q3": "De quoi ai-je besoin pour commencer ?",
@@ -2037,7 +2052,7 @@
     "netReceive": "Vous recevez {net}",
     "detailsAria": "Comment les frais sont calculés",
     "feeLine": "Frais du protocole : {percent} % du prix entier, {fee}.",
-    "feeCapLine": "Frais du protocole : {fee} — le maximum. {percent} % d’un prix de cette taille dépasserait {max}.",
+    "feeCapLine": "Frais du protocole : {fee} — le maximum.",
     "costsLine": "{fee} correspond au loyer du reçu et aux frais de réseau : le reçu permanent sur la chaîne et la signature qui l’a enregistré.",
     "recordLine": "Sur ce montant, {fee} correspond au loyer du reçu et aux frais de réseau : le reçu permanent sur la chaîne et la signature qui l’a enregistré.",
     "learnMore": "En savoir plus"
@@ -2060,6 +2075,10 @@
   "kids": {
     "testMoney": "Monnaie de test uniquement.",
     "testMoneyNote": "Sans risque d'essayer. C'est de la monnaie de test, sans valeur réelle.",
+    "meta": {
+      "title": "Payvand Kids — Apprendre l'argent, les portefeuilles et Solana",
+      "description": "Un espace gratuit et ludique pour que les enfants découvrent l'argent, les portefeuilles et les blockchains, et s'entraînent avec de la monnaie de test. Aucun compte nécessaire."
+    },
     "airdrop": {
       "title": "Ta monnaie de test",
       "claim": "Recevoir 10 {coin} de test",
@@ -2096,6 +2115,15 @@
     },
     "title": "Payvand Kids",
     "language": "Langue",
+    "sound": {
+      "on": "Son activé",
+      "off": "Son coupé"
+    },
+    "theme": {
+      "label": "Mode nuit",
+      "day": "Jour",
+      "night": "Nuit"
+    },
     "exit": "Quitter",
     "exitFailed": "La clé du portefeuille n'a pas pu être effacée, donc rien n'a été effacé. Réessaie.",
     "retry": "Réessayer",
@@ -2151,6 +2179,11 @@
     },
     "labs": {
       "wallet-ready": "Mon premier portefeuille",
+      "airdrop-claimed": "J'ai réclamé mon airdrop",
+      "faucet-used": "J'ai utilisé le robinet Circle",
+      "payment-created": "J'ai créé un code de paiement",
+      "payment-received": "J'ai reçu un paiement",
+      "payment-paid": "J'ai payé quelqu'un",
       "first-payment": "Mon premier paiement",
       "pick-validator": "J'ai choisi un validateur"
     },
@@ -2186,6 +2219,18 @@
       "earned": "Badges gagnés : {count}",
       "count": "{count} badges sur {total}",
       "locked": "Pas encore"
+    },
+    "share": {
+      "title": "Invite un ami",
+      "body": "Apprendre est plus amusant avec des amis. Partage Payvand Kids et apprenez ensemble !",
+      "invite": "Viens apprendre avec moi l'argent et Solana sur Payvand Kids !",
+      "cta": "Partager Payvand Kids",
+      "share": "Partager",
+      "badgeMessage": "J'ai gagné le badge {badge} sur Payvand Kids ! Tu peux le gagner aussi ?",
+      "openBadge": "Afficher le badge {badge}",
+      "tapBadge": "Touche un badge gagné pour le partager avec un ami !",
+      "copied": "Lien copié !",
+      "failed": "Le partage n'a pas marché. Réessaie."
     },
     "practice": {
       "title": "S'entraîner avec de la monnaie de test",

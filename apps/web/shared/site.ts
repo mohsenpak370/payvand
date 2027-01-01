@@ -22,6 +22,11 @@ export const CONTACT_EMAIL = 'hello@payvand.app'
 /** The country the service is run from; schema.org needs one in a PostalAddress. */
 export const CONTACT_COUNTRY = 'IR'
 
+/** The path a page is cited by: no trailing slash, except the home page. */
+export function canonicalPath(path: string): string {
+  return path.replace(/\/+$/, '') || '/'
+}
+
 /**
  * What the product is, in the words a buyer or an agent would search for. These
  * are the terms the structured data declares (`keywords` and `knowsAbout`), and

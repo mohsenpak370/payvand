@@ -10,7 +10,7 @@ updatedAt: 2026-11-12
 Si vous n'avez jamais connu qu'une banque, le mot « portefeuille » trompe. Un portefeuille crypto
 ne contient pas votre argent comme une bourse contient des billets. L'argent vit sur un réseau
 public, sous forme de solde rattaché à une adresse. Ce que le portefeuille détient est l'unique
-chose qui peut le déplacer : la **clé privée**.
+chose qui peut le déplacer : une **clé numérique** — plus précisément, votre **clé privée**.
 
 ## Les trois éléments que vous allez rencontrer
 

@@ -69,6 +69,23 @@ const earned = computed(() => kidsEarnedBadges(progress.value))
       </div>
     </UCard>
 
+    <UCard>
+      <div class="flex flex-col gap-4">
+        <p class="text-xl font-bold">
+          {{ $t('kids.share.title') }}
+        </p>
+        <p class="text-muted">
+          {{ $t('kids.share.body') }}
+        </p>
+        <KidsShareButton
+          block
+          :title="$t('kids.title')"
+          :text="$t('kids.share.invite')"
+          :label="$t('kids.share.cta')"
+        />
+      </div>
+    </UCard>
+
     <NuxtLink
       v-if="earned.length"
       :to="kidsBadgesPath()"

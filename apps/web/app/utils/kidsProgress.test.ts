@@ -57,15 +57,25 @@ describe('kids exams', () => {
     expect(earned.at(-1)!.badges).toContain('chapter-money-and-blockchains')
   })
 
-  it('reaches every badge, 370 points and the top level by finishing everything', () => {
+  it('gives one dedicated badge for every practice step', () => {
+    let progress = empty()
+    for (const lab of KIDS_LABS) {
+      const result = completeKidsLab(progress, lab)
+      expect(result.badges).toEqual([`lab-${lab}`])
+      expect(result.points).toBe(15)
+      progress = result.progress
+    }
+  })
+
+  it('reaches every badge, 445 points and the top level by finishing everything', () => {
     let progress = empty()
     for (const slug of KIDS_LESSON_SLUGS) progress = submitKidsExam(progress, slug, right(slug)).progress
     for (const lab of KIDS_LABS) progress = completeKidsLab(progress, lab).progress
     expect(completeKidsLab(progress, 'pick-validator').points).toBe(0)
     expect(kidsEarnedBadges(progress)).toEqual(KIDS_BADGES)
-    expect(KIDS_BADGES).toHaveLength(28)
-    expect(kidsPoints(progress)).toBe(370)
-    expect(kidsLevel(370)).toMatchObject({ level: { key: 'solana-star' }, next: null })
+    expect(KIDS_BADGES).toHaveLength(33)
+    expect(kidsPoints(progress)).toBe(445)
+    expect(kidsLevel(445)).toMatchObject({ level: { key: 'solana-star' }, next: null })
   })
 
   it('changes level at the exact threshold', () => {

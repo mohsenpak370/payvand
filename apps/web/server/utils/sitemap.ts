@@ -7,6 +7,8 @@
  * on disk at build time), so a new guide joins the sitemap without an edit here.
  */
 import { LEARN_LOCALES, learnAlternates, learnIndexPath, learnSlug } from '#shared/learn'
+import { blogAlternates, blogIndexPath, blogSlug } from '#shared/blog'
+import { parseBlogMarkdown } from './blogMarkdown'
 
 export interface SitemapAlternate {
   hreflang: string
@@ -22,6 +24,12 @@ export interface SitemapEntry {
   alternates?: SitemapAlternate[]
 }
 
+/** A blog post path, optionally with the date read from its frontmatter. */
+export interface SitemapPost {
+  path: string
+  lastmod?: string
+}
+
 /** The pages every deployment has, in the order a reader meets them. */
 export const SITE_PAGES: { path: string, priority: number }[] = [
   { path: '/', priority: 1 },
@@ -30,34 +38,59 @@ export const SITE_PAGES: { path: string, priority: number }[] = [
   { path: '/about', priority: 0.7 },
   { path: '/contact', priority: 0.7 },
   { path: '/learn', priority: 0.8 },
+  { path: '/blog', priority: 0.7 },
+  { path: '/kids', priority: 0.8 },
   { path: '/privacy', priority: 0.4 },
   { path: '/terms', priority: 0.4 }
 ]
 
-/** The guide indexes that live under a language prefix instead of `/learn`. */
+/** The guide and blog indexes that live under a language prefix. */
 const LOCALIZED_LEARN_INDEXES = LEARN_LOCALES
   .filter(locale => locale.code !== 'en')
   .map(locale => ({ path: learnIndexPath(locale.code), priority: 0.8 }))
+const LOCALIZED_BLOG_INDEXES = LEARN_LOCALES
+  .filter(locale => locale.code !== 'en')
+  .map(locale => ({ path: blogIndexPath(locale.code), priority: 0.7 }))
 
-/** The sitemap's entries: the fixed pages, the localized indexes, then the guides. */
-export function sitemapEntries(lastmod: string, guides: string[] = []): SitemapEntry[] {
+/** The sitemap's entries: the fixed pages, the localized indexes, the guides and the blog posts. */
+export function sitemapEntries(
+  lastmod: string,
+  guides: string[] = [],
+  posts: (string | SitemapPost)[] = []
+): SitemapEntry[] {
   return [
     ...SITE_PAGES.map(page => ({
       ...page,
       lastmod,
-      ...(page.path === '/learn' ? { alternates: learnAlternates() } : {})
+      ...(page.path === '/learn'
+        ? { alternates: learnAlternates() }
+        : page.path === '/blog' ? { alternates: blogAlternates() } : {})
     })),
     ...LOCALIZED_LEARN_INDEXES.map(page => ({
       ...page,
       lastmod,
       alternates: learnAlternates()
     })),
+    ...LOCALIZED_BLOG_INDEXES.map(page => ({
+      ...page,
+      lastmod,
+      alternates: blogAlternates()
+    })),
     ...guides.map(path => ({
       path,
       lastmod,
       priority: 0.6,
       alternates: learnAlternates(learnSlug(path))
-    }))
+    })),
+    ...posts.map((post) => {
+      const entry = typeof post === 'string' ? { path: post } : post
+      return {
+        path: entry.path,
+        lastmod: entry.lastmod ?? lastmod,
+        priority: 0.6,
+        alternates: blogAlternates(blogSlug(entry.path))
+      }
+    })
   ]
 }
 
@@ -105,4 +138,10 @@ export function sitemapXml(siteUrl: string, entries: SitemapEntry[]): string {
 /** Today, as the sitemap writes a date. */
 export function sitemapDate(date: Date = new Date()): string {
   return date.toISOString().slice(0, 10)
+}
+
+/** The `updatedAt` or `publishedAt` date in a markdown file's frontmatter. */
+export function frontMatterDate(source: string, fallback?: string): string | undefined {
+  const { updatedAt } = parseBlogMarkdown(source)
+  return updatedAt || fallback
 }

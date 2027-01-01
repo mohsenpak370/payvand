@@ -43,9 +43,9 @@ export const NETWORK_FEE_LAMPORTS = 10_000
 export const BASE_SIGNATURE_FEE_LAMPORTS = 5_000
 
 /**
- * `MAX_SOL_FEE_LAMPORTS`: the most a percentage fee may cost on a SOL invoice —
- * 0.1 SOL. A large payment pays this instead of a slice of itself that keeps
- * growing with the price.
+ * `MAX_SOL_FEE_LAMPORTS`: the most a seller pays on a SOL invoice — 0.1 SOL in
+ * total. A large payment pays this instead of a slice of itself that keeps
+ * growing with the price; the marker's rent comes out of this ceiling.
  */
 export const MAX_SOL_FEE_LAMPORTS = 100_000_000
 /** `MAX_TOKEN_FEE_BASE_UNITS`: the same ceiling in a six-decimal token — 10 USDC
@@ -117,9 +117,10 @@ export interface InvoiceCosts {
    */
   feeIsFloor: boolean
   /**
-   * True when the fee is the program's ceiling — 0.1 SOL, 10 USDC or 10 EURC —
-   * because the rate on this price would have been more. The screen must label
-   * the fee as the maximum rather than with a percentage it did not charge.
+   * True when the fee is the program's ceiling — 0.1 SOL (including the marker's
+   * rent), 10 USDC or 10 EURC — because the rate on this price would have been
+   * more. The screen must label the fee as the maximum rather than with a
+   * percentage it did not charge.
    */
   feeIsCapped: boolean
   /**
@@ -220,17 +221,17 @@ export function rateOn(policy: FeePolicy, amount: number, mint?: string): number
 /**
  * `fee_for`: one rate on the whole price chosen by its band, never below the
  * fee at the boundary once past it, with the permanent record's rent as its
- * floor, ceilinged at 0.1 SOL or 10 token units so a large invoice pays a
- * plausible fee rather than a multiple of the service, and capped at
- * `amount - 1` so a payment can never hand over the whole invoice.
+ * floor, ceilinged at 0.1 SOL in total (rent included) or 10 token units so a
+ * large invoice pays a plausible fee rather than a multiple of the service, and
+ * capped at `amount - 1` so a payment can never hand over the whole invoice.
  *
  * The floor is expressed in the currency the seller is charged in. A token
  * seller cannot be charged lamports, so the marker's rent is the currency's flat
  * and the fee is the larger of it and the rate. A SOL seller pays that rent
  * directly out of the price (`settle_payment` hands them `amount - rent - marker
- * rent - fee`), so it is taken off the rate instead and the fee is zero while the
- * rent is the larger of the two. Either way the seller's total is the larger of
- * the rate and the rent.
+ * rent - fee`), so it is taken off the rate instead; the fee then carries at
+ * least the network fee. On SOL the seller's whole deduction (fee plus rent) is
+ * capped at 0.1 SOL.
  *
  * The program multiplies in `u128`; the BigInt product is the same guarantee, and
  * stays exact for every amount a JavaScript number can hold.
@@ -291,8 +292,12 @@ function feeCalculation(
     ? (afterRent < feeNetwork ? feeNetwork : afterRent)
     : (proportional > floor ? proportional : floor)
   // The ceiling comes first, as in the program: the rate, the rent and the flat
-  // can only read the fee down from here.
-  const ceiling = BigInt(mint === undefined ? MAX_SOL_FEE_LAMPORTS : MAX_TOKEN_FEE_BASE_UNITS)
+  // can only read the fee down from here. On SOL the ceiling covers the whole
+  // seller deduction, so the marker's rent comes off it too.
+  const solCeiling = BigInt(MAX_SOL_FEE_LAMPORTS)
+  const ceiling = mint === undefined
+    ? (solCeiling > rent ? solCeiling - rent : 0n)
+    : BigInt(MAX_TOKEN_FEE_BASE_UNITS)
   const limited = fee < ceiling ? fee : ceiling
   const cap = BigInt(units - 1)
   return {

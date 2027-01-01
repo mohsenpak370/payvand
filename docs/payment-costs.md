@@ -36,8 +36,8 @@ taken on the whole price and the fee at the tier is a floor above it:
 band = amount <= tier ? fee_bps_below : fee_bps_above
 proportional = max(amount × band, amount > tier ? tier × fee_bps_below : 0)
 
-SOL:   fee = min(cap, max(proportional − receipt rent, network × signatures))
-       seller deduction = receipt rent + fee
+SOL:   fee = min(cap − receipt rent, max(proportional − receipt rent, network × signatures))
+       seller deduction = receipt rent + fee   (at most cap)
 
 token: fee_t = min(cap, max(proportional, flat + network_t × signatures))
        seller deduction = fee_t
@@ -49,9 +49,9 @@ default 100/50 bps the total deduction is 1% of the whole price up to the tier
 (0.001 SOL or 0.1 USDC/EURC), stays at that same fee from the tier to double it
 (0.2 SOL or 20 USDC/EURC), then is 0.5% of the whole price. So 10 USDC pays
 0.1 USDC, 11.25 USDC also pays 0.1 USDC (0.89% of the price), and 100 USDC pays
-0.5 USDC. `cap` is 0.1 SOL, applied before adding the receipt rent, or
-10 USDC/EURC, applied to the token fee which includes the flat. The seller
-receives `amount − seller deduction`.
+0.5 USDC. `cap` is 0.1 SOL for the seller's whole SOL deduction (fee plus the
+receipt rent), or 10 USDC/EURC for the token fee which includes the flat. The
+seller receives `amount − seller deduction`.
 
 A payment too small for the percentage but still large enough to cover the
 fixed costs is charged exactly the costs: the platform neither loses on it nor
@@ -127,10 +127,11 @@ relayer's and the buyer's.
 | Treasury | receives `fee − network × 2` | the margin |
 | Receipt | keeps its rent forever | — |
 
-The SOL `fee` is `max(proportional − receipt rent, network × 2)`, where
-`proportional` is the band rate with the tier fee floor above, so the seller's
-total deduction is `receipt rent + fee`, which is the formula above. The invoice rent
-passes through the seller and back, so it costs them nothing. It does make a SOL
+The SOL `fee` is `max(proportional − receipt rent, network × 2)` capped at
+`0.1 SOL − receipt rent`, where `proportional` is the band rate with the tier fee
+floor above. The seller's total deduction is therefore `receipt rent + fee`, at
+most 0.1 SOL. The invoice rent passes through the seller and back, so it costs
+them nothing. It does make a SOL
 invoice's minimum `invoice rent + receipt rent + fee`, because the price has to
 carry it for the length of the instruction, and the split also requires
 `fee >= network × signatures`. A smaller price is refused with
@@ -548,10 +549,10 @@ never signed in.
 | 7 | The sponsor is refunded both rents and `network × signatures` in the same instruction, and the refund goes to the sponsor, never to the payer | `settle_split`, `token_split` | `apps/contracts/programs/payvand/tests/settle.rs` |
 | 8b | A token invoice can only be settled in a mint the fee policy prices (USDC or EURC); any other mint is refused with `MintNotPriced` before any transfer | `ensure_priced_mint` (`helpers.rs`), both token settle paths and the budget spend path | `a_token_settle_in_an_unpriced_mint_is_refused`; `a_token_budget_cannot_spend_a_mint_the_policy_does_not_price` |
 | 8c | A named mint whose flat is zero (a fresh migration, a zeroed policy) is refused with `FeeNotPriced`: a settle with no floor would charge the seller nothing for the record the pool pays | `ensure_priced_mint` (`helpers.rs`), both token paths | `a_migrated_config_refuses_a_token_settle_until_the_price_is_anchored`; `a_token_budget_cannot_spend_without_a_priced_floor` |
-| 8d | The fee arithmetic holds at every amount and policy: at most the ceiling (0.1 SOL, 10 USDC or 10 EURC) and at most `amount − 1`, at least a priced mint's floor wherever the price can carry it, never lower for a larger amount at any price (the fee at the tier is a floor above it), and the SOL split hands out exactly the price | `fee_for_signatures`, `settle_split`, `token_split` | `fee_properties.rs` (a deterministic grid over amounts and policies) |
+| 8d | The fee arithmetic holds at every amount and policy: the seller's SOL deduction (rent plus fee) is at most 0.1 SOL, a token fee is at most 10 USDC or 10 EURC, every fee is at most `amount − 1`, a priced mint's floor is met wherever the price can carry it, the fee never falls for a larger amount at any price (the fee at the tier is a floor above it), and the SOL split hands out exactly the price | `fee_for_signatures`, `settle_split`, `token_split` | `fee_properties.rs` (a deterministic grid over amounts and policies) |
 | 8e | A token price below its floor (`flat + network_t × signatures`) is refused with `InvoiceTooSmall` before any transfer, never settled at a fee below the record and network costs | `token_split` (`token_floor`, `helpers.rs`), all token paths | `the_token_split_refuses_a_price_below_its_floor`; `a_token_settle_below_the_record_floor_is_refused` |
 | 8f | Payment creation on the API refuses any price below the program's floor, using the fee config and rents at 2 signatures, for old clients, reusable links, shop invoices and shop products; a stored tiny link cannot mint either | `minimum_payable` / `ensure_options_above_floor` (`payments/floor.rs`), `POST /api/payments`, reusable links, shop `invoice`, shop `product`, admin product update | `payments::floor` unit tests; `payment_creation_refuses_a_price_below_the_fee_floor`; `a_reusable_price_below_the_fee_floor_is_refused`; `shop_prices_and_invoices_below_the_fee_floor_are_refused`; admin product edit floor check |
-| 8 | The seller is charged the permanent receipt's rent and the network fee (or the rate, if larger), never the invoice account's rent | `fee_for_signatures`, the two splits | `tests/settle.rs`; `invoiceCost.test.ts` |
+| 8 | The seller is charged the permanent receipt's rent and the network fee (or the rate, if larger), capped at 0.1 SOL in total on SOL and 10 USDC/EURC on tokens, never the invoice account's rent | `fee_for_signatures`, the two splits | `tests/settle.rs`; `invoiceCost.test.ts` |
 | 9 | Quotes assume the relayer's 2 signatures unless the path is known to carry 1 | `estimateInvoiceCosts` (default `2`), `useCheckoutCosts` | `useInvoiceCosts.test.ts` |
 | 10 | `network_fee_lamports` is at least one signature's base fee (5 000), so a refund covers what the fee payer paid | `validate_fee_policy` (`helpers.rs`), shared by `initialize_config`, `update_config` and `migrate_config` | `initialize_config_refuses_a_sub_base_fee_policy`; `update_config_refuses_a_sub_base_fee_policy`; `migrate_config_refuses_a_sub_base_fee_policy` |
 | 11 | The buyer's wallet ends either empty or rent-exempt: a payment whose final balance would be dust is refused before the wallet prompt | `unrentableShortfall`, `useCheckoutPayment.ts` | `a wallet that would end unrentable` in `usePaymentCheckout.test.ts`; `walletBalance.test.ts` |

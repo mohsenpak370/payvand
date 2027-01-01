@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useKidsMode } from '~/composables/useKidsMode'
+import { useTransactionSounds } from '~/composables/useTransactionSounds'
 
 /** One lesson's exam. Give it a new key per lesson: its answers are its own. */
 const props = defineProps<{
@@ -9,6 +10,7 @@ const props = defineProps<{
 }>()
 
 const { submitExam } = useKidsMode()
+const { playKidsPass, playFailure } = useTransactionSounds()
 
 const chosen = ref<(number | null)[]>(props.questions.map(() => null))
 /** One flag per question after a submit; empty while answering. */
@@ -17,7 +19,11 @@ const answered = computed(() => chosen.value.every(choice => choice !== null))
 const passed = computed(() => marks.value.length > 0 && marks.value.every(Boolean))
 
 function submit() {
-  if (answered.value && !marks.value.length) marks.value = submitExam(props.slug, chosen.value).correct
+  if (!answered.value || marks.value.length) return
+  const result = submitExam(props.slug, chosen.value)
+  marks.value = result.correct
+  if (result.passed) playKidsPass()
+  else playFailure()
 }
 
 /** Keeps the right answers and clears the others, so only those are asked again. */

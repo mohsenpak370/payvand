@@ -6,6 +6,7 @@ import {
   kidsParentsPath,
   kidsPracticePath
 } from '#shared/kids'
+import { useTransactionSounds } from '~/composables/useTransactionSounds'
 
 /**
  * The whole chrome of kids mode: every link in it stays under /kids, and the exit
@@ -15,6 +16,7 @@ const { t, locale, locales, setLocale } = useI18n()
 const route = useRoute()
 const { profile, points, level, reward, exitAsked, exit } = useKidsMode()
 const { badgeLook } = useKidsLessons()
+const { enabled: soundsEnabled, setEnabled: setSoundsEnabled, playNotice } = useTransactionSounds()
 
 type LocaleCode = Parameters<typeof setLocale>[0]
 const language = computed<LocaleCode>({
@@ -37,6 +39,14 @@ const isActive = (to: string) =>
 
 const leaving = ref(false)
 const exitFailed = ref(false)
+const confettiRun = ref(0)
+
+/** A new badge gets confetti; a lab reward rings the badge marimba, a lesson rings its own pass bell. */
+watch(reward, (next) => {
+  if (!next) return
+  confettiRun.value += 1
+  if (!next.badges.some(badge => badge.startsWith('lesson-'))) void playNotice('badge')
+})
 
 /** Nothing is saved before the first screen is filled in, so nothing to confirm. */
 async function askExit() {
@@ -97,6 +107,7 @@ const rewardOpen = computed({
             :label="$t('kids.points', { points })"
             :aria-label="`${$t(`kids.levels.${level.level.key}`)}, ${$t('kids.points', { points })}`"
           />
+          <KidsThemeToggle />
           <UButton
             color="neutral"
             variant="outline"
@@ -146,6 +157,14 @@ const rewardOpen = computed({
         variant="link"
         icon="i-lucide-users"
         :label="$t('kids.parents.title')"
+      />
+      <UButton
+        color="neutral"
+        variant="outline"
+        :icon="soundsEnabled ? 'i-lucide-volume-2' : 'i-lucide-volume-x'"
+        :label="soundsEnabled ? $t('kids.sound.on') : $t('kids.sound.off')"
+        :aria-pressed="soundsEnabled"
+        @click="setSoundsEnabled(!soundsEnabled)"
       />
       <USelect
         v-model="language"
@@ -209,6 +228,12 @@ const rewardOpen = computed({
               earned
             />
             <span class="text-lg font-semibold">{{ badgeLook(badge).title }}</span>
+            <KidsShareButton
+              class="ms-auto"
+              :title="badgeLook(badge).title"
+              :text="$t('kids.share.badgeMessage', { badge: badgeLook(badge).title })"
+              :label="$t('kids.share.share')"
+            />
           </li>
         </ul>
         <p
@@ -227,5 +252,11 @@ const rewardOpen = computed({
         />
       </template>
     </UModal>
+
+    <KidsConfetti
+      v-if="confettiRun"
+      :key="confettiRun"
+      @done="confettiRun = 0"
+    />
   </div>
 </template>

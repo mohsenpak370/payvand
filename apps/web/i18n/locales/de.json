@@ -60,6 +60,7 @@
       "createPayment": "Zahlung erstellen",
       "scanAndPay": "Scannen und zahlen",
       "learn": "Mehr über Krypto",
+      "blog": "Blog",
       "terms": "Nutzungsbedingungen",
       "privacy": "Datenschutz",
       "about": "Über uns",
@@ -69,6 +70,20 @@
     "copyright": "© {year} Payvand · Auf Solana gebaut · {version}",
     "solanaDocs": "Solana-Dokumentation",
     "github": "GitHub"
+  },
+  "blog": {
+    "metaTitle": "Blog — Payvand",
+    "metaDescription": "Verständliche Beiträge über Zahlungen, Solana, Shops und sicheres Lernen über Krypto.",
+    "postMetaTitle": "{title} — Payvand",
+    "hero": {
+      "headline": "Blog",
+      "title": "Notizen zu Zahlungen und sicherem Lernen",
+      "description": "Kurze Beiträge über Payvand, Solana-Zahlungen und Üben mit Testgeld."
+    },
+    "publishedOn": "Veröffentlicht am {date}",
+    "allPosts": "Alle Beiträge",
+    "postNotFound": "Beitrag nicht gefunden",
+    "empty": "Noch keine Beiträge."
   },
   "home": {
     "hero": {
@@ -114,7 +129,7 @@
       "title": "Häufige Fragen",
       "description": "Was Payvand ist, was es kostet und was deine Kundschaft braucht — in einfachen Worten.",
       "q1": "Was ist Payvand?",
-      "a1": "Ein einfacher Weg, Geld zu kassieren. Du gibst den Betrag ein, Payvand zeigt einen QR-Code, dein Kunde scannt ihn mit dem Telefon und zahlt aus seinem eigenen Wallet. Das Geld ist in Sekunden in deinem Wallet, und Payvand hält es nie.",
+      "a1": "Ein einfacher Weg, Geld zu kassieren. Du gibst den Betrag ein, Payvand zeigt einen QR-Code, dein Kunde scannt ihn mit dem Telefon und zahlt aus seinem eigenen Wallet. Das Geld ist in Sekunden in deinem Wallet, und Payvand hält es nie. Payvand bedeutet auf Persisch „Verbindung“ oder „Zusammenschluss“. Du kannst auch einen Shop öffnen: eine optionale öffentliche Seite mit deinen Produkten, Preisen und einem Menücode. Und es ist ein sicherer Ort, um Krypto kennenzulernen und mit kostenlosen Test-Token ohne Risiko zu üben.",
       "q2": "Muss ich etwas über Krypto wissen?",
       "a2": "Nein. Wer ein Formular ausfüllen und einen Code zeigen kann, kann auch kassieren. Neu ist nur ein Wallet — eine App auf dem Telefon, die Geld hält — und „Hier starten“ führt dich in wenigen Minuten durchs Einrichten und Verknüpfen.",
       "q3": "Was brauche ich, um loszulegen?",
@@ -2037,7 +2052,7 @@
     "netReceive": "Sie erhalten {net}",
     "detailsAria": "So wird die Gebühr berechnet",
     "feeLine": "Protokollgebühr: {percent} % des ganzen Preises, {fee}.",
-    "feeCapLine": "Protokollgebühr: {fee} — das Maximum. {percent} % eines Preises dieser Größe wären mehr als {max}.",
+    "feeCapLine": "Protokollgebühr: {fee} — das Maximum.",
     "costsLine": "{fee} sind die Miete des Datensatzes und die Netzwerkgebühr: der dauerhafte Beleg auf der Chain und die Signatur, die ihn geschrieben hat.",
     "recordLine": "Davon sind {fee} die Miete des Datensatzes und die Netzwerkgebühr: der dauerhafte Beleg auf der Chain und die Signatur, die ihn geschrieben hat.",
     "learnMore": "Mehr erfahren"
@@ -2060,6 +2075,10 @@
   "kids": {
     "testMoney": "Nur Testgeld.",
     "testMoneyNote": "Sicher zum Ausprobieren. Das ist Testgeld und hat keinen echten Wert.",
+    "meta": {
+      "title": "Payvand Kids — Geld, Wallets und Solana lernen",
+      "description": "Ein kostenloser, spielerischer Ort für Kinder, um zu lernen, wie Geld, Wallets und Blockchains funktionieren, und mit Testgeld zu üben. Kein Konto nötig."
+    },
     "airdrop": {
       "title": "Dein Testgeld",
       "claim": "10 Test-{coin} holen",
@@ -2096,6 +2115,15 @@
     },
     "title": "Payvand Kids",
     "language": "Sprache",
+    "sound": {
+      "on": "Ton an",
+      "off": "Ton aus"
+    },
+    "theme": {
+      "label": "Nachtmodus",
+      "day": "Tag",
+      "night": "Nacht"
+    },
     "exit": "Verlassen",
     "exitFailed": "Der Wallet-Schlüssel konnte nicht gelöscht werden, deshalb wurde nichts gelöscht. Versuch es noch einmal.",
     "retry": "Noch einmal versuchen",
@@ -2151,6 +2179,11 @@
     },
     "labs": {
       "wallet-ready": "Meine erste Wallet",
+      "airdrop-claimed": "Ich habe meinen Airdrop abgeholt",
+      "faucet-used": "Ich habe den Circle-Wasserhahn benutzt",
+      "payment-created": "Ich habe einen Zahlungscode erstellt",
+      "payment-received": "Ich habe eine Zahlung erhalten",
+      "payment-paid": "Ich habe jemanden bezahlt",
       "first-payment": "Meine erste Zahlung",
       "pick-validator": "Validator ausgewählt"
     },
@@ -2186,6 +2219,18 @@
       "earned": "Deine Abzeichen: {count}",
       "count": "{count} von {total} Abzeichen",
       "locked": "Noch nicht"
+    },
+    "share": {
+      "title": "Lade einen Freund ein",
+      "body": "Lernen macht mit Freunden mehr Spaß. Teile Payvand Kids und lernt zusammen!",
+      "invite": "Lerne mit mir auf Payvand Kids etwas über Geld und Solana!",
+      "cta": "Payvand Kids teilen",
+      "share": "Teilen",
+      "badgeMessage": "Ich habe das Abzeichen {badge} auf Payvand Kids bekommen! Schaffst du es auch?",
+      "openBadge": "Abzeichen {badge} anzeigen",
+      "tapBadge": "Tippe auf ein Abzeichen, das du bekommen hast, um es mit einem Freund zu teilen!",
+      "copied": "Link kopiert!",
+      "failed": "Teilen hat nicht geklappt. Versuche es noch einmal."
     },
     "practice": {
       "title": "Üben mit Testgeld",

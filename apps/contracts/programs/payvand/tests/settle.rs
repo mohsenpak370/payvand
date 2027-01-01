@@ -1397,7 +1397,7 @@ fn fee(amount: u64) -> u64 {
     let proportional = (amount as u128 * TEST_FEE_BPS as u128 / 10_000) as u64;
     proportional
         .saturating_sub(receipt_rent())
-        .min(MAX_SOL_FEE_LAMPORTS)
+        .min(MAX_SOL_FEE_LAMPORTS.saturating_sub(receipt_rent()))
 }
 
 /// The token floor the test policy carries: the receipt's rent, as a production
@@ -2677,19 +2677,22 @@ async fn buyer_pays_policy_is_rejected_before_it_is_implemented() {
 }
 
 /// The percentage has a ceiling in every currency: a large invoice pays at most
-/// 0.1 SOL, 10 USDC or 10 EURC. Without it the rate would keep scaling with the
-/// price, so a 10 SOL sale would cost 0.2 SOL at 2% however routine the work is.
-/// The ceiling is the program's: no rate in a policy can raise it.
+/// 0.1 SOL in total (fee plus the marker's rent), 10 USDC or 10 EURC. Without it
+/// the rate would keep scaling with the price, so a 10 SOL sale would cost 0.2
+/// SOL at 2% however routine the work is. The ceiling is the program's: no rate
+/// in a policy can raise it.
 #[test]
 fn the_fee_has_a_ceiling_in_every_currency() {
     let rent = receipt_rent();
+    let max_fee = MAX_SOL_FEE_LAMPORTS.saturating_sub(rent);
     let policy = test_policy(TEST_FEE_BPS, 89_400);
 
-    // 10 SOL at 2% is 0.2 SOL; the ceiling takes it to 0.1 SOL exactly.
+    // 10 SOL at 2% is 0.2 SOL; the ceiling takes the seller's whole deduction to
+    // 0.1 SOL: the fee is that less the marker's rent.
     let sol_amount = 10 * LAMPORTS_PER_SOL;
     assert_eq!(
         fee_for(&policy, sol_amount, None, rent).expect("fits"),
-        MAX_SOL_FEE_LAMPORTS
+        max_fee
     );
     // Below the ceiling the rate is untouched: 1 SOL still costs 2% less the
     // record rent its seller already paid.
@@ -2713,14 +2716,14 @@ fn the_fee_has_a_ceiling_in_every_currency() {
     // over it whatever the rate did on the way there.
     assert_eq!(
         fee_for(&policy, 40 * LAMPORTS_PER_SOL, None, rent).expect("fits"),
-        MAX_SOL_FEE_LAMPORTS
+        max_fee
     );
 
     // A whole-invoice rate on 1 SOL reaches it too, so the ceiling is the cap in
     // a live policy's whole range, not only above the two rates' usual sizes.
     assert_eq!(
         fee_for(&test_policy(10_000, 89_400), LAMPORTS_PER_SOL, None, rent,).expect("fits"),
-        MAX_SOL_FEE_LAMPORTS
+        max_fee
     );
 }
 

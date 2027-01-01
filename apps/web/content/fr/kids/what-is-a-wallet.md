@@ -30,6 +30,6 @@ questions:
       - Payvand
 ---
 
-Un portefeuille ne garde pas des pièces comme une bourse. Il garde des **clés**. Les pièces restent sur le réseau, et les clés prouvent qu'elles sont à toi.
+Un portefeuille ne garde pas des pièces comme une bourse. Il garde des **clés numériques**. Une clé numérique est un code secret qui prouve que l'argent est à toi. Les pièces restent sur le réseau.
 
 Quand tu paies, le portefeuille utilise ta clé pour **signer** une transaction. Personne ne peut signer pour toi sans ta clé secrète. Ne la partage jamais.

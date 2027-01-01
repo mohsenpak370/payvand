@@ -3,6 +3,8 @@
 // direction come from the same place the words do: the browser and a screen
 // reader pronounce the page as the language it is actually written in, and a
 // right-to-left locale lays the whole app out that way.
+import { KIDS_OG_IMAGE_PATH, isKidsPath } from '#shared/kids'
+import { canonicalPath } from '#shared/site'
 import { MARK_BACKGROUND } from '~/utils/brand'
 
 const { t, locale, locales } = useI18n()
@@ -33,9 +35,6 @@ useHead({
   }))
 })
 
-const title = computed(() => t('app.meta.title'))
-const description = computed(() => t('app.meta.description'))
-
 /*
  * The card a chat app, a social network or a search result shows when someone
  * shares the app. It is the 1200×630 PNG in `public/`, painted in the mark's own
@@ -47,7 +46,6 @@ const description = computed(() => t('app.meta.description'))
  * origin built it (localhost during a build).
  */
 const siteUrl = String(useRuntimeConfig().public.siteUrl ?? '').replace(/\/+$/, '')
-const ogImage = `${siteUrl}/og.png`
 
 /*
  * The one address each page should be cited by, query strings and fragments
@@ -56,7 +54,13 @@ const ogImage = `${siteUrl}/og.png`
  * fetched, which is not always the origin the site is served from.
  */
 const route = useRoute()
-const canonical = computed(() => `${siteUrl}${route.path === '/' ? '/' : route.path}`)
+const canonical = computed(() => `${siteUrl}${canonicalPath(route.path)}`)
+
+/* Kids mode has its own words and social card, because it speaks to a child and a parent. */
+const isKids = computed(() => isKidsPath(route.path))
+const title = computed(() => isKids.value ? t('kids.meta.title') : t('app.meta.title'))
+const description = computed(() => isKids.value ? t('kids.meta.description') : t('app.meta.description'))
+const ogImage = computed(() => `${siteUrl}${isKids.value ? KIDS_OG_IMAGE_PATH : '/og.png'}`)
 
 useHead({
   link: [{ rel: 'canonical', href: canonical }]

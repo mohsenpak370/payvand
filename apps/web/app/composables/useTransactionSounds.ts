@@ -1,7 +1,8 @@
 /**
  * The two sounds a payment makes: a coin dropping when it goes through, and a
  * low womp when it does not. The message cards at the top of the screen have two
- * more: a pop for a notification and a marimba run for a new badge.
+ * more: a pop for a notification and a marimba run for a new badge. Kids mode
+ * adds a small bell for a passed lesson.
  *
  * They are the WAV files in public/sounds, decoded into an AudioBuffer once and
  * played back through one shared AudioContext. That context is the gesture a
@@ -26,7 +27,8 @@ const SOURCES = {
   success: '/sounds/success-coin.wav',
   failure: '/sounds/failure-womp.wav',
   notification: '/sounds/success-pop.wav',
-  badge: '/sounds/success-marimba.wav'
+  badge: '/sounds/success-marimba.wav',
+  kidsPass: '/sounds/success-chime.wav'
 } as const
 
 type SoundName = keyof typeof SOURCES
@@ -287,5 +289,10 @@ export function useTransactionSounds() {
     void play('failure')
   }
 
-  return { enabled, setEnabled, playSuccess, playFailure, playNotice, discardPending: discardPendingTransactionSound }
+  /** A small bell — a kids lesson exam passed. */
+  function playKidsPass() {
+    void play('kidsPass')
+  }
+
+  return { enabled, setEnabled, playSuccess, playFailure, playKidsPass, playNotice, discardPending: discardPendingTransactionSound }
 }

@@ -60,6 +60,7 @@
       "createPayment": "결제 만들기",
       "scanAndPay": "스캔하여 결제",
       "learn": "암호화폐 배우기",
+      "blog": "블로그",
       "terms": "이용약관",
       "privacy": "개인정보 처리방침",
       "about": "소개",
@@ -69,6 +70,20 @@
     "copyright": "© {year} Payvand · Solana 기반 · {version}",
     "solanaDocs": "Solana 문서",
     "github": "GitHub"
+  },
+  "blog": {
+    "metaTitle": "블로그 — Payvand",
+    "metaDescription": "결제, Solana, 상점, 암호화폐를 안전하게 배우는 방법에 대한 쉬운 글입니다.",
+    "postMetaTitle": "{title} — Payvand",
+    "hero": {
+      "headline": "블로그",
+      "title": "결제와 안전한 배움에 관한 노트",
+      "description": "Payvand, Solana 결제, 테스트 돈으로 연습하는 방법에 관한 짧은 글입니다."
+    },
+    "publishedOn": "{date} 게시",
+    "allPosts": "모든 글",
+    "postNotFound": "글을 찾을 수 없습니다",
+    "empty": "아직 글이 없습니다."
   },
   "home": {
     "hero": {
@@ -114,7 +129,7 @@
       "title": "자주 묻는 질문",
       "description": "Payvand가 무엇인지, 비용은 얼마인지, 고객에게 무엇이 필요한지 쉬운 말로 설명합니다.",
       "q1": "Payvand는 무엇인가요?",
-      "a1": "결제를 받는 간단한 방법입니다. 금액을 입력하면 Payvand가 QR 코드를 보여주고, 고객은 휴대폰으로 스캔해 자신의 지갑에서 결제합니다. 돈은 몇 초 만에 내 지갑에 도착하며, Payvand가 돈을 보관하는 일은 없습니다.",
+      "a1": "결제를 받는 간단한 방법입니다. 금액을 입력하면 Payvand가 QR 코드를 보여주고, 고객은 휴대폰으로 스캔해 자신의 지갑에서 결제합니다. 돈은 몇 초 만에 내 지갑에 도착하며, Payvand가 돈을 보관하는 일은 없습니다. Payvand는 페르시아어로 ‘연결’ 또는 ‘이어짐’을 뜻합니다. 상점도 열 수 있습니다. 상품, 가격, 메뉴 코드를 담은 선택형 공개 페이지입니다. 또한 암호화폐를 배우고 무료 테스트 토큰으로 위험 없이 연습할 수 있는 안전한 곳입니다.",
       "q2": "암호화폐를 알아야 하나요?",
       "a2": "아니요. 양식을 채우고 코드를 보여줄 수 있다면 결제를 받을 수 있습니다. 새로운 것은 지갑 하나뿐입니다. 지갑은 돈을 담는 휴대폰 앱이며, 시작하기에서 지갑을 준비하고 연결하는 방법을 몇 분 만에 안내합니다.",
       "q3": "시작하려면 무엇이 필요한가요?",
@@ -2037,7 +2052,7 @@
     "netReceive": "받는 금액 {net}",
     "detailsAria": "수수료 계산 방법",
     "feeLine": "프로토콜 수수료: 전체 가격의 {percent}%, {fee}.",
-    "feeCapLine": "프로토콜 수수료: 최대 금액인 {fee}. 이 가격의 {percent}%는 {max}보다 많습니다.",
+    "feeCapLine": "프로토콜 수수료: 최대 금액인 {fee}.",
     "costsLine": "{fee}는 기록 렌트와 네트워크 수수료입니다. 영구 온체인 영수증과 이를 기록한 서명의 비용입니다.",
     "recordLine": "그중 {fee}는 기록 렌트와 네트워크 수수료입니다. 영구 온체인 영수증과 이를 기록한 서명의 비용입니다.",
     "learnMore": "더 알아보기"
@@ -2060,6 +2075,10 @@
   "kids": {
     "testMoney": "테스트용 돈만 써요.",
     "testMoneyNote": "마음 놓고 해 보세요. 테스트용 돈이라 진짜 가치는 없어요.",
+    "meta": {
+      "title": "Payvand 키즈 — 돈, 지갑, Solana 배우기",
+      "description": "돈과 지갑, 블록체인이 어떻게 작동하는지 배우고 테스트용 돈으로 연습하는 아이들을 위한 무료 놀이터. 계정이 필요 없어요."
+    },
     "airdrop": {
       "title": "나의 테스트용 돈",
       "claim": "테스트용 {coin} 10개 받기",
@@ -2096,6 +2115,15 @@
     },
     "title": "Payvand 키즈",
     "language": "언어",
+    "sound": {
+      "on": "소리 켜기",
+      "off": "소리 끄기"
+    },
+    "theme": {
+      "label": "밤 모드",
+      "day": "낮",
+      "night": "밤"
+    },
     "exit": "끝내기",
     "exitFailed": "지갑 키를 삭제할 수 없어 아무것도 삭제하지 않았어요. 다시 해 보세요.",
     "retry": "다시 해 보기",
@@ -2151,6 +2179,11 @@
     },
     "labs": {
       "wallet-ready": "나의 첫 지갑",
+      "airdrop-claimed": "에어드롭을 받았어요",
+      "faucet-used": "Circle 수도꼭지를 사용했어요",
+      "payment-created": "결제 코드를 만들었어요",
+      "payment-received": "결제를 받았어요",
+      "payment-paid": "누군가에게 결제했어요",
       "first-payment": "나의 첫 결제",
       "pick-validator": "검증인을 골랐어요"
     },
@@ -2186,6 +2219,18 @@
       "earned": "받은 배지: {count}개",
       "count": "배지 {total}개 중 {count}개",
       "locked": "아직 못 받음"
+    },
+    "share": {
+      "title": "친구를 초대해요",
+      "body": "친구와 함께 배우면 더 재미있어요. Payvand 키즈를 공유하고 함께 배워요!",
+      "invite": "Payvand 키즈에서 돈과 Solana에 대해 나랑 같이 배우자!",
+      "cta": "Payvand 키즈 공유하기",
+      "share": "공유",
+      "badgeMessage": "Payvand 키즈에서 {badge} 배지를 받았어! 너도 받을 수 있겠어?",
+      "openBadge": "{badge} 배지 보기",
+      "tapBadge": "받은 배지를 눌러서 친구와 공유해 보세요!",
+      "copied": "링크를 복사했어요!",
+      "failed": "공유하지 못했어요. 다시 해 보세요."
     },
     "practice": {
       "title": "테스트용 돈으로 연습하기",

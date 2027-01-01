@@ -9,7 +9,7 @@ updatedAt: 2026-11-12
 
 Si solo has usado un banco, la palabra «cartera» engaña. Una cartera cripto no guarda tu dinero como un
 monedero guarda billetes. El dinero vive en una red pública, como un saldo asociado a una dirección.
-Lo que guarda la cartera es lo único que puede moverlo: la **clave privada**.
+Lo que guarda la cartera es lo único que puede moverlo: una **clave digital** — más concretamente, la **clave privada**.
 
 ## Las tres partes que vas a encontrar
 

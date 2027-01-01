@@ -3,6 +3,7 @@ import { readStoredObject, writeStoredObject } from './persistedJson'
 
 const PROFILE_KEY = 'payvand:kids-profile'
 const AIRDROP_KEY = 'payvand:kids-airdrop'
+const CIRCLE_KEY = 'payvand:kids-circle-faucet'
 
 export const KIDS_NICKNAME_MAX = 20
 
@@ -31,10 +32,12 @@ export function saveKidsProfile(profile: KidsProfile): void {
 
 /**
  * Part of "Exit kids mode". It leaves the airdrop mark: each device gets test
- * money once, and leaving and coming back must not start that over.
+ * money once, and leaving and coming back must not start that over. A pending
+ * Circle faucet trip is cleared, because the next wallet starts fresh.
  */
 export function clearKidsProfile(): void {
   writeStoredObject(PROFILE_KEY, null)
+  writeStoredObject(CIRCLE_KEY, null)
 }
 
 export function kidsAirdropReceived(): boolean {
@@ -43,4 +46,18 @@ export function kidsAirdropReceived(): boolean {
 
 export function markKidsAirdropReceived(): void {
   writeStoredObject(AIRDROP_KEY, { received: true })
+}
+
+/** The balance when the child left for Circle's faucet, or null when they did not. */
+export function kidsCircleFaucetOpened(): number | null {
+  const stored = readStoredObject(CIRCLE_KEY)
+  return typeof stored?.balance === 'number' ? stored.balance : null
+}
+
+export function markKidsCircleFaucetOpened(balance: number): void {
+  writeStoredObject(CIRCLE_KEY, { balance })
+}
+
+export function clearKidsCircleFaucetOpened(): void {
+  writeStoredObject(CIRCLE_KEY, null)
 }

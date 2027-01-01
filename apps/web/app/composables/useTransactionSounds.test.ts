@@ -48,6 +48,17 @@ it('plays the card sound, and nothing when sounds are off', async () => {
   expect(start).toHaveBeenCalledTimes(1)
 })
 
+it('plays the kids pass bell, and nothing when sounds are off', async () => {
+  const on = await sounds()
+  on.playKidsPass()
+  await flushPromises()
+  expect(start).toHaveBeenCalledTimes(1)
+  const off = await sounds(false)
+  off.playKidsPass()
+  await flushPromises()
+  expect(start).toHaveBeenCalledTimes(1)
+})
+
 it('does not play once a late tap finally lets audio start', async () => {
   vi.useFakeTimers()
   state = 'suspended'

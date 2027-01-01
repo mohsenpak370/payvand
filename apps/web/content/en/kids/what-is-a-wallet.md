@@ -30,6 +30,6 @@ questions:
       - Payvand
 ---
 
-A wallet does not hold coins the way a purse does. It holds **keys**. The coins stay on the network, and the keys prove they are yours.
+A wallet does not hold coins the way a purse does. It holds **digital keys**. A digital key is a secret code that proves the money is yours. The coins stay on the network.
 
 When you pay, the wallet uses your key to **sign** a transaction. Nobody can sign for you unless they have your secret key. Never share it.

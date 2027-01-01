@@ -30,6 +30,6 @@ questions:
       - Niemals
 ---
 
-Eine Wallet hat zwei Schlüssel. Der **öffentliche Schlüssel** ist wie deine Adresse. Du kannst ihn teilen, damit andere dir Testgeld schicken.
+Eine Wallet hat zwei digitale Schlüssel. Der **öffentliche Schlüssel** ist wie deine Adresse. Du kannst ihn teilen, damit andere dir Testgeld schicken.
 
 Der **private Schlüssel** ist ein Geheimnis. Mit ihm kannst du Zahlungen signieren. Wer ihn hat, kann dein Geld ausgeben. Zeige ihn nie und tippe ihn nie auf einer Website ein.

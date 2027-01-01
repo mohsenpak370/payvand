@@ -13,11 +13,25 @@ const STORAGE_KEY = 'payvand:kids-progress'
  * chain. `pick-validator` is a walkthrough with real validators and no coins: a
  * kids wallet holds no SOL, and devnet's smallest stake is 1 SOL.
  */
-export const KIDS_LABS = ['wallet-ready', 'first-payment', 'pick-validator'] as const
+export const KIDS_LABS = [
+  'wallet-ready',
+  'airdrop-claimed',
+  'faucet-used',
+  'payment-created',
+  'payment-received',
+  'payment-paid',
+  'first-payment',
+  'pick-validator'
+] as const
 export type KidsLab = typeof KIDS_LABS[number]
 
 export const KIDS_LAB_EMOJI: Readonly<Record<KidsLab, string>> = {
   'wallet-ready': '👛',
+  'airdrop-claimed': '🎁',
+  'faucet-used': '🚰',
+  'payment-created': '🧾',
+  'payment-received': '📥',
+  'payment-paid': '💸',
   'first-payment': '🤝',
   'pick-validator': '🗳️'
 }
@@ -117,12 +131,20 @@ export function submitKidsExam(
   }
 }
 
+export function completeKidsLabs(
+  progress: KidsProgress,
+  labs: readonly KidsLab[]
+): Pick<KidsExamResult, 'progress' | 'points' | 'badges'> {
+  const fresh = labs.filter((lab, index) => !progress.labs.includes(lab) && labs.indexOf(lab) === index)
+  if (!fresh.length) return { progress, points: 0, badges: [] }
+  return earned(progress, { ...progress, labs: [...progress.labs, ...fresh] })
+}
+
 export function completeKidsLab(
   progress: KidsProgress,
   lab: KidsLab
 ): Pick<KidsExamResult, 'progress' | 'points' | 'badges'> {
-  if (progress.labs.includes(lab)) return { progress, points: 0, badges: [] }
-  return earned(progress, { ...progress, labs: [...progress.labs, lab] })
+  return completeKidsLabs(progress, [lab])
 }
 
 function earned(before: KidsProgress, progress: KidsProgress) {

@@ -28,6 +28,13 @@ describe('llms.txt', () => {
   it('does not claim there is real money on this test deployment', () => {
     expect(text).toContain('test network')
   })
+
+  it('points LLM readers at the blog and its raw Markdown', () => {
+    expect(text).toContain('## Blog')
+    expect(text).toContain('https://payvand-app.vercel.app/blog')
+    expect(text).toContain('https://payvand-app.vercel.app/raw/blog.md')
+    expect(text).toContain('/raw/<lang>/blog/<slug>.md')
+  })
 })
 
 describe('robots.txt', () => {

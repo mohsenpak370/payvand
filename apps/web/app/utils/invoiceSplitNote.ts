@@ -1,8 +1,4 @@
-import {
-  MAX_SOL_FEE_LAMPORTS,
-  MAX_TOKEN_FEE_BASE_UNITS,
-  type InvoiceCosts
-} from './invoiceCost'
+import type { InvoiceCosts } from './invoiceCost'
 import { currencySymbol, formatTokenAmountExact, lamportsToSolExact } from '~/composables/usePaymentApi'
 
 /**
@@ -22,7 +18,6 @@ export interface SplitLabels {
   net: string
   fee: string
   record: string
-  max: string
 }
 
 /**
@@ -32,18 +27,16 @@ export interface SplitLabels {
  * rent and the network fee on SOL, the flat plus the network fee on tokens.
  */
 export function splitLabels(costs: InvoiceCosts | null): SplitLabels {
-  if (!costs) return { net: '', fee: '', record: '', max: '' }
+  if (!costs) return { net: '', fee: '', record: '' }
   const markerRent = costs.currency === 'sol' ? costs.receiptRent : 0
   const totalFee = costs.fee + markerRent
   const costsInside = costs.currency === 'sol'
     ? Math.min(totalFee, costs.receiptRent + costs.networkFee)
     : costs.recordFee
-  const ceiling = costs.currency === 'sol' ? MAX_SOL_FEE_LAMPORTS : MAX_TOKEN_FEE_BASE_UNITS
   return {
     net: splitMoney(costs.sellerReceives, costs.currency),
     fee: splitMoney(totalFee, costs.currency),
-    record: splitMoney(costsInside, costs.currency),
-    max: splitMoney(ceiling + markerRent, costs.currency)
+    record: splitMoney(costsInside, costs.currency)
   }
 }
 
@@ -56,9 +49,9 @@ export interface FeeNote {
 /**
  * The tooltip's first line, for a price that can settle: the sell form shows the
  * minimum instead of this note below it. Under the floor there is no protocol
- * fee, so it is the record rent and network fee alone; at the cap, the ceiling and the band rate that would have
- * applied; otherwise the fee with its effective percentage of the whole price.
- * Both percentages are rounded to two decimals.
+ * fee, so it is the record rent and network fee alone; at the cap, the ceiling;
+ * otherwise the fee with its effective percentage of the whole price. The
+ * percentage is rounded to two decimals.
  */
 export function feeNote(costs: InvoiceCosts): FeeNote {
   const labels = splitLabels(costs)
@@ -66,10 +59,9 @@ export function feeNote(costs: InvoiceCosts): FeeNote {
     return { lineKey: 'invoiceSplit.costsLine', params: { fee: labels.record } }
   }
   if (costs.feeIsCapped) {
-    const ratePercent = shortPercent(costs.feeBps / 100)
     return {
       lineKey: 'invoiceSplit.feeCapLine',
-      params: { percent: ratePercent, fee: labels.fee, max: labels.max }
+      params: { fee: labels.fee }
     }
   }
   return {

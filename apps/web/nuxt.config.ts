@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 // clearing are painted with, so the installed app and the code do not drift.
 import { MARK_BACKGROUND } from './app/utils/brand'
 import { LEARN_LOCALES, learnGuidePath, learnIndexPath } from './shared/learn'
+import { blogIndexPath, blogMarkdownPath, blogPostPath } from './shared/blog'
 
 // The cluster the app targets is set in `.env` (`SOLANA_CLUSTER`), not here:
 // 'localnet' for a local `solana-test-validator`, 'devnet' for testing,
@@ -51,11 +52,31 @@ function learnFiles(code: string): string[] {
   }
 }
 
+function blogFiles(code: string): string[] {
+  try {
+    return readdirSync(new URL(`./content/${code}/blog`, import.meta.url))
+  } catch {
+    return []
+  }
+}
+
 const learnRoutes = LEARN_LOCALES.flatMap(({ code }) => [
   learnIndexPath(code),
   ...learnFiles(code)
     .filter(file => file.endsWith('.md'))
     .map(file => learnGuidePath(code, file.replace(/\.md$/, '')))
+])
+const blogRoutes = LEARN_LOCALES.flatMap(({ code }) => [
+  blogIndexPath(code),
+  ...blogFiles(code)
+    .filter(file => file.endsWith('.md'))
+    .map(file => blogPostPath(code, file.replace(/\.md$/, '')))
+])
+const blogMarkdownRoutes = LEARN_LOCALES.flatMap(({ code }) => [
+  blogMarkdownPath(code),
+  ...blogFiles(code)
+    .filter(file => file.endsWith('.md'))
+    .map(file => blogMarkdownPath(code, file.replace(/\.md$/, '')))
 ])
 const localizedLearnRules = Object.fromEntries(
   LEARN_LOCALES
@@ -63,6 +84,14 @@ const localizedLearnRules = Object.fromEntries(
     .flatMap(({ code }) => [
       [`/${code}/learn`, { prerender: true }],
       [`/${code}/learn/**`, { prerender: true }]
+    ])
+)
+const localizedBlogRules = Object.fromEntries(
+  LEARN_LOCALES
+    .filter(({ code }) => code !== 'en')
+    .flatMap(({ code }) => [
+      [`/${code}/blog`, { prerender: true }],
+      [`/${code}/blog/**`, { prerender: true }]
     ])
 )
 
@@ -172,6 +201,10 @@ export default defineNuxtConfig({
     '/learn': { prerender: true },
     '/learn/**': { prerender: true },
     ...localizedLearnRules,
+    // The blog is the same: markdown compiled at build time, shipped static.
+    '/blog': { prerender: true },
+    '/blog/**': { prerender: true },
+    ...localizedBlogRules,
     // The seller form reads this device's wallet, its session key and, for the
     // camera flow, a live video stream: every input is browser state, so there
     // is nothing for the server to render.
@@ -232,7 +265,7 @@ export default defineNuxtConfig({
 
   nitro: {
     prerender: {
-      routes: [...learnRoutes, '/sitemap.xml']
+      routes: [...learnRoutes, ...blogRoutes, ...blogMarkdownRoutes, '/sitemap.xml']
     },
     // The mobile wallet adapter drags in two versions of @noble/curves and
     // @noble/hashes (1.x for @solana/wallet-standard-util, 2.x for the protocol

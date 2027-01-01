@@ -30,6 +30,6 @@ questions:
       - Payvand
 ---
 
-Eine Wallet hält keine Münzen wie ein Geldbeutel. Sie hält **Schlüssel**. Die Münzen bleiben im Netzwerk, und die Schlüssel beweisen, dass sie dir gehören.
+Eine Wallet hält keine Münzen wie ein Geldbeutel. Sie hält **digitale Schlüssel**. Ein digitaler Schlüssel ist ein geheimer Code, der beweist, dass das Geld dir gehört. Die Münzen bleiben im Netzwerk.
 
 Wenn du bezahlst, **signiert** die Wallet mit deinem Schlüssel eine Transaktion. Niemand kann für dich signieren, wenn er nicht deinen geheimen Schlüssel hat. Teile ihn nie.

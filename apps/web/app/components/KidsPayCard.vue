@@ -56,7 +56,7 @@ async function confirm() {
     await pay(props.wallet, invoice.value)
     paid.value = true
     // Here and not in the page: the child may have left it while this was paying.
-    completeLab('first-payment')
+    completeLab('first-payment', 'payment-paid')
     emit('paid')
   } catch (cause) {
     failure.value = kidsRefusalCode(cause)

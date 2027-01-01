@@ -10,10 +10,11 @@
 //!
 //! The properties are the ones a mistake in the cap, the ceiling or the floor
 //! would break: `fee <= amount - 1` (no settlement may take the whole invoice),
-//! `fee <= ceiling`, the fee never falls as the amount grows across the tier
-//! boundary or anywhere else, a priced mint's fee covers its floor wherever the
-//! amount can carry it, a token split refuses a price below that floor, and the
-//! SOL split hands out exactly the price.
+//! `fee + receipt rent <= ceiling` on SOL and `fee <= ceiling` on tokens, the fee
+//! never falls as the amount grows across the tier boundary or anywhere else, a
+//! priced mint's fee covers its floor wherever the amount can carry it, a token
+//! split refuses a price below that floor, and the SOL split hands out exactly
+//! the price.
 
 use anchor_lang::prelude::*;
 
@@ -23,7 +24,7 @@ use crate::instructions::sol::settle::split::settle_split_with_rents;
 use crate::instructions::token::token_split_with_rents;
 use crate::state::{Config, FeeMode, FeePolicy};
 
-/// 0.1 SOL: the most a percentage fee may cost, in lamports.
+/// 0.1 SOL: the most a SOL settlement may deduct from the seller, rent included.
 const SOL_CEILING: u64 = 100_000_000;
 /// 10 USDC or 10 EURC, in six-decimal base units: the same ceiling in a token.
 const TOKEN_CEILING: u64 = 10_000_000;
@@ -149,8 +150,8 @@ fn the_fee_never_breaks_its_bounds() {
                     "C1: case {case}, {amount} lamports charged {charged}"
                 );
                 assert!(
-                    charged <= SOL_CEILING,
-                    "C4: case {case}, {amount} lamports charged {charged}"
+                    charged.saturating_add(receipt_rent) <= SOL_CEILING,
+                    "C4: case {case}, {amount} lamports charged {charged} plus rent {receipt_rent}"
                 );
                 assert!(
                     charged <= fee(&config, amount + 1, None, receipt_rent, signatures),

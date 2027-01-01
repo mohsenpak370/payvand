@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { clearKidsProfile, readKidsProfile, saveKidsProfile, type KidsProfile } from '~/utils/kidsProfile'
 import {
   clearKidsProgress,
-  completeKidsLab,
+  completeKidsLabs,
   kidsLevel,
   kidsPoints,
   readKidsProgress,
@@ -68,10 +68,10 @@ function submitExam(slug: string, chosen: readonly (number | null)[]): KidsExamR
 }
 
 /** A check that ends after "Exit kids mode" must not write progress back. */
-function completeLab(lab: KidsLab): void {
-  if (!profile.value) return
+function completeLab(...labs: KidsLab[]): void {
+  if (!profile.value || !labs.length) return
   const before = readKidsProgress()
-  keep(completeKidsLab(before, lab), before)
+  keep(completeKidsLabs(before, labs), before)
 }
 
 /**

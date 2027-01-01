@@ -2,6 +2,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
+import { useKidsMode } from '~/composables/useKidsMode'
 import KidsMoneyCard from './KidsMoneyCard.vue'
 
 const WALLET = '9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin'
@@ -30,6 +31,8 @@ const press = (card: ReturnType<typeof mountCard>, label: string) =>
 
 beforeEach(() => {
   localStorage.clear()
+  useKidsMode().load()
+  useKidsMode().start({ nickname: 'Sam', currency: 'eurc' })
   fetchMock.mockReset().mockResolvedValue({ signature: 's' })
   vi.stubGlobal('$fetch', fetchMock)
   vi.stubGlobal('ref', ref)
@@ -57,12 +60,20 @@ describe('KidsMoneyCard', () => {
     await press(card, 'kids.airdrop.claim')
     await flushPromises()
     expect(card.emitted('received')).toHaveLength(1)
+    expect(useKidsMode().progress.value.labs).toEqual(['airdrop-claimed'])
     const again = mountCard()
     await flushPromises()
     for (const shown of [card, again]) {
       expect(shown.text()).toContain('kids.airdrop.received')
       expect(shown.text()).not.toContain('kids.airdrop.claim')
     }
+  })
+
+  it('tells the page when the child leaves for Circle\'s faucet', async () => {
+    const card = mountCard()
+    await card.get('a').trigger('click')
+    expect(card.emitted('faucet')).toHaveLength(1)
+    expect(useKidsMode().progress.value.labs).toEqual([])
   })
 
   it('copies the whole address, and shows it when the clipboard is refused', async () => {

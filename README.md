@@ -573,7 +573,9 @@ something — and a permanent 48-byte receipt for every settled invoice.
 is `max(platform rate, record rent + network fee)`: a payment too small for the
 rate to cover them is charged the costs and nothing else, so the treasury neither
 takes a fee on it nor pays for it. A price below those costs is refused with
-`InvoiceTooSmall` instead of settling below them. A token seller cannot be charged lamports, so
+`InvoiceTooSmall` instead of settling below them. The deduction is capped at
+0.1 SOL in total on SOL (the receipt rent included) or 10 USDC/EURC on tokens.
+A token seller cannot be charged lamports, so
 there the costs arrive as a flat in the currency (`flat_usdc_base_units`,
 `flat_eurc_base_units` plus `network_fee_usdc_base_units` /
 `network_fee_eurc_base_units`). A SOL seller hands the receipt's rent over out of
@@ -1054,6 +1056,8 @@ serverless cold start.
   There is no close or reclaim instruction left to call.
 
 ## License
+
+Copyright © 2026–2027 Mohsen Pakfetrat.
 
 Payvand is source-available under the [Business Source License 1.1][bsl]. You
 may read, copy, modify and redistribute the code, and make non-production use

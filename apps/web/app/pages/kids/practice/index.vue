@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import { kidsPracticePath, kidsStakePath } from '#shared/kids'
+import {
+  clearKidsCircleFaucetOpened,
+  kidsCircleFaucetOpened,
+  markKidsCircleFaucetOpened
+} from '~/utils/kidsProfile'
 import { openKidsWallet, type KidsWallet } from '~/utils/kidsWallet'
 
 const route = useRoute()
@@ -36,15 +41,34 @@ async function refresh() {
   try {
     balance.value = await readBalance(wallet.value.address, currency.value) ?? 0
     balanceFailed.value = false
-    if (balance.value > 0) completeLab('wallet-ready')
+    if (balance.value > 0) {
+      const beforeCircle = kidsCircleFaucetOpened()
+      if (beforeCircle !== null && balance.value > beforeCircle) {
+        clearKidsCircleFaucetOpened()
+        completeLab('wallet-ready', 'faucet-used')
+      } else {
+        completeLab('wallet-ready')
+      }
+    }
   } catch {
     balanceFailed.value = true
   }
 }
 
+/** Circle's page opens in another tab; the badge comes when the money is here. */
+function circleFaucetOpened() {
+  markKidsCircleFaucetOpened(balance.value ?? 0)
+}
+
+/** Coming back from Circle's page or another tab shows money that just arrived. */
+function onVisibilityChange() {
+  if (document.visibilityState === 'visible') void refresh()
+}
+
 let left = false
 onBeforeUnmount(() => {
   left = true
+  document.removeEventListener('visibilitychange', onVisibilityChange)
 })
 
 /** Money that just moved can take a moment to show, so this looks a few times. */
@@ -78,7 +102,10 @@ watch(() => route.fullPath, (path) => {
   if (route.query.payment) payHere(path)
 })
 
-onMounted(openWallet)
+onMounted(() => {
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  void openWallet()
+})
 </script>
 
 <template>
@@ -172,6 +199,7 @@ onMounted(openWallet)
         :wallet="wallet.address"
         :currency="currency"
         @received="refreshUntilChanged"
+        @faucet="circleFaucetOpened"
       />
 
       <UButton

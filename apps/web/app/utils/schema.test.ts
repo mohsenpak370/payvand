@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { CONTACT_COUNTRY, CONTACT_EMAIL, PRODUCT_TERMS, SITE_NAME } from '#shared/site'
-import { guideJsonLd, homeJsonLd } from './schema'
+import { CONTACT_COUNTRY, CONTACT_EMAIL, PRODUCT_TERMS, SITE_NAME, canonicalPath } from '#shared/site'
+import { blogIndexJsonLd, blogPostingJsonLd, guideJsonLd, homeJsonLd } from './schema'
 
 const SITE_URL = 'https://payvand-app.vercel.app'
+
+describe('canonicalPath', () => {
+  it('drops trailing slashes but keeps the home page slash', () => {
+    expect(canonicalPath('/')).toBe('/')
+    expect(canonicalPath('/kids/')).toBe('/kids')
+    expect(canonicalPath('/kids/practice///')).toBe('/kids/practice')
+  })
+})
 const graph = () => homeJsonLd(SITE_URL)['@graph'] as Record<string, unknown>[]
 const node = (type: string) => graph().find(entry => entry['@type'] === type)!
 
@@ -18,6 +26,57 @@ describe('guideJsonLd', () => {
       'datePublished': '2026-11-11',
       'dateModified': '2026-11-22'
     })
+  })
+})
+
+describe('blogPostingJsonLd', () => {
+  it('names a blog post with its canonical URL, language, dates and publisher', () => {
+    const data = blogPostingJsonLd(SITE_URL, {
+      title: 'A post',
+      description: 'A short description.',
+      path: '/de/blog/a-post',
+      blogPath: '/de/blog',
+      publishedAt: '2027-01-01',
+      updatedAt: '2027-01-02',
+      language: 'de-DE'
+    })
+
+    expect(data['@type']).toBe('BlogPosting')
+    expect(data.headline).toBe('A post')
+    expect(data.datePublished).toBe('2027-01-01')
+    expect(data.dateModified).toBe('2027-01-02')
+    expect(data.inLanguage).toBe('de-DE')
+    expect(data.url).toBe(`${SITE_URL}/de/blog/a-post`)
+    expect(data.mainEntityOfPage).toEqual({ '@type': 'WebPage', '@id': `${SITE_URL}/de/blog/a-post` })
+    expect(data.publisher).toEqual(expect.objectContaining({ '@type': 'Organization', 'name': SITE_NAME }))
+    expect(data.isPartOf).toEqual(expect.objectContaining({
+      '@type': 'Blog',
+      'url': `${SITE_URL}/de/blog`
+    }))
+  })
+})
+
+describe('blogIndexJsonLd', () => {
+  it('lists the posts in the index with absolute URLs and the page language', () => {
+    const data = blogIndexJsonLd(SITE_URL, {
+      title: 'Blog',
+      description: 'Notes.',
+      path: '/fa/blog',
+      language: 'fa-IR',
+      posts: [
+        { title: 'Post one', path: '/fa/blog/one', publishedAt: '2027-01-01' }
+      ]
+    })
+
+    expect(data['@type']).toBe('Blog')
+    expect(data.url).toBe(`${SITE_URL}/fa/blog`)
+    expect(data.inLanguage).toBe('fa-IR')
+    expect(data.blogPost).toEqual([{
+      '@type': 'BlogPosting',
+      'headline': 'Post one',
+      'url': `${SITE_URL}/fa/blog/one`,
+      'datePublished': '2027-01-01'
+    }])
   })
 })
 

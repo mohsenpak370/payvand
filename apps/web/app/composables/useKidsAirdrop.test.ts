@@ -2,8 +2,11 @@
 import { ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  clearKidsCircleFaucetOpened,
   clearKidsProfile,
   kidsAirdropReceived,
+  kidsCircleFaucetOpened,
+  markKidsCircleFaucetOpened,
   readKidsProfile,
   saveKidsProfile
 } from '~/utils/kidsProfile'
@@ -73,6 +76,17 @@ describe('the kids airdrop', () => {
 })
 
 describe('the kids profile', () => {
+  it('remembers the balance before a Circle faucet trip until it is cleared or the child exits', () => {
+    expect(kidsCircleFaucetOpened()).toBeNull()
+    markKidsCircleFaucetOpened(2_500_000)
+    expect(kidsCircleFaucetOpened()).toBe(2_500_000)
+    clearKidsCircleFaucetOpened()
+    expect(kidsCircleFaucetOpened()).toBeNull()
+    markKidsCircleFaucetOpened(0)
+    clearKidsProfile()
+    expect(kidsCircleFaucetOpened()).toBeNull()
+  })
+
   it('needs a nickname and one of the two coins', () => {
     expect(readKidsProfile()).toBeNull()
     saveKidsProfile({ nickname: ' Sam ', currency: 'eurc' })

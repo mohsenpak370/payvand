@@ -199,7 +199,9 @@ async function main() {
     return Math.max(above, tierFee)
   }
   function feeFor(amount, signatures) {
-    return Math.max(0, rateFor(amount) - receiptRent, policy.networkFee * signatures)
+    const fee = Math.max(0, rateFor(amount) - receiptRent, policy.networkFee * signatures)
+    // The 0.1 SOL ceiling covers the seller's whole deduction, rent included.
+    return Math.min(fee, Math.max(0, 100_000_000 - receiptRent))
   }
 
   const dir = await mkdtemp(join(tmpdir(), 'payvand-fees-'))

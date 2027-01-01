@@ -7,9 +7,6 @@ import { kidsParentsPath } from '#shared/kids'
  */
 definePageMeta({ layout: 'kids', middleware: 'kids' })
 
-const { t } = useI18n()
-useSeoMeta({ title: () => t('kids.title'), robots: 'noindex' })
-
 const route = useRoute()
 const { profile, exitAsked, load, start } = useKidsMode()
 load()

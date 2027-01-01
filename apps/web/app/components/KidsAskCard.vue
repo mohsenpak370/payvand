@@ -37,10 +37,11 @@ async function make() {
     const invoice = await ask(props.wallet, props.currency, amount.value * 1_000_000)
     if (mine.signal.aborted) return
     path.value = kidsInvoicePath(invoice)
+    completeLab('payment-created')
     void waitUntilPaid(invoice, { signal: mine.signal }).then((done) => {
       if (!done) return
       paid.value = true
-      completeLab('first-payment')
+      completeLab('first-payment', 'payment-received')
       emit('paid')
     })
   } catch (cause) {

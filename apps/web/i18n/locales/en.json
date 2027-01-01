@@ -60,6 +60,7 @@
       "createPayment": "Create a payment",
       "scanAndPay": "Scan and pay",
       "learn": "Learn about crypto",
+      "blog": "Blog",
       "terms": "Terms of use",
       "privacy": "Privacy policy",
       "about": "About",
@@ -69,6 +70,20 @@
     "copyright": "© {year} Payvand · Built on Solana · {version}",
     "solanaDocs": "Solana docs",
     "github": "GitHub"
+  },
+  "blog": {
+    "metaTitle": "Blog — Payvand",
+    "metaDescription": "Plain-language notes on payments, Solana, shops and learning about crypto safely.",
+    "postMetaTitle": "{title} — Payvand",
+    "hero": {
+      "headline": "Blog",
+      "title": "Notes on payments and learning safely",
+      "description": "Short posts about Payvand, Solana payments and practising with test money."
+    },
+    "publishedOn": "Published {date}",
+    "allPosts": "All posts",
+    "postNotFound": "Post not found",
+    "empty": "No posts yet."
   },
   "home": {
     "hero": {
@@ -114,7 +129,7 @@
       "title": "Questions people ask",
       "description": "What Payvand is, what it costs and what your customer needs — in plain words.",
       "q1": "What is Payvand?",
-      "a1": "A simple way to take a payment. You enter the amount, Payvand shows a QR code, and your customer scans it with their phone and pays from their own wallet. The money reaches your wallet in seconds, and Payvand never holds it.",
+      "a1": "A simple way to take a payment. You enter the amount, Payvand shows a QR code, and your customer scans it with their phone and pays from their own wallet. The money reaches your wallet in seconds, and Payvand never holds it. Payvand means “connection” or “joining” in Persian. You can also open a shop: an optional public page with your products, prices and a menu code. And it is a safe place to learn about crypto and practice with free test tokens, without any risk.",
       "q2": "Do I need to know anything about crypto?",
       "a2": "No. If you can fill in a form and show a code, you can take a payment. The one new thing is a wallet — a phone app that holds money — and Start here walks you through getting one and linking it in a few minutes.",
       "q3": "What do I need to start?",
@@ -2037,7 +2052,7 @@
     "netReceive": "You receive {net}",
     "detailsAria": "How the fee is worked out",
     "feeLine": "Protocol fee: {percent}% of the whole price, {fee}.",
-    "feeCapLine": "Protocol fee: {fee} — the maximum. {percent}% of a price this size would come to more than {max}.",
+    "feeCapLine": "Protocol fee: {fee} — the maximum.",
     "costsLine": "{fee} is the record rent and the network fee: the permanent on-chain receipt and the signature that recorded it.",
     "recordLine": "Of that, {fee} is the record rent and the network fee: the permanent on-chain receipt and the signature that recorded it.",
     "learnMore": "Learn more"
@@ -2060,6 +2075,10 @@
   "kids": {
     "testMoney": "Test money only.",
     "testMoneyNote": "Safe to try. This is test money and has no real value.",
+    "meta": {
+      "title": "Payvand Kids — Learn about money, wallets and Solana",
+      "description": "A free, playful place for children to learn how money, wallets and blockchains work, and to practise with test money. No account needed."
+    },
     "airdrop": {
       "title": "Your test money",
       "claim": "Get 10 test {coin}",
@@ -2096,6 +2115,15 @@
     },
     "title": "Payvand Kids",
     "language": "Language",
+    "sound": {
+      "on": "Sound on",
+      "off": "Sound off"
+    },
+    "theme": {
+      "label": "Night mode",
+      "day": "Day",
+      "night": "Night"
+    },
     "exit": "Exit",
     "exitFailed": "The wallet key could not be deleted, so nothing was deleted. Try again.",
     "retry": "Try again",
@@ -2151,6 +2179,11 @@
     },
     "labs": {
       "wallet-ready": "My first wallet",
+      "airdrop-claimed": "I claimed my airdrop",
+      "faucet-used": "I used the Circle faucet",
+      "payment-created": "I made a payment code",
+      "payment-received": "I received a payment",
+      "payment-paid": "I paid someone",
       "first-payment": "My first payment",
       "pick-validator": "I picked a validator"
     },
@@ -2186,6 +2219,18 @@
       "earned": "Badges you earned: {count}",
       "count": "{count} of {total} badges",
       "locked": "Not yet"
+    },
+    "share": {
+      "title": "Invite a friend",
+      "body": "Learning is more fun with friends. Share Payvand Kids and learn together!",
+      "invite": "Learn about money and Solana with me on Payvand Kids!",
+      "cta": "Share Payvand Kids",
+      "share": "Share",
+      "badgeMessage": "I earned the {badge} badge on Payvand Kids! Can you earn it too?",
+      "openBadge": "Show the {badge} badge",
+      "tapBadge": "Tap a badge you earned to share it with a friend!",
+      "copied": "Link copied!",
+      "failed": "Sharing did not work. Try again."
     },
     "practice": {
       "title": "Practice with test money",

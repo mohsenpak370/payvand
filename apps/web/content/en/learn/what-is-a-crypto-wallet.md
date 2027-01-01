@@ -10,7 +10,7 @@ updatedAt: 2026-11-11
 If you have only ever used a bank, the word "wallet" is misleading. A crypto wallet does not
 hold your money in the way a purse holds cash. The money lives on a public network, as a
 balance attached to an address. What the wallet holds is the one thing that can move it: the
-**private key**.
+**digital key** — more precisely, the **private key**.
 
 ## The three parts you will meet
 

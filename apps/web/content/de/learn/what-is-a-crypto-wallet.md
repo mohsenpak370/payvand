@@ -10,7 +10,7 @@ updatedAt: 2026-11-12
 Wenn du bisher nur eine Bank kennst, ist das Wort „Wallet“ irreführend. Ein Krypto-Wallet hält dein
 Geld nicht so, wie eine Geldbörse Bargeld hält. Das Geld lebt in einem öffentlichen Netzwerk, als
 Guthaben, das an eine Adresse gebunden ist. Was das Wallet hält, ist das Einzige, was es bewegen
-kann: der **private Schlüssel**.
+kann: der **digitale Schlüssel** — genauer gesagt dein **privater Schlüssel**.
 
 ## Die drei Teile, die dir begegnen
 

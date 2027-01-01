@@ -2,13 +2,20 @@
 const { t } = useI18n()
 const { version } = useRuntimeConfig().public
 
+/** From the first year in LICENSE to the year on this device. */
+const copyrightYear = computed(() => {
+  const now = new Date().getFullYear()
+  return now > 2026 ? `2026–${now}` : '2026'
+})
+
 const columns = computed(() => [
   {
     label: t('footer.groups.product'),
     children: [
       { label: t('footer.links.createPayment'), to: '/payment' },
       { label: t('footer.links.scanAndPay'), to: '/scan' },
-      { label: t('footer.links.learn'), to: '/learn' }
+      { label: t('footer.links.learn'), to: '/learn' },
+      { label: t('footer.links.blog'), to: '/blog' }
     ]
   },
   {
@@ -63,7 +70,7 @@ const columns = computed(() => [
 
     <template #left>
       <p class="text-muted text-sm">
-        {{ $t('footer.copyright', { year: new Date().getFullYear(), version: `v${version}` }) }}
+        {{ $t('footer.copyright', { year: copyrightYear, version: `v${version}` }) }}
       </p>
     </template>
 

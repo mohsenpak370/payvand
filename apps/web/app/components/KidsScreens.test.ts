@@ -15,6 +15,11 @@ vi.mock('~/composables/useKidsPayment', () => ({
   kidsRefusalCode: (cause: { code?: string }) => cause.code ?? 'later'
 }))
 
+const examSounds = vi.hoisted(() => ({ playKidsPass: vi.fn(), playFailure: vi.fn() }))
+vi.mock('~/composables/useTransactionSounds', () => ({
+  useTransactionSounds: () => examSounds
+}))
+
 const UButton = defineComponent({
   props: { label: { type: String, default: '' }, disabled: Boolean, type: { type: String, default: 'button' } },
   setup: props => () => h('button', { type: props.type, disabled: props.disabled }, props.label)
@@ -43,8 +48,11 @@ beforeEach(() => {
   useKidsMode().load()
   useKidsMode().start({ nickname: 'Sam', currency: 'usdc' })
   payment.ask.mockReset()
+  payment.waitUntilPaid.mockReset()
   payment.read.mockReset()
   payment.pay.mockReset()
+  examSounds.playKidsPass.mockReset()
+  examSounds.playFailure.mockReset()
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -69,6 +77,8 @@ describe('KidsExam', () => {
     expect(exam.text()).toContain('kids.exam.failed')
     expect(exam.text()).not.toContain('NEXT')
     expect(useKidsMode().points.value).toBe(0)
+    expect(examSounds.playFailure).toHaveBeenCalledTimes(1)
+    expect(examSounds.playKidsPass).not.toHaveBeenCalled()
 
     await button(exam, 'kids.exam.retry').trigger('click')
     expect(exam.findAll('input:checked')).toHaveLength(2)
@@ -77,6 +87,8 @@ describe('KidsExam', () => {
     expect(exam.text()).toContain('kids.exam.passed')
     expect(exam.text()).toContain('NEXT')
     expect(useKidsMode().points.value).toBe(10)
+    expect(examSounds.playKidsPass).toHaveBeenCalledTimes(1)
+    expect(examSounds.playFailure).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -100,6 +112,23 @@ describe('KidsAskCard', () => {
     await button(card, '5 USDC').trigger('click')
     expect(payment.ask).toHaveBeenCalledWith('ME', 'usdc', 1_000_000)
     expect(button(card, '1 USDC').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('gives a badge for making a code, and another for getting paid', async () => {
+    payment.ask.mockResolvedValue({ id: 'ID', seller: 'ME', reference: 'REF', currency: 'usdc', amount: 1_000_000 })
+    let settle: (done: boolean) => void = () => {}
+    payment.waitUntilPaid.mockReturnValue(new Promise<boolean>((resolve) => {
+      settle = resolve
+    }))
+    const card = mount(KidsAskCard, { props: { wallet: 'ME', currency: 'usdc' } as never, global })
+    await button(card, 'kids.ask.make').trigger('click')
+    await flushPromises()
+    expect(useKidsMode().progress.value.labs).toEqual(['payment-created'])
+
+    settle(true)
+    await flushPromises()
+    expect(useKidsMode().progress.value.labs).toEqual(['payment-created', 'first-payment', 'payment-received'])
+    expect(card.emitted('paid')).toHaveLength(1)
   })
 })
 
@@ -133,7 +162,7 @@ describe('KidsPayCard', () => {
     card.unmount()
     settle()
     await flushPromises()
-    expect(useKidsMode().progress.value.labs).toEqual(['first-payment'])
+    expect(useKidsMode().progress.value.labs).toEqual(['first-payment', 'payment-paid'])
   })
 
   it('says why a code cannot be paid', async () => {

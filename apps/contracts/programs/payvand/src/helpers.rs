@@ -63,7 +63,10 @@ pub fn current_month_index() -> Result<u64> {
 /// `MAX_TOKEN_FEE_BASE_UNITS` (10 USDC/EURC) is the ceiling a percentage fee may
 /// reach, so a large invoice pays a plausibly-sized fee rather than a slice of
 /// itself that keeps growing — the ceiling is applied last, after the rate and
-/// the rent, so nothing can carry the fee past it. Then
+/// the rent, so nothing can carry the fee past it. On SOL the ceiling covers the
+/// seller's whole deduction: the fee above the marker's rent is capped at the
+/// ceiling less that rent, so the receipt's rent comes out of the 0.1 SOL rather
+/// than sitting on top of it. Then
 /// `amount - 1` keeps the guard on the price (`amount > rent + fee`) from being
 /// satisfiable by taking the whole invoice; that one is a safety net, not a
 /// policy.
@@ -175,7 +178,9 @@ pub fn fee_for_signatures(
             .max(network),
     };
     let ceiling = match mint {
-        None => MAX_SOL_FEE_LAMPORTS as u128,
+        // The SOL ceiling is the whole seller deduction, which includes the
+        // marker's rent paid beside `fee` in the split.
+        None => MAX_SOL_FEE_LAMPORTS.saturating_sub(receipt_rent) as u128,
         Some(_) => MAX_TOKEN_FEE_BASE_UNITS as u128,
     };
     Ok(fee.min(ceiling).min(amount.saturating_sub(1)) as u64)

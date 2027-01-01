@@ -25,6 +25,22 @@ const learnSchema = z.object({
   updatedAt: guideDate
 })
 
+const blogSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  publishedAt: guideDate,
+  updatedAt: guideDate
+})
+
+const blogCollection = (locale: string) => defineCollection({
+  type: 'page',
+  source: {
+    include: `${locale}/blog/*.md`,
+    prefix: '/blog'
+  },
+  schema: blogSchema
+})
+
 // Plan 0035: kids lessons. The text, word box and exam questions are localized;
 // the answer keys are in `shared/kids.ts`, once for every language.
 const kidsSchema = z.object({
@@ -70,6 +86,13 @@ export default defineContentConfig({
       },
       schema: learnSchema
     }),
+    blog: blogCollection('en'),
+    blogFa: blogCollection('fa'),
+    blogFr: blogCollection('fr'),
+    blogDe: blogCollection('de'),
+    blogEs: blogCollection('es'),
+    blogJa: blogCollection('ja'),
+    blogKo: blogCollection('ko'),
     learnFa: defineCollection({
       type: 'page',
       source: {

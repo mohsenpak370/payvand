@@ -133,7 +133,7 @@ pub const MICROS: u128 = 1_000_000;
 /// SOL). A number past this is a unit mistake, not a price.
 pub const MAX_SOL_PRICE_MICROS: u64 = 10_000 * 1_000_000;
 
-/// The most a percentage fee may cost in one settlement, in lamports: 0.1 SOL.
+/// The most a SOL settlement may deduct from the seller, in lamports: 0.1 SOL.
 ///
 /// The two rates are a percentage, so without a ceiling a large invoice keeps
 /// handing over a larger share of itself however routine the work is: at 2% a
@@ -142,8 +142,9 @@ pub const MAX_SOL_PRICE_MICROS: u64 = 10_000 * 1_000_000;
 /// makes the fee behave like a rate for the everyday and like a flat cost for the
 /// unusual, so a high-volume payment is never punished for being large.
 ///
-/// It bounds the fee actually charged, after the rate and the marker's rent have
-/// had their say, so neither can carry the fee past this.
+/// It bounds the seller's whole deduction — the fee plus the marker's rent paid
+/// beside it — after the rate and the rent have had their say, so neither can
+/// carry the deduction past this.
 pub const MAX_SOL_FEE_LAMPORTS: u64 = 100_000_000;
 
 /// The same ceiling in each token currency's base units: 10 USDC or 10 EURC.

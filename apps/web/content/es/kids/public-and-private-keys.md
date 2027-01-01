@@ -30,6 +30,6 @@ questions:
       - Nunca
 ---
 
-Una cartera tiene dos llaves. La **llave pública** es como tu dirección. Puedes compartirla para que otros te envíen dinero de prueba.
+Una cartera tiene dos llaves digitales. La **llave pública** es como tu dirección. Puedes compartirla para que otros te envíen dinero de prueba.
 
 La **llave privada** es un secreto. Te permite firmar pagos. Cualquiera que la tenga puede gastar tu dinero, así que nunca la muestres ni la escribas en un sitio web.

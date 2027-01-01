@@ -105,3 +105,95 @@ export function guideJsonLd(
     'dateModified': updatedAt
   }
 }
+
+/**
+ * The structured data one blog post carries: a BlogPosting linked to its
+ * canonical URL, its language, and the Payvand organization that published it.
+ */
+export function blogPostingJsonLd(
+  siteUrl: string,
+  post: {
+    title: string
+    description: string
+    path: string
+    blogPath: string
+    publishedAt: string
+    updatedAt: string
+    language: string
+  }
+) {
+  const origin = siteUrl.replace(/\/+$/, '')
+  const url = `${origin}${post.path}`
+  const organization = {
+    '@type': 'Organization',
+    '@id': `${origin}/#organization`,
+    'name': SITE_NAME,
+    'url': `${origin}/`,
+    'logo': {
+      '@type': 'ImageObject',
+      'url': `${origin}/pwa-512x512.png`
+    }
+  }
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    '@id': `${url}#article`,
+    'headline': post.title,
+    'description': post.description,
+    'datePublished': post.publishedAt,
+    'dateModified': post.updatedAt,
+    'inLanguage': post.language,
+    'url': url,
+    'mainEntityOfPage': {
+      '@type': 'WebPage',
+      '@id': url
+    },
+    'author': organization,
+    'publisher': organization,
+    'isPartOf': {
+      '@type': 'Blog',
+      '@id': `${origin}${post.blogPath}#blog`,
+      'name': `${SITE_NAME} blog`,
+      'url': `${origin}${post.blogPath}`
+    }
+  }
+}
+
+/**
+ * The structured data for a blog index: a Blog with its language and the posts
+ * currently shown on the page.
+ */
+export function blogIndexJsonLd(
+  siteUrl: string,
+  index: {
+    title: string
+    description: string
+    path: string
+    language: string
+    posts: { title: string, path: string, publishedAt: string }[]
+  }
+) {
+  const origin = siteUrl.replace(/\/+$/, '')
+  const url = `${origin}${index.path}`
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Blog',
+    '@id': `${url}#blog`,
+    'name': index.title,
+    'description': index.description,
+    'url': url,
+    'inLanguage': index.language,
+    'publisher': {
+      '@type': 'Organization',
+      '@id': `${origin}/#organization`,
+      'name': SITE_NAME,
+      'url': `${origin}/`
+    },
+    'blogPost': index.posts.map(post => ({
+      '@type': 'BlogPosting',
+      'headline': post.title,
+      'url': `${origin}${post.path}`,
+      'datePublished': post.publishedAt
+    }))
+  }
+}

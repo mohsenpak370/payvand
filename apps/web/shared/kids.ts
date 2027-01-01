@@ -125,6 +125,16 @@ export function kidsBadgesPath(): string {
   return '/kids/badges'
 }
 
+/**
+ * The English search and social copy for `/kids`. The seven locales carry the
+ * same text in `kids.meta`; the server plugin needs the English pair because a
+ * crawler reads the raw HTML of a client-only route before any locale is set.
+ */
+export const KIDS_META_TITLE = 'Payvand Kids — Learn about money, wallets and Solana'
+export const KIDS_META_DESCRIPTION
+  = 'A free, playful place for children to learn how money, wallets and blockchains work, and to practise with test money. No account needed.'
+export const KIDS_OG_IMAGE_PATH = '/og/kids.png'
+
 export function kidsParentsPath(): string {
   return '/kids/parents'
 }

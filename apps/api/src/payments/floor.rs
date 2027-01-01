@@ -11,7 +11,7 @@
 use crate::config::ConfigResponse;
 use crate::payments::{bad, ApiError, ApiResult, PaymentOption};
 
-/// The most a percentage fee may cost on a SOL invoice: 0.1 SOL.
+/// The most a SOL settlement may deduct from the seller: 0.1 SOL, rent included.
 const MAX_SOL_FEE_LAMPORTS: u128 = 100_000_000;
 /// The most a token fee may cost: 10 USDC or 10 EURC in base units.
 const MAX_TOKEN_FEE_BASE_UNITS: u128 = 10_000_000;
@@ -36,7 +36,9 @@ fn sol_fee(config: &ConfigResponse, amount: u128) -> u128 {
     let receipt_rent = u128::from(config.rent.payment_receipt);
     let network = u128::from(fees.network_fee_lamports) * MAX_SETTLE_SIGNATURES;
     let fee = proportional.saturating_sub(receipt_rent).max(network);
-    fee.min(MAX_SOL_FEE_LAMPORTS).min(amount.saturating_sub(1))
+    // The ceiling covers the whole seller deduction, rent included.
+    let ceiling = MAX_SOL_FEE_LAMPORTS.saturating_sub(receipt_rent);
+    fee.min(ceiling).min(amount.saturating_sub(1))
 }
 
 /// The smallest amount the program accepts for `currency`, in base units.
@@ -241,6 +243,17 @@ mod tests {
         assert_eq!(minimum_payable(&config, "sol").expect("sol"), 813_401);
         assert!(ensure_price_above_floor(&config, "sol", 813_400).is_err());
         ensure_price_above_floor(&config, "sol", 813_401).expect("the minimum settles");
+    }
+
+    #[test]
+    fn a_sol_fee_at_the_ceiling_leaves_room_for_the_receipt_rent() {
+        let config = sample_config();
+        let rent = u128::from(config.rent.payment_receipt);
+        // 20 SOL at the 1% band is 0.2 SOL, past the ceiling; the whole
+        // deduction is 0.1 SOL, so the fee above the rent is that less the rent.
+        let fee = sol_fee(&config, 20_000_000_000);
+        assert_eq!(fee, MAX_SOL_FEE_LAMPORTS - rent);
+        assert_eq!(fee + rent, MAX_SOL_FEE_LAMPORTS);
     }
 
     #[test]

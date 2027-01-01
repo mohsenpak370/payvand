@@ -74,7 +74,10 @@ page, and no seed phrase is ever requested.
 
 A simple way to take a payment. You enter the amount, Payvand shows a QR code,
 and your customer scans it with their phone and pays from their own wallet. The
-money reaches your wallet in seconds, and Payvand never holds it.
+money reaches your wallet in seconds, and Payvand never holds it. Payvand means
+“connection” or “joining” in Persian. You can also open a shop: an optional
+public page with your products, prices and a menu code. And it is a safe place
+to learn about crypto and practice with free test tokens, without any risk.
 
 ### Do I need to know anything about crypto?
 

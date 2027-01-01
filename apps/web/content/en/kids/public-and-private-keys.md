@@ -30,6 +30,6 @@ questions:
       - Never
 ---
 
-A wallet has two keys. The **public key** is like your address. You can share it so others can send you test money.
+A wallet has two digital keys. The **public key** is like your address. You can share it so others can send you test money.
 
 The **private key** is a secret. It lets you sign payments. Anyone who has it can spend your money, so never show it or type it into a website.

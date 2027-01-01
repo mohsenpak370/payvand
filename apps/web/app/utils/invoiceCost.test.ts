@@ -20,8 +20,9 @@ import {
  *   the currency's tier boundary, `fee_bps_above` on the whole amount above
  *   it, never less than the fee at the boundary, with the permanent record's
  *   rent as the floor — the currency's flat on a token invoice, the rent taken
- *   off the rate on a SOL one — and capped at `amount - 1`, with the products
- *   taken in `u128`.
+ *   off the rate on a SOL one — ceilinged at 0.1 SOL in total (rent included)
+ *   or 10 token units, and capped at `amount - 1`, with the products taken in
+ *   `u128`.
  * - `Rent::minimum_balance` at each call site in `sol.rs`: `(space + 128) *
  *   lamports_per_byte_year * 2`. Mainnet charges 3,480 lamports per byte-year,
  *   devnet 2,540 — which is why the rents are read from the cluster rather than
@@ -135,18 +136,20 @@ describe('feeOn', () => {
   })
 
   it('takes a large invoice at the rate, up to the ceiling', () => {
-    // 1,000 SOL at 2% is 20 SOL, past the 0.1 SOL ceiling.
+    // 1,000 SOL at 2% is 20 SOL, past the 0.1 SOL ceiling. The seller's whole
+    // deduction is 0.1 SOL, so the fee above the marker's rent is that less rent.
     expect(feeOn(policy, 1_000_000_000_000, undefined, RECEIPT_RENT))
-      .toBe(MAX_SOL_FEE_LAMPORTS)
+      .toBe(MAX_SOL_FEE_LAMPORTS - RECEIPT_RENT)
     // Three SOL at 2% is 0.06 SOL, under it: the rate still applies, less the
     // record rent the seller already paid.
     expect(feeOn(policy, 3_000_000_000, undefined, RECEIPT_RENT)).toBe(58_775_040)
   })
 
   it('never charges more than 0.1 SOL, 10 USDC or 10 EURC', () => {
-    // 100 SOL at 2% is 2 SOL of fee; the seller pays 0.1 and no more.
-    expect(feeOn(policy, 100_000_000_000, undefined, RECEIPT_RENT))
-      .toBe(MAX_SOL_FEE_LAMPORTS)
+    // 100 SOL at 2% is 2 SOL of fee; the seller pays 0.1 in all, rent included.
+    const solFee = feeOn(policy, 100_000_000_000, undefined, RECEIPT_RENT)
+    expect(solFee).toBe(MAX_SOL_FEE_LAMPORTS - RECEIPT_RENT)
+    expect(solFee + RECEIPT_RENT).toBe(MAX_SOL_FEE_LAMPORTS)
     // 1,000 USDC at 2% is 20 USDC; ten is the most a token invoice pays.
     expect(feeOn(policy, 1_000_000_000, USDC, RECEIPT_RENT)).toBe(MAX_TOKEN_FEE_BASE_UNITS)
     expect(feeOn(policy, 1_000_000_000, EURC, RECEIPT_RENT)).toBe(MAX_TOKEN_FEE_BASE_UNITS)
@@ -315,13 +318,14 @@ describe('invoiceCosts', () => {
   }
 
   it('marks a fee set by the ceiling, and only then', () => {
-    // 100 SOL at 2% is 2 SOL of fee; the ceiling makes it 0.1 SOL.
+    // 100 SOL at 2% is 2 SOL of fee; the ceiling makes the seller's deduction
+    // 0.1 SOL, with the marker's rent taken out of it.
     const sol = invoiceCosts({ ...base, amount: 100_000_000_000 })
-    expect(sol.fee).toBe(MAX_SOL_FEE_LAMPORTS)
+    expect(sol.fee).toBe(MAX_SOL_FEE_LAMPORTS - RECEIPT_RENT)
+    expect(sol.fee + sol.receiptRent).toBe(MAX_SOL_FEE_LAMPORTS)
     expect(sol.feeIsCapped).toBe(true)
     expect(sol.feeIsFloor).toBe(false)
-    // The rate is still the one being labelled, so the note can say what the
-    // percentage would have come to.
+    // The band rate is still reported, though the capped note shows no percent.
     expect(sol.feeBps).toBe(200)
 
     // 1,000 USDC at 2% is 20 USDC; ten is the ceiling.

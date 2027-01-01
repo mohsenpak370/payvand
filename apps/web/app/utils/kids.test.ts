@@ -7,6 +7,9 @@ import {
   KIDS_COLLECTIONS,
   KIDS_LESSON_SLUGS,
   KIDS_LOCALES,
+  KIDS_META_DESCRIPTION,
+  KIDS_META_TITLE,
+  KIDS_OG_IMAGE_PATH,
   isKidsLocale,
   isKidsPath,
   kidsBadgesPath,
@@ -57,6 +60,16 @@ describe('kids routes and helper', () => {
     expect(KIDS_CHAPTERS.map(chapter => chapter.number)).toEqual([1, 2, 3, 4, 5])
     expect(kidsChapterFor('what-is-a-fee')?.number).toBe(3)
     expect(kidsChapterFor('unknown')).toBeUndefined()
+  })
+
+  it('keeps the server meta copy in step with the English locale and the social card', () => {
+    const english = JSON.parse(
+      readFileSync(`${webRoot}i18n/locales/en.json`, 'utf8')
+    ) as { kids: { meta: { title: string, description: string } } }
+    expect(KIDS_META_TITLE).toBe(english.kids.meta.title)
+    expect(KIDS_META_DESCRIPTION).toBe(english.kids.meta.description)
+    expect(KIDS_OG_IMAGE_PATH).toBe('/og/kids.png')
+    expect(existsSync(`${webRoot}public${KIDS_OG_IMAGE_PATH}`)).toBe(true)
   })
 })
 

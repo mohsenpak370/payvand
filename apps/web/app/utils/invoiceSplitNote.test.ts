@@ -209,36 +209,26 @@ describe('the invoice tooltip fee line', () => {
     )
   })
 
-  it('names the ceiling and the band rate at the cap, for SOL and for a token', () => {
-    // 25 SOL: 0.5% of the whole price would be 0.125 SOL; the ceiling charges
-    // 0.1 plus the marker rent the seller pays beside it, 0.1004532 SOL in all.
+  it('names only the ceiling at the cap, for SOL and for a token', () => {
+    // 25 SOL: 0.5% of the whole price would be 0.125 SOL; the ceiling caps the
+    // seller's whole deduction at 0.1 SOL, with the marker rent taken out of it.
     const big = sol(25_000_000_000)
     expect(big.feeIsCapped).toBe(true)
     expect(feeNote(big).lineKey).toBe('invoiceSplit.feeCapLine')
-    expect(line(big)).toBe(
-      'Protocol fee: 0.1004532 SOL — the maximum. '
-      + '0.5% of a price this size would come to more than 0.1004532 SOL.'
-    )
-    expect(splitLabels(big).fee).toBe('0.1004532 SOL')
-    expect(splitLabels(big).max).toBe('0.1004532 SOL')
+    expect(line(big)).toBe('Protocol fee: 0.1 SOL — the maximum.')
+    expect(splitLabels(big).fee).toBe('0.1 SOL')
 
     // 2,001 USDC: 0.5% of the whole price would be 10.005 USDC; the ceiling is 10.
     const bigToken = usdc(2_001_000_000)
     expect(bigToken.feeIsCapped).toBe(true)
     expect(feeNote(bigToken).lineKey).toBe('invoiceSplit.feeCapLine')
-    expect(line(bigToken)).toBe(
-      'Protocol fee: 10 USDC — the maximum. '
-      + '0.5% of a price this size would come to more than 10 USDC.'
-    )
+    expect(line(bigToken)).toBe('Protocol fee: 10 USDC — the maximum.')
 
     // 2,001 EURC has the same ceiling in EURC.
     const bigEurc = eurc(2_001_000_000)
     expect(bigEurc.feeIsCapped).toBe(true)
     expect(feeNote(bigEurc).lineKey).toBe('invoiceSplit.feeCapLine')
-    expect(line(bigEurc)).toBe(
-      'Protocol fee: 10 EURC — the maximum. '
-      + '0.5% of a price this size would come to more than 10 EURC.'
-    )
+    expect(line(bigEurc)).toBe('Protocol fee: 10 EURC — the maximum.')
   })
 
   it('uses one rate when the tiers are equal, even above the boundary or at the cap', () => {
@@ -255,17 +245,11 @@ describe('the invoice tooltip fee line', () => {
     const solCap = sol(100_000_000_000, EQUAL)
     expect(solCap.feeIsCapped).toBe(true)
     expect(feeNote(solCap).lineKey).toBe('invoiceSplit.feeCapLine')
-    expect(line(solCap)).toBe(
-      'Protocol fee: 0.1004532 SOL — the maximum. '
-      + '1% of a price this size would come to more than 0.1004532 SOL.'
-    )
+    expect(line(solCap)).toBe('Protocol fee: 0.1 SOL — the maximum.')
 
     const tokenCap = usdc(2_000_000_000, EQUAL)
     expect(tokenCap.feeIsCapped).toBe(true)
     expect(feeNote(tokenCap).lineKey).toBe('invoiceSplit.feeCapLine')
-    expect(line(tokenCap)).toBe(
-      'Protocol fee: 10 USDC — the maximum. '
-      + '1% of a price this size would come to more than 10 USDC.'
-    )
+    expect(line(tokenCap)).toBe('Protocol fee: 10 USDC — the maximum.')
   })
 })

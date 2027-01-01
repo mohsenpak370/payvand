@@ -2,6 +2,7 @@
 import { computed, onMounted } from 'vue'
 import type { KidsCurrency } from '#shared/kids'
 import { useKidsAirdrop } from '~/composables/useKidsAirdrop'
+import { useKidsMode } from '~/composables/useKidsMode'
 import KidsCopyButton from './KidsCopyButton.vue'
 
 /**
@@ -15,16 +16,19 @@ const props = defineProps<{
   currency: KidsCurrency
 }>()
 
-const emit = defineEmits<{ received: [] }>()
+const emit = defineEmits<{ received: [], faucet: [] }>()
 
 const airdrop = useKidsAirdrop()
+const { completeLab } = useKidsMode()
 onMounted(airdrop.load)
 
 const coin = computed(() => props.currency.toUpperCase())
 const STEPS = ['copy', 'open', 'choose', 'paste', 'back'] as const
 
 async function claim() {
-  if (await airdrop.claim(props.wallet, props.currency)) emit('received')
+  if (!await airdrop.claim(props.wallet, props.currency)) return
+  completeLab('airdrop-claimed')
+  emit('received')
 }
 </script>
 
@@ -97,6 +101,7 @@ async function claim() {
             rel="noopener noreferrer"
             trailing-icon="i-lucide-external-link"
             :label="$t('kids.faucet.open')"
+            @click="emit('faucet')"
           />
         </div>
         <UAlert

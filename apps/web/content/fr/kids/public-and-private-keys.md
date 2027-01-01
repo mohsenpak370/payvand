@@ -30,6 +30,6 @@ questions:
       - Jamais
 ---
 
-Un portefeuille a deux clés. La **clé publique** est comme ton adresse. Tu peux la partager pour que les autres t'envoient de la monnaie de test.
+Un portefeuille a deux clés numériques. La **clé publique** est comme ton adresse. Tu peux la partager pour que les autres t'envoient de la monnaie de test.
 
 La **clé privée** est un secret. Elle te permet de signer des paiements. Toute personne qui l'a peut dépenser ton argent, donc ne la montre jamais et ne la tape jamais sur un site web.

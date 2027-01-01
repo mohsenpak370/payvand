@@ -10,11 +10,15 @@ export default withNuxt(
     ]
   },
   betterTailwindcss.configs['correctness-error'],
-  // The logo's SVG parts carry their own names as classes (`.wipe`, `.dot`,
-  // `.piece`) and are styled in the component's scoped block, so they are not
-  // Tailwind utilities and the plugin cannot resolve them.
+  // The logo's SVG parts, the confetti pieces and the theme switch's bounce
+  // carry their own names as classes and are styled in the component's scoped
+  // block, so they are not Tailwind utilities and the plugin cannot resolve them.
   {
-    files: ['app/components/PayvandLogoDraw.vue'],
+    files: [
+      'app/components/PayvandLogoDraw.vue',
+      'app/components/KidsConfetti.vue',
+      'app/components/KidsThemeToggle.vue'
+    ],
     rules: { 'better-tailwindcss/no-unknown-classes': 'off' }
   },
   {

@@ -30,6 +30,6 @@ questions:
       - Payvand
 ---
 
-Una cartera no guarda monedas como un monedero. Guarda **llaves**. Las monedas están en la red y las llaves demuestran que son tuyas.
+Una cartera no guarda monedas como un monedero. Guarda **llaves digitales**. Una llave digital es un código secreto que demuestra que el dinero es tuyo. Las monedas están en la red.
 
 Cuando pagas, la cartera usa tu llave para **firmar** una transacción. Nadie puede firmar por ti si no tiene tu llave secreta. Nunca la compartas.

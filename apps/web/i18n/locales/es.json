@@ -60,6 +60,7 @@
       "createPayment": "Crear un pago",
       "scanAndPay": "Escanear y pagar",
       "learn": "Aprender sobre cripto",
+      "blog": "Blog",
       "terms": "Términos de uso",
       "privacy": "Privacidad",
       "about": "Sobre el proyecto",
@@ -69,6 +70,20 @@
     "copyright": "© {year} Payvand · Construido sobre Solana · {version}",
     "solanaDocs": "Documentación de Solana",
     "github": "GitHub"
+  },
+  "blog": {
+    "metaTitle": "Blog — Payvand",
+    "metaDescription": "Notas sencillas sobre pagos, Solana, comercios y aprender cripto con seguridad.",
+    "postMetaTitle": "{title} — Payvand",
+    "hero": {
+      "headline": "Blog",
+      "title": "Notas sobre pagos y aprender con seguridad",
+      "description": "Entradas breves sobre Payvand, pagos en Solana y practicar con dinero de prueba."
+    },
+    "publishedOn": "Publicado el {date}",
+    "allPosts": "Todas las entradas",
+    "postNotFound": "Entrada no encontrada",
+    "empty": "Aún no hay entradas."
   },
   "home": {
     "hero": {
@@ -114,7 +129,7 @@
       "title": "Preguntas frecuentes",
       "description": "Qué es Payvand, cuánto cuesta y qué necesita tu cliente — en palabras sencillas.",
       "q1": "¿Qué es Payvand?",
-      "a1": "Una forma sencilla de cobrar. Escribes el importe, Payvand muestra un código QR, el cliente lo escanea con el teléfono y paga desde su propia cartera. El dinero llega a tu cartera en segundos, y Payvand nunca lo guarda.",
+      "a1": "Una forma sencilla de cobrar. Escribes el importe, Payvand muestra un código QR, el cliente lo escanea con el teléfono y paga desde su propia cartera. El dinero llega a tu cartera en segundos, y Payvand nunca lo guarda. Payvand significa «conexión» o «unión» en persa. También puedes abrir un comercio: una página pública opcional con tus productos, precios y un código de menú. Y es un lugar seguro para aprender sobre cripto y practicar con tokens de prueba gratis, sin ningún riesgo.",
       "q2": "¿Necesito saber de cripto?",
       "a2": "No. Si sabes rellenar un formulario y enseñar un código, sabes cobrar. Lo único nuevo es una cartera — una aplicación en el teléfono que guarda el dinero — y «Empieza aquí» te acompaña para crearla y vincularla en unos minutos.",
       "q3": "¿Qué necesito para empezar?",
@@ -2037,7 +2052,7 @@
     "netReceive": "Recibes {net}",
     "detailsAria": "Cómo se calcula la comisión",
     "feeLine": "Comisión del protocolo: {percent}% del precio completo, {fee}.",
-    "feeCapLine": "Comisión del protocolo: {fee}, el máximo. El {percent}% de un precio de este tamaño superaría {max}.",
+    "feeCapLine": "Comisión del protocolo: {fee}, el máximo.",
     "costsLine": "{fee} es el alquiler del registro y la comisión de red: el recibo permanente en la cadena y la firma que lo registró.",
     "recordLine": "De esa cantidad, {fee} es el alquiler del registro y la comisión de red: el recibo permanente en la cadena y la firma que lo registró.",
     "learnMore": "Más información"
@@ -2060,6 +2075,10 @@
   "kids": {
     "testMoney": "Solo dinero de prueba.",
     "testMoneyNote": "Es seguro probar. Esto es dinero de prueba y no tiene valor real.",
+    "meta": {
+      "title": "Payvand Kids — Aprende sobre dinero, carteras y Solana",
+      "description": "Un lugar gratuito y divertido para que los niños aprendan cómo funcionan el dinero, las carteras y las blockchains, y practiquen con dinero de prueba. No hace falta cuenta."
+    },
     "airdrop": {
       "title": "Tu dinero de prueba",
       "claim": "Recibir 10 {coin} de prueba",
@@ -2096,6 +2115,15 @@
     },
     "title": "Payvand Kids",
     "language": "Idioma",
+    "sound": {
+      "on": "Sonido activado",
+      "off": "Sonido desactivado"
+    },
+    "theme": {
+      "label": "Modo noche",
+      "day": "Día",
+      "night": "Noche"
+    },
     "exit": "Salir",
     "exitFailed": "No se pudo borrar la llave de la cartera, así que no se borró nada. Inténtalo otra vez.",
     "retry": "Intentar otra vez",
@@ -2151,6 +2179,11 @@
     },
     "labs": {
       "wallet-ready": "Mi primera cartera",
+      "airdrop-claimed": "Reclamé mi airdrop",
+      "faucet-used": "Usé el grifo de Circle",
+      "payment-created": "Hice un código de pago",
+      "payment-received": "Recibí un pago",
+      "payment-paid": "Pagué a alguien",
       "first-payment": "Mi primer pago",
       "pick-validator": "Elegí un validador"
     },
@@ -2186,6 +2219,18 @@
       "earned": "Insignias que ganaste: {count}",
       "count": "{count} de {total} insignias",
       "locked": "Todavía no"
+    },
+    "share": {
+      "title": "Invita a un amigo",
+      "body": "Aprender es más divertido con amigos. ¡Comparte Payvand Kids y aprendan juntos!",
+      "invite": "¡Ven a aprender conmigo sobre dinero y Solana en Payvand Kids!",
+      "cta": "Compartir Payvand Kids",
+      "share": "Compartir",
+      "badgeMessage": "¡Gané la insignia {badge} en Payvand Kids! ¿Puedes ganarla tú también?",
+      "openBadge": "Mostrar la insignia {badge}",
+      "tapBadge": "¡Toca una insignia que ganaste para compartirla con un amigo!",
+      "copied": "¡Enlace copiado!",
+      "failed": "No se pudo compartir. Inténtalo otra vez."
     },
     "practice": {
       "title": "Practicar con dinero de prueba",

@@ -64,12 +64,26 @@ cannot take.
 - [Privacy](https://payvand-app.vercel.app/privacy)
 - [Terms](https://payvand-app.vercel.app/terms)
 - [Guides](https://payvand-app.vercel.app/learn)
+- [Blog](https://payvand-app.vercel.app/blog)
 - [Sitemap](https://payvand-app.vercel.app/sitemap.xml)
+
+## Blog
+
+The blog explains blockchain, crypto, Solana payments, shops and safe ways to
+learn, in seven languages. English is at `/blog`; the other languages are at
+`/fa/blog`, `/fr/blog`, `/de/blog`, `/es/blog`, `/ja/blog` and `/ko/blog`.
+
+- [Blog index as Markdown](https://payvand-app.vercel.app/raw/blog.md)
+- Every post has a Markdown copy at
+  `https://payvand-app.vercel.app/raw/blog/<slug>.md`, with each language at
+  `https://payvand-app.vercel.app/raw/<lang>/blog/<slug>.md`.
+- Every post and every language is listed in the sitemap with hreflang links.
 
 ## Markdown
 
-Every page above answers `Accept: text/markdown` with a Markdown document and
-`Vary: Accept`; `Accept: text/html` (or no header) gets the HTML page.
+The homepage, about page and contact page answer `Accept: text/markdown` with a
+Markdown document and `Vary: Accept`; `Accept: text/html` (or no header) gets the
+HTML page. The blog's raw Markdown is listed under [Blog](#blog).
 
 ## Contact
 

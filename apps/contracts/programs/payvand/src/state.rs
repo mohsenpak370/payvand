@@ -112,11 +112,13 @@ pub struct TokenBudget {
 /// 0.2 SOL (or 0.1 USDC/EURC from 10 to 20), then grows at 0.5% of the whole
 /// price. Crossing the boundary never lowers the fee.
 ///
-/// The rates are also ceilinged: a fee never costs more than 0.1 SOL, 10 USDC or
-/// 10 EURC (`MAX_SOL_FEE_LAMPORTS` / `MAX_TOKEN_FEE_BASE_UNITS`), so the
-/// percentage serves the everyday payment without letting a large invoice pay a
-/// large multiple of what the service costs. The ceiling is the program's, not a
-/// per-policy setting: no rate field raises it.
+/// The rates are also ceilinged: a SOL seller never pays more than 0.1 SOL in
+/// total (the fee plus the marker's rent), and a token seller never pays more
+/// than 10 USDC or 10 EURC (`MAX_SOL_FEE_LAMPORTS` /
+/// `MAX_TOKEN_FEE_BASE_UNITS`), so the percentage serves the everyday payment
+/// without letting a large invoice pay a large multiple of what the service
+/// costs. The ceiling is the program's, not a per-policy setting: no rate field
+/// raises it.
 ///
 /// The two flat fields exist because a token settlement cannot charge its
 /// non-signing seller lamports, so the treasury — not the seller — funds the
